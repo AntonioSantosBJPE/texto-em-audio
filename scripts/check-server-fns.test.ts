@@ -123,6 +123,62 @@ describe('validação de data', () => {
   });
 });
 
+describe('cadeia completa', () => {
+  it('reprova base parcial reutilizada', () => {
+    const errors = check(`const base = createServerFn().middleware([authed]);
+      export const s1 = base.handler(async ({ data }) => data);`);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatch(
+      /monte a server function numa cadeia só: createServerFn → middleware → validator → handler/,
+    );
+  });
+
+  it('aprova a cadeia completa', () => {
+    expect(
+      check(
+        `export const s1 = createServerFn().middleware([authed]).validator(z.string()).handler(async ({ data }) => data);`,
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe('origem do z', () => {
+  it('reprova z local que não é o Zod', () => {
+    const head = `import { createServerFn } from '@tanstack/react-start';\nimport { authed } from './m';\nconst z = { object: (x: unknown) => x };`;
+    const errors = check(
+      `export const f = createServerFn().middleware([authed]).validator(z.object({})).handler(async ({ data }) => data);`,
+      [],
+      head,
+    );
+    expect(errors).toHaveLength(1);
+  });
+
+  it('aceita zod importado como namespace com outro nome', () => {
+    const head = `import { createServerFn } from '@tanstack/react-start';\nimport { authed } from './m';\nimport * as z2 from 'zod';`;
+    expect(
+      check(
+        `export const f = createServerFn().middleware([authed]).validator(z2.object({})).handler(async ({ data }) => data);`,
+        [],
+        head,
+      ),
+    ).toEqual([]);
+  });
+
+  it('aceita import nomeado e default de zod', () => {
+    for (const imp of [`import { z as zz } from 'zod';`, `import zd from 'zod';`]) {
+      const name = imp.includes('zz') ? 'zz' : 'zd';
+      const head = `import { createServerFn } from '@tanstack/react-start';\nimport { authed } from './m';\n${imp}`;
+      expect(
+        check(
+          `export const f = createServerFn().middleware([authed]).validator(${name}.string()).handler(async ({ data }) => data);`,
+          [],
+          head,
+        ),
+      ).toEqual([]);
+    }
+  });
+});
+
 describe('createServerFn com outro nome', () => {
   it('pega import com alias', () => {
     const head = `import { createServerFn as makeFn } from '@tanstack/react-start';\nimport { authed } from './m';`;

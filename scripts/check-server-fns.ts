@@ -114,11 +114,15 @@ function handlerUsesData(handler: Node | undefined): boolean {
   return paramUsesData(params[0], fn.body as Node | undefined);
 }
 
-function isZodSchema(arg: Node | undefined, schemaImports: Set<string>, localSchemas: Set<string>): boolean {
+function isZodSchema(
+  arg: Node | undefined,
+  zodNames: Set<string>,
+  schemaImports: Set<string>,
+  localSchemas: Set<string>,
+): boolean {
   const root = rootIdentifier(arg);
   if (root === undefined) return false;
-  if (root === 'z') return true;
-  return schemaImports.has(root) || localSchemas.has(root);
+  return zodNames.has(root) || schemaImports.has(root) || localSchemas.has(root);
 }
 
 type Found = { name: string; line: number; problems: string[] };
@@ -135,6 +139,8 @@ function inspectFile(file: SourceFile): { found: Found[]; syntax: string[] } {
   const namespaces = new Set<string>();
   const schemaImports = new Set<string>();
   const localSchemas = new Set<string>();
+  const zodNames = new Set<string>();
+  const declared: { id: string; root: string }[] = [];
   const otherBindings = new Set<string>();
   walk(program, (node) => {
     if (node.type === 'ImportDeclaration') {
@@ -150,14 +156,18 @@ function inspectFile(file: SourceFile): { found: Found[]; syntax: string[] } {
           } else if (spec.type === 'ImportNamespaceSpecifier') namespaces.add(local);
         }
         if (!(from === START_PACKAGE || from.startsWith(`${START_PACKAGE}/`))) otherBindings.add(local);
+        if (from === 'zod') zodNames.add(local);
         if (/(^|\/)schemas(\.[cm]?[jt]s)?$/.test(from)) schemaImports.add(local);
       }
     }
-    if (node.type === 'VariableDeclarator' && rootIdentifier(node.init as Node) === 'z') {
+    if (node.type === 'VariableDeclarator') {
       const id = nameOf(node.id as Node);
-      if (id !== undefined) localSchemas.add(id);
+      const root = rootIdentifier(node.init as Node);
+      if (id !== undefined && root !== undefined) declared.push({ id, root });
     }
   });
+  // `z` só vale se veio de 'zod' (com qualquer nome local); um `const z = {...}` não conta.
+  for (const { id, root } of declared) if (zodNames.has(root)) localSchemas.add(id);
   // Sem nenhum import com esse nome (ex.: declarada no próprio arquivo), vale o nome canônico.
   if (!otherBindings.has('createServerFn') && factories.size === 0) factories.add('createServerFn');
 
@@ -204,6 +214,11 @@ function inspectFile(file: SourceFile): { found: Found[]; syntax: string[] } {
     if (!hasAuthed) problems.push(`server function \`${name}\` sem o middleware \`authed\` (.middleware([authed])).`);
 
     const handler = chain.find((call) => call.method === 'handler');
+    if (!handler) {
+      problems.push(
+        `server function \`${name}\` sem .handler na mesma expressão: monte a server function numa cadeia só: createServerFn → middleware → validator → handler.`,
+      );
+    }
     if (handler && handlerUsesData(handler.args[0])) {
       const optionValidator = ((unwrap((node.arguments as Node[])[0])?.properties as Node[] | undefined) ?? [])
         .filter(
@@ -215,7 +230,7 @@ function inspectFile(file: SourceFile): { found: Found[]; syntax: string[] } {
         ...chain.filter((call) => VALIDATOR_METHODS.has(call.method)).map((call) => call.args[0]),
         ...optionValidator,
       ];
-      if (!validators.some((arg) => isZodSchema(arg, schemaImports, localSchemas))) {
+      if (!validators.some((arg) => isZodSchema(arg, zodNames, schemaImports, localSchemas))) {
         problems.push(
           `server function \`${name}\` usa \`data\` sem validar com Zod (.validator(schema) com schema de schemas.ts ou \`z.\`).`,
         );

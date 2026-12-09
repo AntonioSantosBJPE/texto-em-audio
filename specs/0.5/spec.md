@@ -47,3 +47,11 @@ estilo (componentes, tokens, chaves de consulta, tamanho), que só entram com li
 - **C-03** Mutação: trocar a condição do `authed` no script por sempre verdadeira faz o teste
   ficar vermelho (feito e desfeito pelo implementador; refeito pelo verificador).
 - **C-04** `pnpm gate` e `pnpm gate:all` verdes e dentro do orçamento.
+
+## Limites aceitos
+
+- A origem de `authed` não é conferida (basta o identificador no `.middleware([...])`); a 0.7 passa
+  a exigir o import do módulo do middleware.
+- `.middleware(variavel)` dá falso positivo (reprova mesmo com `authed` dentro): falha segura.
+- A detecção de schema sem migração só lê o schema exportado por `schema/index.ts`, como o
+  `drizzle.config.ts`.
