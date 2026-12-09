@@ -1,26 +1,24 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { LogOut } from 'lucide-react';
 import { authClient } from '@/features/auth/auth-client';
-import { Button } from '@/shared/ui/button';
+import { waitForLeavingSaves } from '@/features/settings/pending-saves';
+import { settingsQueryOptions } from '@/features/settings/queries';
+import { SettingsPage } from '@/features/settings/settings-page';
 
 export const Route = createFileRoute('/_authed/ajustes')({
+  // Quem volta logo depois de mudar um ajuste espera o envio que saiu com a tela.
+  loader: async ({ context }) => {
+    await waitForLeavingSaves();
+    await context.queryClient.ensureQueryData(settingsQueryOptions());
+  },
   component: AjustesPage,
 });
 
-// Provisório: a tela de Ajustes completa chega na 1.1; por ora só o "Sair".
 async function signOut() {
   await authClient.signOut();
   window.location.assign('/login');
 }
 
 function AjustesPage() {
-  return (
-    <div className="grid justify-items-start gap-6">
-      <h1 className="t-display">Ajustes</h1>
-      <Button variant="destructive" onClick={signOut}>
-        <LogOut />
-        Sair
-      </Button>
-    </div>
-  );
+  const { user, theme } = Route.useRouteContext();
+  return <SettingsPage email={user.email} initialTheme={theme} onSignOut={signOut} />;
 }

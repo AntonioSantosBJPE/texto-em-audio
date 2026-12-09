@@ -1,0 +1,357 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_SETTINGS, type Settings } from '@/domain/settings';
+import { axeViolations } from '@/shared/lib/test/axe';
+import { settingsQueryOptions } from './queries';
+
+// Borda: a rede (server functions).
+vi.mock('./settings.server', () => ({ getSettings: vi.fn(), updateSettings: vi.fn() }));
+const { getSettings, updateSettings } = await import('./settings.server');
+const { SettingsPage } = await import('./settings-page');
+
+const update = vi.mocked(updateSettings);
+const read = vi.mocked(getSettings);
+
+// Envio controlado: cada chamada fica aberta até o teste responder.
+type Call = { patch: Partial<Settings>; ok: () => void; fail: () => void };
+let calls: Call[];
+let server: Settings;
+
+function stubUpdate() {
+  update.mockImplementation(
+    ({ data }) =>
+      new Promise<Settings>((resolve, reject) => {
+        calls.push({
+          patch: data as Partial<Settings>,
+          ok: () => {
+            server = { ...server, ...(data as Partial<Settings>) };
+            resolve(server);
+          },
+          fail: () => reject(new Error('rede')),
+        });
+      }),
+  );
+}
+
+const signOut = vi.fn<() => Promise<void>>();
+let queryClient: QueryClient;
+
+function renderPage(initial: Settings = DEFAULT_SETTINGS) {
+  server = initial;
+  queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY, retry: false } } });
+  queryClient.setQueryData(settingsQueryOptions().queryKey, initial);
+  read.mockImplementation(async () => server);
+  const view = render(
+    <QueryClientProvider client={queryClient}>
+      <SettingsPage email="eu@exemplo.com" initialTheme="system" onSignOut={signOut} />
+    </QueryClientProvider>,
+  );
+  return view;
+}
+
+const user = () => userEvent.setup({ delay: null });
+const status = () => screen.getByRole('status');
+// O axe usa timers: com o relógio falso ele trava.
+async function axe(container: Element) {
+  vi.useRealTimers();
+  try {
+    return await axeViolations(container);
+  } finally {
+    vi.useFakeTimers();
+  }
+}
+const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  // O Testing Library só avança relógio falso quando acha um `jest` global (senão `userEvent` trava esperando timers).
+  vi.stubGlobal('jest', { advanceTimersByTime: (ms: number) => vi.advanceTimersByTime(ms) });
+  calls = [];
+  stubUpdate();
+  signOut.mockReset();
+  signOut.mockResolvedValue(undefined);
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+  document.documentElement.className = '';
+});
+
+describe('salvamento automático (C-05)', () => {
+  it('vários cliques em menos de 500 ms geram um envio com o valor final, e a tela já mostra o valor', async () => {
+    const u = user();
+    renderPage();
+    const more = screen.getByRole('button', { name: 'Mais' });
+    await u.click(more);
+    await u.click(more);
+    await u.click(more);
+    expect(screen.getByText('35 min')).toBeTruthy();
+    await advance(499);
+    expect(calls).toHaveLength(0);
+    await advance(1);
+    expect(calls.map((call) => call.patch)).toEqual([{ dailyGoalMinutes: 35 }]);
+  });
+
+  it('mudança durante um envio sai no seguinte, e o último valor vence', async () => {
+    const u = user();
+    renderPage();
+    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    await advance(500);
+    expect(calls).toHaveLength(1);
+
+    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    await advance(600);
+    expect(calls).toHaveLength(1);
+
+    await act(async () => calls[0]?.ok());
+    await advance(0);
+    expect(calls.map((call) => call.patch)).toEqual([{ dailyGoalMinutes: 25 }, { dailyGoalMinutes: 35 }]);
+    await act(async () => calls[1]?.ok());
+    expect(screen.getByText('35 min')).toBeTruthy();
+    expect(queryClient.getQueryData(settingsQueryOptions().queryKey)).toEqual({
+      ...DEFAULT_SETTINGS,
+      dailyGoalMinutes: 35,
+    });
+  });
+
+  it('um refetch do Query não sobrescreve o valor ainda pendente', async () => {
+    const u = user();
+    renderPage();
+    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    await act(() => queryClient.refetchQueries({ queryKey: settingsQueryOptions().queryKey }));
+    expect(read).toHaveBeenCalled();
+    expect(screen.getByText('25 min')).toBeTruthy();
+    await advance(500);
+    await act(() => queryClient.refetchQueries({ queryKey: settingsQueryOptions().queryKey }));
+    expect(screen.getByText('25 min')).toBeTruthy(); // ainda em envio
+  });
+
+  it('escolher idioma envia só o campo alterado', async () => {
+    const u = user();
+    renderPage();
+    await u.click(screen.getByRole('combobox', { name: 'Idioma dos textos' }));
+    await u.click(await screen.findByRole('option', { name: 'Espanhol' }));
+    await advance(500);
+    expect(calls.map((call) => call.patch)).toEqual([{ defaultTextLanguage: 'es' }]);
+  });
+});
+
+describe('aviso (C-06)', () => {
+  it('nada ao abrir', () => {
+    renderPage();
+    expect(status().textContent).toBe('');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('salvo aparece depois da confirmação e some em 3 s; não aparece antes', async () => {
+    const u = user();
+    renderPage();
+    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    await advance(500);
+    expect(status().textContent).toBe('');
+    await act(async () => calls[0]?.ok());
+    expect(within(status()).getByText('Salvo')).toBeTruthy();
+    expect(within(status()).getByText('Alterações salvas')).toBeTruthy();
+    await advance(2999);
+    expect(status().textContent).not.toBe('');
+    await advance(1);
+    expect(status().textContent).toBe('');
+  });
+
+  it('uma nova mudança esconde o aviso até o próximo envio ser confirmado', async () => {
+    const u = user();
+    renderPage();
+    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    await advance(500);
+    await act(async () => calls[0]?.ok());
+    expect(status().textContent).not.toBe('');
+    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    expect(status().textContent).toBe('');
+  });
+
+  it('falha mantém o valor, mostra o alerta e "Tentar de novo" salva', async () => {
+    const u = user();
+    renderPage();
+    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    await advance(500);
+    await act(async () => calls[0]?.fail());
+    expect(screen.getByRole('alert').textContent).toContain('Não foi possível salvar');
+    expect(screen.getByText('25 min')).toBeTruthy();
+    expect(status().textContent).toBe('');
+
+    await u.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(calls.map((call) => call.patch)).toEqual([{ dailyGoalMinutes: 25 }, { dailyGoalMinutes: 25 }]);
+    await act(async () => calls[1]?.ok());
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(status().textContent).not.toBe('');
+  });
+
+  it('uma nova mudança depois da falha reenvia tudo, com o valor novo', async () => {
+    const u = user();
+    renderPage();
+    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    await advance(500);
+    await act(async () => calls[0]?.fail());
+    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    await advance(500);
+    expect(calls[1]?.patch).toEqual({ dailyGoalMinutes: 30 });
+    await act(async () => calls[1]?.ok());
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('saída', () => {
+  it('Sair envia o pendente, espera a resposta e só então encerra a sessão', async () => {
+    const u = user();
+    const order: string[] = [];
+    signOut.mockImplementation(async () => {
+      order.push('signOut');
+    });
+    renderPage();
+    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    await u.click(screen.getByRole('button', { name: 'Sair' }));
+    expect(calls).toHaveLength(1); // sem esperar os 500 ms
+    expect(signOut).not.toHaveBeenCalled(); // espera o envio
+    await act(async () => {
+      order.push('envio confirmado');
+      calls[0]?.ok();
+    });
+    await advance(0);
+    expect(order).toEqual(['envio confirmado', 'signOut']);
+  });
+
+  it('esconder a aba envia na hora o que estiver pendente', async () => {
+    const u = user();
+    renderPage();
+    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    expect(calls).toHaveLength(0);
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(calls.map((call) => call.patch)).toEqual([{ dailyGoalMinutes: 25 }]);
+  });
+
+  it('pagehide envia na hora', async () => {
+    const u = user();
+    renderPage();
+    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
+    expect(calls).toHaveLength(1);
+  });
+
+  it('sair da tela (desmontar) envia na hora', async () => {
+    const u = user();
+    const view = renderPage();
+    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    view.unmount();
+    expect(calls.map((call) => call.patch)).toEqual([{ dailyGoalMinutes: 25 }]);
+  });
+
+  it('se o envio de quem saiu falha, o cache continua com o valor do servidor', async () => {
+    const u = user();
+    const view = renderPage();
+    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    view.unmount();
+    await act(async () => calls[0]?.fail());
+    expect(queryClient.getQueryData(settingsQueryOptions().queryKey)).toEqual(DEFAULT_SETTINGS);
+  });
+});
+
+describe('tema', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  });
+
+  it('aplica na hora (classe e cookie), mostra o aviso e não chama o servidor', async () => {
+    const u = user();
+    renderPage();
+    await u.click(screen.getByRole('button', { name: 'Escuro' }));
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(document.cookie).toContain('theme=dark');
+    expect(screen.getByRole('button', { name: 'Escuro' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Sistema' }).getAttribute('aria-pressed')).toBe('false');
+    expect(status().textContent).not.toBe('');
+    await advance(3000);
+    expect(status().textContent).toBe('');
+    await u.click(screen.getByRole('button', { name: 'Claro' }));
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(calls).toHaveLength(0);
+  });
+});
+
+describe('limites e idiomas (C-10)', () => {
+  it('Menos desabilita em 5 e Mais em 180', () => {
+    renderPage({ ...DEFAULT_SETTINGS, dailyGoalMinutes: 5 });
+    expect((screen.getByRole('button', { name: 'Menos' }) as HTMLButtonElement).disabled).toBe(true);
+    cleanup();
+    renderPage({ ...DEFAULT_SETTINGS, dailyGoalMinutes: 180 });
+    expect((screen.getByRole('button', { name: 'Mais' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Menos' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('texto: a opção do idioma da tradução fica desabilitada', async () => {
+    const u = user();
+    renderPage();
+    await u.click(screen.getByRole('combobox', { name: 'Idioma dos textos' }));
+    expect((await screen.findByRole('option', { name: 'Português' })).hasAttribute('data-disabled')).toBe(true);
+    expect(screen.getByRole('option', { name: 'Inglês' }).hasAttribute('data-disabled')).toBe(false);
+  });
+
+  it('tradução: a opção do idioma dos textos fica desabilitada', async () => {
+    const u = user();
+    renderPage();
+    await u.click(screen.getByRole('combobox', { name: 'Idioma da tradução' }));
+    expect((await screen.findByRole('option', { name: 'Inglês' })).hasAttribute('data-disabled')).toBe(true);
+    expect(screen.getByRole('option', { name: 'Português' }).hasAttribute('data-disabled')).toBe(false);
+  });
+
+  it('o Select funciona por teclado', async () => {
+    const u = user();
+    renderPage();
+    screen.getByRole('combobox', { name: 'Idioma dos textos' }).focus();
+    await u.keyboard('{ArrowDown}');
+    await screen.findByRole('listbox');
+    await advance(100); // o foco vai para a opção marcada depois de um quadro
+    await u.keyboard('{ArrowDown}');
+    await advance(100);
+    await u.keyboard('{Enter}');
+    await advance(500);
+    expect(calls.map((call) => call.patch)).toEqual([{ defaultTextLanguage: 'es' }]);
+  });
+
+  it('abrir o Select não injeta <style> (o CSP do build só aceita estilos do próprio app)', async () => {
+    const u = user();
+    renderPage();
+    const before = document.querySelectorAll('style').length;
+    await u.click(screen.getByRole('combobox', { name: 'Idioma dos textos' }));
+    await screen.findByRole('listbox');
+    expect(document.querySelectorAll('style').length).toBe(before);
+  });
+
+  it('axe sem violações no claro e no escuro, com o Select aberto e com o alerta de falha', async () => {
+    const u = user();
+    const { container } = renderPage();
+    expect(await axe(container)).toEqual([]);
+    document.documentElement.classList.add('dark');
+    expect(await axe(container)).toEqual([]);
+
+    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    await advance(500);
+    await act(async () => calls[0]?.fail());
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(await axe(container)).toEqual([]);
+
+    await u.click(screen.getByRole('combobox', { name: 'Idioma dos textos' }));
+    // Só a lista: com ela aberta o resto da página fica oculto ao leitor de tela (o happy-dom não conhece `inert`).
+    const listbox = await screen.findByRole('listbox');
+    expect(await axe(listbox.parentElement ?? listbox)).toEqual([]);
+  });
+});
