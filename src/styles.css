@@ -137,3 +137,20 @@
 @utility t-mono {
   font: 500 13px / 1.4 var(--font-mono);
 }
+
+/* Pílula de fase (.badge do protótipo): cor vem de --c, definida por variante em shared/ui/badge. */
+@utility phase-badge {
+  gap: 6px;
+  border-radius: 999px;
+  padding: 5px 10px 5px 8px;
+  font: 600 12px / 1 var(--font-sans);
+  color: var(--c);
+  background: color-mix(in oklab, var(--c) 13%, transparent);
+  &::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+}

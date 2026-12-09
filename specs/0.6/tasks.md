@@ -14,7 +14,7 @@ Verificação: Sonnet em contexto novo, ao fim de cada fase.
 
 ## Fase B: componentes
 
-- [ ] **T03** shadcn com Base UI (`components.json`), componentes da spec em `src/shared/ui/`
+- [x] **T03** shadcn com Base UI (`components.json`), componentes da spec em `src/shared/ui/`
   ajustados aos tokens, helper do axe, testes DOM, página `/_dev/ui` só em desenvolvimento.
   · feito quando: cada componente com teste e axe, botão só com tokens · prova: C-04, C-05
 
@@ -33,8 +33,8 @@ Verificação: Sonnet em contexto novo, ao fim de cada fase.
 | C-01 | comparação dos tokens; busca de cor fora de `styles.css` | feito (Fase A) |
 | C-02 | HTML/CSS gerado sem domínio externo; classes de tipografia | feito (Fase A) |
 | C-03 | `curl` com cada cookie; teste DOM da troca | feito (Fase A) |
-| C-04 | testes DOM + axe de `shared/ui` | pendente |
-| C-05 | leitura das variantes do botão | pendente |
+| C-04 | testes DOM + axe de `shared/ui` | feito (Fase B) |
+| C-05 | leitura das variantes do botão | feito (Fase B) |
 | C-06 | `curl` com `sidebar=collapsed`; teste DOM do menu | pendente |
 | C-07 | teste DOM da barra inferior | pendente |
 | C-08 | `pnpm gate` e `pnpm gate:all` | pendente |
