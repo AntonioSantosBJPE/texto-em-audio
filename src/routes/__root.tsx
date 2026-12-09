@@ -32,7 +32,7 @@ function RootComponent() {
   );
 }
 
-function RootDocument({ children, theme }: { children: ReactNode; theme: Theme }) {
+export function RootDocument({ children, theme }: { children: ReactNode; theme: Theme }) {
   return (
     // O script de `system` mexe na classe antes de o React hidratar.
     <html lang="pt-BR" className={theme === 'dark' ? 'dark' : undefined} suppressHydrationWarning>
