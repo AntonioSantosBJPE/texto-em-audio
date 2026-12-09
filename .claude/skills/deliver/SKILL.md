@@ -1,0 +1,38 @@
+---
+name: deliver
+description: Conduz uma entrega do backlog do início ao merge: porte, spec, tarefas, despacho aos agentes, verificação, correções e merge com o ok do dono. Use ao começar ou retomar uma entrega.
+---
+
+# /deliver
+
+Você é o orquestrador (Opus). Leia specs, planos e relatórios; não leia código nem arquivos grandes.
+Decisões só com o dono. O porquê do fluxo está em `arquitetura.md` §7.
+
+## Fluxo
+
+1. **Porte.** Pequeno (≤ 3 arquivos, sem regra nova): código + gate, direto ao implementador.
+   Médio (uma tela ou uma regra): spec curta + tarefas. Grande (várias telas ou tabelas): spec,
+   plano por fases, verificação por fase.
+2. **Branch.** `feat/<entrega>-<nome>` a partir da `main`. Uma por entrega.
+3. **Spec** em `specs/<entrega>/spec.md` (modelo em `templates/spec.md`), citando a seção da
+   arquitetura que cumpre. Tela: o protótipo em `design/telas` muda e é aprovado antes.
+4. **Tarefas** em `specs/<entrega>/tasks.md` (modelo em `templates/tasks.md`): cada uma com "feito
+   quando" e a prova. Portão do dono: plano (médio) ou regras e plano (grande). Sem o ok, pare.
+5. **Despacho** ao `implementer` (Sonnet): caminho da spec, do `tasks.md` e IDs do lote. Registre
+   em Despachos. Tarefa mecânica de instrução fechada pode ir ao Haiku.
+6. **Conferência.** Leia o relatório: commits, tabela de critérios, desvios. Rode `pnpm gate:all`
+   no fim. Confira o que o relatório afirma (`git log`, `git status`), não confie só no texto.
+7. **Verificação.** `verifier` (Sonnet, contexto novo) ao fim da entrega (grande: de cada fase);
+   `conformance` (Haiku) sobre o diff.
+8. **Correções.** Achados "bloqueia" voltam ao implementador. Mesma tarefa vermelha em duas
+   rodadas, ou dúvida técnica que o plano não resolve: peça ao dono autorização para escalar a Opus.
+9. **Lições.** Registre em `specs/LESSONS.md` o que deu errado ou custou caro.
+10. **Merge** na `main` só com o "sim" explícito do dono. Nunca antes, nunca por conta própria.
+
+## Regras
+
+- Gate verde em todo commit; nunca `--no-verify`. Regra nova no gate só por lição repetida.
+- Commits em Conventional Commits, em português, com `Co-Authored-By` do modelo que escreveu.
+- Contradição na `arquitetura.md` ou `ideia.md`: não resolva; leve ao dono.
+- Fechamento: `pnpm gate:all`; capturas 1280/390 px claro/escuro comparadas com o protótipo
+  quando houver tela; mutação em `src/domain` no fechamento de cada fase.
