@@ -1,0 +1,55 @@
+# Backlog
+
+Cada item é uma entrega e segue o fluxo da seção 7 de `arquitetura.md`
+(spec em `specs/<id>/` quando o porte é médio ou grande).
+Estados: ⬜ a fazer · 🟡 em andamento · ✅ feito.
+
+## Fase 0: fundação (sem tela de produto)
+
+| id | Item | Porte | Depende | Estado |
+|---|---|---|---|---|
+| 0.1 | Projeto base: TanStack Start, TS estrito, Biome, Vitest em 3 camadas, pnpm (`minimumReleaseAge`, `allowBuilds`), versões fixas, pastas da seção 1 | médio | – | ⬜ |
+| 0.2 | Gate, parte 1: `pnpm gate` com orçamento e métricas; scripts de fronteiras, componentes do shadcn, tokens, chaves de consulta, tamanho e comentários (cada um com prova); pre-commit com gitleaks | grande | 0.1 | ⬜ |
+| 0.3 | Processo dos agentes: `CLAUDE.md`, `.claude/rules/`, agentes (implementador, verificador), skills de entrega e de conformance, modelos de spec e tasks, `specs/LESSONS.md` | médio | 0.2 | ⬜ |
+| 0.4 | Infra local: `docker compose` (Postgres dev e teste, Garage), `storage:init`, env com Zod, Drizzle com migração inicial, `useTestDb` | médio | 0.1 | ⬜ |
+| 0.5 | Gate, parte 2: scripts de migrações em dia, eventos imutáveis, middleware `authed` e Zod em toda server function (cada um com prova) | médio | 0.3, 0.4 | ⬜ |
+| 0.6 | Design system no código: tokens claro/escuro, fontes, shadcn (Base UI) ajustado, tema por cookie, shell (menu lateral recolhível, nav do celular) | grande | 0.3 | ⬜ |
+| 0.7 | Auth: Better Auth, `user:create` e `user:reset-password`, tela de login, middleware `authed`, layout autenticado, cabeçalhos de segurança | médio | 0.5, 0.6 | ⬜ |
+| 0.8 | E2E: Playwright, seed com áudios gerados, script de capturas (1280/390, claro/escuro) | médio | 0.7 | ⬜ |
+| 0.9 | CI: repositório privado no GitHub, Actions em cada PR (`gate:all`, e2e, gitleaks, `pnpm audit`) | pequeno | 0.8 | ⬜ |
+
+## Fase 1: MVP (estudar um texto de ponta a ponta)
+
+| id | Item | Porte | Depende | Estado |
+|---|---|---|---|---|
+| 1.1 | Ajustes (salvam sozinhos); serve de modelo para as próximas features | pequeno | 0.9 | ⬜ |
+| 1.2 | Cadastro, etapa 1: texto, idiomas, variantes, tags, notas, divisão em frases; lista de Textos com filtros, "incompleto" e arquivar | grande | 1.1 | ⬜ |
+| 1.3 | Upload de áudio: `StorageAdapter`, URL assinada, confirmação, forma de onda, órfãos | médio | 1.2 | ⬜ |
+| 1.4 | Motor do player e mini-player: `HTMLAudioElement` único, laço rAF, fila, Media Session | grande | 1.3 | ⬜ |
+| 1.5 | Marcação: tap-to-mark, desconto do toque, ajuste fino, "distribuir nas frases vazias" | grande | 1.4 | ⬜ |
+| 1.6 | Detalhe do texto e Desvendar | médio | 1.5 | ⬜ |
+| 1.7 | Praticar: karaokê, clique na frase, loop, velocidade; contagem de escuta (regra dos 80%) | médio | 1.6 | ⬜ |
+| 1.8 | Dominar: repetir N vezes ou por X minutos; mudança de fase com autoavaliação | médio | 1.7 | ⬜ |
+| 1.9 | Tempo de estudo: rastreio pelo relógio, batida de 30 s, `sendBeacon` | médio | 1.7 | ⬜ |
+| 1.10 | Ouvir/playlist: por tags, seleção ou fase; embaralhar e repetir | médio | 1.9 | ⬜ |
+| 1.11 | Hoje (tela inicial) | médio | 1.10 | ⬜ |
+| 1.12 | Deploy: Dockerfile, `/health`, logs com pino, GHCR, Garage e app no Coolify, webhook no merge para `main` | médio | 1.11 + domínio | ⬜ |
+
+## Fase 2: revisão (detalhar quando o MVP estiver perto do fim)
+
+| id | Item | Estado |
+|---|---|---|
+| 2.1 | Cards (Escuta e Leitura) com FSRS: revisão normal e estudo livre | ⬜ |
+| 2.2 | Dicionário: extração, triagem de vocabulário, cores na leitura | ⬜ |
+
+## Fase 3: evolução (detalhar depois)
+
+| id | Item | Estado |
+|---|---|---|
+| 3.1 | Progresso geral e por tag, mapa de calor, gráficos | ⬜ |
+| 3.2 | Meta diária, ofensiva e conquistas | ⬜ |
+
+## Pendências de fora
+
+- Repositório privado no GitHub: antes da 0.9.
+- Domínio e subdomínios (app e storage): antes da 1.12.
