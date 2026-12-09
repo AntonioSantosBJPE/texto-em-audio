@@ -1,0 +1,180 @@
+import { describe, expect, it } from 'vitest';
+import { checkServerFns, type Exception } from './check-server-fns';
+
+const FILE = 'src/features/demo/demo.server.ts';
+const HEAD = `import { createServerFn } from '@tanstack/react-start';
+import { authed } from '@/server/auth/middleware';
+import { z } from 'zod';
+import { createCardInput } from './schemas';
+`;
+
+const check = (body: string, exceptions: Exception[] = [], head = HEAD) =>
+  checkServerFns([{ path: FILE, source: `${head}\n${body}` }], exceptions);
+
+describe('authed', () => {
+  it('reprova server function sem middleware', () => {
+    const errors = check(`export const ping = createServerFn().handler(async () => 'ok');`);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatch(/^src\/features\/demo\/demo\.server\.ts:\d+ .*`ping`.*authed/);
+  });
+
+  it('reprova middleware que não contém authed', () => {
+    const errors = check(`export const ping = createServerFn().middleware([logging]).handler(async () => 'ok');`);
+    expect(errors).toHaveLength(1);
+  });
+
+  it('aprova com authed', () => {
+    expect(check(`export const ping = createServerFn().middleware([authed]).handler(async () => 'ok');`)).toEqual([]);
+  });
+
+  it('aponta a linha da chamada', () => {
+    const [error] = check(`\n\nexport const ping = createServerFn().handler(async () => 'ok');`);
+    expect(error).toContain(':8 ');
+  });
+});
+
+describe('validação de data', () => {
+  it('reprova handler com data sem validador', () => {
+    const errors = check(
+      `export const f = createServerFn({ method: 'POST' }).middleware([authed]).handler(async ({ data }) => data);`,
+    );
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatch(/usa `data` sem validar com Zod/);
+  });
+
+  it('aprova com schema declarado com z.', () => {
+    expect(
+      check(`export const f = createServerFn({ method: 'POST' })
+        .middleware([authed])
+        .validator(z.object({ id: z.string() }))
+        .handler(async ({ data }) => data);`),
+    ).toEqual([]);
+  });
+
+  it('aprova com schema importado de schemas.ts', () => {
+    expect(
+      check(`export const f = createServerFn({ method: 'POST' })
+        .middleware([authed])
+        .validator(createCardInput)
+        .handler(async ({ data }) => data);`),
+    ).toEqual([]);
+  });
+
+  it('aprova com schema local declarado com z.', () => {
+    expect(
+      check(`const input = z.object({ id: z.string() });
+      export const f = createServerFn().middleware([authed]).validator(input).handler(async ({ data }) => data);`),
+    ).toEqual([]);
+  });
+
+  it('aceita inputValidator, nome usado em versões novas do TanStack Start', () => {
+    expect(
+      check(`export const f = createServerFn()
+        .middleware([authed])
+        .inputValidator(z.string())
+        .handler(async ({ data }) => data);`),
+    ).toEqual([]);
+  });
+
+  it('reprova validador que não é schema Zod', () => {
+    const errors = check(`export const f = createServerFn()
+      .middleware([authed])
+      .validator((input: unknown) => input as string)
+      .handler(async ({ data }) => data);`);
+    expect(errors).toHaveLength(1);
+  });
+
+  it('aprova handler sem data e sem validador', () => {
+    expect(
+      check(`export const f = createServerFn().middleware([authed]).handler(async ({ context }) => context.userId);`),
+    ).toEqual([]);
+    expect(check(`export const g = createServerFn().middleware([authed]).handler(async () => 1);`)).toEqual([]);
+  });
+
+  it('reprova parâmetro inteiro que lê data', () => {
+    expect(
+      check(`export const f = createServerFn().middleware([authed]).handler(async (ctx) => ctx.data);`),
+    ).toHaveLength(1);
+  });
+
+  it('reprova parâmetro inteiro repassado adiante', () => {
+    expect(
+      check(`export const f = createServerFn().middleware([authed]).handler(async (ctx) => run(ctx));`),
+    ).toHaveLength(1);
+  });
+
+  it('aprova parâmetro inteiro que só lê context', () => {
+    expect(
+      check(`export const f = createServerFn().middleware([authed]).handler(async (ctx) => ctx.context.userId);`),
+    ).toEqual([]);
+  });
+
+  it('reprova desestruturação com renomeação e com resto', () => {
+    expect(
+      check(`export const f = createServerFn().middleware([authed]).handler(async ({ data: input }) => input);`),
+    ).toHaveLength(1);
+    expect(
+      check(`export const g = createServerFn().middleware([authed]).handler(async ({ ...rest }) => rest);`),
+    ).toHaveLength(1);
+  });
+
+  it('trata handler que não é função inline como uso de data', () => {
+    expect(check(`export const f = createServerFn().middleware([authed]).handler(impl);`)).toHaveLength(1);
+  });
+});
+
+describe('createServerFn com outro nome', () => {
+  it('pega import com alias', () => {
+    const head = `import { createServerFn as makeFn } from '@tanstack/react-start';\nimport { authed } from './m';`;
+    const errors = check(`export const f = makeFn().handler(async () => 1);`, [], head);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatch(/authed/);
+  });
+
+  it('pega import por namespace', () => {
+    const head = `import * as start from '@tanstack/react-start';`;
+    expect(check(`export const f = start.createServerFn().handler(async () => 1);`, [], head)).toHaveLength(1);
+  });
+
+  it('ignora função de mesmo nome vinda de outro pacote', () => {
+    const head = `import { createServerFn } from 'outro-pacote';`;
+    expect(check(`export const f = createServerFn().handler(async () => 1);`, [], head)).toEqual([]);
+  });
+});
+
+describe('exceções', () => {
+  const body = `export const pub = createServerFn().handler(async () => 'ok');`;
+  const exception: Exception = { file: FILE, name: 'pub', reason: 'rota pública de saúde' };
+
+  it('aprova função listada', () => {
+    expect(check(body, [exception])).toEqual([]);
+  });
+
+  it('só vale para o arquivo e o nome listados', () => {
+    const errors = check(body, [{ ...exception, name: 'outra' }]);
+    expect(errors.some((e) => /authed/.test(e))).toBe(true);
+    expect(errors.some((e) => /exceção sem uso/.test(e))).toBe(true);
+  });
+
+  it('reprova exceção sem uso, mesmo se a função não existe', () => {
+    const errors = check(`export const ok = createServerFn().middleware([authed]).handler(async () => 1);`, [
+      { file: FILE, name: 'fantasma', reason: 'x' },
+    ]);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatch(/exceção sem uso/);
+  });
+
+  it('reprova exceção de função que já cumpre a regra', () => {
+    const errors = check(`export const ok = createServerFn().middleware([authed]).handler(async () => 1);`, [
+      { file: FILE, name: 'ok', reason: 'x' },
+    ]);
+    expect(errors).toHaveLength(1);
+  });
+});
+
+describe('erros de sintaxe', () => {
+  it('relata arquivo que não parseia', () => {
+    const errors = check(`export const = createServerFn(`);
+    expect(errors.some((e) => /erro de sintaxe/.test(e))).toBe(true);
+  });
+});
