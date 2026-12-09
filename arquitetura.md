@@ -27,29 +27,26 @@ src/
   shared/lib/           utilitários sem tela
 ```
 
-### Fronteiras (verificadas por script)
+### Fronteiras (verificadas pelo Biome)
 
 - `domain` não importa React, Drizzle, TanStack nem outras pastas do app.
 - Só `*.server.ts` importa `server/`.
 - Uma feature não importa outra; o que duas usam vai para `shared`. Rota não importa rota.
-- Import relativo dentro do mesmo módulo e `@/` fora dele. Sem `index.ts` reexportando.
+- Sem `index.ts` reexportando.
 
 ### Gates
 
-- `pnpm gate`: lint, typecheck e testes afetados, em paralelo e com orçamento de tempo (60 s). Teste lento é defeito. `pnpm gate:all` roda a suíte inteira.
-- Pre-commit roda `pnpm gate` e o gitleaks; o GitHub Actions roda `gate:all`, gitleaks e `pnpm audit` a cada push.
+- `pnpm gate`: Biome, typecheck e testes afetados, em paralelo, com orçamento de 60 s. Teste lento é defeito.
+  Mudança em `package.json`, lockfile, configs ou `src/server/db/**` roda a suíte inteira.
+- `pnpm gate:all`: suíte inteira e `pnpm build`.
+- Pre-commit (`.githooks`) roda gitleaks e `pnpm gate`; o GitHub Actions roda `gate:all`, e2e, gitleaks e `pnpm audit`.
 - TypeScript estrito (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`).
-- Biome com `--error-on-warnings`, a11y ligada, `noConsole`, `noAwaitInLoops`.
-- Scripts:
-  - Fronteiras de import.
-  - Componentes do shadcn: proíbe `button`, `input`, `select`, `textarea`, `table`, `dialog` e `hr` nativos.
-  - Tokens: proíbe cor solta e valor arbitrário do Tailwind fora do `styles.css`.
-  - Chaves de consulta só em `queries.ts`.
-  - Tamanho de componente: no máximo 160 linhas.
-  - Migrações em dia com o schema.
-  - Eventos imutáveis: sem `update`/`delete` nas tabelas de eventos (ver seção 5).
-  - Toda server function usa o middleware `authed` (ver seção 6).
-  - Toda server function que recebe dados valida com Zod (ver seção 6).
+- Biome com `--error-on-warnings`, a11y ligada, `noConsole`, `noAwaitInLoops` e as fronteiras de import
+  (`noRestrictedImports` por pasta).
+- Na 0.5: migrações em dia (`drizzle-kit check`) e script que exige o middleware `authed` e Zod em toda
+  server function (seção 6).
+- Regra nova (componentes, tokens, chaves de consulta, tamanho…) só entra quando uma lição se repete
+  (seção 7), com a prova de que pega o caso.
 - Comentário só para explicar o porquê não óbvio.
 
 ### Testes
@@ -217,8 +214,7 @@ Cada tipo de estado tem um lugar só.
 - O horário do evento vem do aparelho. O servidor rejeita horário mais de 5 min no futuro
   e guarda `received_at`.
 - Eventos são **imutáveis**: só se acrescenta. Exceção: `active_seconds` da sessão aberta.
-  Voltar de fase é um novo `phase_change`. Um script do gate proíbe `update` e `delete`
-  nas tabelas de eventos fora do arquivo que grava a sessão.
+  Voltar de fase é um novo `phase_change`.
 
 ## 6. Autenticação e segurança
 
