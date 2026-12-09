@@ -227,7 +227,7 @@ Cada texto tem um status de fase:
 
 ### Autenticação
 - **E-mail + senha** com Better Auth.
-- **Cadastro público desativado** depois de criar a minha conta.
+- **Cadastro público desativado** desde o início; a conta é criada por comando no servidor.
 - **Sessão longa** (ex.: 30 dias) para uso no celular.
 - Sem 2FA no MVP.
 - Limite de tamanho de upload por arquivo.

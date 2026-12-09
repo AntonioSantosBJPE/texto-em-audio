@@ -1,0 +1,346 @@
+# Arquitetura
+
+Decisões técnicas do Texto em Áudio. Produto em `ideia.md`, telas em `design/`.
+O código é escrito por agentes: o que pode ser verificado por script vira gate.
+
+## 1. Repositório, estrutura e gates de qualidade
+
+### Forma
+
+- Um app só (TanStack Start), sem monorepo. Um worker futuro em Python (WhisperX) fica em `worker/`, com Dockerfile próprio.
+- Node 24, pnpm, TypeScript 7, Biome 2 (lint e formatação), Vitest. Versões exatas no `package.json`.
+- Código, pastas, banco e rotas em inglês; interface, documentos e commits em português.
+- Interface só em português, sem i18n.
+
+### Pastas
+
+```
+src/
+  routes/               a rota só monta a tela; `_authed` garante a sessão
+  features/<domínio>/   componentes, `queries.ts` (chaves e opções do Query),
+                        `*.server.ts` (server functions), `schemas.ts` (Zod)
+  domain/               regras puras (frases, escutas, ofensiva, FSRS)
+  server/               db (schema Drizzle), storage, auth, eventos
+  shared/ui/            só shadcn, gerado pelo CLI
+  shared/components/    peças nossas (Player, Waveform, Stamp, PhaseBadge, SentenceTrail)
+  shared/audio/         motor único do player (tela de estudo e mini-player)
+  shared/lib/           utilitários sem tela
+```
+
+### Fronteiras (verificadas por script)
+
+- `domain` não importa React, Drizzle, TanStack nem outras pastas do app.
+- Só `*.server.ts` importa `server/`.
+- Uma feature não importa outra; o que duas usam vai para `shared`. Rota não importa rota.
+- Import relativo dentro do mesmo módulo e `@/` fora dele. Sem `index.ts` reexportando.
+
+### Gates
+
+- `pnpm gate`: lint, typecheck e testes afetados, em paralelo e com orçamento de tempo (60 s). Teste lento é defeito. `pnpm gate:all` roda a suíte inteira.
+- Pre-commit roda `pnpm gate` e o gitleaks; o GitHub Actions roda `gate:all`, gitleaks e `pnpm audit` a cada push.
+- TypeScript estrito (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`).
+- Biome com `--error-on-warnings`, a11y ligada, `noConsole`, `noAwaitInLoops`.
+- Scripts:
+  - Fronteiras de import.
+  - Componentes do shadcn: proíbe `button`, `input`, `select`, `textarea`, `table`, `dialog` e `hr` nativos.
+  - Tokens: proíbe cor solta e valor arbitrário do Tailwind fora do `styles.css`.
+  - Chaves de consulta só em `queries.ts`.
+  - Tamanho de componente: no máximo 160 linhas.
+  - Migrações em dia com o schema.
+  - Eventos imutáveis: sem `update`/`delete` nas tabelas de eventos (ver seção 5).
+  - Toda server function usa o middleware `authed` (ver seção 6).
+  - Toda server function que recebe dados valida com Zod (ver seção 6).
+- Comentário só para explicar o porquê não óbvio.
+
+### Testes
+
+- Unitário (`*.test.ts`): `domain`.
+- DOM (`*.dom.test.tsx`, happy-dom): componentes e telas, com axe nas telas principais.
+- Banco (`*.db.test.ts`): Postgres real, cada teste numa transação desfeita no fim.
+- E2E (Playwright) fora do gate rápido: poucos fluxos do player, rodando no CI e no fechamento de cada entrega.
+
+### Fora (inspirado no task-door, não se aplica aqui)
+
+i18n, RLS/multi-tenant, prova de plano de consulta, camadas por módulo de API.
+
+## 2. Modelo de dados
+
+### Convenções
+
+- Nomes de tabelas, colunas e enums em inglês, `snake_case` no banco (Drizzle mapeia para `camelCase` no código).
+- IDs UUID v7, gerados no app.
+- Toda tabela de dados tem `user_id`; toda consulta filtra pelo dono da sessão.
+- Datas em `timestamptz`, com `created_at` e `updated_at` nas tabelas de cadastro.
+- Tempos de áudio em milissegundos inteiros (`start_ms`, `end_ms`, `duration_ms`).
+- Idiomas em códigos BCP 47 (`en`, `pt-BR`, `es`), de uma lista fixa no código.
+- Números de progresso (escutas, tempo, ofensiva) são calculados a partir dos eventos.
+  Exceção: `text.phase`, gravada na mesma transação do evento `phase_change`.
+- Texto com histórico é arquivado (`archived_at`); apagar de verdade só vale para texto sem eventos.
+
+### Tabelas do MVP
+
+- Better Auth: `user`, `session`, `account`, `verification`.
+- `user_settings`: `user_id`, `default_text_language`, `default_translation_language`,
+  `daily_goal_minutes`, `new_cards_per_day`, `reviews_per_day`, `default_playback_rate`,
+  `mark_offset_ms` (padrão 150), `timezone` (padrão `America/Recife`).
+- `text`: `id`, `user_id`, `title`, `source_url`, `language`, `translation_language`,
+  `phase` (`new` | `unraveling` | `practicing` | `mastering` | `done`), `notes` (markdown), `archived_at`.
+- `tag`: `id`, `user_id`, `name`. `text_tag`: `text_id`, `tag_id`.
+- `text_variant`: `id`, `text_id`, `label`, `position`, `audio_file_id`, `full_translation`.
+- `audio_file`: `id`, `user_id`, `storage_key`, `mime_type`, `size_bytes`, `duration_ms`,
+  `status` (`pending` | `ready`), `peaks` (cerca de 1.000 pontos da onda).
+- `sentence`: `id`, `variant_id`, `position`, `original`, `translation`, `note`,
+  `start_ms`, `end_ms`, `ends_paragraph`, `audio_file_id` (opcional, futuro: áudio por frase).
+  O texto completo original é montado a partir das frases; a tradução completa fica em `text_variant`.
+
+### Eventos (uma tabela por tipo)
+
+- `study_session`: `id`, `user_id`, `text_id`, `variant_id`, `mode`, `started_at`, `ended_at`, `active_seconds`, `received_at`.
+- `listen`: `id`, `user_id`, `text_id`, `variant_id`, `phase`, `source` (`study` | `playlist`), `listened_at`, `received_at`.
+- `phase_change`: `id`, `user_id`, `text_id`, `from_phase`, `to_phase`, `self_assessment` (60 | 80 | 95), `changed_at`, `received_at`.
+
+### Playlist
+
+- Não é salva no MVP: é montada na hora (tags, seleção ou fase) e o critério fica na URL.
+- Só a fila em reprodução é guardada, para o mini-player sobreviver a um recarregamento.
+
+### Fases seguintes (esboço, criadas quando chegarem)
+
+- Fase 2: `card` (frase, tipo `listening` | `reading`, estado FSRS), `card_review`,
+  `word` (termo, idioma, status, `base_word_id` para agrupar), `word_occurrence`, `word_status_change`.
+- Fase 3: `achievement_unlock` (`achievement_key`, `unlocked_at`).
+
+## 3. Áudio
+
+### Storage
+
+- **Garage** (S3-compatível, leve), no Coolify e no `docker compose` de desenvolvimento,
+  acessado só pelo `StorageAdapter`.
+- Formatos: **MP3 e M4A (AAC)**, até **50 MB** por arquivo, sem conversão no servidor.
+- Chave imutável `audio/<user_id>/<uuid>.<ext>`; trocar o áudio gera arquivo novo.
+
+### Upload
+
+1. O app cria `audio_file` com `status = pending` e devolve uma URL assinada de envio.
+2. O navegador envia direto ao storage (com progresso), lê a duração e calcula
+   a forma de onda (~1.000 pontos).
+3. O navegador confirma; o servidor confere tamanho e tipo no storage e marca `ready`.
+
+- Pendentes há mais de 24 h são apagados quando um novo upload começa.
+
+### Reprodução
+
+- URL assinada válida por 12 h, com o horário da assinatura arredondado para a janela
+  (mesma URL na janela, para aproveitar o cache). Se expirar, o player renova e
+  continua do mesmo ponto.
+- **Motor único:** um `HTMLAudioElement` para o app inteiro, controlado por uma classe
+  em `shared/audio`, fora da árvore do React. A tela de estudo e o mini-player só leem dele.
+- Um laço `requestAnimationFrame` sincroniza o karaokê, o loop de frase e a parada em
+  `end_ms` (o `timeupdate` é grosseiro demais).
+- **Media Session:** título, tocar/pausar, ±5 s e, na playlist, próxima/anterior,
+  na tela bloqueada e no fone.
+
+### Escuta
+
+- Conta quando o áudio termina **e** pelo menos 80% da duração foi de fato tocada
+  naquela passada. Loop de frase não conta.
+- Se a gravação da escuta falhar por rede, o app tenta de novo em segundo plano.
+
+### Marcação (tap-to-mark)
+
+- Cada marca desconta `mark_offset_ms` (padrão 150 ms, ajustável em Ajustes) para
+  compensar o atraso do toque; o ajuste fino corrige o resto.
+
+## 4. Estado no cliente
+
+Cada tipo de estado tem um lugar só.
+
+| Estado | Onde |
+|---|---|
+| Dados do servidor | TanStack Query (`queries.ts` da feature) |
+| Filtros, critério da playlist, posição no Desvendar | URL (search params validados com Zod) |
+| Tema e menu recolhido | cookie (lido no SSR) |
+| Player e fila em reprodução | motor em `shared/audio`; fila no localStorage do aparelho |
+| Coisas passageiras (tradução revelada, menu aberto) | `useState` |
+
+### Dados do servidor
+
+- O loader da rota faz `ensureQueryData`; o componente lê com `useSuspenseQuery`.
+  Proibido buscar dado com `useEffect` + `useState`.
+- Depois de salvar, o padrão é invalidar a consulta. Atualização otimista só no
+  contador de escutas e nos ajustes.
+
+### SSR
+
+- Ligado no geral (Hoje, Textos, Ajustes).
+- Telas que dependem do áudio (estudo, marcação, Ouvir) usam `ssr: 'data-only'`.
+
+### Player
+
+- Sem biblioteca de estado: o motor expõe `subscribe` e os componentes leem por
+  hooks com `useSyncExternalStore`.
+- A fila em reprodução é do aparelho (celular e computador têm filas próprias).
+
+### Formulários
+
+- TanStack Form + Zod; o mesmo esquema valida no cliente e na server function.
+- Ajustes salvam sozinhos após ~500 ms sem mudança, com aviso discreto se falhar.
+
+### Cadastro em etapas
+
+- Cada etapa grava no servidor: a etapa 1 cria o texto, as seguintes o editam.
+- Texto sem áudio ou sem marcação aparece como "incompleto", com "continuar cadastro".
+
+## 5. Registro de eventos
+
+### Tempo de estudo
+
+- Conta enquanto há **áudio tocando** ou houve **interação nos últimos 3 minutos**, em
+  Desvendar, Praticar, Dominar, Ouvir/playlist e Cards (Fase 2).
+  Cadastro e marcação não contam.
+- Medido **pelo relógio**: o app guarda o horário de cada mudança de estado (tocou, pausou,
+  interagiu, inativo) e soma os intervalos ativos, com teto de 3 min sem sinal.
+  Nada de contar ticks: no celular os timers em segundo plano atrasam.
+
+### Sessão
+
+- Uma sessão por **(texto, modo) contínuo**. Trocar de texto ou de modo, ou ficar 30 min
+  parado, abre outra. Na playlist, cada faixa é uma sessão do texto que está tocando (modo `playlist`).
+- **Batida a cada 30 s** com o **total** de segundos ativos; o servidor guarda o maior valor.
+  Ao esconder ou fechar a aba, um último envio com `sendBeacon`.
+- O dia da sessão é o dia em que ela começou, no fuso do usuário.
+
+### Gravação
+
+- O cliente gera o ID (UUID v7) de toda sessão, escuta e mudança de fase; o servidor
+  grava com `ON CONFLICT DO NOTHING`. Reenviar nunca duplica.
+- O horário do evento vem do aparelho. O servidor rejeita horário mais de 5 min no futuro
+  e guarda `received_at`.
+- Eventos são **imutáveis**: só se acrescenta. Exceção: `active_seconds` da sessão aberta.
+  Voltar de fase é um novo `phase_change`. Um script do gate proíbe `update` e `delete`
+  nas tabelas de eventos fora do arquivo que grava a sessão.
+
+## 6. Autenticação e segurança
+
+### Conta e sessão
+
+- Cadastro desligado desde o início (`disableSignUp`). A conta é criada com `pnpm user:create`,
+  e a senha é trocada com `pnpm user:reset-password`, ambos no terminal do Coolify.
+  Sem "esqueci a senha" na interface.
+- Sessão de 30 dias, renovada uma vez por dia quando usada. Cookie `httpOnly`, `Secure`,
+  `SameSite=Lax`; origem confiável só o domínio do app.
+- Limite de tentativas de login do próprio Better Auth, em memória (uma instância).
+
+### Server functions
+
+- Toda `createServerFn` usa o middleware `authed`, que confere a sessão e injeta o `userId`.
+  Exceções (login) ficam numa lista com o motivo. Verificado por script no gate.
+- Toda server function que recebe dados valida com Zod. Verificado por script no gate.
+- Toda consulta filtra pelo `userId` da sessão.
+
+### Storage
+
+- Bucket privado; só URLs assinadas, geradas depois de conferir o dono.
+- A URL de envio assina tamanho e tipo; a confirmação confere de novo e apaga o arquivo
+  se não bater.
+- CORS só para o domínio do app.
+
+### Navegador
+
+- CSP: scripts só do app; áudio e envio só do domínio do storage.
+- HSTS (Traefik), `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`.
+- Notas em Markdown renderizadas sem HTML cru (`react-markdown` sem `rehype-raw`).
+
+### Segredos e dependências
+
+- Variáveis de ambiente validadas com Zod na subida; se faltar uma, o app não sobe.
+  Só `.env.example` no repositório.
+- gitleaks no pre-commit e no CI.
+- pnpm com `minimumReleaseAge` de 7 dias, `allowBuilds` explícito e `pnpm audit` no CI.
+
+## 7. Qualidade e processo dos agentes
+
+### Instruções
+
+- `CLAUDE.md` curto na raiz: onde está cada coisa, fluxo de entrega, inegociáveis.
+- `.claude/rules/` com frontend, server, testes e design, carregadas só quando o agente
+  mexe nos arquivos da área. `arquitetura.md` é o porquê; as regras são o como.
+
+### Papéis e modelos
+
+- **Orquestrador (Opus):** conversa com o dono, escreve spec e plano, despacha e confere.
+  Não lê código nem arquivos grandes: lê specs, planos e relatórios.
+- **Implementador (Sonnet):** código e testes, um commit por tarefa, gate verde em cada commit.
+- **Verificador (Sonnet, contexto novo):** no fim de cada fase, sem ter escrito o código.
+  Pergunta central: "este teste falharia se o comportamento estivesse errado?"
+- **Haiku:** `/conformance` sobre o diff, comparação de capturas com o protótipo,
+  exploração e tarefas pequenas com instrução fechada.
+- **Escalonamento para Opus só com autorização do dono:** quando o Sonnet devolve a mesma
+  tarefa com o gate vermelho em duas rodadas, ou para com uma dúvida técnica que o plano
+  não resolve.
+
+### Fluxo por porte
+
+| Porte | Sinal | O que acontece | Portão do dono |
+|---|---|---|---|
+| Pequeno | ≤ 3 arquivos, sem regra nova | código + gate | merge |
+| Médio | uma tela ou uma regra | spec curta com critérios + tarefas | plano |
+| Grande | várias telas ou tabelas | spec, plano por fases, verificação por fase | regras e plano |
+
+- Tela muda primeiro no protótipo (`design/telas`) e volta para aprovação antes do código.
+
+### Git
+
+- Uma branch por entrega e PR para `main`; o CI roda `gate:all` e o e2e.
+- Merge só com o "sim" do dono. Conventional Commits em português.
+
+### Verificação
+
+- No fechamento: capturas pelo Playwright (1280/390 px, claro/escuro) comparadas
+  com o protótipo.
+- Sem meta de cobertura em %. Teste de mutação (Stryker) em `src/domain` no fechamento de cada fase.
+- Toda regra nova do gate vem com a prova de que pega o caso que a motivou.
+
+### Decisões e lições
+
+- `ideia.md` (produto) e `arquitetura.md` (técnica) são a fonte da verdade, editados só
+  com autorização do dono. A spec de cada entrega aponta a seção que cumpre.
+- `specs/LESSONS.md`: lição que se repete em duas entregas vira regra ou script, com o ok do dono.
+
+## 8. Ambiente de desenvolvimento, CI e deploy
+
+### Local
+
+- `docker compose` com Postgres e Garage; o app roda na máquina com `pnpm dev`.
+- Dois bancos: desenvolvimento (volume persistente) e teste (tmpfs, outra porta).
+- `pnpm storage:init` cria bucket, chave e CORS no Garage.
+- `pnpm db:seed`: 3 textos fictícios em fases diferentes, com áudios curtos gerados,
+  guardados no repositório. Nenhum texto do Mairo (direitos autorais). O e2e usa o mesmo seed.
+- Versões fixas: `.nvmrc` (Node 24), `engines` e `packageManager` no `package.json`,
+  `--frozen-lockfile` no CI.
+
+### Imagem
+
+- Multi-stage sobre `node:24-slim`, com usuário sem privilégio.
+- Na subida: migrações, depois o servidor.
+- `/health` confere o banco; o Coolify usa para saber se o deploy subiu e avisa quando falha.
+
+### CI (GitHub Actions)
+
+- Em cada PR: `gate:all`, e2e (Postgres e Garage como serviços), gitleaks, `pnpm audit`.
+- No merge para `main`: as mesmas checagens, imagem no GHCR (tag do commit + `latest`)
+  e webhook do Coolify.
+- Repositório privado no GitHub, criado quando a primeira entrega for para PR.
+
+### Ambientes e rollback
+
+- Só local e produção.
+- Rollback: o Coolify sobe a imagem do commit anterior.
+- Migrações só acrescentam; remover ou renomear coluna fica para uma entrega seguinte,
+  quando nenhuma versão no ar depende dela.
+
+### Logs
+
+- JSON no stdout (pino), visto no Coolify.
+- Nada de senha, token ou URL assinada nos logs (filtro no logger).
+- Sem Sentry nem APM no MVP.
