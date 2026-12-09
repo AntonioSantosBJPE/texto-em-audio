@@ -87,6 +87,14 @@
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
 }
 
+/* Mesmo CSS que o Base UI injetaria num <style> (barrado pelo CSP; ver CSPProvider no __root). */
+.base-ui-disable-scrollbar {
+  scrollbar-width: none;
+}
+.base-ui-disable-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @layer base {
   * {
     border-color: var(--border);

@@ -3,6 +3,7 @@ import { LogOut } from 'lucide-react';
 import { useState } from 'react';
 import { GOAL_MAX, GOAL_MIN, GOAL_STEP, isLanguage, LANGUAGES, type Language } from '@/domain/settings';
 import { NumberStepper } from '@/shared/components/number-stepper';
+import { SelectFallback, useIsClient } from '@/shared/components/select-fallback';
 import { setTheme, type Theme } from '@/shared/lib/theme';
 import { Button } from '@/shared/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
@@ -32,6 +33,8 @@ function LanguageSelect({
   blocked: Language;
   onChange: (language: Language) => void;
 }) {
+  const isClient = useIsClient();
+  if (!isClient) return <SelectFallback label={LANGUAGE_LABELS[value]} ariaLabel={label} />;
   return (
     <Select
       value={value}
@@ -150,6 +153,7 @@ export function SettingsPage({ email, initialTheme, onSignOut }: SettingsPagePro
 
         <SettingsSection title="Aparência">
           <SettingsRow
+            textOnlyOnDesktop
             control={
               <ToggleGroup
                 aria-label="Tema"
@@ -181,8 +185,9 @@ export function SettingsPage({ email, initialTheme, onSignOut }: SettingsPagePro
             <b className="hidden text-[14.5px] font-semibold desk:order-1 desk:block">E-mail</b>
           </SettingsRow>
           <SettingsRow
+            textOnlyOnDesktop
             control={
-              <Button variant="destructive" size="sm" onClick={signOut}>
+              <Button variant="destructive" size="sm" onClick={signOut} className="px-0 desk:px-2.5">
                 <LogOut />
                 Sair
               </Button>

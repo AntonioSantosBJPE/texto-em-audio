@@ -14,10 +14,18 @@ export function SettingsSection({ title, children }: { title: string; children: 
 }
 
 // Linha de ajuste: texto à esquerda, controle à direita (quebra para baixo se faltar espaço).
-export function SettingsRow({ children, control }: { children: ReactNode; control?: ReactNode }) {
+export function SettingsRow({
+  children,
+  control,
+  textOnlyOnDesktop = false,
+}: {
+  children: ReactNode;
+  control?: ReactNode;
+  textOnlyOnDesktop?: boolean;
+}) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3.5 border-t border-border px-3.5 py-3 desk:px-[18px] desk:py-3.5 [h2+&]:border-t-0">
-      <div className="grid">{children}</div>
+      <div className={textOnlyOnDesktop ? 'hidden desk:grid' : 'grid'}>{children}</div>
       {control}
     </div>
   );

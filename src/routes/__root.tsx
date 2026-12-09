@@ -1,3 +1,4 @@
+import { CSPProvider } from '@base-ui/react/csp-provider';
 import type { QueryClient } from '@tanstack/react-query';
 import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from '@tanstack/react-router';
 import { createIsomorphicFn } from '@tanstack/react-start';
@@ -48,7 +49,8 @@ export function RootDocument({ children, theme }: { children: ReactNode; theme: 
         <HeadContent />
       </head>
       <body>
-        {children}
+        {/* O CSP do app não aceita <style> inline: o CSS que o Base UI injetaria está em styles.css. */}
+        <CSPProvider disableStyleElements>{children}</CSPProvider>
         <Scripts />
       </body>
     </html>

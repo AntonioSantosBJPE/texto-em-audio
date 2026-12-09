@@ -9,7 +9,7 @@ Verificação: Sonnet em contexto novo, ao final; conformance: Haiku.
   · feito quando: C-01 a C-04 · prova: C-01 a C-04
 - [x] **T03** Tela, salvamento automático, avisos e tema, com `queries.ts` e Select do shadcn.
   · feito quando: C-05, C-06, C-10 · prova: C-05, C-06, C-10
-- [ ] **T04** E2E, capturas e ajustes visuais.
+- [x] **T04** E2E, capturas e ajustes visuais.
   · feito quando: C-07 a C-09, C-11, C-12 · prova: C-07 a C-09, C-11, C-12
 
 ## Checagens
@@ -22,12 +22,12 @@ Verificação: Sonnet em contexto novo, ao final; conformance: Haiku.
 | C-04 | teste de banco | verde: `pnpm test:db` (settings.server.db.test.ts, 401; settings.db.test.ts, isolamento) |
 | C-05 | teste DOM | verde: `pnpm test:dom` (settings-page.dom.test.tsx; fila em save-queue.test.ts) |
 | C-06 | teste DOM | verde: `pnpm test:dom` (settings-page.dom.test.tsx) |
-| C-07 | e2e | |
-| C-08 | e2e | |
-| C-09 | e2e sobre o build | |
+| C-07 | e2e | `pnpm e2e e2e/ajustes.e2e.ts`: navegar, Sair e salvar idioma com o aviso aparecendo e sumindo: 3 passaram |
+| C-08 | e2e | `pnpm e2e`: tema (classe, SSR, cookie) e escuro→sistema: passaram |
+| C-09 | e2e sobre o build | `pnpm e2e`: HTML do servidor traz "30 min", sem `/_serverFn/` na hidratação; abrir o Select sem violação de CSP: passaram |
 | C-10 | teste DOM com axe | verde: `pnpm test:dom` (settings-page.dom.test.tsx, axe claro/escuro, teclado, limites) |
-| C-11 | capturas comparadas com o protótipo | |
-| C-12 | `pnpm gate:all` e `pnpm e2e` | |
+| C-11 | capturas comparadas com o protótipo | `pnpm captures /ajustes` 1280/390 claro/escuro lidas contra o protótipo; corrigido no celular: sem título "Tema", Sair à esquerda |
+| C-12 | `pnpm gate:all` e `pnpm e2e` | gate:all verde (biome, typecheck, testes, build); e2e 14 passaram |
 
 T01: `pnpm e2e` (7 testes existentes) verde sobre o build com a integração SSR do Query, sem erro de CSP;
 `router.dom.test.tsx` prova um `QueryClient` por chamada e o nonce no SSR. C-09 completo (HTML com os
@@ -45,3 +45,5 @@ fica para as capturas (T04). Mutações feitas e desfeitas: ordem do merge na fa
 ## Despachos
 
 - 2026-12-09: T01–T04 ao implementador (Sonnet)
+
+- T04: o Select do Base UI quebrava a CSP (`style` inline no SSR e `<style>` ao abrir). Solução: `SelectFallback` até montar no cliente e `CSPProvider disableStyleElements` com o CSS equivalente em `styles.css`.
