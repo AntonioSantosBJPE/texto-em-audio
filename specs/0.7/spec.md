@@ -72,3 +72,10 @@ Tela de Ajustes completa (1.1; aqui só um "Sair" provisório na página de Ajus
   se disponível, senão pela ausência de script inline sem hash/nonce no HTML).
 - **C-08** "Sair" encerra a sessão (cookie removido e sessão apagada no banco).
 - **C-09** `pnpm gate` e `pnpm gate:all` verdes, dentro do orçamento.
+
+## Limites aceitos
+
+- O rate limit do login confia em `X-Forwarded-For`; hoje dá para escapar forjando o cabeçalho. A correção é na 1.12: o Traefik sobrescreve o XFF e o Better Auth passa a usar `advanced.ipAddress.ipAddressHeaders`.
+- O erro 403 de origem (CSRF) aparece na tela como a mensagem genérica de login.
+- O rótulo "Mostrar/Ocultar senha" e a mensagem genérica para campos inválidos não vêm de protótipo.
+- `disabledPaths` compara caminho exato: `/callback/:id` e `/reset-password/:token` não podem ser desligados. Sem provedor social nem envio de e-mail, ficam inertes (302 para a página de erro e 400).
