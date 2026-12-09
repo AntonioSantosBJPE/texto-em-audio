@@ -36,6 +36,12 @@ describe('parseEnv', () => {
     expect(() => parseEnv({ ...valid, BETTER_AUTH_SECRET: 'curto-demais' })).not.toThrow(/curto-demais/);
   });
 
+  it('aceita o ambiente sem as variáveis do seed e valida as que vierem', () => {
+    expect(parseEnv(valid).SEED_USER_EMAIL).toBeUndefined();
+    expect(parseEnv({ ...valid, SEED_USER_EMAIL: 'dev@exemplo.com' }).SEED_USER_EMAIL).toBe('dev@exemplo.com');
+    expect(() => parseEnv({ ...valid, SEED_USER_PASSWORD: 'curta' })).toThrow(/SEED_USER_PASSWORD: inválida/);
+  });
+
   it('lista todas as variáveis com problema', () => {
     expect(() => parseEnv({})).toThrow(/S3_BUCKET[\s\S]*APP_URL/);
   });

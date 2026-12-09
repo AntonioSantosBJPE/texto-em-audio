@@ -23,6 +23,7 @@
     "db:up": "docker compose up -d --wait",
     "storage:init": "node scripts/storage-init.ts",
     "db:down": "docker compose down",
+    "db:seed": "node --import ./scripts/register-resolver.mjs scripts/db-seed.ts",
     "db:auth-schema": "node scripts/auth-schema.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migrate.ts",

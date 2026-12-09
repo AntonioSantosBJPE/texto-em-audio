@@ -1,0 +1,13 @@
+import { seedAccount } from '../src/server/db/seed';
+import { fail, openAuth, out } from './user-cli';
+
+if (process.env.NODE_ENV === 'production') fail('db:seed não roda em produção.');
+
+const { auth, env, close } = await openAuth();
+try {
+  const { SEED_USER_EMAIL: email, SEED_USER_PASSWORD: password } = env;
+  if (!email || !password) fail('Defina SEED_USER_EMAIL e SEED_USER_PASSWORD no .env (veja .env.example).');
+  out(`Conta de desenvolvimento ${email}: ${await seedAccount(auth, { email, password })}`);
+} finally {
+  await close();
+}
