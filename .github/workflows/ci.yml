@@ -116,7 +116,8 @@ jobs:
           echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$tarball" | sha256sum --check -
           tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" gitleaks
           sudo install -m 0755 "$RUNNER_TEMP/gitleaks" /usr/local/bin/gitleaks
-      - run: gitleaks git --redact --verbose
+      # Só o histórico alcançável do commit testado: sem isso o fetch-depth 0 traz as outras branches, e a chave falsa de uma prova vazaria para os PRs vizinhos.
+      - run: gitleaks git --redact --verbose --log-opts="HEAD"
       - run: corepack enable
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
