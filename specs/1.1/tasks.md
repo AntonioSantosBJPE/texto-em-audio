@@ -1,0 +1,34 @@
+# 1.1: tarefas
+
+Spec: [spec.md](spec.md). Implementador: Sonnet, um commit por tarefa.
+Verificação: Sonnet em contexto novo, ao final; conformance: Haiku.
+
+- [ ] **T01** TanStack Query integrado ao router e ao SSR.
+  · feito quando: um `QueryClient` por requisição, build sem erro de CSP · prova: C-09
+- [ ] **T02** Idiomas e regras da meta em `domain`, duas tabelas com migração, server functions.
+  · feito quando: C-01 a C-04 · prova: C-01 a C-04
+- [ ] **T03** Tela, salvamento automático, avisos e tema, com `queries.ts` e Select do shadcn.
+  · feito quando: C-05, C-06, C-10 · prova: C-05, C-06, C-10
+- [ ] **T04** E2E, capturas e ajustes visuais.
+  · feito quando: C-07 a C-09, C-11, C-12 · prova: C-07 a C-09, C-11, C-12
+
+## Checagens
+
+| Critério | Prova | Estado |
+|---|---|---|
+| C-01 | teste de banco | |
+| C-02 | teste de banco | |
+| C-03 | teste de banco | |
+| C-04 | teste de banco | |
+| C-05 | teste DOM | |
+| C-06 | teste DOM | |
+| C-07 | e2e | |
+| C-08 | e2e | |
+| C-09 | e2e sobre o build | |
+| C-10 | teste DOM com axe | |
+| C-11 | capturas comparadas com o protótipo | |
+| C-12 | `pnpm gate:all` e `pnpm e2e` | |
+
+## Despachos
+
+- 2026-12-09: T01–T04 ao implementador (Sonnet)

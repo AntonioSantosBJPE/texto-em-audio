@@ -244,7 +244,7 @@ Cada texto tem um status de fase:
 ## 8. Escopo do MVP e fases
 
 ### MVP — estudar um texto de ponta a ponta
-- Login e configurações básicas (idiomas, meta diária, limites de cards).
+- Login e configurações básicas (idiomas, meta diária, tema).
 - Cadastro de texto: variantes, frases, traduções, notas, tags.
 - Upload do áudio principal + marcação de tempos (tap-to-mark).
 - Modos **Desvendar**, **Praticar** e **Dominar**,
@@ -253,7 +253,7 @@ Cada texto tem um status de fase:
 - Registro de sessões e tempo de estudo.
 
 ### Fase 2 — revisão
-- **Cards** (Escuta e Leitura) com FSRS: revisão normal e estudo livre.
+- **Cards** (Escuta e Leitura) com FSRS: revisão normal e estudo livre, com limites diários.
 - **Dicionário:** extração automática, triagem de vocabulário, cores na leitura.
 
 ### Fase 3 — evolução

@@ -109,7 +109,8 @@ Referência visual: `design-system.html`.
   ajustar o fim de uma frase move o início da seguinte.
 - Playlist: a fila começa **embaralhada** por padrão; cada áudio concluído
   conta +1 escuta no respectivo texto.
-- Ajustes salvam automaticamente (sem botão Salvar).
+- Ajustes salvam automaticamente (sem botão Salvar): o aviso de salvo some em 3 s;
+  o de falha fica, com "Tentar de novo".
 
 ### Telas desenhadas (rascunho v0.1)
 - `telas/hoje-praticar.html` — Hoje e Praticar.
