@@ -1,13 +1,13 @@
-import { betterAuth } from 'better-auth';
-import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { newId } from '@/shared/lib/id';
+import { tanstackStartCookies } from 'better-auth/tanstack-start';
 import { db } from '../db/client';
-import * as schema from '../db/schema';
-import { baseAuthOptions } from './options';
+import { env } from '../env';
+import { createAuth } from './create-auth';
 
-export const auth = betterAuth({
-  ...baseAuthOptions,
-  database: drizzleAdapter(db, { provider: 'pg', schema }),
-  // O id é sempre do app (UUID v7); o banco não tem default.
-  advanced: { database: { generateId: () => newId() } },
+// O plugin de cookies precisa ser o último.
+export const auth = createAuth({
+  db,
+  secret: env.BETTER_AUTH_SECRET,
+  appUrl: env.APP_URL,
+  secureCookies: process.env.NODE_ENV === 'production',
+  plugins: [tanstackStartCookies()],
 });

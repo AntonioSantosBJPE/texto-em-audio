@@ -25,7 +25,9 @@
     "db:down": "docker compose down",
     "db:auth-schema": "node scripts/auth-schema.ts",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "node scripts/migrate.ts"
+    "db:migrate": "node scripts/migrate.ts",
+    "user:create": "node --import ./scripts/register-resolver.mjs scripts/user-create.ts",
+    "user:reset-password": "node --import ./scripts/register-resolver.mjs scripts/user-reset-password.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1183.0",
