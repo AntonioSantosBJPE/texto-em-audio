@@ -58,3 +58,12 @@ os três textos fictícios.
   capturas esperadas (4 por alvo) e as rotas do app saem logadas.
 - **C-07** `pnpm gate` e `pnpm gate:all` verdes e sem e2e; o Biome e o typecheck cobrem
   `e2e/` e os scripts novos.
+
+## Limites aceitos
+
+- **Tolerância do manifest.** O teste confere a duração com o `ffprobe` com tolerância de 50 ms. O MP3 tem folga
+  natural de cerca de 40 ms (frames e atraso do codificador), então a tolerância não pode ser menor.
+- **Rate limit fora do e2e.** O e2e manda um `x-forwarded-for` distinto por teste e não exercita o limite de
+  tentativas de login; esse limite tem teste de banco.
+- **Zod sem `jitless` nos scripts.** Os scripts (seed, captures, geração de áudio) não ativam o `jitless` do Zod,
+  porque não há CSP lá; só o app no navegador precisa dele.
