@@ -24,6 +24,7 @@ Código, pastas e rotas em inglês; interface, documentos e commits em portuguê
 
 Use `/deliver`. Porte pequeno: código + gate. Médio: spec curta + tarefas, dono aprova o plano.
 Grande: spec, plano por fases, verificação por fase. Uma branch por entrega.
+A entrega termina com push da branch e PR (resumo, critérios e provas); o merge é no GitHub, depois do "sim" do dono.
 Orquestrador (Opus) não lê código; implementador e verificador são Sonnet; Haiku faz conformance.
 Opus no lugar do Sonnet só com autorização do dono.
 
@@ -31,7 +32,7 @@ Opus no lugar do Sonnet só com autorização do dono.
 
 - Gate verde em todo commit. Nunca `--no-verify`. Não afrouxe TypeScript nem Biome para passar.
 - Decisão de produto ou arquitetura só com o dono; `ideia.md` e `arquitetura.md` só com autorização.
-- Merge em `main` só com o "sim" do dono. Sem push sem pedido.
+- Merge em `main` só com o "sim" do dono, por PR com o CI verde. Push só das branches de entrega, nunca da `main`; antes de cada push, `gitleaks git --redact` (o repositório é público).
 - Commits em Conventional Commits, em português, terminando com a linha `Co-Authored-By` do modelo que escreveu.
 - Nenhum segredo no repositório (só `.env.example`); gitleaks barra no hook.
 - Regra nova no gate só depois de lição repetida em duas entregas (`specs/LESSONS.md`), com prova.

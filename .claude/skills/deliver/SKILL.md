@@ -1,6 +1,6 @@
 ---
 name: deliver
-description: Conduz uma entrega do backlog do início ao merge: porte, spec, tarefas, despacho aos agentes, verificação, correções e merge com o ok do dono. Use ao começar ou retomar uma entrega.
+description: Conduz uma entrega do backlog do início ao merge: porte, spec, tarefas, despacho aos agentes, verificação, correções, PR e merge com o ok do dono. Use ao começar ou retomar uma entrega.
 ---
 
 # /deliver
@@ -30,7 +30,11 @@ Decisões só com o dono. O porquê do fluxo está em `arquitetura.md` §7.
    se for lição, anota em `LESSONS.md`. Mesma tarefa vermelha em duas
    rodadas, ou dúvida técnica que o plano não resolve: peça ao dono autorização para escalar a Opus.
 9. **Lições.** Registre em `specs/LESSONS.md` o que deu errado ou custou caro.
-10. **Merge** na `main` só com o "sim" explícito do dono. Nunca antes, nunca por conta própria.
+10. **PR.** Rode `gitleaks git --redact` (o repositório é público), faça push da branch de entrega e
+    abra o PR contra a `main` com resumo, tabela de critérios e provas. Acompanhe o CI (`gh pr checks`):
+    `verificar`, `e2e` e `seguranca` verdes.
+11. **Merge** no GitHub só com o "sim" explícito do dono e os três checks verdes. Nunca antes, nunca
+    por conta própria. Push direto na `main` é recusado pela proteção; push só das branches de entrega.
 
 ## Regras
 
