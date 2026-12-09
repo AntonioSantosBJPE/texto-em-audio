@@ -144,5 +144,31 @@ describe('Better Auth', () => {
       expect(await getDb().select().from(session)).toHaveLength(0);
       expect(await auth.api.getSession({ headers: new Headers({ cookie }) })).toBeNull();
     });
+
+    it('com sessão ativa, só entrar, sair e ler a sessão respondem; o resto é 404', async () => {
+      await createAccount(auth, { email: 'eu@exemplo.com', name: 'Eu', password: PASSWORD });
+      const login = await signIn('eu@exemplo.com', PASSWORD);
+      const cookie =
+        login.headers
+          .getSetCookie()
+          .find((c) => c.includes('session_token'))
+          ?.split(';')[0] ?? '';
+      const get = (path: string) =>
+        auth.handler(new Request(`${APP_URL}/api/auth${path}`, { headers: { cookie, origin: APP_URL } }));
+      expect((await get('/get-session')).status).toBe(200);
+      const gets = ['/list-sessions', '/list-accounts', '/account-info'];
+      expect(await Promise.all(gets.map(async (path) => (await get(path)).status))).toEqual(gets.map(() => 404));
+      const posts = [
+        '/update-user',
+        '/change-password',
+        '/revoke-session',
+        '/revoke-sessions',
+        '/revoke-other-sessions',
+        '/delete-user',
+        '/update-session',
+      ];
+      const statuses = await Promise.all(posts.map(async (path) => (await post(path, {}, { cookie })).status));
+      expect(statuses).toEqual(posts.map(() => 404));
+    });
   });
 });
