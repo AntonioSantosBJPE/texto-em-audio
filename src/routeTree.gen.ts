@@ -10,14 +10,21 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthedRouteImport } from './routes/_authed'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
 import { Route as AuthedAjustesRouteImport } from './routes/_authed/ajustes'
 import { Route as AuthedOuvirRouteImport } from './routes/_authed/ouvir'
 import { Route as AuthedTextosRouteImport } from './routes/_authed/textos'
 import { Route as DevUiRouteImport } from './routes/[_]dev.ui'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthedIndexRoute = AuthedIndexRouteImport.update({
@@ -45,48 +52,77 @@ const DevUiRoute = DevUiRouteImport.update({
   path: '/_dev/ui',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
+  '/login': typeof LoginRoute
   '/ajustes': typeof AuthedAjustesRoute
   '/ouvir': typeof AuthedOuvirRoute
   '/textos': typeof AuthedTextosRoute
   '/_dev/ui': typeof DevUiRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
+  '/login': typeof LoginRoute
   '/ajustes': typeof AuthedAjustesRoute
   '/ouvir': typeof AuthedOuvirRoute
   '/textos': typeof AuthedTextosRoute
   '/_dev/ui': typeof DevUiRoute
   '/': typeof AuthedIndexRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authed': typeof AuthedRouteWithChildren
+  '/login': typeof LoginRoute
   '/_authed/ajustes': typeof AuthedAjustesRoute
   '/_authed/ouvir': typeof AuthedOuvirRoute
   '/_authed/textos': typeof AuthedTextosRoute
   '/_dev/ui': typeof DevUiRoute
   '/_authed/': typeof AuthedIndexRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/ajustes' | '/ouvir' | '/textos' | '/_dev/ui'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/ajustes'
+    | '/ouvir'
+    | '/textos'
+    | '/_dev/ui'
+    | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/ajustes' | '/ouvir' | '/textos' | '/_dev/ui' | '/'
+  to:
+    | '/login'
+    | '/ajustes'
+    | '/ouvir'
+    | '/textos'
+    | '/_dev/ui'
+    | '/'
+    | '/api/auth/$'
   id:
     | '__root__'
     | '/_authed'
+    | '/login'
     | '/_authed/ajustes'
     | '/_authed/ouvir'
     | '/_authed/textos'
     | '/_dev/ui'
     | '/_authed/'
+    | '/api/auth/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AuthedRoute: typeof AuthedRouteWithChildren
+  LoginRoute: typeof LoginRoute
   DevUiRoute: typeof DevUiRoute
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -96,6 +132,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authed/': {
@@ -133,6 +176,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DevUiRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -155,17 +205,20 @@ const AuthedRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   AuthedRoute: AuthedRouteWithChildren,
+  LoginRoute: LoginRoute,
   DevUiRoute: DevUiRoute,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
+import type { startInstance } from './start.ts'
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
     router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
   }
 }

@@ -1,6 +1,7 @@
-import { createFileRoute, Outlet } from '@tanstack/react-router';
+import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
 import { createIsomorphicFn } from '@tanstack/react-start';
 import { getCookie } from '@tanstack/react-start/server';
+import { getSessionUser } from '@/features/auth/session.server';
 import { AppShell } from '@/shared/components/app-shell/app-shell';
 import { parseSidebar, readSidebarCookie } from '@/shared/lib/sidebar';
 
@@ -9,9 +10,12 @@ const readCollapsed = createIsomorphicFn()
   .server(() => parseSidebar(getCookie('sidebar')) === 'collapsed')
   .client(() => readSidebarCookie(document.cookie) === 'collapsed');
 
-// A 0.7 acrescenta aqui a checagem de sessão.
 export const Route = createFileRoute('/_authed')({
-  beforeLoad: () => ({ sidebarCollapsed: readCollapsed() }),
+  beforeLoad: async ({ location }) => {
+    const user = await getSessionUser();
+    if (!user) throw redirect({ to: '/login', search: { redirect: location.pathname + location.searchStr } });
+    return { user, sidebarCollapsed: readCollapsed() };
+  },
   component: AuthedLayout,
 });
 

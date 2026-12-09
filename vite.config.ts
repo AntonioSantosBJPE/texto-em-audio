@@ -15,6 +15,19 @@ export default defineConfig(async ({ command }) => {
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },
-    plugins: [tanstackStart({ router: { routeFileIgnorePattern: '\\.test\\.' } }), viteReact(), tailwindcss()],
+    build: {
+      // Fonte pequena virava data: URI e o CSP (default-src 'self') a barra; sempre arquivo próprio.
+      assetsInlineLimit: (file: string) => (file.endsWith('.woff2') ? false : undefined),
+    },
+    plugins: [
+      tanstackStart({
+        router: { routeFileIgnorePattern: '\\.test\\.' },
+        // A arquitetura (§1) põe as server functions em *.server.ts, que o Start nega no cliente por padrão.
+        // O compilador troca o handler por uma chamada RPC e descarta o que só ele usava; o build confere isso.
+        importProtection: { client: { excludeFiles: ['**/*.server.ts'] } },
+      }),
+      viteReact(),
+      tailwindcss(),
+    ],
   };
 });

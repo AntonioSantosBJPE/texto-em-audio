@@ -9,6 +9,7 @@ const valid = {
   S3_ACCESS_KEY_ID: 'GKabc',
   S3_SECRET_ACCESS_KEY: 'segredo',
   APP_URL: 'http://localhost:5173',
+  BETTER_AUTH_SECRET: 'x'.repeat(32),
 };
 
 describe('parseEnv', () => {
@@ -28,6 +29,11 @@ describe('parseEnv', () => {
     } catch (error) {
       expect(String(error)).not.toContain('segredo123');
     }
+  });
+
+  it('recusa BETTER_AUTH_SECRET curto sem ecoar o valor', () => {
+    expect(() => parseEnv({ ...valid, BETTER_AUTH_SECRET: 'curto-demais' })).toThrow(/BETTER_AUTH_SECRET: inválida/);
+    expect(() => parseEnv({ ...valid, BETTER_AUTH_SECRET: 'curto-demais' })).not.toThrow(/curto-demais/);
   });
 
   it('lista todas as variáveis com problema', () => {

@@ -10,6 +10,7 @@ const schema = z.object({
   S3_ACCESS_KEY_ID: z.string().min(1),
   S3_SECRET_ACCESS_KEY: z.string().min(1),
   APP_URL: z.url(),
+  BETTER_AUTH_SECRET: z.string().min(32),
 });
 
 export type Env = z.infer<typeof schema>;
