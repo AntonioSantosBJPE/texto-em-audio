@@ -1,0 +1,94 @@
+{
+  "tracks": [
+    {
+      "id": "exemplo-1",
+      "files": [
+        "exemplo-1.mp3",
+        "exemplo-1.m4a"
+      ],
+      "durationMs": 8300,
+      "blocks": [
+        {
+          "index": 0,
+          "startMs": 0,
+          "endMs": 1200
+        },
+        {
+          "index": 1,
+          "startMs": 1800,
+          "endMs": 3600
+        },
+        {
+          "index": 2,
+          "startMs": 4200,
+          "endMs": 5700
+        },
+        {
+          "index": 3,
+          "startMs": 6300,
+          "endMs": 8300
+        }
+      ]
+    },
+    {
+      "id": "exemplo-2",
+      "files": [
+        "exemplo-2.mp3",
+        "exemplo-2.m4a"
+      ],
+      "durationMs": 8500,
+      "blocks": [
+        {
+          "index": 0,
+          "startMs": 0,
+          "endMs": 1000
+        },
+        {
+          "index": 1,
+          "startMs": 1500,
+          "endMs": 2900
+        },
+        {
+          "index": 2,
+          "startMs": 3400,
+          "endMs": 4500
+        },
+        {
+          "index": 3,
+          "startMs": 5000,
+          "endMs": 6700
+        },
+        {
+          "index": 4,
+          "startMs": 7200,
+          "endMs": 8500
+        }
+      ]
+    },
+    {
+      "id": "exemplo-3",
+      "files": [
+        "exemplo-3.mp3",
+        "exemplo-3.m4a"
+      ],
+      "durationMs": 7300,
+      "blocks": [
+        {
+          "index": 0,
+          "startMs": 0,
+          "endMs": 2200
+        },
+        {
+          "index": 1,
+          "startMs": 3000,
+          "endMs": 4600
+        },
+        {
+          "index": 2,
+          "startMs": 5400,
+          "endMs": 7300
+        }
+      ]
+    }
+  ]
+}

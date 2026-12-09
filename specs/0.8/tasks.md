@@ -3,7 +3,7 @@
 Spec: [spec.md](spec.md). Implementador: Sonnet, um commit por tarefa.
 Verificação: Sonnet em contexto novo, ao final.
 
-- [ ] **T01** Áudios fictícios: `scripts/generate-audio.ts` (ffmpeg), `seed/audio/` com MP3, M4A
+- [x] **T01** Áudios fictícios: `scripts/generate-audio.ts` (ffmpeg), `seed/audio/` com MP3, M4A
   e `manifest.json`; teste que confere o manifest com o `ffprobe`.
   · feito quando: parte de áudio do C-05 · prova: C-05
 - [ ] **T02** `pnpm db:seed` idempotente com `SEED_USER_EMAIL` e `SEED_USER_PASSWORD` no env
@@ -26,7 +26,7 @@ Verificação: Sonnet em contexto novo, ao final.
 | C-02 | e2e de login | |
 | C-03 | e2e do casco | |
 | C-04 | mutação: um `console.error` provocado faz o e2e falhar | |
-| C-05 | `pnpm db:seed` duas vezes; teste do manifest com `ffprobe` | |
+| C-05 | `pnpm db:seed` duas vezes; teste do manifest com `ffprobe` | áudio: ok (3 faixas x MP3/M4A, manifest bate com o ffprobe em até 50 ms, 190 KB); seed: pendente (T02) |
 | C-06 | `pnpm captures /login /textos design/telas/textos-login-ajustes.html` | |
 | C-07 | `pnpm gate` e `pnpm gate:all` | |
 
