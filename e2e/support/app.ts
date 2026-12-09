@@ -4,6 +4,16 @@ import { Client } from 'pg';
 import { E2E_DB_NAME, E2E_ORIGIN, E2E_PORT, E2E_USER, testDatabaseUrl, withDatabase } from './env';
 
 const READY_TIMEOUT_MS = 30_000;
+const STOP_TIMEOUT_MS = 5000;
+
+function groupAlive(pid: number) {
+  try {
+    process.kill(-pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function run(command: string, args: string[], env: NodeJS.ProcessEnv) {
   const result = spawnSync(command, args, { env, encoding: 'utf8' });
@@ -45,7 +55,7 @@ async function waitForServer(server: ChildProcess, output: () => string) {
 }
 
 // Prepara o banco app_e2e (recriado, migrado, semeado), faz o build e sobe o app de produção numa porta própria.
-export async function startApp(): Promise<() => void> {
+export async function startApp(): Promise<() => Promise<void>> {
   const testUrl = testDatabaseUrl();
   await recreateDatabase(withDatabase(testUrl, 'postgres'));
 
@@ -86,17 +96,43 @@ export async function startApp(): Promise<() => void> {
   server.stderr?.on('data', (chunk: Buffer) => {
     output += chunk.toString();
   });
-  const stop = () => {
-    try {
-      if (server.pid !== undefined) process.kill(-server.pid, 'SIGTERM');
-    } catch {
-      // já terminou
+  // SIGTERM no grupo e espera a saída; sem sair em 5 s, SIGKILL. A porta fica livre quando o stop resolve.
+  const stop = async () => {
+    const pid = server.pid;
+    if (pid === undefined) return;
+    const exited = new Promise<void>((resolve) => {
+      if (server.exitCode !== null || server.signalCode !== null) resolve();
+      else server.once('exit', () => resolve());
+    });
+    const signal = (name: NodeJS.Signals) => {
+      try {
+        process.kill(-pid, name);
+      } catch {
+        // já terminou
+      }
+    };
+    signal('SIGTERM');
+    const timeout = Symbol('timeout');
+    const result = await Promise.race([
+      exited,
+      new Promise((resolve) => setTimeout(() => resolve(timeout), STOP_TIMEOUT_MS)),
+    ]);
+    if (result === timeout) {
+      signal('SIGKILL');
+      await exited;
     }
+    // O líder pode sair antes dos filhos do grupo: espera o grupo inteiro sumir.
+    const deadline = Date.now() + STOP_TIMEOUT_MS;
+    while (Date.now() < deadline && groupAlive(pid)) {
+      // biome-ignore lint/performance/noAwaitInLoops: polling sequencial até o grupo sumir
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    if (groupAlive(pid)) signal('SIGKILL');
   };
   try {
     await waitForServer(server, () => output);
   } catch (error) {
-    stop();
+    await stop();
     throw error;
   }
   return stop;
