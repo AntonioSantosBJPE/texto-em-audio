@@ -27,6 +27,38 @@ describe('authed', () => {
     expect(check(`export const ping = createServerFn().middleware([authed]).handler(async () => 'ok');`)).toEqual([]);
   });
 
+  it('reprova authed declarado no próprio arquivo', () => {
+    const head = `import { createServerFn } from '@tanstack/react-start';\nconst authed = {};\n`;
+    const errors = check(
+      `export const ping = createServerFn().middleware([authed]).handler(async () => 'ok');`,
+      [],
+      head,
+    );
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatch(/`ping`.*não vem de @\/server\/auth\/middleware/);
+  });
+
+  it('reprova authed importado de outro módulo', () => {
+    const head = `import { createServerFn } from '@tanstack/react-start';\nimport { authed } from './fake-auth';\n`;
+    expect(
+      check(`export const ping = createServerFn().middleware([authed]).handler(async () => 'ok');`, [], head),
+    ).toHaveLength(1);
+  });
+
+  it('reprova authed importado com outro nome exportado', () => {
+    const head = `import { createServerFn } from '@tanstack/react-start';\nimport { other as authed } from '@/server/auth/middleware';\n`;
+    expect(
+      check(`export const ping = createServerFn().middleware([authed]).handler(async () => 'ok');`, [], head),
+    ).toHaveLength(1);
+  });
+
+  it('aprova authed por import relativo ao módulo real', () => {
+    const head = `import { createServerFn } from '@tanstack/react-start';\nimport { authed } from '../../server/auth/middleware';\n`;
+    expect(
+      check(`export const ping = createServerFn().middleware([authed]).handler(async () => 'ok');`, [], head),
+    ).toEqual([]);
+  });
+
   it('aponta a linha da chamada', () => {
     const [error] = check(`\n\nexport const ping = createServerFn().handler(async () => 'ok');`);
     expect(error).toContain(':8 ');
@@ -144,7 +176,7 @@ describe('cadeia completa', () => {
 
 describe('origem do z', () => {
   it('reprova z local que não é o Zod', () => {
-    const head = `import { createServerFn } from '@tanstack/react-start';\nimport { authed } from './m';\nconst z = { object: (x: unknown) => x };`;
+    const head = `import { createServerFn } from '@tanstack/react-start';\nimport { authed } from '@/server/auth/middleware';\nconst z = { object: (x: unknown) => x };`;
     const errors = check(
       `export const f = createServerFn().middleware([authed]).validator(z.object({})).handler(async ({ data }) => data);`,
       [],
@@ -154,7 +186,7 @@ describe('origem do z', () => {
   });
 
   it('aceita zod importado como namespace com outro nome', () => {
-    const head = `import { createServerFn } from '@tanstack/react-start';\nimport { authed } from './m';\nimport * as z2 from 'zod';`;
+    const head = `import { createServerFn } from '@tanstack/react-start';\nimport { authed } from '@/server/auth/middleware';\nimport * as z2 from 'zod';`;
     expect(
       check(
         `export const f = createServerFn().middleware([authed]).validator(z2.object({})).handler(async ({ data }) => data);`,
@@ -167,7 +199,7 @@ describe('origem do z', () => {
   it('aceita import nomeado e default de zod', () => {
     for (const imp of [`import { z as zz } from 'zod';`, `import zd from 'zod';`]) {
       const name = imp.includes('zz') ? 'zz' : 'zd';
-      const head = `import { createServerFn } from '@tanstack/react-start';\nimport { authed } from './m';\n${imp}`;
+      const head = `import { createServerFn } from '@tanstack/react-start';\nimport { authed } from '@/server/auth/middleware';\n${imp}`;
       expect(
         check(
           `export const f = createServerFn().middleware([authed]).validator(${name}.string()).handler(async ({ data }) => data);`,
@@ -181,7 +213,7 @@ describe('origem do z', () => {
 
 describe('createServerFn com outro nome', () => {
   it('pega import com alias', () => {
-    const head = `import { createServerFn as makeFn } from '@tanstack/react-start';\nimport { authed } from './m';`;
+    const head = `import { createServerFn as makeFn } from '@tanstack/react-start';\nimport { authed } from '@/server/auth/middleware';`;
     const errors = check(`export const f = makeFn().handler(async () => 1);`, [], head);
     expect(errors).toHaveLength(1);
     expect(errors[0]).toMatch(/authed/);

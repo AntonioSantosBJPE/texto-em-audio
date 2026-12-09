@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import { parseSync } from 'oxc-parser';
 
 // Regra de .claude/rules/server.md e arquitetura.md §6: toda server function usa o middleware `authed`
@@ -7,6 +7,7 @@ import { parseSync } from 'oxc-parser';
 // (`inputValidator` nas versões novas); os dois valem.
 const VALIDATOR_METHODS = new Set(['validator', 'inputValidator']);
 const START_PACKAGE = '@tanstack/react-start';
+const AUTHED_MODULE = 'src/server/auth/middleware';
 const NON_DATA_MEMBERS = new Set(['context', 'method', 'serverFnMeta']);
 
 export type Exception = { file: string; name: string; reason: string };
@@ -125,6 +126,12 @@ function isZodSchema(
   return zodNames.has(root) || schemaImports.has(root) || localSchemas.has(root);
 }
 
+// `authed` só vale se vier do módulo real (src/server/auth/middleware); um homônimo local não protege nada.
+function isAuthedModule(from: string, filePath: string): boolean {
+  if (from === '@/server/auth/middleware') return true;
+  return from.startsWith('.') && posix.join(posix.dirname(filePath), from) === AUTHED_MODULE;
+}
+
 type Found = { name: string; line: number; problems: string[] };
 
 function inspectFile(file: SourceFile): { found: Found[]; syntax: string[] } {
@@ -142,6 +149,7 @@ function inspectFile(file: SourceFile): { found: Found[]; syntax: string[] } {
   const zodNames = new Set<string>();
   const declared: { id: string; root: string }[] = [];
   const otherBindings = new Set<string>();
+  let authedFromRealModule = false;
   walk(program, (node) => {
     if (node.type === 'ImportDeclaration') {
       const from = (node.source as Node).value as string;
@@ -156,6 +164,10 @@ function inspectFile(file: SourceFile): { found: Found[]; syntax: string[] } {
           } else if (spec.type === 'ImportNamespaceSpecifier') namespaces.add(local);
         }
         if (!(from === START_PACKAGE || from.startsWith(`${START_PACKAGE}/`))) otherBindings.add(local);
+        if (local === 'authed' && spec.type === 'ImportSpecifier' && isAuthedModule(from, file.path)) {
+          const imported = spec.imported as Node;
+          if ((nameOf(imported) ?? (imported.value as string)) === 'authed') authedFromRealModule = true;
+        }
         if (from === 'zod') zodNames.add(local);
         if (/(^|\/)schemas(\.[cm]?[jt]s)?$/.test(from)) schemaImports.add(local);
       }
@@ -212,6 +224,11 @@ function inspectFile(file: SourceFile): { found: Found[]; syntax: string[] } {
         }),
     );
     if (!hasAuthed) problems.push(`server function \`${name}\` sem o middleware \`authed\` (.middleware([authed])).`);
+    else if (!authedFromRealModule) {
+      problems.push(
+        `server function \`${name}\` usa um \`authed\` que não vem de @/server/auth/middleware: importe o middleware real.`,
+      );
+    }
 
     const handler = chain.find((call) => call.method === 'handler');
     if (!handler) {
