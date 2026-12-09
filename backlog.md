@@ -9,10 +9,10 @@ Estados: ⬜ a fazer · 🟡 em andamento · ✅ feito.
 | id | Item | Porte | Depende | Estado |
 |---|---|---|---|---|
 | 0.1 | Projeto base: TanStack Start, TS estrito, Biome, Vitest em 3 camadas, pnpm (`minimumReleaseAge`, `allowBuilds`), versões fixas, pastas da seção 1 | médio | – | ✅ |
-| 0.2 | Gate, parte 1: `pnpm gate` com orçamento e métricas; scripts de fronteiras, componentes do shadcn, tokens, chaves de consulta, tamanho e comentários (cada um com prova); pre-commit com gitleaks | grande | 0.1 | ⬜ |
+| 0.2 | Gate: `pnpm gate` e `gate:all` (com build), fronteiras no Biome, pre-commit com gitleaks | médio | 0.1 | 🟡 |
 | 0.3 | Processo dos agentes: `CLAUDE.md`, `.claude/rules/`, agentes (implementador, verificador), skills de entrega e de conformance, modelos de spec e tasks, `specs/LESSONS.md` | médio | 0.2 | ⬜ |
 | 0.4 | Infra local: `docker compose` (Postgres dev e teste, Garage), `storage:init`, env com Zod, Drizzle com migração inicial, `useTestDb` | médio | 0.1 | ⬜ |
-| 0.5 | Gate, parte 2: scripts de migrações em dia, eventos imutáveis, middleware `authed` e Zod em toda server function (cada um com prova) | médio | 0.3, 0.4 | ⬜ |
+| 0.5 | Gate, parte 2: `drizzle-kit check` no gate; script do middleware `authed` e Zod em toda server function (com prova) | médio | 0.3, 0.4 | ⬜ |
 | 0.6 | Design system no código: tokens claro/escuro, fontes, shadcn (Base UI) ajustado, tema por cookie, shell (menu lateral recolhível, nav do celular) | grande | 0.3 | ⬜ |
 | 0.7 | Auth: Better Auth, `user:create` e `user:reset-password`, tela de login, middleware `authed`, layout autenticado, cabeçalhos de segurança | médio | 0.5, 0.6 | ⬜ |
 | 0.8 | E2E: Playwright, seed com áudios gerados, script de capturas (1280/390, claro/escuro) | médio | 0.7 | ⬜ |
