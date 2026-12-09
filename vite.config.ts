@@ -7,5 +7,5 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
-  plugins: [tanstackStart(), viteReact()],
+  plugins: [tanstackStart({ router: { routeFileIgnorePattern: '\\.test\\.' } }), viteReact()],
 });
