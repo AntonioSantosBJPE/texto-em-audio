@@ -2,6 +2,9 @@ import type { BetterAuthOptions } from 'better-auth';
 
 const DAY = 60 * 60 * 24;
 
+// Mesma regra dos scripts de conta (accounts.ts).
+export const MIN_PASSWORD_LENGTH = 12;
+
 // O app só usa entrar, sair e ler a sessão (/ok e /error são inofensivos). O resto fica fora do ar: menos superfície.
 // A comparação é por caminho exato, então rotas com parâmetro (/callback/:id, /reset-password/:token) não cabem aqui;
 // elas ficam inertes sem provedor social nem envio de e-mail configurados.
@@ -34,7 +37,7 @@ const DISABLED_PATHS = [
 // Parte estática da configuração (sem ambiente): é também a que o CLI de esquema (`db:auth-schema`) lê.
 export const baseAuthOptions = {
   disabledPaths: DISABLED_PATHS,
-  emailAndPassword: { enabled: true, disableSignUp: true },
+  emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: MIN_PASSWORD_LENGTH },
   session: { expiresIn: 30 * DAY, updateAge: DAY },
   advanced: { defaultCookieAttributes: { httpOnly: true, sameSite: 'lax' } },
   rateLimit: {

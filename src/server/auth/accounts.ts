@@ -1,6 +1,7 @@
 import type { Auth } from './create-auth';
+import { MIN_PASSWORD_LENGTH } from './options';
 
-export const MIN_PASSWORD_LENGTH = 12;
+export { MIN_PASSWORD_LENGTH };
 
 export class AccountError extends Error {}
 

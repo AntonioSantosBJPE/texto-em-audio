@@ -114,6 +114,13 @@ describe('Better Auth', () => {
     });
   });
 
+  describe('política de senha', () => {
+    it('o Better Auth exige 12 caracteres, como os scripts de conta', async () => {
+      const ctx = await auth.$context;
+      expect(ctx.password.config.minPasswordLength).toBe(12);
+    });
+  });
+
   describe('limite de tentativas (C-06)', () => {
     it('responde 429 depois de 5 tentativas erradas do mesmo IP, e outro IP continua livre', async () => {
       await createAccount(auth, { email: 'eu@exemplo.com', name: 'Eu', password: PASSWORD });
