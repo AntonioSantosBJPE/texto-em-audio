@@ -13,7 +13,14 @@ const NON_DATA_MEMBERS = new Set(['context', 'method', 'serverFnMeta']);
 export type Exception = { file: string; name: string; reason: string };
 
 // Exceção só com o motivo (arquitetura.md §6). Cada uma precisa suprimir uma falha real, senão falha.
-export const EXCEPTIONS: Exception[] = [];
+export const EXCEPTIONS: Exception[] = [
+  {
+    file: 'src/features/auth/session.server.ts',
+    name: 'getSessionUser',
+    reason:
+      'Precisa responder "sem sessão" (null) para o _authed redirecionar ao login e o /login detectar sessão ativa; não recebe dados.',
+  },
+];
 
 type Node = { type: string; start: number; [key: string]: unknown };
 type SourceFile = { path: string; source: string };
