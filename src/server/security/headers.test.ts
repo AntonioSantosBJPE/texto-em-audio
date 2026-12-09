@@ -13,6 +13,10 @@ function directive(csp: string, name: string): string[] {
 describe('buildCsp', () => {
   const csp = buildCsp(input);
 
+  it('img-src permite o favicon do próprio app (/favicon.svg)', () => {
+    expect(directive(csp, 'img-src')).toContain("'self'");
+  });
+
   it('script-src: só o app, o nonce da requisição e o hash do tema; nunca unsafe-inline', () => {
     expect(directive(csp, 'script-src')).toEqual(["'self'", "'nonce-abc123'", "'sha256-HASH='"]);
     expect(csp).not.toContain('unsafe-inline');
