@@ -6,7 +6,14 @@ type ConsoleGuard = {
 };
 
 // Qualquer erro de console, exceção da página ou violação de CSP reprova o teste (C-04).
+let nextIp = 1;
+
 export const test = base.extend<{ consoleGuard: ConsoleGuard }>({
+  // O limite de tentativas de login é por IP (5 em 5 min): cada teste chega de um IP próprio.
+  extraHTTPHeaders: async ({ browserName: _browser }, use) => {
+    const n = nextIp++;
+    await use({ 'x-forwarded-for': `10.9.${Math.floor(n / 250)}.${(n % 250) + 1}` });
+  },
   consoleGuard: [
     async ({ page }, use) => {
       const problems: string[] = [];
