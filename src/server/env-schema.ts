@@ -16,6 +16,8 @@ const schema = z.object({
   SEED_USER_PASSWORD: z.string().min(12).optional(),
 });
 
+export const envNames = Object.keys(schema.shape);
+
 export type Env = z.infer<typeof schema>;
 
 export function parseEnv(source: Record<string, string | undefined>): Env {

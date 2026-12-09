@@ -143,6 +143,18 @@ async function testArgs(): Promise<TestPlan> {
     : { label: 'testes (afetados)', args: ['exec', 'vitest', 'run', '--changed', base, '--passWithNoTests'], needsDb };
 }
 
+// O build só vale se o bundle do navegador não carregar o schema do env.
+async function buildAndCheck(): Promise<Result> {
+  const build = await run('build', 'pnpm', ['run', 'build']);
+  if (!build.ok) return build;
+  const check = await run('build', 'node', [
+    '--import',
+    './scripts/register-resolver.mjs',
+    'scripts/check-client-bundle.ts',
+  ]);
+  return { ...check, ms: build.ms + check.ms };
+}
+
 // Sem orçamento no gate:all, mas um build travado não pode prender o fechamento para sempre.
 const SAFETY_CEILING_MS = 600_000;
 
@@ -169,7 +181,7 @@ async function main(): Promise<number> {
     run('biome', 'pnpm', ['run', 'lint']),
     run('typecheck', 'pnpm', ['run', 'typecheck']),
     tests,
-    ...(all ? [run('build', 'pnpm', ['run', 'build'])] : []),
+    ...(all ? [buildAndCheck()] : []),
   ]);
   clearTimeout(timer);
   const total = performance.now() - start;
