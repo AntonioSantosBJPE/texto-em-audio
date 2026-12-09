@@ -38,6 +38,16 @@ Login, sessão e middleware `authed` (0.7); upload e URLs assinadas (1.3); seed 
 - `pnpm storage:init` (idempotente): layout do nó, bucket, chave de acesso e CORS do bucket
   só para `APP_URL`; imprime as variáveis `S3_*` para o `.env` na primeira vez.
 
+## Limites aceitos (registrados na verificação)
+
+- O env só é validado no `vite serve` e na primeira importação de `env.ts`; o `start` atual
+  (`vite preview`) não valida na subida. Resolver junto com o servidor de produção na 1.12.
+- O Garage devolve `access-control-allow-origin: *` nas respostas de erro (sem dado); respostas
+  com dado só trazem o header para `APP_URL`.
+- `useTestDb` isola por transação: um `COMMIT` explícito ou uma segunda conexão escapam.
+- `storage:init` imprime a chave secreta no terminal quando ela é nova ou não confere com o `.env`
+  (uso local; não rodar com saída gravada).
+
 ## Versões (exatas, ≥ 7 dias em 09/12/2026)
 
 | Pacote | Versão |
@@ -66,5 +76,5 @@ Login, sessão e middleware `authed` (0.7); upload e URLs assinadas (1.3); seed 
   Com o banco de teste parado, o teste falha com "rode `pnpm db:up`".
 - **C-06** `pnpm storage:init` duas vezes seguidas termina sem erro. Depois dele: `PutObject`
   e `GetObject` com as credenciais funcionam, e um preflight `OPTIONS` com
-  `Origin: <APP_URL>` recebe `Access-Control-Allow-Origin`, enquanto outra origem não recebe.
+  `Origin: <APP_URL>` recebe `Access-Control-Allow-Origin`, enquanto o de outra origem é recusado (403).
 - **C-07** `pnpm gate` e `pnpm gate:all` verdes com o compose no ar, dentro do orçamento.
