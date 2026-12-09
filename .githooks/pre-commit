@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+GITLEAKS_VERSION=8.30.1
+
+# Versão fixa: regras diferentes entre máquinas dão resultados diferentes.
+if ! installed=$(gitleaks version 2>/dev/null) || [ "$installed" != "$GITLEAKS_VERSION" ]; then
+  echo "pre-commit: gitleaks ${GITLEAKS_VERSION} é obrigatório (encontrado: ${installed:-nenhum})." >&2
+  echo "Instale a ${GITLEAKS_VERSION} pelos releases do GitHub: https://github.com/gitleaks/gitleaks/releases/tag/v${GITLEAKS_VERSION}" >&2
+  exit 1
+fi
+
+gitleaks git --staged --redact
+pnpm gate

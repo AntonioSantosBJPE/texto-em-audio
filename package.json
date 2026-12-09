@@ -10,6 +10,7 @@
     "dev": "vite dev",
     "build": "vite build",
     "start": "vite preview",
+    "prepare": "git config core.hooksPath .githooks",
     "typecheck": "tsc --noEmit",
     "gate": "node scripts/gate.ts",
     "gate:all": "node scripts/gate.ts --all",
