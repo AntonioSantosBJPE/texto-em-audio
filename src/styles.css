@@ -1,0 +1,161 @@
+@import "tailwindcss";
+@import "@fontsource-variable/literata";
+@import "@fontsource-variable/instrument-sans";
+@import "@fontsource-variable/jetbrains-mono";
+
+@custom-variant dark (&:is(.dark, .dark *));
+
+/* Tokens de design/design-system.html. Este é o único arquivo com cor literal. */
+:root {
+  --background: #f4efe4;
+  --card: #fbf8f1;
+  --foreground: #231e18;
+  --muted: #ebe4d6;
+  --muted-foreground: #6e6455;
+  --border: #dcd3c2;
+  --primary: #d2562a;
+  --primary-foreground: #fff7ef;
+  --ring: #d2562a;
+  --destructive: #b4362b;
+  --highlight: rgba(240, 190, 70, 0.55);
+  --highlight-soft: rgba(240, 190, 70, 0.2);
+  --phase-novo: #736b5d;
+  --phase-desvendar: #2a3faf;
+  --phase-praticar: #a3640b;
+  --phase-dominar: #087b91;
+  --phase-concluido: #5e1b30;
+  --shadow: 0 1px 0 rgba(35, 30, 24, 0.04), 0 8px 20px -14px rgba(35, 30, 24, 0.35);
+  --radius: 10px;
+  color-scheme: light;
+}
+
+.dark {
+  --background: #17140f;
+  --card: #211d17;
+  --foreground: #eee6d7;
+  --muted: #2c2720;
+  --muted-foreground: #a59a87;
+  --border: #3a332a;
+  --primary: #f0804f;
+  --primary-foreground: #1a120c;
+  --ring: #f0804f;
+  --destructive: #eb6b5e;
+  --highlight: rgba(227, 168, 72, 0.4);
+  --highlight-soft: rgba(227, 168, 72, 0.14);
+  --phase-novo: #8a8579;
+  --phase-desvendar: #7b95e3;
+  --phase-praticar: #ebb23c;
+  --phase-dominar: #39d68c;
+  --phase-concluido: #e6c0ce;
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.25), 0 10px 24px -14px rgba(0, 0, 0, 0.7);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--muted);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--ring);
+  --color-highlight: var(--highlight);
+  --color-highlight-soft: var(--highlight-soft);
+  --color-phase-novo: var(--phase-novo);
+  --color-phase-desvendar: var(--phase-desvendar);
+  --color-phase-praticar: var(--phase-praticar);
+  --color-phase-dominar: var(--phase-dominar);
+  --color-phase-concluido: var(--phase-concluido);
+  --shadow-card: var(--shadow);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
+  --font-read: "Literata Variable", Georgia, serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/*
+ * Tipografia (design/design-system.html, seção Tipografia). Uso:
+ *   t-read     texto de estudo: Literata 20px/1.8 (18,5px no celular)
+ *   t-display  título editorial: Literata 34px
+ *   t-title    título de interface: Instrument Sans 21px
+ *   t-ui       interface: Instrument Sans 15px
+ *   t-cap      legenda: Instrument Sans 13px, cor secundária
+ *   t-mono     números, tempos e rótulos: JetBrains Mono 13px
+ */
+@utility t-read {
+  font: 400 18.5px / 1.8 var(--font-read);
+  @media (min-width: 621px) {
+    font-size: 20px;
+  }
+}
+@utility t-display {
+  font: 500 34px / 1.1 var(--font-read);
+  letter-spacing: -0.015em;
+}
+@utility t-title {
+  font: 600 21px / 1.3 var(--font-sans);
+  letter-spacing: -0.01em;
+}
+@utility t-ui {
+  font: 400 15px / 1.5 var(--font-sans);
+}
+@utility t-cap {
+  font: 500 13px / 1.4 var(--font-sans);
+  color: var(--muted-foreground);
+}
+@utility t-mono {
+  font: 500 13px / 1.4 var(--font-mono);
+}
+
+/* Pílula de fase (.badge do protótipo): cor vem de --c, definida por variante em shared/ui/badge. */
+@utility phase-badge {
+  gap: 6px;
+  border-radius: 999px;
+  padding: 5px 10px 5px 8px;
+  font: 600 12px / 1 var(--font-sans);
+  color: var(--c);
+  background: color-mix(in oklab, var(--c) 13%, transparent);
+  &::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+}
+
+/* Ponto de quebra celular/desktop: o mesmo do protótipo (design-system.html, max-width: 620px). */
+@theme {
+  --breakpoint-desk: 621px;
+}
