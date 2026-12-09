@@ -429,7 +429,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
         <span class="chip" data-f="i" style="--c:var(--muted-foreground)"><i class="sd"></i>Ignoradas <em>38</em></span>
       </div>
       <div class="tools">
-        <div class="row" style="gap:6px"><span class="sel">#mairo-vergara<svg class="i"><use href="#i-down"/></svg></span><span class="sel">Inglês<svg class="i"><use href="#i-down"/></svg></span></div>
+        <div class="row" style="gap:6px"><span class="sel">#curso-exemplo<svg class="i"><use href="#i-down"/></svg></span><span class="sel">Inglês<svg class="i"><use href="#i-down"/></svg></span></div>
         <div class="segc" id="dsort"><button aria-pressed="true">Frequência</button><button aria-pressed="false">Recentes</button><button aria-pressed="false">A–Z</button></div>
       </div>
       <div class="wlist" id="dlist"></div>
@@ -492,24 +492,24 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 
   const ST={n:{cls:'w-n',lbl:'nova',c:'var(--phase-desvendar)'},l:{cls:'w-l',lbl:'aprendendo',c:'var(--phase-praticar)'},k:{cls:'',lbl:'conhecida',c:'var(--foreground)'},i:{cls:'w-i',lbl:'ignorada',c:'var(--muted-foreground)'}};
   const W=[
-    {t:'be',s:'k',m:'ser, estar',tx:20,fr:214,forms:['am','is','are'],note:'Usado para idade: "I am 24 years old" (e não "have").',
-      sents:[['I am Peter Johnson.','Eu sou Peter Johnson.','#001 Peter Johnson','am'],['She is very smart.','Ela é muito inteligente.','#001 Peter Johnson','is'],['You are a student, right?','Você é estudante, certo?','#001 Peter Johnson','are']],
+    {t:'be',s:'k',m:'ser, estar',tx:20,fr:214,forms:['am','is','are'],note:'Usado para idade: "I am 31 years old" (e não "have").',
+      sents:[['I am Oliver Grant.','Eu sou Oliver Grant.','#001 Oliver Grant','am'],['She is very brave.','Ela é muito corajosa.','#001 Oliver Grant','is'],['You are a teacher, right?','Você é professor, certo?','#001 Oliver Grant','are']],
       hist:[['Vista pela 1ª vez','01 dez · #001','var(--muted-foreground)'],['nova → conhecida','01 dez · triagem','var(--foreground)']]},
-    {t:'proud',s:'l',m:'orgulhoso(a)',tx:2,fr:2,forms:[],note:'proud OF alguém: "I am very proud of her!" = tenho muito orgulho dela.',
-      sents:[['I am very proud of her!','Eu tenho muito orgulho dela!','#001 Peter Johnson','proud'],['I am so proud of you.','Estou tão orgulhoso de você.','#031 I am so proud of you','proud']],
+    {t:'fond',s:'l',m:'afeiçoado(a)',tx:2,fr:2,forms:[],note:'fond OF alguém: "I am very fond of her!" = tenho muito carinho por ela.',
+      sents:[['I am very fond of her!','Eu tenho muito carinho por ela!','#001 Oliver Grant','fond'],['I am so fond of you.','Tenho tanto carinho por você.','#031 I am so fond of you','fond']],
       hist:[['Vista pela 1ª vez','01 dez · #001','var(--muted-foreground)'],['nova → aprendendo','03 dez · Desvendar','var(--phase-praticar)']]},
-    {t:'lawyer',s:'l',m:'advogado(a)',tx:1,fr:1,forms:[],note:'',sents:[['I am a lawyer.','Eu sou advogado.','#001 Peter Johnson','lawyer']],hist:[['Vista pela 1ª vez','01 dez · #001',''],['nova → aprendendo','02 dez','var(--phase-praticar)']]},
-    {t:'cheerleader',s:'n',m:'animador(a) de torcida',tx:1,fr:1,forms:[],note:'',sents:[['and she is a cheerleader.','e ela é animadora de torcida.','#001 Peter Johnson','cheerleader']],hist:[['Vista pela 1ª vez','01 dez · #001','']]},
-    {t:'neighbor',s:'n',m:'vizinho(a)',tx:2,fr:3,forms:['neighbor’s'],note:'',sents:[['My neighbor’s pets','Os animais de estimação do meu vizinho','#004 My neighbor’s pets','neighbor’s']],hist:[['Vista pela 1ª vez','04 dez · #004','']]},
-    {t:'glad',s:'l',m:'feliz, contente',tx:1,fr:1,forms:[],note:'"glad to meet you" logo ao conhecer alguém.',sents:[['I am glad to meet you.','Estou feliz em te conhecer.','#001 Peter Johnson','glad']],hist:[['Vista pela 1ª vez','01 dez · #001',''],['nova → aprendendo','03 dez','var(--phase-praticar)']]},
-    {t:'clothes',s:'k',m:'roupas',tx:2,fr:4,forms:[],note:'',sents:[['My clothes','Minhas roupas','#013 My clothes','clothes']],hist:[['Vista pela 1ª vez','06 dez · #013','']]},
-    {t:'platypus',s:'n',m:'ornitorrinco',tx:1,fr:2,forms:[],note:'',sents:[['The mole, the giraffe and the platypus','A toupeira, a girafa e o ornitorrinco','#017 The mole, the giraffe and the platypus','platypus']],hist:[['Vista pela 1ª vez','08 dez · #017','']]},
-    {t:'Texas',s:'i',m:'nome próprio',tx:2,fr:3,forms:['Texan'],note:'',sents:[['I am from Texas,','Eu sou do Texas,','#001 Peter Johnson','Texas']],hist:[['Vista pela 1ª vez','01 dez · #001',''],['nova → ignorada','01 dez · triagem','var(--muted-foreground)']]}
+    {t:'nurse',s:'l',m:'enfermeiro(a)',tx:1,fr:1,forms:[],note:'',sents:[['I am a nurse.','Eu sou enfermeiro.','#001 Oliver Grant','nurse']],hist:[['Vista pela 1ª vez','01 dez · #001',''],['nova → aprendendo','02 dez','var(--phase-praticar)']]},
+    {t:'swimmer',s:'n',m:'nadador(a)',tx:1,fr:1,forms:[],note:'',sents:[['and she is a swimmer.','e ela é nadadora.','#001 Oliver Grant','swimmer']],hist:[['Vista pela 1ª vez','01 dez · #001','']]},
+    {t:'uncle',s:'n',m:'tio(a)',tx:2,fr:3,forms:['uncle’s'],note:'',sents:[['My uncle’s cats','Os gatos do meu tio','#004 My uncle’s cats','uncle’s']],hist:[['Vista pela 1ª vez','04 dez · #004','']]},
+    {t:'happy',s:'l',m:'feliz, contente',tx:1,fr:1,forms:[],note:'"happy to meet you" logo ao conhecer alguém.',sents:[['I am happy to meet you.','Estou feliz em te conhecer.','#001 Oliver Grant','happy']],hist:[['Vista pela 1ª vez','01 dez · #001',''],['nova → aprendendo','03 dez','var(--phase-praticar)']]},
+    {t:'shoes',s:'k',m:'sapatos',tx:2,fr:4,forms:[],note:'',sents:[['My shoes','Meus sapatos','#013 My shoes','shoes']],hist:[['Vista pela 1ª vez','06 dez · #013','']]},
+    {t:'turtle',s:'n',m:'tartaruga',tx:1,fr:2,forms:[],note:'',sents:[['The fox, the owl and the turtle','A raposa, a coruja e a tartaruga','#017 The fox, the owl and the turtle','turtle']],hist:[['Vista pela 1ª vez','08 dez · #017','']]},
+    {t:'Wales',s:'i',m:'nome próprio',tx:2,fr:3,forms:['Welsh'],note:'',sents:[['I am from Wales,','Eu sou do País de Gales,','#001 Oliver Grant','Wales']],hist:[['Vista pela 1ª vez','01 dez · #001',''],['nova → ignorada','01 dez · triagem','var(--muted-foreground)']]}
   ];
   const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
   function term(w){const st=ST[w.s];return '<span class="w '+st.cls+'">'+esc(w.t)+'</span>'}
   function listHTML(arr,sel){return arr.map((w,i)=>'<div class="witem'+(i===sel?' sel-on':'')+'" data-i="'+W.indexOf(w)+'"><span class="term">'+term(w)+(w.forms.length?'<span class="grp">+'+w.forms.length+' formas</span>':'')+'</span><span class="freq"><b>'+w.tx+'</b>'+(w.tx===1?'texto':'textos')+'</span><span class="mean">'+esc(w.m)+' · '+w.fr+(w.fr===1?' frase':' frases')+'</span></div>').join('')}
-  let added=new Set(['proud|I am very proud of her!']);
+  let added=new Set(['fond|I am very fond of her!']);
   function detHTML(w,mobile){
     const st=ST[w.s];
     const sw='<div class="stsw" role="group" aria-label="Status">'+['n','l','k','i'].map(k=>'<button data-s="'+k+'" style="--c:'+ST[k].c+'" aria-pressed="'+(w.s===k)+'">'+(k==='i'?'ignorar':ST[k].lbl)+'</button>').join('')+'</div>';
@@ -561,7 +561,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
     tb.textContent='Tema: '+modes[m]; try{localStorage.setItem('ds-theme',m)}catch(e){} }
   tb.onclick=()=>{m=(m+1)%3;applyTheme()}; applyTheme();
 
-  const S=[["I am Peter Johnson.","Eu sou Peter Johnson.",1.7],["I am a man","Eu sou um homem",1.0],["and I am 24 years old.","e tenho 24 anos de idade.",1.8,"Para falar de idade usamos o verbo TO BE: I + AM + idade + years old (opcional)."],["I am American.","Eu sou americano.",1.3,"Nacionalidades sempre com letra maiúscula em inglês."],["I am from Texas,","Eu sou do Texas,",1.2,"Origem: I + AM + FROM + lugar."],["so I am Texan.","então eu sou texano.",1.4],["I am a lawyer.","Eu sou advogado.",1.3,"Profissão: I + AM + A + profissão."],["I am tall, thin and serious.","Eu sou alto, magro e sério.",2.1],["My sister Anna is a girl:","Minha irmã Anna é uma garota:",1.8],["she is 14 years old.","ela tem 14 anos de idade.",1.6],["She is from Texas too.","Ela é do Texas também.",1.6],["She is a student,","Ela é estudante,",1.2],["and she is a cheerleader.","e ela é animadora de torcida.",1.7],["She is very smart.","Ela é muito inteligente.",1.4],["She is tall, thin and funny.","Ela é alta, magra e engraçada.",2.0],["I am very proud of her!","Eu tenho muito orgulho dela!",1.6,"Também pode ser traduzido como “tenho muito orgulho dela”."],["You are Brazilian.","Você é brasileiro.",1.4],["You are a student, right?","Você é estudante, certo?",1.7],["You are very nice!","Você é muito legal!",1.3],["I am glad to meet you.","Estou feliz em te conhecer.",1.6,"Muito usada logo depois de conhecer alguém."]];
+  const S=[["I am Oliver Grant.","Eu sou Oliver Grant.",1.7],["I am a man","Eu sou um homem",1.0],["and I am 31 years old.","e tenho 31 anos de idade.",1.8,"Para falar de idade usamos o verbo TO BE: I + AM + idade + years old (opcional)."],["I am British.","Eu sou britânico.",1.3,"Nacionalidades sempre com letra maiúscula em inglês."],["I am from Wales,","Eu sou do País de Gales,",1.2,"Origem: I + AM + FROM + lugar."],["so I am Welsh.","então eu sou galês.",1.4],["I am a nurse.","Eu sou enfermeiro.",1.3,"Profissão: I + AM + A + profissão."],["I am short, thin and calm.","Eu sou baixo, magro e calmo.",2.1],["My sister Emma is a girl:","Minha irmã Emma é uma garota:",1.8],["she is 12 years old.","ela tem 12 anos de idade.",1.6],["She is from Wales too.","Ela é do País de Gales também.",1.6],["She is a student,","Ela é estudante,",1.2],["and she is a swimmer.","e ela é nadadora.",1.7],["She is very brave.","Ela é muito corajosa.",1.4],["She is short, thin and funny.","Ela é baixa, magra e engraçada.",2.0],["I am very fond of her!","Eu tenho muito carinho por ela!",1.6,"Também pode ser traduzido como “tenho muito orgulho dela”."],["You are Italian.","Você é italiano.",1.4],["You are a teacher, right?","Você é professor, certo?",1.7],["You are very polite!","Você é muito educado!",1.3],["I am happy to meet you.","Estou feliz em te conhecer.",1.6,"Muito usada logo depois de conhecer alguém."]];
 
   // ---- player
   const reading=document.getElementById('reading');

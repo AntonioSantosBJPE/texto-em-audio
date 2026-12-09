@@ -473,7 +473,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
       <span class="st cur"><i>3</i>Áudio e marcação</span>
     </div>
     <div class="mk-head">
-      <div><div class="dk">#001 · VARIANTE: SEM CONTRAÇÕES · 20 FRASES</div><h2>Peter Johnson</h2></div>
+      <div><div class="dk">#001 · VARIANTE: SEM CONTRAÇÕES · 20 FRASES</div><h2>Oliver Grant</h2></div>
     </div>
     <div class="drop" id="drop">
       <div class="ic"><svg class="i"><use href="#i-upload"/></svg></div>
@@ -512,8 +512,8 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
       <span class="st cur"><i>3</i>Áudio e marcação</span>
     </div>
     <div class="mk-head">
-      <div><div class="dk">#001 · VARIANTE: SEM CONTRAÇÕES</div><h2>Peter Johnson</h2></div>
-      <div class="filechip"><svg class="i"><use href="#i-file"/></svg><div><b>peter-johnson.mp3</b><br>0:36 · 1,2 MB</div><button class="btn btn-ghost btn-sm">Trocar</button></div>
+      <div><div class="dk">#001 · VARIANTE: SEM CONTRAÇÕES</div><h2>Oliver Grant</h2></div>
+      <div class="filechip"><svg class="i"><use href="#i-file"/></svg><div><b>oliver-grant.mp3</b><br>0:36 · 1,2 MB</div><button class="btn btn-ghost btn-sm">Trocar</button></div>
     </div>
 
     <div class="card transport">
@@ -550,7 +550,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
     <div class="sbar"><span>9:41</span><span>●●●</span></div>
     <div class="ph-head">
       <button class="btn btn-ghost btn-icon" aria-label="Voltar"><svg class="i"><use href="#i-left"/></svg></button>
-      <div class="ttl"><small>PASSO 3 DE 3 · MARCAÇÃO</small>Peter Johnson</div>
+      <div class="ttl"><small>PASSO 3 DE 3 · MARCAÇÃO</small>Oliver Grant</div>
       <span class="cnt" data-r="count">0/20</span>
     </div>
     <div class="ph-body">
@@ -588,11 +588,11 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
   const pick=document.getElementById('pick'),bar=document.getElementById('upbar'),go=document.getElementById('gomark'),drop=document.getElementById('drop');
   pick.onclick=()=>{bar.style.display='block';const i=bar.querySelector('i');let p=0;pick.disabled=true;
     const iv=setInterval(()=>{p+=7;i.style.width=Math.min(100,p)+'%';if(p>=100){clearInterval(iv);
-      drop.innerHTML='<div class="ic" style="background:color-mix(in oklab,var(--phase-dominar) 16%,transparent);color:var(--phase-dominar)"><svg class="i"><use href="#i-check"/></svg></div><h3>peter-johnson.mp3</h3><p class="note mono">0:36 · 1,2 MB · pronto para marcar</p><button class="btn btn-ghost btn-sm">Trocar arquivo</button>';
+      drop.innerHTML='<div class="ic" style="background:color-mix(in oklab,var(--phase-dominar) 16%,transparent);color:var(--phase-dominar)"><svg class="i"><use href="#i-check"/></svg></div><h3>oliver-grant.mp3</h3><p class="note mono">0:36 · 1,2 MB · pronto para marcar</p><button class="btn btn-ghost btn-sm">Trocar arquivo</button>';
       go.disabled=false;}},60)};
 
   // ---- dados
-  const S=["I am Peter Johnson.","I am a man","and I am 24 years old.","I am American.","I am from Texas,","so I am Texan.","I am a lawyer.","I am tall, thin and serious.","My sister Anna is a girl:","she is 14 years old.","She is from Texas too.","She is a student,","and she is a cheerleader.","She is very smart.","She is tall, thin and funny.","I am very proud of her!","You are Brazilian.","You are a student, right?","You are very nice!","I am glad to meet you."];
+  const S=["I am Oliver Grant.","I am a man","and I am 31 years old.","I am British.","I am from Wales,","so I am Welsh.","I am a nurse.","I am short, thin and calm.","My sister Emma is a girl:","she is 12 years old.","She is from Wales too.","She is a student,","and she is a swimmer.","She is very brave.","She is short, thin and funny.","I am very fond of her!","You are Italian.","You are a teacher, right?","You are very polite!","I am happy to meet you."];
   const D=[1.7,1.0,1.8,1.3,1.2,1.4,1.3,2.1,1.8,1.6,1.6,1.2,1.7,1.4,2.0,1.6,1.4,1.7,1.3,1.6];
   const N=S.length;let acc=0;const trueEnd=D.map(d=>{acc+=d+.25;return acc});const TOTAL=acc;
   const fmt=x=>{x=Math.max(0,x);const m=Math.floor(x/60),s=x%60;return String(m).padStart(2,'0')+':'+s.toFixed(1).padStart(4,'0')};
@@ -695,7 +695,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
     tb.textContent='Tema: '+modes[m]; try{localStorage.setItem('ds-theme',m)}catch(e){} }
   tb.onclick=()=>{m=(m+1)%3;applyTheme()}; applyTheme();
 
-  const S=[["I am Peter Johnson.","Eu sou Peter Johnson.",1.7],["I am a man","Eu sou um homem",1.0],["and I am 24 years old.","e tenho 24 anos de idade.",1.8,"Para falar de idade usamos o verbo TO BE: I + AM + idade + years old (opcional)."],["I am American.","Eu sou americano.",1.3,"Nacionalidades sempre com letra maiúscula em inglês."],["I am from Texas,","Eu sou do Texas,",1.2,"Origem: I + AM + FROM + lugar."],["so I am Texan.","então eu sou texano.",1.4],["I am a lawyer.","Eu sou advogado.",1.3,"Profissão: I + AM + A + profissão."],["I am tall, thin and serious.","Eu sou alto, magro e sério.",2.1],["My sister Anna is a girl:","Minha irmã Anna é uma garota:",1.8],["she is 14 years old.","ela tem 14 anos de idade.",1.6],["She is from Texas too.","Ela é do Texas também.",1.6],["She is a student,","Ela é estudante,",1.2],["and she is a cheerleader.","e ela é animadora de torcida.",1.7],["She is very smart.","Ela é muito inteligente.",1.4],["She is tall, thin and funny.","Ela é alta, magra e engraçada.",2.0],["I am very proud of her!","Eu tenho muito orgulho dela!",1.6,"Também pode ser traduzido como “tenho muito orgulho dela”."],["You are Brazilian.","Você é brasileiro.",1.4],["You are a student, right?","Você é estudante, certo?",1.7],["You are very nice!","Você é muito legal!",1.3],["I am glad to meet you.","Estou feliz em te conhecer.",1.6,"Muito usada logo depois de conhecer alguém."]];
+  const S=[["I am Oliver Grant.","Eu sou Oliver Grant.",1.7],["I am a man","Eu sou um homem",1.0],["and I am 31 years old.","e tenho 31 anos de idade.",1.8,"Para falar de idade usamos o verbo TO BE: I + AM + idade + years old (opcional)."],["I am British.","Eu sou britânico.",1.3,"Nacionalidades sempre com letra maiúscula em inglês."],["I am from Wales,","Eu sou do País de Gales,",1.2,"Origem: I + AM + FROM + lugar."],["so I am Welsh.","então eu sou galês.",1.4],["I am a nurse.","Eu sou enfermeiro.",1.3,"Profissão: I + AM + A + profissão."],["I am short, thin and calm.","Eu sou baixo, magro e calmo.",2.1],["My sister Emma is a girl:","Minha irmã Emma é uma garota:",1.8],["she is 12 years old.","ela tem 12 anos de idade.",1.6],["She is from Wales too.","Ela é do País de Gales também.",1.6],["She is a student,","Ela é estudante,",1.2],["and she is a swimmer.","e ela é nadadora.",1.7],["She is very brave.","Ela é muito corajosa.",1.4],["She is short, thin and funny.","Ela é baixa, magra e engraçada.",2.0],["I am very fond of her!","Eu tenho muito carinho por ela!",1.6,"Também pode ser traduzido como “tenho muito orgulho dela”."],["You are Italian.","Você é italiano.",1.4],["You are a teacher, right?","Você é professor, certo?",1.7],["You are very polite!","Você é muito educado!",1.3],["I am happy to meet you.","Estou feliz em te conhecer.",1.6,"Muito usada logo depois de conhecer alguém."]];
 
   // ---- player
   const reading=document.getElementById('reading');

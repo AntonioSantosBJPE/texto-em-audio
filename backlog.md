@@ -16,7 +16,7 @@ Estados: ⬜ a fazer · 🟡 em andamento · ✅ feito.
 | 0.6 | Design system no código: tokens claro/escuro, fontes, shadcn (Base UI) ajustado, tema por cookie, shell (menu lateral recolhível, nav do celular) | grande | 0.3 | ✅ |
 | 0.7 | Auth: Better Auth, `user:create` e `user:reset-password`, tela de login, middleware `authed`, layout autenticado, cabeçalhos de segurança | médio | 0.5, 0.6 | ✅ |
 | 0.8 | E2E: Playwright, seed com áudios gerados, script de capturas (1280/390, claro/escuro) | médio | 0.7 | ✅ |
-| 0.9 | CI: repositório privado no GitHub, Actions em cada PR (`gate:all`, e2e, gitleaks, `pnpm audit`) | pequeno | 0.8 | ⬜ |
+| 0.9 | CI: repositório público no GitHub, Actions em cada PR (`gate:all`, e2e, gitleaks, `pnpm audit`) | pequeno | 0.8 | ⬜ |
 
 ## Fase 1: MVP (estudar um texto de ponta a ponta)
 
@@ -51,7 +51,7 @@ Estados: ⬜ a fazer · 🟡 em andamento · ✅ feito.
 
 ## Pendências de fora
 
-- Repositório privado no GitHub: antes da 0.9.
+- ~~Repositório no GitHub~~: criado público em 09/12/2026 (sem conteúdo de terceiros nem dado pessoal).
 - Domínio e subdomínios (app e storage): antes da 1.12.
 - Servidor de produção (`start` hoje é `vite preview`): decidir na 1.12; favorito o preset Node do Nitro. Junto: validar o env na subida.
 - Proxy (1.12): o rate limit do login confia no `X-Forwarded-For`; o Traefik precisa sobrescrever o cabeçalho (não acrescentar) e o `APP_URL` tem que ser a origem pública, que o CSRF compara.
