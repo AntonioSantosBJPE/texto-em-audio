@@ -5,10 +5,10 @@ Verificação: Sonnet em contexto novo, ao fim de cada fase.
 
 ## Fase A: tokens, fontes e tema
 
-- [ ] **T01** Tailwind v4, `src/styles.css` com os tokens claro/escuro do `design/design-system.html`,
+- [x] **T01** Tailwind v4, `src/styles.css` com os tokens claro/escuro do `design/design-system.html`,
   fontes Fontsource e classes de tipografia.
   · feito quando: tokens iguais ao protótipo e fontes servidas pelo app · prova: C-01, C-02
-- [ ] **T02** Tema por cookie (`light` | `dark` | `system`), lido no SSR, script mínimo no `<head>`
+- [x] **T02** Tema por cookie (`light` | `dark` | `system`), lido no SSR, script mínimo no `<head>`
   para `system`, função de troca que grava o cookie.
   · feito quando: os três casos de C-03 · prova: C-03
 
@@ -30,9 +30,9 @@ Verificação: Sonnet em contexto novo, ao fim de cada fase.
 
 | Critério | Prova | Estado |
 |---|---|---|
-| C-01 | comparação dos tokens; busca de cor fora de `styles.css` | pendente |
-| C-02 | HTML/CSS gerado sem domínio externo; classes de tipografia | pendente |
-| C-03 | `curl` com cada cookie; teste DOM da troca | pendente |
+| C-01 | comparação dos tokens; busca de cor fora de `styles.css` | feito (Fase A) |
+| C-02 | HTML/CSS gerado sem domínio externo; classes de tipografia | feito (Fase A) |
+| C-03 | `curl` com cada cookie; teste DOM da troca | feito (Fase A) |
 | C-04 | testes DOM + axe de `shared/ui` | pendente |
 | C-05 | leitura das variantes do botão | pendente |
 | C-06 | `curl` com `sidebar=collapsed`; teste DOM do menu | pendente |

@@ -1,8 +1,17 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router';
+import { createIsomorphicFn } from '@tanstack/react-start';
+import { getCookie } from '@tanstack/react-start/server';
 import type { ReactNode } from 'react';
+import { parseTheme, readThemeCookie, SYSTEM_THEME_SCRIPT, type Theme } from '@/shared/lib/theme';
 import appCss from '@/styles.css?url';
 
+// Tema não é dado do usuário: leitura direta do cookie, sem server function.
+const readTheme = createIsomorphicFn()
+  .server((): Theme => parseTheme(getCookie('theme')))
+  .client((): Theme => readThemeCookie(document.cookie));
+
 export const Route = createRootRoute({
+  beforeLoad: () => ({ theme: readTheme() }),
   head: () => ({
     meta: [
       { charSet: 'utf-8' },
@@ -15,17 +24,20 @@ export const Route = createRootRoute({
 });
 
 function RootComponent() {
+  const { theme } = Route.useRouteContext();
   return (
-    <RootDocument>
+    <RootDocument theme={theme}>
       <Outlet />
     </RootDocument>
   );
 }
 
-function RootDocument({ children }: { children: ReactNode }) {
+function RootDocument({ children, theme }: { children: ReactNode; theme: Theme }) {
   return (
-    <html lang="pt-BR">
+    // O script de `system` mexe na classe antes de o React hidratar.
+    <html lang="pt-BR" className={theme === 'dark' ? 'dark' : undefined} suppressHydrationWarning>
       <head>
+        {theme === 'system' && <script>{SYSTEM_THEME_SCRIPT}</script>}
         <HeadContent />
       </head>
       <body>
