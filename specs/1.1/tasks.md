@@ -42,6 +42,13 @@ T03: `pnpm gate:all` verde e `pnpm e2e` (7 existentes) verde. O contraste do axe
 fica para as capturas (T04). Mutações feitas e desfeitas: ordem do merge na falha e `chase` da fila
 (save-queue.test.ts) e a classe do `<html>` no root (`__root.dom.test.tsx`).
 
+T04: o Select do Base UI quebrava a CSP (`style` inline no SSR e `<style>` ao abrir). Solução: `SelectFallback` até
+montar no cliente e `CSPProvider disableStyleElements` com o CSS equivalente em `styles.css`.
+
+Percurso no navegador do T3 Code, sobre o build (1280/390, claro/escuro): cliques rápidos, envio lento, falha e
+"Tentar de novo", teclado, limites, tema, duas abas, navegar e "Sair" antes dos 500 ms, banco conferido, console limpo.
+Achou dois defeitos (idiomas em duas abas e tema Sistema parado), refeitos no navegador depois da correção.
+
 ## Despachos
 
 - 2026-12-09: T01–T04 ao implementador (Sonnet)
@@ -50,5 +57,3 @@ fica para as capturas (T04). Mutações feitas e desfeitas: ordem do merge na fa
   aparelho, título 40/32 px só em Ajustes (as demais telas do protótipo divergem entre si), e2e com POST atrasado
   (volta com `gcTime: 0` na rota, porque o roteador mostrava o match antigo antes do loader), teste de `signOut`
   na rota e comentários redundantes removidos
-
-- T04: o Select do Base UI quebrava a CSP (`style` inline no SSR e `<style>` ao abrir). Solução: `SelectFallback` até montar no cliente e `CSPProvider disableStyleElements` com o CSS equivalente em `styles.css`.

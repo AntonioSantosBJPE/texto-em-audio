@@ -22,7 +22,7 @@ Estados: ⬜ a fazer · 🟡 em andamento · ✅ feito.
 
 | id | Item | Porte | Depende | Estado |
 |---|---|---|---|---|
-| 1.1 | Ajustes (salvam sozinhos); serve de modelo para as próximas features | médio | 0.9 | 🟡 |
+| 1.1 | Ajustes (salvam sozinhos); serve de modelo para as próximas features | médio | 0.9 | ✅ |
 | 1.2 | Cadastro, etapa 1: texto, idiomas, variantes, tags, notas, divisão em frases; lista de Textos com filtros, "incompleto" e arquivar | grande | 1.1 | ⬜ |
 | 1.3 | Upload de áudio: `StorageAdapter`, URL assinada, confirmação, forma de onda, órfãos | médio | 1.2 | ⬜ |
 | 1.4 | Motor do player e mini-player: `HTMLAudioElement` único, laço rAF, fila, Media Session | grande | 1.3 | ⬜ |
