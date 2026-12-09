@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit",
     "gate": "node scripts/gate.ts",
     "gate:all": "node scripts/gate.ts --all",
-    "lint": "biome check --error-on-warnings",
+    "lint": "biome check --error-on-warnings && node scripts/check-migrations.ts && node scripts/check-server-fns.ts",
     "format": "biome check --write",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
@@ -51,6 +51,7 @@
     "auth": "1.7.29",
     "drizzle-kit": "0.31.11",
     "happy-dom": "21.0.4",
+    "oxc-parser": "0.161.0",
     "typescript": "7.0.2",
     "vite": "8.4.0",
     "vitest": "5.1.2"
