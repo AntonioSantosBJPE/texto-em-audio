@@ -12,7 +12,11 @@
     "start": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "biome check --error-on-warnings",
-    "format": "biome check --write"
+    "format": "biome check --write",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:dom": "vitest run --project dom",
+    "test:db": "vitest run --project db --passWithNoTests"
   },
   "dependencies": {
     "@tanstack/react-router": "1.170.46",
