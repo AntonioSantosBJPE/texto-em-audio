@@ -11,7 +11,7 @@ Estados: ⬜ a fazer · 🟡 em andamento · ✅ feito.
 | 0.1 | Projeto base: TanStack Start, TS estrito, Biome, Vitest em 3 camadas, pnpm (`minimumReleaseAge`, `allowBuilds`), versões fixas, pastas da seção 1 | médio | – | ✅ |
 | 0.2 | Gate: `pnpm gate` e `gate:all` (com build), fronteiras no Biome, pre-commit com gitleaks | médio | 0.1 | ✅ |
 | 0.3 | Processo dos agentes: `CLAUDE.md`, `.claude/rules/`, agentes (implementador, verificador), skills de entrega e de conformance, modelos de spec e tasks, `specs/LESSONS.md` | médio | 0.2 | ✅ |
-| 0.4 | Infra local: `docker compose` (Postgres dev e teste, Garage), `storage:init`, env com Zod, Drizzle com migração inicial, `useTestDb` | médio | 0.1 | ⬜ |
+| 0.4 | Infra local: `docker compose` (Postgres dev e teste, Garage), `storage:init`, env com Zod, Drizzle com migração inicial, `useTestDb` | médio | 0.1 | ✅ |
 | 0.5 | Gate, parte 2: `drizzle-kit check` no gate; script do middleware `authed` e Zod em toda server function (com prova) | médio | 0.3, 0.4 | ⬜ |
 | 0.6 | Design system no código: tokens claro/escuro, fontes, shadcn (Base UI) ajustado, tema por cookie, shell (menu lateral recolhível, nav do celular) | grande | 0.3 | ⬜ |
 | 0.7 | Auth: Better Auth, `user:create` e `user:reset-password`, tela de login, middleware `authed`, layout autenticado, cabeçalhos de segurança | médio | 0.5, 0.6 | ⬜ |
@@ -53,4 +53,4 @@ Estados: ⬜ a fazer · 🟡 em andamento · ✅ feito.
 
 - Repositório privado no GitHub: antes da 0.9.
 - Domínio e subdomínios (app e storage): antes da 1.12.
-- Servidor de produção (`start` hoje é `vite preview`): decidir na 1.12; favorito o preset Node do Nitro.
+- Servidor de produção (`start` hoje é `vite preview`): decidir na 1.12; favorito o preset Node do Nitro. Junto: validar o env na subida.

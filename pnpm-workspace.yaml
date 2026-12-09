@@ -1,6 +1,7 @@
 minimumReleaseAge: 10080
 strictDepBuilds: true
-allowBuilds: {}
+allowBuilds:
+  esbuild: false
 permissions:
   '@tanstack/react-router':
     skills: false
