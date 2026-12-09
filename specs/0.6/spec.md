@@ -36,7 +36,9 @@ o script; a 0.8 reconfere o casco).
   Ajustes (`/ajustes`), cada rota com uma página provisória só com o título. Celular: barra
   inferior; desktop: barra lateral recolhível por botão discreto no topo direito do menu, só
   ícones quando recolhida.
-- Ponto de quebra celular/desktop: o mesmo dos protótipos (o implementador lê e registra).
+- Ponto de quebra celular/desktop: 620 px, o único `@media` dos protótipos (`max-width:620px`, em
+  `design-system.html`). Celular até 620 px; desktop a partir de 621 px (variante `desk:` do Tailwind,
+  `--breakpoint-desk: 621px` em `styles.css`).
 - Os componentes de `shared/ui` são gerados pelo CLI e depois ajustados aos tokens e ao estilo do
   projeto (a regra "não edite" vale depois desse ajuste).
 - Estado desabilitado: opacity 50%, porque o design system não define esse estado.

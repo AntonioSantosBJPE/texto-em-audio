@@ -9,13 +9,36 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthedRouteImport } from './routes/_authed'
+import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
+import { Route as AuthedAjustesRouteImport } from './routes/_authed/ajustes'
+import { Route as AuthedOuvirRouteImport } from './routes/_authed/ouvir'
+import { Route as AuthedTextosRouteImport } from './routes/_authed/textos'
 import { Route as DevUiRouteImport } from './routes/[_]dev.ui'
 
-const IndexRoute = IndexRouteImport.update({
+const AuthedRoute = AuthedRouteImport.update({
+  id: '/_authed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthedIndexRoute = AuthedIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedAjustesRoute = AuthedAjustesRouteImport.update({
+  id: '/ajustes',
+  path: '/ajustes',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedOuvirRoute = AuthedOuvirRouteImport.update({
+  id: '/ouvir',
+  path: '/ouvir',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedTextosRoute = AuthedTextosRouteImport.update({
+  id: '/textos',
+  path: '/textos',
+  getParentRoute: () => AuthedRoute,
 } as any)
 const DevUiRoute = DevUiRouteImport.update({
   id: '/_dev/ui',
@@ -24,39 +47,84 @@ const DevUiRoute = DevUiRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof AuthedIndexRoute
+  '/ajustes': typeof AuthedAjustesRoute
+  '/ouvir': typeof AuthedOuvirRoute
+  '/textos': typeof AuthedTextosRoute
   '/_dev/ui': typeof DevUiRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
+  '/ajustes': typeof AuthedAjustesRoute
+  '/ouvir': typeof AuthedOuvirRoute
+  '/textos': typeof AuthedTextosRoute
   '/_dev/ui': typeof DevUiRoute
+  '/': typeof AuthedIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_authed': typeof AuthedRouteWithChildren
+  '/_authed/ajustes': typeof AuthedAjustesRoute
+  '/_authed/ouvir': typeof AuthedOuvirRoute
+  '/_authed/textos': typeof AuthedTextosRoute
   '/_dev/ui': typeof DevUiRoute
+  '/_authed/': typeof AuthedIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/_dev/ui'
+  fullPaths: '/' | '/ajustes' | '/ouvir' | '/textos' | '/_dev/ui'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/_dev/ui'
-  id: '__root__' | '/' | '/_dev/ui'
+  to: '/ajustes' | '/ouvir' | '/textos' | '/_dev/ui' | '/'
+  id:
+    | '__root__'
+    | '/_authed'
+    | '/_authed/ajustes'
+    | '/_authed/ouvir'
+    | '/_authed/textos'
+    | '/_dev/ui'
+    | '/_authed/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  AuthedRoute: typeof AuthedRouteWithChildren
   DevUiRoute: typeof DevUiRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_authed': {
+      id: '/_authed'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authed/': {
+      id: '/_authed/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthedIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/ajustes': {
+      id: '/_authed/ajustes'
+      path: '/ajustes'
+      fullPath: '/ajustes'
+      preLoaderRoute: typeof AuthedAjustesRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/ouvir': {
+      id: '/_authed/ouvir'
+      path: '/ouvir'
+      fullPath: '/ouvir'
+      preLoaderRoute: typeof AuthedOuvirRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/textos': {
+      id: '/_authed/textos'
+      path: '/textos'
+      fullPath: '/textos'
+      preLoaderRoute: typeof AuthedTextosRouteImport
+      parentRoute: typeof AuthedRoute
     }
     '/_dev/ui': {
       id: '/_dev/ui'
@@ -68,8 +136,25 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthedRouteChildren {
+  AuthedAjustesRoute: typeof AuthedAjustesRoute
+  AuthedOuvirRoute: typeof AuthedOuvirRoute
+  AuthedTextosRoute: typeof AuthedTextosRoute
+  AuthedIndexRoute: typeof AuthedIndexRoute
+}
+
+const AuthedRouteChildren: AuthedRouteChildren = {
+  AuthedAjustesRoute: AuthedAjustesRoute,
+  AuthedOuvirRoute: AuthedOuvirRoute,
+  AuthedTextosRoute: AuthedTextosRoute,
+  AuthedIndexRoute: AuthedIndexRoute,
+}
+
+const AuthedRouteWithChildren =
+  AuthedRoute._addFileChildren(AuthedRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  AuthedRoute: AuthedRouteWithChildren,
   DevUiRoute: DevUiRoute,
 }
 export const routeTree = rootRouteImport

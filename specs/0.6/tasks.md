@@ -20,10 +20,10 @@ Verificação: Sonnet em contexto novo, ao fim de cada fase.
 
 ## Fase C: casco
 
-- [ ] **T04** Casco desktop: `src/shared/components/app-shell/`, layout `src/routes/_authed.tsx`,
+- [x] **T04** Casco desktop: `src/shared/components/app-shell/`, layout `src/routes/_authed.tsx`,
   páginas provisórias (`/`, `/textos`, `/ouvir`, `/ajustes`), menu recolhível com cookie no SSR.
   · feito quando: C-06 · prova: C-06
-- [ ] **T05** Casco celular: barra inferior; axe nos dois temas.
+- [x] **T05** Casco celular: barra inferior; axe nos dois temas.
   · feito quando: C-07 e C-08 · prova: C-07, C-08
 
 ## Checagens
@@ -35,9 +35,9 @@ Verificação: Sonnet em contexto novo, ao fim de cada fase.
 | C-03 | `curl` com cada cookie; teste DOM da troca | feito (Fase A) |
 | C-04 | testes DOM + axe de `shared/ui` | feito (Fase B) |
 | C-05 | leitura das variantes do botão | feito (Fase B) |
-| C-06 | `curl` com `sidebar=collapsed`; teste DOM do menu | pendente |
-| C-07 | teste DOM da barra inferior | pendente |
-| C-08 | `pnpm gate` e `pnpm gate:all` | pendente |
+| C-06 | `curl` com `sidebar=collapsed`; teste DOM do menu | feito (Fase C) |
+| C-07 | teste DOM da barra inferior | feito (Fase C) |
+| C-08 | `pnpm gate` e `pnpm gate:all` | feito (Fase C) |
 
 ## Despachos
 

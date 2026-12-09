@@ -154,3 +154,8 @@
     background: currentColor;
   }
 }
+
+/* Ponto de quebra celular/desktop: o mesmo do protótipo (design-system.html, max-width: 620px). */
+@theme {
+  --breakpoint-desk: 621px;
+}
