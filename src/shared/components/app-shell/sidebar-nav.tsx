@@ -45,7 +45,6 @@ export function SidebarNav({ collapsed, onToggle }: { collapsed: boolean; onTogg
         const link = (
           <Link
             to={to}
-            activeOptions={{ exact: true }}
             className={cn(
               'flex items-center gap-2.5 rounded-[9px] text-sm font-semibold text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring [&.active]:bg-muted [&.active]:text-foreground [&.active_svg]:text-primary',
               collapsed ? 'justify-center py-2.5' : 'px-2.5 py-[9px]',

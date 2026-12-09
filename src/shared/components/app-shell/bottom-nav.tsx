@@ -12,7 +12,6 @@ export function BottomNav() {
         <Link
           key={to}
           to={to}
-          activeOptions={{ exact: true }}
           className="grid justify-items-center gap-[3px] rounded-[10px] px-2.5 py-1 text-[10.5px] font-semibold text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring [&.active]:text-foreground [&.active_svg]:text-primary"
         >
           <Icon className="size-[21px]" aria-hidden="true" />
