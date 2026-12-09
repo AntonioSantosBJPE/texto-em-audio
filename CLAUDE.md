@@ -1,0 +1,37 @@
+# Texto em Áudio
+
+App de estudo de idiomas por texto e áudio (TanStack Start, Node 24, pnpm, TypeScript 7, Biome, Vitest).
+Código, pastas e rotas em inglês; interface, documentos e commits em português.
+
+## Onde está cada coisa
+
+- `ideia.md` produto · `arquitetura.md` decisões técnicas (o porquê) · `backlog.md` entregas.
+- `specs/<entrega>/spec.md` e `tasks.md` por entrega; `specs/LESSONS.md` lições.
+- `design/` protótipos HTML (`design/telas`) e `design/README.md` (princípios, navegação).
+- `src/` routes, features, domain, server, shared (mapa na arquitetura §1).
+- `scripts/gate.ts` o gate · `.githooks/pre-commit` gitleaks + gate.
+- `.claude/rules/` o como por área (carregam sozinhas) · `.claude/agents/` papéis · `.claude/skills/deliver/` fluxo.
+
+## Comandos
+
+- `pnpm dev` · `pnpm build` · `pnpm lint` · `pnpm format` · `pnpm typecheck`
+- `pnpm gate` (Biome, typecheck, testes afetados; 60 s) · `pnpm gate:all` (suíte inteira + build)
+- `pnpm test` · `pnpm test:unit` · `pnpm test:dom` · `pnpm test:db`
+
+## Fluxo de entrega (arquitetura §7)
+
+Use `/deliver`. Porte pequeno: código + gate. Médio: spec curta + tarefas, dono aprova o plano.
+Grande: spec, plano por fases, verificação por fase. Uma branch por entrega.
+Orquestrador (Opus) não lê código; implementador e verificador são Sonnet; Haiku faz conformance.
+Opus no lugar do Sonnet só com autorização do dono.
+
+## Inegociáveis
+
+- Gate verde em todo commit. Nunca `--no-verify`. Não afrouxe TypeScript nem Biome para passar.
+- Decisão de produto ou arquitetura só com o dono; `ideia.md` e `arquitetura.md` só com autorização.
+- Merge em `main` só com o "sim" do dono. Sem push sem pedido.
+- Commits em Conventional Commits, em português, terminando com a linha `Co-Authored-By` do modelo que escreveu.
+- Nenhum segredo no repositório (só `.env.example`); gitleaks barra no hook.
+- Regra nova no gate só depois de lição repetida em duas entregas (`specs/LESSONS.md`), com prova.
+- Tela muda primeiro no protótipo e volta para aprovação.
+- Comentário só para o porquê não óbvio.
