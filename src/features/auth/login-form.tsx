@@ -25,6 +25,8 @@ const TRACK = [
 
 export function LoginForm({ redirect, onSuccess }: { redirect?: string | undefined; onSuccess: (to: string) => void }) {
   const [serverError, setServerError] = useState<string | undefined>();
+  // biome-ignore lint/suspicious/noConsole: prova de mutação da 0.9
+  console.error('mutacao 0.9');
   const [showPassword, setShowPassword] = useState(false);
 
   const form = useForm({
