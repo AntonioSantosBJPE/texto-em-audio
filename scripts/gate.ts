@@ -1,4 +1,6 @@
 import { type ChildProcess, spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { connect } from 'node:net';
 
 type Result = { name: string; ok: boolean; ms: number; output: string };
 
@@ -86,11 +88,46 @@ async function findBase(): Promise<string | undefined> {
 
 const FULL_ARGS = ['exec', 'vitest', 'run', '--passWithNoTests'];
 
-async function testArgs(): Promise<{ label: string; args: string[] }> {
+type TestPlan = { label: string; args: string[]; needsDb: boolean };
+
+const DEFAULT_TEST_DB_PORT = 55441;
+
+function testDbEndpoint(): { host: string; port: number } {
+  if (existsSync('.env') && process.env.TEST_DATABASE_URL === undefined) process.loadEnvFile('.env');
+  const raw = process.env.TEST_DATABASE_URL;
+  try {
+    const url = new URL(raw ?? '');
+    return { host: url.hostname, port: url.port === '' ? 5432 : Number(url.port) };
+  } catch {
+    return { host: '127.0.0.1', port: DEFAULT_TEST_DB_PORT };
+  }
+}
+
+function canConnect({ host, port }: { host: string; port: number }): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = connect({ host, port, timeout: 1500 });
+    const done = (ok: boolean) => {
+      socket.destroy();
+      resolve(ok);
+    };
+    socket.on('connect', () => done(true));
+    socket.on('timeout', () => done(false));
+    socket.on('error', () => resolve(false));
+  });
+}
+
+async function withDbCheck(plan: TestPlan): Promise<Result> {
+  if (plan.needsDb && !(await canConnect(testDbEndpoint()))) {
+    return { name: plan.label, ok: false, ms: 0, output: 'Banco de teste fora do ar: rode `pnpm db:up`' };
+  }
+  return run(plan.label, 'pnpm', plan.args);
+}
+
+async function testArgs(): Promise<TestPlan> {
   const base = await findBase();
   if (base === undefined) {
     // Checkout raso de CI: sem base não há como saber o que mudou.
-    return { label: 'testes (suíte inteira: sem base main/origin/main)', args: FULL_ARGS };
+    return { label: 'testes (suíte inteira: sem base main/origin/main)', args: FULL_ARGS, needsDb: true };
   }
   const changed = [
     ...lines(await git(['diff', '--name-only', base])),
@@ -100,9 +137,10 @@ async function testArgs(): Promise<{ label: string; args: string[] }> {
     (file) => FULL_SUITE_TRIGGERS.includes(file) || FULL_SUITE_PREFIXES.some((prefix) => file.startsWith(prefix)),
   );
   // --passWithNoTests: o projeto db vazio e mudanças sem teste afetado não podem reprovar o gate.
+  const needsDb = full || changed.some((file) => file.endsWith('.db.test.ts'));
   return full
-    ? { label: 'testes (suíte inteira)', args: FULL_ARGS }
-    : { label: 'testes (afetados)', args: ['exec', 'vitest', 'run', '--changed', base, '--passWithNoTests'] };
+    ? { label: 'testes (suíte inteira)', args: FULL_ARGS, needsDb }
+    : { label: 'testes (afetados)', args: ['exec', 'vitest', 'run', '--changed', base, '--passWithNoTests'], needsDb };
 }
 
 // Sem orçamento no gate:all, mas um build travado não pode prender o fechamento para sempre.
@@ -125,11 +163,8 @@ async function main(): Promise<number> {
     killRunning();
   }, budget);
   const tests = all
-    ? run('testes', 'pnpm', ['exec', 'vitest', 'run'])
-    : testArgs().then(
-        ({ label, args }) => run(label, 'pnpm', args),
-        (error: unknown) => ({ name: 'testes', ok: false, ms: 0, output: String(error) }),
-      );
+    ? withDbCheck({ label: 'testes', args: ['exec', 'vitest', 'run'], needsDb: true })
+    : testArgs().then(withDbCheck, (error: unknown) => ({ name: 'testes', ok: false, ms: 0, output: String(error) }));
   const results = await Promise.all([
     run('biome', 'pnpm', ['run', 'lint']),
     run('typecheck', 'pnpm', ['run', 'typecheck']),
