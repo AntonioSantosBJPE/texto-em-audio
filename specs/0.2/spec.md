@@ -29,6 +29,15 @@ Scripts de componentes, tokens, chaves de consulta, tamanho e comentários (só 
 - Hook em `.githooks/pre-commit`, ligado por `git config core.hooksPath .githooks` no script
   `prepare`. gitleaks 8.30.1 local; versão diferente ou ausente bloqueia com a instrução.
 
+## Limites aceitos (registrados na verificação)
+
+- O hook roda o gate na árvore de trabalho, não só no que está no stage; os agentes commitam a
+  tarefa inteira, e isolar o stage exigiria `git stash`, arriscado demais para o ganho.
+- `noRestrictedImports` não soma opções entre `overrides` no Biome 2.6.9: o `biome.json` tem um
+  override por combinação de pastas, com mensagens repetidas.
+- A isenção de `@/server` vale para `*.server.ts` (não `*.server.tsx`) e para `*.db.test.ts`.
+- Sem `main` nem `origin/main` (checkout raso de CI), o gate roda a suíte inteira e diz o motivo.
+
 ## Critérios
 
 - **C-01** `pnpm gate` roda Biome, typecheck e testes afetados em paralelo, imprime o tempo de
