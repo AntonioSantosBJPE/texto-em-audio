@@ -20,6 +20,9 @@ Tailwind, shadcn e tema (0.6), TanStack Query e Form (1.1), Playwright (0.8).
 - Sem `@testing-library/jest-dom`: asserções com Testing Library e `expect` puro.
 - O projeto `db` do Vitest fica configurado sem testes; a prova real vem na 0.4 (`useTestDb`).
 - Testes iniciais reais: `formatDuration(ms)` em `shared/lib` (unitário) e página inicial provisória (DOM).
+- Skills de agente que vêm dentro dos pacotes (`@tanstack/react-router`, `@tanstack/react-start`) ficam negadas
+  (`permissions.<pacote>.skills: false` no `pnpm-workspace.yaml`); regras e skills dos agentes vivem só em `.claude/`.
+- `start` é `vite preview` nesta entrega; o servidor de produção é decidido na 1.12 (favorito: preset Node do Nitro).
 
 ## Versões (exatas, todas com ≥ 7 dias em 09/12/2026)
 
