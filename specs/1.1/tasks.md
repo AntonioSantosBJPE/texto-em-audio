@@ -22,12 +22,12 @@ Verificação: Sonnet em contexto novo, ao final; conformance: Haiku.
 | C-04 | teste de banco | verde: `pnpm test:db` (settings.server.db.test.ts, 401; settings.db.test.ts, isolamento) |
 | C-05 | teste DOM | verde: `pnpm test:dom` (settings-page.dom.test.tsx; fila em save-queue.test.ts) |
 | C-06 | teste DOM | verde: `pnpm test:dom` (settings-page.dom.test.tsx) |
-| C-07 | e2e | `pnpm e2e e2e/ajustes.e2e.ts`: navegar, Sair e salvar idioma com o aviso aparecendo e sumindo: 3 passaram |
-| C-08 | e2e | `pnpm e2e`: tema (classe, SSR, cookie) e escuro→sistema: passaram |
+| C-07 | e2e | `pnpm e2e`: navegar com POST atrasado (sai em menos de 350 ms; na volta o valor antigo nunca aparece), Sair, idioma com aviso, duas abas com tela desatualizada: passaram |
+| C-08 | e2e | `pnpm e2e`: tema (classe, SSR, cookie), escuro→sistema e Sistema acompanhando o aparelho (`emulateMedia`) em outra tela: passaram |
 | C-09 | e2e sobre o build | `pnpm e2e`: HTML do servidor traz "30 min", sem `/_serverFn/` na hidratação; abrir o Select sem violação de CSP: passaram |
 | C-10 | teste DOM com axe | verde: `pnpm test:dom` (settings-page.dom.test.tsx, axe claro/escuro, teclado, limites) |
 | C-11 | capturas comparadas com o protótipo | `pnpm captures /ajustes` 1280/390 claro/escuro lidas contra o protótipo; corrigido no celular: sem título "Tema", Sair à esquerda |
-| C-12 | `pnpm gate:all` e `pnpm e2e` | gate:all verde (biome, typecheck, testes, build); e2e 14 passaram |
+| C-12 | `pnpm gate:all` e `pnpm e2e` | gate:all verde (biome, typecheck, testes, build); e2e 17 passaram (após o lote de correções) |
 
 T01: `pnpm e2e` (7 testes existentes) verde sobre o build com a integração SSR do Query, sem erro de CSP;
 `router.dom.test.tsx` prova um `QueryClient` por chamada e o nonce no SSR. C-09 completo (HTML com os
@@ -45,5 +45,10 @@ fica para as capturas (T04). Mutações feitas e desfeitas: ordem do merge na fa
 ## Despachos
 
 - 2026-12-09: T01–T04 ao implementador (Sonnet)
+- 2026-12-09: verificação (Sonnet) e conformance (Haiku)
+- 2026-12-09: lote de correções ao implementador (Sonnet): idiomas em par (abas desatualizadas), Sistema acompanha o
+  aparelho, título 40/32 px só em Ajustes (as demais telas do protótipo divergem entre si), e2e com POST atrasado
+  (volta com `gcTime: 0` na rota, porque o roteador mostrava o match antigo antes do loader), teste de `signOut`
+  na rota e comentários redundantes removidos
 
 - T04: o Select do Base UI quebrava a CSP (`style` inline no SSR e `<style>` ao abrir). Solução: `SelectFallback` até montar no cliente e `CSPProvider disableStyleElements` com o CSS equivalente em `styles.css`.

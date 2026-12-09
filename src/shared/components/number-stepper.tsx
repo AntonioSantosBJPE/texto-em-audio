@@ -7,7 +7,6 @@ type NumberStepperProps = {
   min: number;
   max: number;
   step: number;
-  // Texto do valor (ex.: "20 min"); sem ele mostra o número.
   format?: (value: number) => string;
   label: string;
   className?: string;
@@ -16,7 +15,6 @@ type NumberStepperProps = {
 const BUTTON =
   'grid size-9 cursor-pointer place-items-center text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-[-2px] focus-visible:outline-ring disabled:cursor-not-allowed disabled:text-muted-foreground disabled:opacity-45 disabled:hover:bg-transparent [&_svg]:size-[15px]';
 
-// Controle de número em passos (.stepper-n do protótipo): some nos limites, nunca passa deles.
 export function NumberStepper({ value, onChange, min, max, step, format, label, className }: NumberStepperProps) {
   return (
     <fieldset

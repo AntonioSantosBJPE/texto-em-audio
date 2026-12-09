@@ -1,4 +1,3 @@
-// Idiomas em BCP 47, de uma lista fixa (arquitetura §2).
 export const LANGUAGES = ['en', 'es', 'fr', 'it', 'de', 'pt-BR'] as const;
 export type Language = (typeof LANGUAGES)[number];
 

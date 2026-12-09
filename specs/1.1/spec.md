@@ -25,7 +25,10 @@ ofensiva (3.2). Troca de senha pela tela (continua no terminal, §6).
   não podem ser iguais: a opção fica desabilitada na tela e o servidor recusa, comparando também
   com o valor já gravado.
 - **Meta:** de 5 a 180, múltiplos de 5, validada no cliente e no servidor.
-- **Server functions:** ler e salvar, com `authed` e Zod. O salvamento recebe só os campos alterados.
+- **Server functions:** ler e salvar, com `authed` e Zod. O salvamento recebe só os campos alterados,
+  exceto os idiomas: texto e tradução vão sempre juntos, como estão na tela. Com a tela desatualizada (outra aba mudou
+  o par), enviar só o campo tocado montaria um par que o servidor recusa e a última escolha não valeria. O servidor
+  continua recusando pares iguais.
 - **Query:** um `QueryClient` por requisição no SSR, integrado ao router. Loader com
   `ensureQueryData` e tela com `useSuspenseQuery`.
 - **Salvamento:** otimista, após 500 ms sem mudança. Um envio por vez; mudanças feitas durante o
@@ -34,7 +37,8 @@ ofensiva (3.2). Troca de senha pela tela (continua no terminal, §6).
   "Sair" espera o envio antes de encerrar a sessão.
 - **Falha:** o valor continua na tela, com "Não foi possível salvar" e "Tentar de novo". Uma nova
   mudança também reenvia o que falhou.
-- **Tema:** cookie do aparelho, aplicado na hora, com o mesmo aviso de salvo.
+- **Tema:** cookie do aparelho, aplicado na hora, com o mesmo aviso de salvo. `Sistema` acompanha o aparelho
+  também com o app aberto, em qualquer tela; `Claro` e `Escuro` não mudam sozinhos.
 
 ## Versões (exatas, ≥ 7 dias em 09/12/2026)
 
@@ -70,3 +74,5 @@ ofensiva (3.2). Troca de senha pela tela (continua no terminal, §6).
 
 - Se o envio falhar depois que eu saí da tela, não há aviso; ao voltar, aparece o valor gravado.
 - Fechar o navegador antes do envio terminar pode perder a última mudança.
+- Se o envio falhar ao clicar em "Sair", a sessão encerra mesmo assim e a mudança se perde: falha de rede não prende
+  ninguém na conta.

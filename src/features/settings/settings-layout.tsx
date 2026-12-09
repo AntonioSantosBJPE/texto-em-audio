@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { Card } from '@/shared/ui/card';
 
-// Seção do Ajustes (.aj-sec do protótipo): título em mono, linhas separadas por filete.
 export function SettingsSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Card className="gap-0 overflow-hidden p-0">
@@ -13,7 +12,6 @@ export function SettingsSection({ title, children }: { title: string; children: 
   );
 }
 
-// Linha de ajuste: texto à esquerda, controle à direita (quebra para baixo se faltar espaço).
 export function SettingsRow({
   children,
   control,
