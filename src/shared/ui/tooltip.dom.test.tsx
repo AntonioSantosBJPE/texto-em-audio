@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it } from 'vitest';
 import { axeViolations } from '@/shared/lib/test/axe';
@@ -28,7 +28,9 @@ it('o foco por teclado abre a dica e Esc fecha', async () => {
   render(<Example />);
   await user.tab();
   expect(await screen.findByText('Lista de textos')).toBeTruthy();
+  const trigger = screen.getByRole('button', { name: 'Textos' });
+  expect(document.activeElement).toBe(trigger);
   await user.keyboard('{Escape}');
-  await user.tab();
-  expect(screen.queryByText('Lista de textos')).toBeNull();
+  await waitFor(() => expect(screen.queryByText('Lista de textos')).toBeNull());
+  expect(document.activeElement).toBe(trigger);
 });

@@ -37,6 +37,9 @@ o script; a 0.8 reconfere o casco).
   inferior; desktop: barra lateral recolhível por botão discreto no topo direito do menu, só
   ícones quando recolhida.
 - Ponto de quebra celular/desktop: o mesmo dos protótipos (o implementador lê e registra).
+- Os componentes de `shared/ui` são gerados pelo CLI e depois ajustados aos tokens e ao estilo do
+  projeto (a regra "não edite" vale depois desse ajuste).
+- Estado desabilitado: opacity 50%, porque o design system não define esse estado.
 - Acessibilidade: `axe-core` nos testes DOM do casco e da página de exemplo (helper em
   `src/shared/lib/test/axe.ts`); contraste não é medido no happy-dom e fica para as capturas.
 - Página `/_dev/ui` (só em desenvolvimento) com todos os componentes nos dois temas, para
@@ -59,6 +62,7 @@ o script; a 0.8 reconfere o casco).
 | @fontsource-variable/instrument-sans | 5.3.0 |
 | @fontsource-variable/jetbrains-mono | 5.3.0 |
 | axe-core | 4.14.1 |
+| @testing-library/user-event (dev) | 14.6.14 |
 
 Pacote que o CLI do shadcn pedir além destes: versão estável mais nova com ≥ 7 dias, relatada.
 

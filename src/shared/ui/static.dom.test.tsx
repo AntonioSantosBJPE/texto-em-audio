@@ -65,3 +65,8 @@ it('kbd e separator renderizam e passam no axe', async () => {
   expect(screen.getByRole('separator')).toBeTruthy();
   expect(await axeViolations(container)).toEqual([]);
 });
+
+it('o axe acusa input sem label', async () => {
+  const { container } = render(<Input />);
+  expect((await axeViolations(container)).some((v) => v.startsWith('label'))).toBe(true);
+});

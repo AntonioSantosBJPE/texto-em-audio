@@ -8,7 +8,7 @@ import { cn } from '@/shared/lib/utils';
 const badgeVariants = cva('inline-flex w-fit shrink-0 items-center whitespace-nowrap', {
   variants: {
     variant: {
-      tag: "rounded-md border border-dashed border-border px-2 py-[5px] font-mono text-xs leading-none font-medium text-muted-foreground before:opacity-55 before:content-['#']",
+      tag: "rounded-[6px] border border-dashed border-border px-2 py-[5px] font-mono text-xs leading-none font-medium text-muted-foreground before:opacity-55 before:content-['#']",
       novo: 'phase-badge [--c:var(--phase-novo)]',
       desvendar: 'phase-badge [--c:var(--phase-desvendar)]',
       praticar: 'phase-badge [--c:var(--phase-praticar)]',

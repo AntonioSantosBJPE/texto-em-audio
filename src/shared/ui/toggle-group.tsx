@@ -18,7 +18,7 @@ function ToggleGroupItem({ className, ...props }: TogglePrimitive.Props) {
     <TogglePrimitive
       data-slot="toggle-group-item"
       className={cn(
-        'cursor-pointer rounded-[7px] px-2.5 py-1.5 font-mono text-[12.5px] font-semibold text-muted-foreground outline-none transition-colors disabled:pointer-events-none disabled:opacity-50 data-pressed:bg-card data-pressed:text-foreground data-pressed:shadow-card',
+        'cursor-pointer rounded-[7px] px-2.5 py-1.5 font-mono text-[12.5px] font-semibold text-muted-foreground transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 data-pressed:bg-card data-pressed:text-foreground data-pressed:shadow-card',
         className,
       )}
       {...props}
