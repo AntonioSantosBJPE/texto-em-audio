@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
 import { RootDocument, Route } from '@/routes/__root';
+import { stubSystemScheme } from '@/shared/lib/test/system-scheme';
 import { SYSTEM_THEME_SCRIPT, setTheme, type Theme } from '@/shared/lib/theme';
 
 function ssr(theme: Theme) {
@@ -73,7 +74,7 @@ function mountRoot(theme: Theme) {
 }
 
 it('escuro → sistema num aparelho escuro: a navegação seguinte não tira a classe', () => {
-  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('dark') }));
+  stubSystemScheme(true);
   document.documentElement.classList.add('dark');
   const page = mountRoot('dark');
   setTheme('system');
@@ -83,7 +84,7 @@ it('escuro → sistema num aparelho escuro: a navegação seguinte não tira a c
 });
 
 it('sistema → escuro → claro: cada troca vale depois de o root receber o tema novo', () => {
-  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '' }));
+  stubSystemScheme(false);
   const page = mountRoot('system');
   setTheme('dark');
   page.rerender('dark');
@@ -93,5 +94,30 @@ it('sistema → escuro → claro: cada troca vale depois de o root receber o tem
   expect(document.documentElement.classList.contains('dark')).toBe(false);
   page.rerender('light');
   expect(document.documentElement.classList.contains('dark')).toBe(false);
+  page.unmount();
+});
+
+it('sistema: a classe acompanha o aparelho com o app aberto, em qualquer tela', () => {
+  const system = stubSystemScheme(false);
+  // biome-ignore lint/suspicious/noDocumentCookie: o cookie `system` é o que o root lê
+  document.cookie = 'theme=system; path=/';
+  const page = mountRoot('system');
+  system.setDark(true);
+  expect(document.documentElement.classList.contains('dark')).toBe(true);
+  system.setDark(false);
+  expect(document.documentElement.classList.contains('dark')).toBe(false);
+  page.unmount();
+  expect(system.listenerCount()).toBe(0);
+});
+
+it('claro e escuro não seguem o aparelho', () => {
+  const system = stubSystemScheme(false);
+  const page = mountRoot('system');
+  setTheme('light');
+  system.setDark(true);
+  expect(document.documentElement.classList.contains('dark')).toBe(false);
+  setTheme('dark');
+  system.setDark(false);
+  expect(document.documentElement.classList.contains('dark')).toBe(true);
   page.unmount();
 });

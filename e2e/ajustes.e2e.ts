@@ -142,3 +142,23 @@ test('duas abas: com a tela desatualizada, a última escolha de idioma vale e a 
   await expect(page.getByRole('combobox', { name: 'Idioma da tradução' })).toHaveText(/Português/);
   await expect(goal(page)).toContainText('25 min');
 });
+
+test('C-08: tema Sistema acompanha o aparelho com o app aberto, em outra tela; claro não', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await open(page);
+  const html = page.locator('html');
+  await page.getByRole('button', { name: 'Sistema' }).click();
+  await menu(page).getByRole('link', { name: 'Textos' }).click();
+  await expect(page).toHaveURL(/\/textos$/);
+  await expect(html).not.toHaveClass(/\bdark\b/);
+
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(html).toHaveClass(/\bdark\b/);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(html).not.toHaveClass(/\bdark\b/);
+
+  await menu(page).getByRole('link', { name: 'Ajustes' }).click();
+  await page.getByRole('button', { name: 'Claro' }).click();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(html).not.toHaveClass(/\bdark\b/);
+});
