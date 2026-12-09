@@ -15,14 +15,47 @@ async function open(page: Page) {
   await expect(page.getByRole('heading', { name: 'Ajustes', level: 1 })).toBeVisible();
 }
 
-test('C-07: mudar a meta e navegar antes dos 500 ms não perde a mudança', async ({ page }) => {
+test('C-07: mudar a meta e navegar sai logo e, na volta, com o envio em curso, o valor antigo nunca aparece', async ({
+  page,
+}) => {
+  // Segura a resposta do POST: a rede lenta que deixa o envio "em curso" quando a pessoa volta à tela.
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const sentAt: number[] = [];
+  await page.route('**/_serverFn/**', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    sentAt.push(Date.now());
+    await held;
+    return route.continue();
+  });
+
   await open(page);
   await expect(goal(page)).toContainText('20 min');
+  const clickedAt = Date.now();
   await goal(page).getByRole('button', { name: 'Mais' }).click();
+  await expect(goal(page)).toContainText('25 min');
   await menu(page).getByRole('link', { name: 'Textos' }).click();
   await expect(page).toHaveURL(/\/textos$/);
+
+  // (a) o envio sai com a tela, bem antes do debounce de 500 ms.
+  await expect.poll(() => sentAt.length).toBe(1);
+  expect((sentAt[0] ?? Number.POSITIVE_INFINITY) - clickedAt).toBeLessThan(350);
+
+  // (b) o valor antigo não pode aparecer em nenhum momento depois de voltar.
+  await page.evaluate(() => {
+    const seen = { old: false };
+    (window as unknown as { __seen: typeof seen }).__seen = seen;
+    new MutationObserver(() => {
+      if (document.body.textContent?.includes('20 min')) seen.old = true;
+    }).observe(document.body, { subtree: true, childList: true, characterData: true });
+  });
   await menu(page).getByRole('link', { name: 'Ajustes' }).click();
+  await page.waitForTimeout(800);
+  release();
   await expect(goal(page)).toContainText('25 min');
+  expect(await page.evaluate(() => (window as unknown as { __seen: { old: boolean } }).__seen.old)).toBe(false);
   await page.reload();
   await expect(goal(page)).toContainText('25 min');
 });

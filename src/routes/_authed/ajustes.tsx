@@ -10,6 +10,9 @@ export const Route = createFileRoute('/_authed/ajustes')({
     await waitForLeavingSaves();
     await context.queryClient.ensureQueryData(settingsQueryOptions());
   },
+  // Sem isso o roteador reaproveita o match antigo ao voltar e mostra a tela na hora (o loader roda depois, em
+  // segundo plano): com um envio em curso, a pessoa veria o valor anterior. Com gcTime 0 a volta espera o loader.
+  gcTime: 0,
   component: AjustesPage,
 });
 
