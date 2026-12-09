@@ -12,7 +12,7 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# Valores de teste, sem segredo: o CI não usa `secrets.*`.
+# Valores de teste, sem segredo: o CI não usa nenhum segredo do repositório.
 env:
   DATABASE_URL: postgres://app:app@localhost:55441/app_test
   TEST_DATABASE_URL: postgres://app:app@localhost:55441/app_test
