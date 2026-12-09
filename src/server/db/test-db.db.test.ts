@@ -26,4 +26,23 @@ describe('useTestDb', () => {
     // 23502 = not_null_violation; o erro do pg vem em `cause`.
     await expect(insert).rejects.toMatchObject({ cause: { code: '23502', column: 'id' } });
   });
+
+  it('transaction do app roda dentro do teste: o que confirma continua desfeito no fim, a falha desfaz só o seu trecho', async () => {
+    const db = getDb();
+    await db.transaction(async (tx) => {
+      await tx.insert(user).values({ id: newId(), name: 'C', email: 'c@example.com' });
+    });
+    await expect(
+      db.transaction(async (tx) => {
+        await tx.insert(user).values({ id: newId(), name: 'D', email: 'd@example.com' });
+        throw new Error('falha');
+      }),
+    ).rejects.toThrow('falha');
+    const rows = await db.select().from(user);
+    expect(rows.map((row) => row.email)).toEqual(['c@example.com']);
+  });
+
+  it('o que um transaction do teste anterior confirmou não vaza', async () => {
+    expect(await getDb().select().from(user)).toEqual([]);
+  });
 });
