@@ -11,7 +11,7 @@
       "!**/routeTree.gen.ts",
       "!src/server/db/migrations",
       "!design",
-      "!seed",
+      "!seed/audio/manifest.json",
       "!specs",
       "!**/*.md",
       "!**/*.yaml"
