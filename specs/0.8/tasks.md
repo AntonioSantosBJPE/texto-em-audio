@@ -14,7 +14,7 @@ Verificação: Sonnet em contexto novo, ao final.
   · feito quando: C-01 e C-04 · prova: C-01, C-04
 - [x] **T04** E2E de login e do casco.
   · feito quando: C-02 e C-03 · prova: C-02, C-03
-- [ ] **T05** `pnpm captures` (rotas logadas e arquivos de `design/telas/`, 1280/390,
+- [x] **T05** `pnpm captures` (rotas logadas e arquivos de `design/telas/`, 1280/390,
   claro/escuro), saída ignorada pelo git.
   · feito quando: C-06 e C-07 · prova: C-06, C-07
 
@@ -27,8 +27,8 @@ Verificação: Sonnet em contexto novo, ao final.
 | C-03 | e2e do casco | ok: 4 testes verdes em `e2e/shell.e2e.ts` (desktop, 390 px, menu recolhido após recarregar, tema por cookie no HTML do servidor) |
 | C-04 | mutação: um `console.error` provocado faz o e2e falhar | ok: `console.error` no login-form reprovou o teste com a mensagem do console; desfeito. O guarda também pegou, de verdade, a exceção "Variáveis de ambiente inválidas" no cliente e a violação de CSP `script-src eval` (corrigidas, ver commit) |
 | C-05 | `pnpm db:seed` duas vezes; teste do manifest com `ffprobe` | áudio: ok (3 faixas x MP3/M4A, manifest bate com o ffprobe em até 50 ms, 190 KB); seed: ok (`pnpm db:seed` 2x num banco descartável: 1ª "criada", 2ª "existente", 1 usuário e 1 conta; teste de banco `seed.db.test.ts`) |
-| C-06 | `pnpm captures /login /textos design/telas/textos-login-ajustes.html` | |
-| C-07 | `pnpm gate` e `pnpm gate:all` | |
+| C-06 | `pnpm captures /login /textos design/telas/textos-login-ajustes.html` | ok: 12 PNGs em `captures/2026-12-09/` (login, textos, textos-login-ajustes x 1280/390 x claro/escuro); `/textos` saiu logado (menu e título) e escuro |
+| C-07 | `pnpm gate` e `pnpm gate:all` | ok: gate verde em cada commit (pre-commit); `gate:all` verde (biome, typecheck, 7 arquivos de teste sem e2e, build); Biome e typecheck cobrem `e2e/`, `playwright.config.ts` e os scripts novos |
 
 ## Despachos
 

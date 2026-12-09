@@ -16,6 +16,7 @@
     "gate:all": "node scripts/gate.ts --all",
     "lint": "biome check --error-on-warnings && node scripts/check-migrations.ts && node scripts/check-server-fns.ts",
     "format": "biome check --write",
+    "captures": "node --import ./scripts/register-resolver.mjs scripts/captures.ts",
     "e2e": "playwright test",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
