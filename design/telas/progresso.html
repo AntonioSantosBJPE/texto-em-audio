@@ -424,8 +424,8 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
         <div class="segc" data-role="period"><button aria-pressed="false" data-p="7">7d</button><button aria-pressed="true" data-p="30">30d</button><button aria-pressed="false" data-p="90">90d</button><button aria-pressed="false" data-p="all">Tudo</button></div>
       </div>
     </div>
-    <div class="scope" data-role="scope"><button aria-pressed="true" data-s="all">Geral</button><button aria-pressed="false" data-s="mv">#mairo-vergara</button><button aria-pressed="false" data-s="ini">#iniciante</button><button aria-pressed="false" data-s="via">#viagem</button></div>
-    <div class="card scopebar" data-role="scopebar"><span class="tag">mairo-vergara</span><b data-role="sbval">12/80</b><span class="note">textos concluídos</span><div class="gbar"><i data-role="sbbar" style="width:15%"></i></div></div>
+    <div class="scope" data-role="scope"><button aria-pressed="true" data-s="all">Geral</button><button aria-pressed="false" data-s="mv">#curso-exemplo</button><button aria-pressed="false" data-s="ini">#iniciante</button><button aria-pressed="false" data-s="via">#viagem</button></div>
+    <div class="card scopebar" data-role="scopebar"><span class="tag">curso-exemplo</span><b data-role="sbval">12/80</b><span class="note">textos concluídos</span><div class="gbar"><i data-role="sbbar" style="width:15%"></i></div></div>
     <div class="kpis" data-role="kpis"></div>
     <div class="card ch">
       <div class="chh"><h3>Dias estudados</h3><span class="meta">últimas 13 semanas</span></div>
@@ -465,7 +465,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
       <div class="crumb"><svg class="i"><use href="#i-left"/></svg>Hoje</div>
       <h1>Progresso</h1>
       <div class="segc" data-role="period"><button aria-pressed="false" data-p="7">7d</button><button aria-pressed="true" data-p="30">30d</button><button aria-pressed="false" data-p="90">90d</button><button aria-pressed="false" data-p="all">Tudo</button></div>
-      <div class="scope" data-role="scope"><button aria-pressed="true" data-s="all">Geral</button><button aria-pressed="false" data-s="mv">#mairo-vergara</button><button aria-pressed="false" data-s="ini">#iniciante</button><button aria-pressed="false" data-s="via">#viagem</button></div>
+      <div class="scope" data-role="scope"><button aria-pressed="true" data-s="all">Geral</button><button aria-pressed="false" data-s="mv">#curso-exemplo</button><button aria-pressed="false" data-s="ini">#iniciante</button><button aria-pressed="false" data-s="via">#viagem</button></div>
       <div class="card scopebar" data-role="scopebar" style="margin-bottom:10px"><b data-role="sbval">12/80</b><span class="note">concluídos</span><div class="gbar"><i data-role="sbbar" style="width:15%"></i></div></div>
       <div class="kpis" data-role="kpis"></div>
       <div class="card ch">
@@ -535,9 +535,9 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
   const scale=k/412;days.forEach(x=>x.words=Math.round(x.words/scale));
   const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
   const fd=x=>x.getDate()+' '+MES[x.getMonth()];
-  const SC={all:{f:1,ph:[40,3,4,5,13],tot:65},mv:{f:.82,ph:[56,3,4,5,12],tot:80,lbl:'mairo-vergara'},ini:{f:.55,ph:[8,1,2,3,9],tot:23,lbl:'iniciante'},via:{f:.18,ph:[3,0,1,1,2],tot:7,lbl:'viagem'}};
+  const SC={all:{f:1,ph:[40,3,4,5,13],tot:65},mv:{f:.82,ph:[56,3,4,5,12],tot:80,lbl:'curso-exemplo'},ini:{f:.55,ph:[8,1,2,3,9],tot:23,lbl:'iniciante'},via:{f:.18,ph:[3,0,1,1,2],tot:7,lbl:'viagem'}};
   const PH=[['Novo','--phase-novo'],['Desvendando','--phase-desvendar'],['Praticando','--phase-praticar'],['Dominando','--phase-dominar'],['Concluído','--phase-concluido']];
-  const TOP=[['014','Welcome to the New View Hotel',4],['001','Peter Johnson',2],['009','Your friend Mary',3],['003','Paul and Martha',4],['007','My sister Clara',4],['011','Your new house',4],['005','Frank and Susan',4]];
+  const TOP=[['014','Welcome to the Blue Lake Inn',4],['001','Oliver Grant',2],['009','Your friend Carl',3],['003','Jack and Nora',4],['007','My cousin Rita',4],['011','Your new garden',4],['005','Oliver and Grace',4]];
   const TOPL=[112,96,81,74,63,58,49];
   const state={p:'30',s:'all',g:'d'};
   const GOAL=20;
