@@ -21,7 +21,10 @@
     "test:dom": "vitest run --project dom",
     "test:db": "vitest run --project db --passWithNoTests",
     "db:up": "docker compose up -d --wait",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "db:auth-schema": "node scripts/auth-schema.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node scripts/migrate.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1183.0",

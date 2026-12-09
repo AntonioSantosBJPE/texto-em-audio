@@ -6,7 +6,15 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/routeTree.gen.ts", "!design", "!specs", "!**/*.md", "!**/*.yaml"]
+    "includes": [
+      "**",
+      "!**/routeTree.gen.ts",
+      "!src/server/db/migrations",
+      "!design",
+      "!specs",
+      "!**/*.md",
+      "!**/*.yaml"
+    ]
   },
   "formatter": {
     "indentStyle": "space",

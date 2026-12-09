@@ -22,9 +22,10 @@ Login, sessão e middleware `authed` (0.7); upload e URLs assinadas (1.3); seed 
 - Primeira migração: as quatro tabelas do Better Auth (`user`, `session`, `account`,
   `verification`), geradas pelo CLI oficial (`auth generate`, pacote `auth`) a partir de uma
   configuração mínima do Better Auth (e-mail e senha, `disableSignUp`). A 0.7 completa a
-  configuração sem recriar tabela. IDs: coluna `uuid`, valor UUID v7 gerado no app
-  (`advanced.database.generateId`); se o Better Auth 1.7 não permitir isso de forma limpa,
-  o implementador para e relata antes de gerar a migração.
+  configuração sem recriar tabela. IDs: coluna `uuid`, valor UUID v7 gerado no app. O CLI só emite `uuid` com
+  `generateId: "uuid"` (e põe `default gen_random_uuid()`); com função emite `text`. Decisão do dono: gerar
+  o schema com `"uuid"`, remover os defaults (o id é sempre informado pelo app) e, em execução, usar
+  `generateId: () => newId()`. `pnpm db:auth-schema` faz isso (também `timestamptz` e índices em `snake_case`).
 - UUID v7 por `newId()` em `src/shared/lib/id.ts` (pacote `uuid`), usado no servidor e no
   cliente (eventos têm ID do cliente, §5).
 - Env: `src/server/env.ts` valida com Zod na primeira importação; faltando ou inválida, o
