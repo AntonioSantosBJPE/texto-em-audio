@@ -131,13 +131,24 @@ describe('salvamento automático (C-05)', () => {
     expect(screen.getByText('25 min')).toBeTruthy(); // ainda em envio
   });
 
-  it('escolher idioma envia só o campo alterado', async () => {
+  it('escolher o idioma dos textos envia o par, com a tradução como está na tela', async () => {
     const u = user();
     renderPage();
     await u.click(screen.getByRole('combobox', { name: 'Idioma dos textos' }));
     await u.click(await screen.findByRole('option', { name: 'Espanhol' }));
     await advance(500);
-    expect(calls.map((call) => call.patch)).toEqual([{ defaultTextLanguage: 'es' }]);
+    expect(calls.map((call) => call.patch)).toEqual([
+      { defaultTextLanguage: 'es', defaultTranslationLanguage: 'pt-BR' },
+    ]);
+  });
+
+  it('escolher o idioma da tradução envia o par, com o idioma dos textos como está na tela', async () => {
+    const u = user();
+    renderPage();
+    await u.click(screen.getByRole('combobox', { name: 'Idioma da tradução' }));
+    await u.click(await screen.findByRole('option', { name: 'Francês' }));
+    await advance(500);
+    expect(calls.map((call) => call.patch)).toEqual([{ defaultTextLanguage: 'en', defaultTranslationLanguage: 'fr' }]);
   });
 });
 
@@ -324,7 +335,9 @@ describe('limites e idiomas (C-10)', () => {
     await advance(100);
     await u.keyboard('{Enter}');
     await advance(500);
-    expect(calls.map((call) => call.patch)).toEqual([{ defaultTextLanguage: 'es' }]);
+    expect(calls.map((call) => call.patch)).toEqual([
+      { defaultTextLanguage: 'es', defaultTranslationLanguage: 'pt-BR' },
+    ]);
   });
 
   it('abrir o Select não injeta <style> (o CSP do build só aceita estilos do próprio app)', async () => {

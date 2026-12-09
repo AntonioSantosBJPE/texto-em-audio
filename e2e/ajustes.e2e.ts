@@ -115,3 +115,30 @@ test('abrir o Select no build não viola o CSP e tudo funciona por teclado', asy
   await page.keyboard.press('Enter');
   await expect(goal(page)).toContainText('15 min');
 });
+
+test('duas abas: com a tela desatualizada, a última escolha de idioma vale e a meta não trava', async ({
+  page,
+  context,
+}) => {
+  await open(page);
+  const outra = await context.newPage();
+  await outra.goto('/ajustes');
+  await expect(outra.getByRole('combobox', { name: 'Idioma da tradução' })).toHaveText(/Português/);
+
+  // B troca a tradução para Espanhol (en → es); A continua mostrando en → pt-BR.
+  await outra.getByRole('combobox', { name: 'Idioma da tradução' }).click();
+  await outra.getByRole('option', { name: 'Espanhol' }).click();
+  await expect(outra.getByRole('status')).toHaveText(/Alterações salvas/);
+
+  // A, desatualizada, escolhe Espanhol para os textos: o par que vale é a última escolha (es → pt-BR).
+  await page.getByRole('combobox', { name: 'Idioma dos textos' }).click();
+  await page.getByRole('option', { name: 'Espanhol' }).click();
+  await goal(page).getByRole('button', { name: 'Mais' }).click();
+  await expect(page.getByRole('status')).toHaveText(/Alterações salvas/);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByRole('combobox', { name: 'Idioma dos textos' })).toHaveText(/Espanhol/);
+  await expect(page.getByRole('combobox', { name: 'Idioma da tradução' })).toHaveText(/Português/);
+  await expect(goal(page)).toContainText('25 min');
+});

@@ -71,6 +71,8 @@ export function SettingsPage({ email, initialTheme, onSignOut }: SettingsPagePro
 
   // O valor pendente vale mais que o do servidor: um refetch não pode desfazer o que ainda não foi enviado.
   const settings = { ...data, ...save.unsaved };
+  // Os dois idiomas vão sempre juntos, como estão na tela: com a tela desatualizada (outra aba mudou o par), enviar
+  // só o campo tocado montaria um par que o servidor recusa (texto = tradução) e a última escolha não valeria.
 
   async function signOut() {
     await save.flush();
@@ -110,7 +112,12 @@ export function SettingsPage({ email, initialTheme, onSignOut }: SettingsPagePro
                 label="Idioma dos textos"
                 value={settings.defaultTextLanguage}
                 blocked={settings.defaultTranslationLanguage}
-                onChange={(language) => save.change({ defaultTextLanguage: language })}
+                onChange={(defaultTextLanguage) =>
+                  save.change({
+                    defaultTextLanguage,
+                    defaultTranslationLanguage: settings.defaultTranslationLanguage,
+                  })
+                }
               />
             }
           >
@@ -123,7 +130,12 @@ export function SettingsPage({ email, initialTheme, onSignOut }: SettingsPagePro
                 label="Idioma da tradução"
                 value={settings.defaultTranslationLanguage}
                 blocked={settings.defaultTextLanguage}
-                onChange={(language) => save.change({ defaultTranslationLanguage: language })}
+                onChange={(defaultTranslationLanguage) =>
+                  save.change({
+                    defaultTextLanguage: settings.defaultTextLanguage,
+                    defaultTranslationLanguage,
+                  })
+                }
               />
             }
           >
