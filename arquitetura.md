@@ -80,6 +80,8 @@ i18n, RLS/multi-tenant, prova de plano de consulta, camadas por módulo de API.
 - `user_settings`: `user_id`, `default_text_language`, `default_translation_language`,
   `daily_goal_minutes`, `new_cards_per_day`, `reviews_per_day`, `default_playback_rate`,
   `mark_offset_ms` (padrão 150), `timezone` (padrão `America/Recife`).
+  As colunas entram na entrega que as usa: idiomas e meta na 1.1, `mark_offset_ms` na 1.5,
+  `default_playback_rate` na 1.7, `timezone` na 1.9, limites de cards na 2.1.
 - `text`: `id`, `user_id`, `title`, `source_url`, `language`, `translation_language`,
   `phase` (`new` | `unraveling` | `practicing` | `mastering` | `done`), `notes` (markdown), `archived_at`.
 - `tag`: `id`, `user_id`, `name`. `text_tag`: `text_id`, `tag_id`.
@@ -95,6 +97,9 @@ i18n, RLS/multi-tenant, prova de plano de consulta, camadas por módulo de API.
 - `study_session`: `id`, `user_id`, `text_id`, `variant_id`, `mode`, `started_at`, `ended_at`, `active_seconds`, `received_at`.
 - `listen`: `id`, `user_id`, `text_id`, `variant_id`, `phase`, `source` (`study` | `playlist`), `listened_at`, `received_at`.
 - `phase_change`: `id`, `user_id`, `text_id`, `from_phase`, `to_phase`, `self_assessment` (60 | 80 | 95), `changed_at`, `received_at`.
+- `daily_goal_change`: `id`, `user_id`, `from_minutes`, `to_minutes`, `changed_at`. Cada dia é julgado pela meta
+  que valia no fim dele; mudar a meta não altera dias passados. ID e horário do servidor, na mesma transação de
+  `user_settings`.
 
 ### Playlist
 

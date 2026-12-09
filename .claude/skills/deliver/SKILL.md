@@ -25,6 +25,10 @@ Decisões só com o dono. O porquê do fluxo está em `arquitetura.md` §7.
 7. **Verificação.** `verifier` (Sonnet, contexto novo) ao fim da entrega (grande: de cada fase);
    `conformance` (Haiku) sobre o diff e, quando houver tela,
    comparação das capturas do Playwright com o protótipo.
+   Quando houver tela, o orquestrador percorre o fluxo no navegador do harness (T3 Code ou Claude
+   Desktop), sobre o build: 1280 e 390 px, claro e escuro, teclado, falha de rede e console sem erros.
+   Sem navegador no harness, o verificador faz o mesmo percurso com Playwright. O relatório diz qual
+   foi usado e traz as capturas.
 8. **Correções.** Achados "bloqueia" e "deveria corrigir" voltam ao implementador na mesma entrega.
    O que não for corrigido entra na spec, em "Limites aceitos", com o motivo. "Observação": você decide e,
    se for lição, anota em `LESSONS.md`. Mesma tarefa vermelha em duas

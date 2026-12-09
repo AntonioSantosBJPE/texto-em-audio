@@ -1,0 +1,66 @@
+import { eq } from 'drizzle-orm';
+import { DEFAULT_SETTINGS, isLanguage, languagesConflict, type Settings } from '@/domain/settings';
+import { newId } from '@/shared/lib/id';
+import type { Db } from '../db/client';
+import { dailyGoalChange, userSettings } from '../db/schema';
+
+// O teste usa a conexão da transação; o app, o pool. Os dois têm a mesma interface de consulta.
+type Executor = Pick<Db, 'select' | 'insert' | 'update' | 'transaction'>;
+
+// `| undefined`: o Zod aceita a chave presente com `undefined`, que não pode apagar o valor gravado.
+export type SettingsPatch = { [K in keyof Settings]?: Settings[K] | undefined };
+
+export class LanguagesConflictError extends Error {
+  constructor() {
+    super('Texto e tradução não podem ter o mesmo idioma');
+  }
+}
+
+type Row = typeof userSettings.$inferSelect;
+
+function toSettings(row: Row): Settings {
+  // O banco só guarda o que passou pelo Zod; a lista fixa protege contra linha editada à mão.
+  if (!isLanguage(row.defaultTextLanguage) || !isLanguage(row.defaultTranslationLanguage)) {
+    throw new Error('Idioma desconhecido em user_settings');
+  }
+  return {
+    defaultTextLanguage: row.defaultTextLanguage,
+    defaultTranslationLanguage: row.defaultTranslationLanguage,
+    dailyGoalMinutes: row.dailyGoalMinutes,
+  };
+}
+
+export async function readSettings(db: Executor, userId: string): Promise<Settings> {
+  const [row] = await db.select().from(userSettings).where(eq(userSettings.userId, userId));
+  return row ? toSettings(row) : DEFAULT_SETTINGS;
+}
+
+// Garante a linha e a trava (FOR UPDATE) antes de ler o valor anterior: duas gravações simultâneas, inclusive a
+// primeira (sem linha), se enfileiram e cada uma enxerga a anterior. Assim nenhum campo se perde, idiomas iguais
+// não passam por corrida e a mudança de meta é registrada uma vez só.
+export async function saveSettings(db: Executor, userId: string, patch: SettingsPatch): Promise<Settings> {
+  return db.transaction(async (tx) => {
+    await tx.insert(userSettings).values({ userId }).onConflictDoNothing();
+    const [current] = await tx.select().from(userSettings).where(eq(userSettings.userId, userId)).for('update');
+    if (!current) throw new Error('user_settings sumiu durante a transação');
+    const before = toSettings(current);
+    const next: Settings = {
+      defaultTextLanguage: patch.defaultTextLanguage ?? before.defaultTextLanguage,
+      defaultTranslationLanguage: patch.defaultTranslationLanguage ?? before.defaultTranslationLanguage,
+      dailyGoalMinutes: patch.dailyGoalMinutes ?? before.dailyGoalMinutes,
+    };
+    if (languagesConflict(next)) throw new LanguagesConflictError();
+
+    const [updated] = await tx.update(userSettings).set(next).where(eq(userSettings.userId, userId)).returning();
+    if (!updated) throw new Error('user_settings sumiu durante a transação');
+    if (next.dailyGoalMinutes !== before.dailyGoalMinutes) {
+      await tx.insert(dailyGoalChange).values({
+        id: newId(),
+        userId,
+        fromMinutes: before.dailyGoalMinutes,
+        toMinutes: next.dailyGoalMinutes,
+      });
+    }
+    return toSettings(updated);
+  });
+}

@@ -29,3 +29,16 @@ export function setTheme(theme: Theme) {
   document.cookie = `${THEME_COOKIE}=${theme}; path=/; max-age=${ONE_YEAR}; SameSite=Lax`;
   applyTheme(theme);
 }
+
+const DARK_QUERY = '(prefers-color-scheme: dark)';
+
+// `system` acompanha o aparelho também com o app aberto. O tema vem do cookie a cada mudança, então vale o que
+// `setTheme` gravou por último e `light`/`dark` não mudam. Devolve a limpeza do listener.
+export function watchSystemTheme(): () => void {
+  const query = matchMedia(DARK_QUERY);
+  const onChange = () => {
+    if (readThemeCookie(document.cookie) === 'system') applyTheme('system');
+  };
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}

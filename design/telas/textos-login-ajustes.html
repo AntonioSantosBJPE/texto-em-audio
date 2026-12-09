@@ -376,7 +376,20 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .stepper-n b{min-width:72px;text-align:center;font:600 14px var(--font-code);border-left:1px solid var(--border);border-right:1px solid var(--border);line-height:36px}
 .saved{display:flex;align-items:center;gap:6px;font:500 12px var(--font-code);color:var(--phase-dominar)}
 .saved svg.i{width:14px;height:14px}
-.arrow{color:var(--muted-foreground);width:16px;height:16px}
+.saved[hidden]{display:none}
+.savefail{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:500 13px var(--font-ui);color:var(--destructive)}
+.aj .savefail{justify-content:space-between;border:1px solid color-mix(in oklab,var(--destructive) 40%,var(--border));border-radius:var(--radius);padding:8px 8px 8px 14px;background:var(--card)}
+.stepper-n button:disabled{color:var(--muted-foreground);opacity:.45;cursor:not-allowed}
+.selwrap{position:relative;display:inline-flex}
+button.sel{color:var(--foreground);cursor:pointer}
+.selmenu{position:absolute;right:0;top:42px;z-index:5;min-width:210px;background:var(--card);border:1px solid var(--border);border-radius:11px;box-shadow:var(--shadow);padding:5px}
+.selmenu[hidden]{display:none}
+.selmenu button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;border:0;background:none;color:var(--foreground);font:500 14px var(--font-ui);padding:9px 10px;border-radius:8px;text-align:left;cursor:pointer}
+.selmenu button:hover:not(:disabled){background:var(--muted)}
+.selmenu button:disabled{color:var(--muted-foreground);cursor:not-allowed}
+.selmenu button svg.i{width:15px;height:15px;visibility:hidden}
+.selmenu button[aria-selected="true"] svg.i{visibility:visible}
+.aj-open .aj-sec{overflow:visible}
 .m-aj .aj-row{padding:12px 14px}
 .m-aj .aj-sec h2{padding:12px 14px 2px}
 .m-aj .aj-row .l b{font-size:14px}
@@ -519,8 +532,8 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 </div></div></div>
 
 <!-- ================= AJUSTES ================= -->
-<div class="group-t">Ajustes</div>
-<div class="shot" style="width:100%"><span class="cap">Ajustes · desktop · salvamento automático</span>
+<div class="group-t" id="ajustes">Ajustes</div>
+<div class="shot" style="width:100%"><span class="cap">Ajustes · desktop · mude um valor para ver o aviso de salvo</span>
 <div class="deskwrap"><div class="ds desk">
   <nav class="side-nav">
     <div class="brand"><span class="full">Texto em <em>Áudio</em></span><span class="mono-b">T<em>Á</em></span><button class="tog" title="Recolher menu" aria-label="Recolher menu" aria-expanded="true"><svg class="i"><use href="#i-panel"/></svg></button></div>
@@ -530,12 +543,12 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
     <a class="on" title="Ajustes"><svg class="i"><use href="#i-sliders"/></svg><span class="lbl">Ajustes</span></a>
   </nav>
   <div class="dmain">
-    <div class="ph"><div><h1>Ajustes</h1></div><span class="saved"><svg class="i"><use href="#i-check"/></svg>Alterações salvas</span></div>
-    <div class="aj">
+    <div class="ph"><div><h1>Ajustes</h1></div><span class="saved" role="status" hidden><svg class="i"><use href="#i-check"/></svg>Alterações salvas</span></div>
+    <div class="aj aj-open">
       <div class="card aj-sec">
         <h2>Estudo</h2>
-        <div class="aj-row"><div class="l"><b>Idioma dos textos</b><span>Padrão ao cadastrar um texto novo.</span></div><span class="sel">Inglês<svg class="i"><use href="#i-down"/></svg></span></div>
-        <div class="aj-row"><div class="l"><b>Idioma da tradução</b><span>Em que língua você escreve as traduções.</span></div><span class="sel">Português<svg class="i"><use href="#i-down"/></svg></span></div>
+        <div class="aj-row"><div class="l"><b>Idioma dos textos</b><span>Padrão ao cadastrar um texto novo.</span></div><span class="selwrap" data-lang="text"></span></div>
+        <div class="aj-row"><div class="l"><b>Idioma da tradução</b><span>Em que língua você escreve as traduções.</span></div><span class="selwrap" data-lang="translation"></span></div>
         <div class="aj-row"><div class="l"><b>Meta diária</b><span>Tempo de estudo para contar o dia.</span></div><span class="stepper-n"><button aria-label="Menos"><svg class="i"><use href="#i-minus"/></svg></button><b>20 min</b><button aria-label="Mais"><svg class="i"><use href="#i-plus"/></svg></button></span></div>
       </div>
       <div class="card aj-sec">
@@ -545,7 +558,6 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
       <div class="card aj-sec">
         <h2>Conta</h2>
         <div class="aj-row"><div class="l"><b>E-mail</b><span>voce@exemplo.com</span></div></div>
-        <div class="aj-row"><div class="l"><b>Senha</b><span>Alterada há 3 meses.</span></div><button class="btn btn-outline btn-sm">Alterar senha</button></div>
         <div class="aj-row"><div class="l"><b>Sair</b><span>Encerra a sessão neste aparelho.</span></div><button class="btn btn-ghost btn-sm btn-danger"><svg class="i"><use href="#i-logout"/></svg>Sair</button></div>
       </div>
     </div>
@@ -557,12 +569,12 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <div class="ds phone">
     <div class="sbar"><span>9:41</span><span>●●●</span></div>
     <div class="scroll m-aj">
-      <div class="mh"><h1>Ajustes</h1><span class="saved"><svg class="i"><use href="#i-check"/></svg>Salvo</span></div>
-      <div class="aj">
+      <div class="mh"><h1>Ajustes</h1><span class="saved" role="status" hidden><svg class="i"><use href="#i-check"/></svg>Salvo</span></div>
+      <div class="aj aj-open">
         <div class="card aj-sec">
           <h2>Estudo</h2>
-          <div class="aj-row"><div class="l"><b>Idioma dos textos</b></div><span class="sel">Inglês<svg class="i"><use href="#i-down"/></svg></span></div>
-          <div class="aj-row"><div class="l"><b>Tradução</b></div><span class="sel">Português<svg class="i"><use href="#i-down"/></svg></span></div>
+          <div class="aj-row"><div class="l"><b>Idioma dos textos</b></div><span class="selwrap" data-lang="text"></span></div>
+          <div class="aj-row"><div class="l"><b>Tradução</b></div><span class="selwrap" data-lang="translation"></span></div>
           <div class="aj-row"><div class="l"><b>Meta diária</b></div><span class="stepper-n"><button aria-label="Menos"><svg class="i"><use href="#i-minus"/></svg></button><b>20 min</b><button aria-label="Mais"><svg class="i"><use href="#i-plus"/></svg></button></span></div>
         </div>
         <div class="card aj-sec">
@@ -572,7 +584,6 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
         <div class="card aj-sec">
           <h2>Conta</h2>
           <div class="aj-row"><div class="l"><b>voce@exemplo.com</b></div></div>
-          <div class="aj-row"><div class="l"><b>Alterar senha</b></div><svg class="i arrow"><use href="#i-right"/></svg></div>
           <div class="aj-row"><button class="btn btn-ghost btn-sm btn-danger" style="padding:0"><svg class="i"><use href="#i-logout"/></svg>Sair</button></div>
         </div>
       </div>
@@ -585,6 +596,23 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
     </nav>
   </div></div>
 </div>
+<div class="group-t" id="ajustes-estados" style="margin-top:26px">Ajustes · estados</div>
+<div class="stage">
+  <div class="shot"><span class="cap">Salvo · some em 3 s</span><div class="ds" style="width:360px;padding:18px;display:grid;gap:16px;background:var(--background);border-radius:14px">
+    <div class="row between"><b style="font:600 13px var(--font-ui)">Desktop</b><span class="saved"><svg class="i"><use href="#i-check"/></svg>Alterações salvas</span></div>
+    <div class="row between"><b style="font:600 13px var(--font-ui)">Celular</b><span class="saved"><svg class="i"><use href="#i-check"/></svg>Salvo</span></div>
+  </div></div>
+  <div class="shot"><span class="cap">Falhou · no topo da lista, fica até salvar</span><div class="ds" style="width:360px;padding:18px;background:var(--background);border-radius:14px">
+    <div class="aj"><div class="savefail" role="alert">Não foi possível salvar<button class="btn btn-outline btn-sm">Tentar de novo</button></div>
+    <div class="card aj-sec"><h2>Estudo</h2><div class="aj-row"><div class="l"><b>Meta diária</b></div><span class="stepper-n" data-static><button aria-label="Menos"><svg class="i"><use href="#i-minus"/></svg></button><b>35 min</b><button aria-label="Mais"><svg class="i"><use href="#i-plus"/></svg></button></span></div></div></div>
+  </div></div>
+  <div class="shot"><span class="cap">Meta nos limites: 5 e 180 min</span><div class="ds" style="width:360px;padding:18px;background:var(--background);border-radius:14px">
+    <div class="aj"><div class="card aj-sec"><h2>Estudo</h2><div class="aj-row"><div class="l"><b>Meta diária</b></div><span class="stepper-n" data-static><button aria-label="Menos" disabled><svg class="i"><use href="#i-minus"/></svg></button><b>5 min</b><button aria-label="Mais"><svg class="i"><use href="#i-plus"/></svg></button></span></div><div class="aj-row"><div class="l"><b>Meta diária</b></div><span class="stepper-n" data-static><button aria-label="Menos"><svg class="i"><use href="#i-minus"/></svg></button><b>180 min</b><button aria-label="Mais" disabled><svg class="i"><use href="#i-plus"/></svg></button></span></div></div></div>
+  </div></div>
+  <div class="shot"><span class="cap">Idioma dos textos aberto · o da tradução fica desabilitado</span><div class="ds" style="width:360px;min-height:330px;padding:18px;background:var(--background);border-radius:14px">
+    <div class="aj aj-open"><div class="card aj-sec"><h2>Estudo</h2><div class="aj-row"><div class="l"><b>Idioma dos textos</b></div><span class="selwrap"><button class="sel" aria-expanded="true">Inglês<svg class="i"><use href="#i-down"/></svg></button><span class="selmenu" role="listbox"><button role="option" aria-selected="true">Inglês<svg class="i"><use href="#i-check"/></svg></button><button role="option" aria-selected="false">Espanhol<svg class="i"><use href="#i-check"/></svg></button><button role="option" aria-selected="false">Francês<svg class="i"><use href="#i-check"/></svg></button><button role="option" aria-selected="false">Italiano<svg class="i"><use href="#i-check"/></svg></button><button role="option" aria-selected="false">Alemão<svg class="i"><use href="#i-check"/></svg></button><button role="option" aria-selected="false" disabled>Português<svg class="i"><use href="#i-check"/></svg></button></span></span></div></div></div>
+  </div></div>
+</div>
 </div>
 <script>
 (function(){const desks=[...document.querySelectorAll('.desk:not(.solo)')];
@@ -592,7 +620,21 @@ function set(c){desks.forEach(d=>{d.classList.toggle('collapsed',c);const t=d.qu
 let c=false;try{c=localStorage.getItem('nav-collapsed')==='1'}catch(e){}
 set(c);desks.forEach(d=>{const t=d.querySelector('.tog');if(t)t.onclick=()=>set(!d.classList.contains('collapsed'))});
 document.querySelectorAll('.segc').forEach(g=>g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b)))));
-document.querySelectorAll('.stepper-n').forEach(s=>{const v=s.querySelector('b');const bs=s.querySelectorAll('button');let n=20;bs[0].onclick=()=>{n=Math.max(5,n-5);v.textContent=n+' min'};bs[1].onclick=()=>{n=Math.min(180,n+5);v.textContent=n+' min'}});
+const LANGS=['Inglês','Espanhol','Francês','Italiano','Alemão','Português'],cfg={text:'Inglês',translation:'Português',goal:20};
+const timers=new Map();
+function touch(el){const root=el.closest('.ds'),b=root.querySelector('.saved');if(!b)return;b.hidden=true;(timers.get(root)||[]).forEach(clearTimeout);timers.set(root,[setTimeout(()=>b.hidden=false,500),setTimeout(()=>b.hidden=true,3500)])}
+const draws=[];const draw=()=>draws.forEach(f=>f());
+document.querySelectorAll('.selwrap[data-lang]').forEach(w=>{const k=w.dataset.lang,o=k==='text'?'translation':'text';
+  w.innerHTML='<button class="sel" aria-haspopup="listbox" aria-label="'+(k==='text'?'Idioma dos textos':'Idioma da tradução')+'"><span></span><svg class="i"><use href="#i-down"/></svg></button><span class="selmenu" role="listbox" hidden>'+LANGS.map(l=>'<button role="option">'+l+'<svg class="i"><use href="#i-check"/></svg></button>').join('')+'</span>';
+  const m=w.querySelector('.selmenu'),t=w.querySelector('.sel');t.onclick=e=>{e.stopPropagation();const h=m.hidden;document.querySelectorAll('.selwrap[data-lang] .selmenu').forEach(x=>x.hidden=true);m.hidden=!h};
+  const os=[...m.children];os.forEach((b,i)=>b.onclick=()=>{cfg[k]=LANGS[i];m.hidden=true;draw();touch(w)});
+  draws.push(()=>{t.firstChild.textContent=cfg[k];os.forEach((b,i)=>{b.setAttribute('aria-selected',LANGS[i]===cfg[k]);b.disabled=LANGS[i]===cfg[o]})})});
+document.addEventListener('click',()=>document.querySelectorAll('.selwrap[data-lang] .selmenu').forEach(x=>x.hidden=true));
+document.querySelectorAll('.stepper-n:not([data-static])').forEach(s=>{const v=s.querySelector('b'),[x,y]=s.querySelectorAll('button');
+  x.onclick=()=>{cfg.goal-=5;draw();touch(s)};y.onclick=()=>{cfg.goal+=5;draw();touch(s)};
+  draws.push(()=>{v.textContent=cfg.goal+' min';x.disabled=cfg.goal<=5;y.disabled=cfg.goal>=180})});
+document.querySelectorAll('.aj .segc button').forEach(b=>b.addEventListener('click',()=>touch(b)));
+draw();
 document.querySelectorAll('.filters .chip:not(.tagc), .hscroll:first-of-type .chip').forEach(()=>{});
 })();
 </script>

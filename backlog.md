@@ -22,15 +22,15 @@ Estados: ⬜ a fazer · 🟡 em andamento · ✅ feito.
 
 | id | Item | Porte | Depende | Estado |
 |---|---|---|---|---|
-| 1.1 | Ajustes (salvam sozinhos); serve de modelo para as próximas features | pequeno | 0.9 | ⬜ |
+| 1.1 | Ajustes (salvam sozinhos); serve de modelo para as próximas features | médio | 0.9 | ✅ |
 | 1.2 | Cadastro, etapa 1: texto, idiomas, variantes, tags, notas, divisão em frases; lista de Textos com filtros, "incompleto" e arquivar | grande | 1.1 | ⬜ |
 | 1.3 | Upload de áudio: `StorageAdapter`, URL assinada, confirmação, forma de onda, órfãos | médio | 1.2 | ⬜ |
 | 1.4 | Motor do player e mini-player: `HTMLAudioElement` único, laço rAF, fila, Media Session | grande | 1.3 | ⬜ |
-| 1.5 | Marcação: tap-to-mark, desconto do toque, ajuste fino, "distribuir nas frases vazias" | grande | 1.4 | ⬜ |
+| 1.5 | Marcação: tap-to-mark, desconto do toque, ajuste fino, "distribuir nas frases vazias"; ajuste do desconto do toque em Ajustes | grande | 1.4 | ⬜ |
 | 1.6 | Detalhe do texto e Desvendar | médio | 1.5 | ⬜ |
-| 1.7 | Praticar: karaokê, clique na frase, loop, velocidade; contagem de escuta (regra dos 80%) | médio | 1.6 | ⬜ |
+| 1.7 | Praticar: karaokê, clique na frase, loop, velocidade; contagem de escuta (regra dos 80%); velocidade padrão em Ajustes | médio | 1.6 | ⬜ |
 | 1.8 | Dominar: repetir N vezes ou por X minutos; mudança de fase com autoavaliação | médio | 1.7 | ⬜ |
-| 1.9 | Tempo de estudo: rastreio pelo relógio, batida de 30 s, `sendBeacon` | médio | 1.7 | ⬜ |
+| 1.9 | Tempo de estudo: rastreio pelo relógio, batida de 30 s, `sendBeacon`; fuso em Ajustes | médio | 1.7 | ⬜ |
 | 1.10 | Ouvir/playlist: por tags, seleção ou fase; embaralhar e repetir | médio | 1.9 | ⬜ |
 | 1.11 | Hoje (tela inicial) | médio | 1.10 | ⬜ |
 | 1.12 | Deploy: Dockerfile, `/health`, logs com pino, GHCR, Garage e app no Coolify, webhook no merge para `main` | médio | 1.11 + domínio | ⬜ |
@@ -39,7 +39,7 @@ Estados: ⬜ a fazer · 🟡 em andamento · ✅ feito.
 
 | id | Item | Estado |
 |---|---|---|
-| 2.1 | Cards (Escuta e Leitura) com FSRS: revisão normal e estudo livre | ⬜ |
+| 2.1 | Cards (Escuta e Leitura) com FSRS: revisão normal e estudo livre; limites diários em Ajustes | ⬜ |
 | 2.2 | Dicionário: extração, triagem de vocabulário, cores na leitura | ⬜ |
 
 ## Fase 3: evolução (detalhar depois)

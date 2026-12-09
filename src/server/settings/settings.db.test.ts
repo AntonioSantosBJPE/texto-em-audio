@@ -1,0 +1,133 @@
+import { eq } from 'drizzle-orm';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_SETTINGS } from '@/domain/settings';
+import { newId } from '@/shared/lib/id';
+import { dailyGoalChange, user, userSettings } from '../db/schema';
+import { type TestDb, useTestDb } from '../db/test-db';
+import { LanguagesConflictError, readSettings, saveSettings } from './settings';
+
+// Borda: o gerador de ID, para forçar uma falha no fim da transação.
+const ids = vi.hoisted(() => ({ next: undefined as string | undefined }));
+vi.mock('@/shared/lib/id', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/shared/lib/id')>();
+  return { ...original, newId: () => ids.next ?? original.newId() };
+});
+
+async function createUser(db: TestDb, name: string) {
+  const id = newId();
+  await db.insert(user).values({ id, name, email: `${name}-${id}@exemplo.com` });
+  return id;
+}
+
+async function changes(db: TestDb, userId: string) {
+  return db
+    .select({ from: dailyGoalChange.fromMinutes, to: dailyGoalChange.toMinutes })
+    .from(dailyGoalChange)
+    .where(eq(dailyGoalChange.userId, userId));
+}
+
+describe('ajustes (banco)', () => {
+  const getDb = useTestDb();
+  let me: string;
+  beforeEach(async () => {
+    me = await createUser(getDb(), 'eu');
+  });
+
+  describe('C-01', () => {
+    it('conta sem linha lê os padrões e a leitura não cria linha', async () => {
+      expect(await readSettings(getDb(), me)).toEqual(DEFAULT_SETTINGS);
+      expect(await getDb().select().from(userSettings).where(eq(userSettings.userId, me))).toEqual([]);
+    });
+
+    it('salvar um campo grava só ele e mantém os demais', async () => {
+      await saveSettings(getDb(), me, { defaultTextLanguage: 'es' });
+      expect(await readSettings(getDb(), me)).toEqual({ ...DEFAULT_SETTINGS, defaultTextLanguage: 'es' });
+      await saveSettings(getDb(), me, { dailyGoalMinutes: 45 });
+      expect(await readSettings(getDb(), me)).toEqual({
+        ...DEFAULT_SETTINGS,
+        defaultTextLanguage: 'es',
+        dailyGoalMinutes: 45,
+      });
+    });
+
+    it('chave presente com undefined não apaga o valor gravado', async () => {
+      await saveSettings(getDb(), me, { dailyGoalMinutes: 45 });
+      await saveSettings(getDb(), me, { defaultTextLanguage: 'fr', dailyGoalMinutes: undefined });
+      expect(await readSettings(getDb(), me)).toEqual({
+        ...DEFAULT_SETTINGS,
+        defaultTextLanguage: 'fr',
+        dailyGoalMinutes: 45,
+      });
+    });
+  });
+
+  describe('C-02: idiomas iguais, inclusive contra o valor gravado, não gravam nada', () => {
+    it('os dois no mesmo patch (sem linha antes)', async () => {
+      await expect(
+        saveSettings(getDb(), me, { defaultTextLanguage: 'es', defaultTranslationLanguage: 'es' }),
+      ).rejects.toBeInstanceOf(LanguagesConflictError);
+      expect(await getDb().select().from(userSettings).where(eq(userSettings.userId, me))).toEqual([]);
+    });
+
+    it('texto igual à tradução padrão (sem linha antes)', async () => {
+      await expect(saveSettings(getDb(), me, { defaultTextLanguage: 'pt-BR' })).rejects.toBeInstanceOf(
+        LanguagesConflictError,
+      );
+      expect(await getDb().select().from(userSettings).where(eq(userSettings.userId, me))).toEqual([]);
+    });
+
+    it('tradução igual ao texto já gravado', async () => {
+      await saveSettings(getDb(), me, { defaultTextLanguage: 'it' });
+      await expect(saveSettings(getDb(), me, { defaultTranslationLanguage: 'it' })).rejects.toBeInstanceOf(
+        LanguagesConflictError,
+      );
+      expect(await readSettings(getDb(), me)).toEqual({ ...DEFAULT_SETTINGS, defaultTextLanguage: 'it' });
+    });
+  });
+
+  describe('C-03: histórico da meta', () => {
+    it('mudar de 20 para 30 gera 20→30; reenviar 30 ou mudar só o idioma não gera outro', async () => {
+      await saveSettings(getDb(), me, { dailyGoalMinutes: 30 });
+      expect(await changes(getDb(), me)).toEqual([{ from: 20, to: 30 }]);
+      await saveSettings(getDb(), me, { dailyGoalMinutes: 30 });
+      await saveSettings(getDb(), me, { defaultTextLanguage: 'de' });
+      expect(await changes(getDb(), me)).toEqual([{ from: 20, to: 30 }]);
+    });
+
+    it('a primeira gravação com a meta padrão não gera mudança', async () => {
+      await saveSettings(getDb(), me, { dailyGoalMinutes: 20 });
+      expect(await changes(getDb(), me)).toEqual([]);
+    });
+
+    it('ID e horário são do servidor', async () => {
+      await saveSettings(getDb(), me, { dailyGoalMinutes: 30 });
+      const [row] = await getDb().select().from(dailyGoalChange).where(eq(dailyGoalChange.userId, me));
+      expect(row?.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-/);
+      expect(Math.abs((row?.changedAt.getTime() ?? 0) - Date.now())).toBeLessThan(60_000);
+    });
+
+    it('se a transação falha na gravação da mudança de meta, o ajuste também não fica gravado', async () => {
+      await saveSettings(getDb(), me, { defaultTranslationLanguage: 'es' });
+      const taken = newId();
+      await getDb().insert(dailyGoalChange).values({ id: taken, userId: me, fromMinutes: 1, toMinutes: 2 });
+      ids.next = taken; // ID repetido: o insert da mudança falha depois do update dos ajustes
+      await expect(saveSettings(getDb(), me, { dailyGoalMinutes: 60, defaultTextLanguage: 'fr' })).rejects.toThrow();
+      ids.next = undefined;
+      expect(await readSettings(getDb(), me)).toEqual({ ...DEFAULT_SETTINGS, defaultTranslationLanguage: 'es' });
+      expect(await changes(getDb(), me)).toEqual([{ from: 1, to: 2 }]);
+    });
+  });
+
+  it('C-04: um usuário não lê nem altera os ajustes de outro', async () => {
+    const other = await createUser(getDb(), 'outra');
+    await saveSettings(getDb(), other, { defaultTextLanguage: 'it', dailyGoalMinutes: 90 });
+    expect(await readSettings(getDb(), me)).toEqual(DEFAULT_SETTINGS);
+    await saveSettings(getDb(), me, { defaultTextLanguage: 'fr' });
+    expect(await readSettings(getDb(), other)).toEqual({
+      ...DEFAULT_SETTINGS,
+      defaultTextLanguage: 'it',
+      dailyGoalMinutes: 90,
+    });
+    expect(await changes(getDb(), me)).toEqual([]);
+  });
+});

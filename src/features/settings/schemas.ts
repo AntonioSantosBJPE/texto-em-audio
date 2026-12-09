@@ -1,0 +1,15 @@
+import { z } from 'zod';
+import { GOAL_MAX, GOAL_MIN, GOAL_STEP, LANGUAGES } from '@/domain/settings';
+
+const language = z.enum(LANGUAGES);
+
+// O mesmo esquema valida a tela e a server function. O patch leva só os campos alterados.
+export const settingsPatch = z
+  .strictObject({
+    defaultTextLanguage: language,
+    defaultTranslationLanguage: language,
+    dailyGoalMinutes: z.number().int().min(GOAL_MIN).max(GOAL_MAX).multipleOf(GOAL_STEP),
+  })
+  .partial()
+  .refine((patch) => Object.keys(patch).length > 0, { message: 'Patch vazio' });
+export type SettingsPatch = z.infer<typeof settingsPatch>;
