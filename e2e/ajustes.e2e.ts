@@ -162,3 +162,12 @@ test('C-08: tema Sistema acompanha o aparelho com o app aberto, em outra tela; c
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(html).not.toHaveClass(/\bdark\b/);
 });
+
+test('C-11: título com 40 px no desktop e 32 px no celular, como no protótipo', async ({ page }) => {
+  await open(page);
+  const title = page.getByRole('heading', { name: 'Ajustes', level: 1 });
+  const size = () => title.evaluate((node) => getComputedStyle(node).fontSize);
+  await expect.poll(size).toBe('40px');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(size).toBe('32px');
+});
