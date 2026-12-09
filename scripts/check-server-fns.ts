@@ -20,6 +20,21 @@ export const EXCEPTIONS: Exception[] = [
     reason:
       'Precisa responder "sem sessão" (null) para o _authed redirecionar ao login e o /login detectar sessão ativa; não recebe dados.',
   },
+  {
+    file: 'src/features/security/request-middleware.server.ts',
+    name: 'csrf',
+    reason: 'Middleware de requisição importado só por src/start.ts (servidor); não é server function.',
+  },
+  {
+    file: 'src/features/security/request-middleware.server.ts',
+    name: 'browserHeaders',
+    reason: 'Middleware de requisição importado só por src/start.ts (servidor); não é server function.',
+  },
+  {
+    file: 'src/features/auth/auth-handler.server.ts',
+    name: 'handleAuthRequest',
+    reason: 'Importado só pela rota de servidor /api/auth/$, cujo handler o compilador remove do cliente.',
+  },
 ];
 
 type Node = { type: string; start: number; [key: string]: unknown };
@@ -141,6 +156,8 @@ function isAuthedModule(from: string, filePath: string): boolean {
 
 type Found = { name: string; line: number; problems: string[] };
 
+const isServerModule = (path: string) => path.endsWith('.server.ts');
+
 function inspectFile(file: SourceFile): { found: Found[]; syntax: string[] } {
   const parsed = parseSync(file.path, file.source);
   const syntax = parsed.errors.map((error) => {
@@ -190,16 +207,83 @@ function inspectFile(file: SourceFile): { found: Found[]; syntax: string[] } {
   // Sem nenhum import com esse nome (ex.: declarada no próprio arquivo), vale o nome canônico.
   if (!otherBindings.has('createServerFn') && factories.size === 0) factories.add('createServerFn');
 
-  const found: Found[] = [];
-  walk(program, (node, _parent, ancestors) => {
-    if (node.type !== 'CallExpression') return;
+  const isFactoryCall = (node: Node): boolean => {
+    if (node.type !== 'CallExpression') return false;
     const callee = unwrap(node.callee as Node);
-    const isFactory =
+    return (
       (callee?.type === 'Identifier' && factories.has(callee.name as string)) ||
       (callee?.type === 'MemberExpression' &&
         namespaces.has(nameOf(callee.object as Node) ?? '') &&
-        propertyName(callee.property as Node, callee.computed) === 'createServerFn');
-    if (!isFactory) return;
+        propertyName(callee.property as Node, callee.computed) === 'createServerFn')
+    );
+  };
+
+  // Chamada `createServerFn(...)` na raiz de uma cadeia `a(...).b(...)`.
+  const chainStartsAtFactory = (node: Node | undefined): boolean => {
+    let current = unwrap(node);
+    while (current) {
+      if (isFactoryCall(current)) return true;
+      if (current.type === 'CallExpression') current = unwrap(current.callee as Node);
+      else if (current.type === 'MemberExpression') current = unwrap(current.object as Node);
+      else return false;
+    }
+    return false;
+  };
+
+  const found: Found[] = [];
+  if (isServerModule(file.path)) {
+    // O Vite não barra `*.server.ts` no cliente (importProtection.excludeFiles): só server function é
+    // trocada por RPC; qualquer outro export iria inteiro para o bundle.
+    const serverFnLocals = new Set<string>();
+    walk(program, (node) => {
+      if (node.type !== 'VariableDeclarator') return;
+      const id = nameOf(node.id as Node);
+      if (id !== undefined && chainStartsAtFactory(node.init as Node)) serverFnLocals.add(id);
+    });
+    const reject = (name: string, node: Node, what: string) =>
+      found.push({
+        name,
+        line: lineOf(file.source, node.start),
+        problems: [
+          `\`${name}\` exportado de *.server.ts é ${what}: só server function (createServerFn) e tipos podem sair daqui, senão vão para o bundle do cliente.`,
+        ],
+      });
+    for (const node of program.body as Node[]) {
+      if (node.type === 'ExportAllDeclaration') reject('*', node, 'um `export *`');
+      else if (node.type === 'ExportDefaultDeclaration') reject('default', node, 'um export default');
+      else if (node.type === 'ExportNamedDeclaration' && node.exportKind !== 'type') {
+        const declaration = node.declaration as Node | null;
+        if (declaration?.type === 'VariableDeclaration') {
+          for (const declarator of declaration.declarations as Node[]) {
+            const name = nameOf(declarator.id as Node) ?? '<padrão>';
+            if (
+              !chainStartsAtFactory(declarator.init as Node) &&
+              !serverFnLocals.has(rootIdentifier(declarator.init as Node) ?? '')
+            )
+              reject(name, declarator, 'um valor que não é server function');
+          }
+        } else if (
+          declaration &&
+          (declaration.type === 'FunctionDeclaration' || declaration.type === 'ClassDeclaration')
+        ) {
+          reject(nameOf(declaration.id as Node) ?? '<anônima>', declaration, 'uma função ou classe comum');
+        } else if (!declaration) {
+          for (const spec of node.specifiers as Node[]) {
+            if (spec.exportKind === 'type') continue;
+            const local = nameOf(spec.local as Node) ?? '?';
+            const exported =
+              (spec.exported as Node).type === 'Identifier'
+                ? nameOf(spec.exported as Node)
+                : ((spec.exported as Node).value as string);
+            if (node.source || !serverFnLocals.has(local))
+              reject(exported ?? local, spec, 'um re-export que não é server function');
+          }
+        }
+      }
+    }
+  }
+  walk(program, (node, _parent, ancestors) => {
+    if (!isFactoryCall(node)) return;
 
     // Sobe pela cadeia `createServerFn(...).a(...).b(...)`.
     const chain: ChainCall[] = [];
@@ -297,8 +381,8 @@ function sourceFiles(root: string): SourceFile[] {
     if (!/\.[cm]?[jt]sx?$/.test(entry) || /\.test\.|routeTree\.gen\./.test(entry)) continue;
     const path = join(root, entry).split('\\').join('/');
     const source = readFileSync(path, 'utf8');
-    // Barato antes de parsear: só arquivos que mencionam a função.
-    if (source.includes('createServerFn')) files.push({ path, source });
+    // Barato antes de parsear: só arquivos que mencionam a função, mais todo *.server.ts (regra dos exports).
+    if (source.includes('createServerFn') || isServerModule(path)) files.push({ path, source });
   }
   return files;
 }

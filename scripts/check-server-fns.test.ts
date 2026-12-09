@@ -226,7 +226,51 @@ describe('createServerFn com outro nome', () => {
 
   it('ignora função de mesmo nome vinda de outro pacote', () => {
     const head = `import { createServerFn } from 'outro-pacote';`;
-    expect(check(`export const f = createServerFn().handler(async () => 1);`, [], head)).toEqual([]);
+    const source = `${head}\nexport const f = createServerFn().handler(async () => 1);`;
+    expect(checkServerFns([{ path: 'src/features/demo/demo.ts', source }], [])).toEqual([]);
+  });
+});
+
+describe('exports de *.server.ts', () => {
+  const fn = `export const ping = createServerFn().middleware([authed]).handler(async () => 'ok');`;
+
+  it('reprova export de constante', () => {
+    const errors = check(`${fn}\nexport const LIMIT = 5;`);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatch(/demo\.server\.ts:\d+ `LIMIT`.*bundle do cliente/);
+  });
+
+  it('reprova export de função comum', () => {
+    expect(check(`${fn}\nexport function helper() { return 1; }`)).toHaveLength(1);
+    expect(check(`${fn}\nexport const helper = () => 1;`)).toHaveLength(1);
+  });
+
+  it('reprova export default, export * e re-export de valor', () => {
+    expect(check(`${fn}\nexport default 1;`)).toHaveLength(1);
+    expect(check(`${fn}\nexport * from './outro';`)).toHaveLength(1);
+    expect(check(`${fn}\nconst x = 1;\nexport { x };`)).toHaveLength(1);
+  });
+
+  it('aprova export de server function e de tipos', () => {
+    expect(check(`${fn}\nexport type Row = { id: string };\nexport interface Other { a: 1 }`)).toEqual([]);
+    expect(check(`type T = 1;\nexport type { T };`)).toEqual([]);
+  });
+
+  it('aprova re-export de server function local', () => {
+    expect(
+      check(`const ping = createServerFn().middleware([authed]).handler(async () => 'ok');\nexport { ping };`),
+    ).toEqual([]);
+  });
+
+  it('só vale para *.server.ts', () => {
+    const source = `${HEAD}\nexport const LIMIT = 5;`;
+    expect(checkServerFns([{ path: 'src/features/demo/limits.ts', source }], [])).toEqual([]);
+  });
+
+  it('aceita exceção com arquivo e nome', () => {
+    expect(
+      check(`${fn}\nexport const LIMIT = 5;`, [{ file: FILE, name: 'LIMIT', reason: 'só o servidor importa' }]),
+    ).toEqual([]);
   });
 });
 
