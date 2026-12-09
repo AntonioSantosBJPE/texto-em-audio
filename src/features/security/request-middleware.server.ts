@@ -1,4 +1,4 @@
-import { createCsrfMiddleware, createMiddleware } from '@tanstack/react-start';
+import { createCsrfMiddleware, createMiddleware, createServerOnlyFn } from '@tanstack/react-start';
 import { env } from '@/server/env';
 import { newNonce, securityHeaders, sha256Base64 } from '@/server/security/headers';
 import { SYSTEM_THEME_SCRIPT } from '@/shared/lib/theme';
@@ -8,7 +8,9 @@ import { SYSTEM_THEME_SCRIPT } from '@/shared/lib/theme';
 // que atrás do proxy pode ser a interna. Páginas (GET de navegação) ficam de fora: links de outros sites valem.
 export const csrf = createCsrfMiddleware({
   filter: (ctx) => ctx.handlerType === 'serverFn' || new URL(ctx.request.url).pathname.startsWith('/api/'),
-  origin: (origin) => origin === new URL(env.APP_URL).origin,
+  // createServerOnlyFn: o `env` valida o ambiente ao carregar, e src/start.ts entra no bundle do navegador. O
+  // compilador do Start troca o corpo por um stub no cliente e o import de `@/server/env` some junto.
+  origin: createServerOnlyFn((origin: string) => origin === new URL(env.APP_URL).origin),
 });
 
 // CSP e afins em toda resposta HTML, fora do dev (o Vite injeta scripts próprios no dev).

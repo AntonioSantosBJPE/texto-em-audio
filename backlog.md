@@ -15,7 +15,7 @@ Estados: ⬜ a fazer · 🟡 em andamento · ✅ feito.
 | 0.5 | Gate, parte 2: `drizzle-kit check` no gate; script do middleware `authed` e Zod em toda server function (com prova) | médio | 0.3, 0.4 | ✅ |
 | 0.6 | Design system no código: tokens claro/escuro, fontes, shadcn (Base UI) ajustado, tema por cookie, shell (menu lateral recolhível, nav do celular) | grande | 0.3 | ✅ |
 | 0.7 | Auth: Better Auth, `user:create` e `user:reset-password`, tela de login, middleware `authed`, layout autenticado, cabeçalhos de segurança | médio | 0.5, 0.6 | ✅ |
-| 0.8 | E2E: Playwright, seed com áudios gerados, script de capturas (1280/390, claro/escuro) | médio | 0.7 | ⬜ |
+| 0.8 | E2E: Playwright, seed com áudios gerados, script de capturas (1280/390, claro/escuro) | médio | 0.7 | ✅ |
 | 0.9 | CI: repositório privado no GitHub, Actions em cada PR (`gate:all`, e2e, gitleaks, `pnpm audit`) | pequeno | 0.8 | ⬜ |
 
 ## Fase 1: MVP (estudar um texto de ponta a ponta)

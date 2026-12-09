@@ -1,3 +1,4 @@
+import '@/shared/lib/zod-setup';
 import { createRouter } from '@tanstack/react-router';
 import { createIsomorphicFn, getGlobalStartContext } from '@tanstack/react-start';
 import { routeTree } from './routeTree.gen';
