@@ -9,7 +9,8 @@ o `tasks.md` e os IDs das tarefas do lote.
 
 ## Antes de escrever
 
-1. Leia a spec, o `tasks.md`, o `CLAUDE.md` e a regra da área em `.claude/rules/`.
+1. Porte pequeno não tem spec: siga a instrução do orquestrador; o relatório traz commits e provas do mesmo jeito.
+   Nos demais, leia a spec, o `tasks.md`, o `CLAUDE.md` e a regra da área em `.claude/rules/`.
 2. Se a tarefa tem tela, leia o protótipo aprovado em `design/telas`. Sem protótipo, pare e relate.
 3. Confira que está na branch da entrega (nunca na `main`). Não troque de branch nem faça push.
 

@@ -23,8 +23,11 @@ Decisões só com o dono. O porquê do fluxo está em `arquitetura.md` §7.
 6. **Conferência.** Leia o relatório: commits, tabela de critérios, desvios. Rode `pnpm gate:all`
    no fim. Confira o que o relatório afirma (`git log`, `git status`), não confie só no texto.
 7. **Verificação.** `verifier` (Sonnet, contexto novo) ao fim da entrega (grande: de cada fase);
-   `conformance` (Haiku) sobre o diff.
-8. **Correções.** Achados "bloqueia" voltam ao implementador. Mesma tarefa vermelha em duas
+   `conformance` (Haiku) sobre o diff e, quando houver tela,
+   comparação das capturas do Playwright com o protótipo.
+8. **Correções.** Achados "bloqueia" e "deveria corrigir" voltam ao implementador na mesma entrega.
+   O que não for corrigido entra na spec, em "Limites aceitos", com o motivo. "Observação": você decide e,
+   se for lição, anota em `LESSONS.md`. Mesma tarefa vermelha em duas
    rodadas, ou dúvida técnica que o plano não resolve: peça ao dono autorização para escalar a Opus.
 9. **Lições.** Registre em `specs/LESSONS.md` o que deu errado ou custou caro.
 10. **Merge** na `main` só com o "sim" explícito do dono. Nunca antes, nunca por conta própria.

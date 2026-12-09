@@ -18,6 +18,7 @@ Sem agente de telas e sem skill de performance (não há necessidade ainda).
 
 - Inspiração: `../../task-door-workspace/.claude` e `CLAUDE.md` (≈ 470 linhas no total).
   Meta aqui: menos que isso. Nada é copiado sem caber nas decisões deste projeto.
+- `conformance` é um agente (Haiku) chamado pelo orquestrador, não um slash command.
 - Idioma: instruções em português; nomes de arquivos, agentes e skills em inglês.
 - Regras por área com `paths:` no frontmatter, para carregar só quando o agente mexe na área.
 - O "como" de cada regra cita a seção da `arquitetura.md` que é o "porquê", sem repetir a justificativa.

@@ -20,4 +20,4 @@ O porquê está em `arquitetura.md` §2, §5 e §6.
   e `snake_case` no banco (§2). Migrações só acrescentam (§8).
 - Só `*.server.ts` importa `server/`. Storage só pelo `StorageAdapter`, bucket privado, URL assinada
   depois de conferir o dono (§3, §6).
-- Variáveis de ambiente validadas com Zod na subida. Logs em JSON, nunca com senha, token ou URL assinada (§8).
+- Variáveis de ambiente validadas com Zod na subida (§6). Logs em JSON, nunca com senha, token ou URL assinada (§8).

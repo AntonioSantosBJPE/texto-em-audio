@@ -8,6 +8,8 @@ Código, pastas e rotas em inglês; interface, documentos e commits em portuguê
 - `ideia.md` produto · `arquitetura.md` decisões técnicas (o porquê) · `backlog.md` entregas.
 - `specs/<entrega>/spec.md` e `tasks.md` por entrega; `specs/LESSONS.md` lições.
 - `design/` protótipos HTML (`design/telas`) e `design/README.md` (princípios, navegação).
+- Alias `@/` aponta para `src/`. Testes ficam ao lado do código: `*.test.ts`, `*.dom.test.tsx`, `*.db.test.ts`.
+- Primeiro passo: Node 24 (`.nvmrc`) e `pnpm install` (liga o hook do git).
 - `src/` routes, features, domain, server, shared (mapa na arquitetura §1).
 - `scripts/gate.ts` o gate · `.githooks/pre-commit` gitleaks + gate.
 - `.claude/rules/` o como por área (carregam sozinhas) · `.claude/agents/` papéis · `.claude/skills/deliver/` fluxo.
