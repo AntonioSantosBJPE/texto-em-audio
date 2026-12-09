@@ -3,7 +3,7 @@
 Spec: [spec.md](spec.md). Implementador: Sonnet, um commit por tarefa.
 Verificação: Sonnet em contexto novo, ao final; conformance: Haiku.
 
-- [ ] **T01** TanStack Query integrado ao router e ao SSR.
+- [x] **T01** TanStack Query integrado ao router e ao SSR.
   · feito quando: um `QueryClient` por requisição, build sem erro de CSP · prova: C-09
 - [ ] **T02** Idiomas e regras da meta em `domain`, duas tabelas com migração, server functions.
   · feito quando: C-01 a C-04 · prova: C-01 a C-04
@@ -28,6 +28,10 @@ Verificação: Sonnet em contexto novo, ao final; conformance: Haiku.
 | C-10 | teste DOM com axe | |
 | C-11 | capturas comparadas com o protótipo | |
 | C-12 | `pnpm gate:all` e `pnpm e2e` | |
+
+T01: `pnpm e2e` (7 testes existentes) verde sobre o build com a integração SSR do Query, sem erro de CSP;
+`router.dom.test.tsx` prova um `QueryClient` por chamada e o nonce no SSR. C-09 completo (HTML com os
+valores, sem nova busca) só na T04, quando a rota tem consulta.
 
 ## Despachos
 
