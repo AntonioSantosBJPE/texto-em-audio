@@ -25,7 +25,9 @@ function NewTextLink({ className }: { className?: string }) {
   return (
     <Link to="/textos/novo" className={cn(buttonVariants(), 'max-desk:h-11', className)}>
       <Plus aria-hidden />
-      Novo<span className="max-desk:hidden"> texto</span>
+      <span>
+        Novo<span className="max-desk:hidden"> texto</span>
+      </span>
     </Link>
   );
 }
@@ -59,12 +61,12 @@ function TextCard({ text }: { text: TextSummary }) {
       <div className="desk:pt-[7px]">
         <PhaseBars filled={phase.filled} />
       </div>
-      <div className="col-start-2 flex flex-wrap items-center gap-1.5 desk:col-span-2">
+      <div className="col-start-2 flex flex-wrap items-center gap-1.5 desk:col-[2/4]">
         <Badge variant={phase.variant}>{phase.label}</Badge>
         {text.tags.map((tag) => (
           <Badge key={tag}>{tag}</Badge>
         ))}
-        <span className="ml-auto font-mono text-[11px] font-medium text-muted-foreground desk:text-xs">
+        <span className="font-mono text-[11px] font-medium text-muted-foreground desk:ml-auto desk:text-xs">
           {sentencesLabel(text.sentenceCount)}
         </span>
       </div>

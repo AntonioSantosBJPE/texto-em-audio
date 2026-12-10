@@ -132,3 +132,7 @@ Uma lista simples em Textos mostra o que foi cadastrado e abre cada texto para e
 - Letra maiúscula sozinha antes do ponto conta como inicial, menos "I": "Plan B. Then" não corta; divido à mão.
 - `textarea`, `dialog`, `alert-dialog` e `checkbox` de `shared/ui` foram escritos sobre o Base UI, no padrão do shadcn,
   porque a saída do CLI alterava o `package.json`.
+- O axe do e2e roda sem a regra de contraste: nos tokens do protótipo, texto claro sobre `primary` (botões "Novo texto" e
+  "Salvar") e "Áudio" em `text-primary` medem 3,87:1, e a fase "Novo" mede 4,21:1 no claro e 3,82:1 no escuro, abaixo dos
+  4,5:1 da regra de design. Mudar token é decisão do dono; ao ligar `contrast: true` em `e2e/support/axe.ts` o teste
+  passa a cobrar.

@@ -26,9 +26,9 @@ Conformance (Haiku) nas fases B e C.
 
 ## Fase C: lista e fechamento
 
-- [ ] **T08** Lista de Textos com cartões, primeiro uso, carregando, erro e texto não encontrado.
+- [x] **T08** Lista de Textos com cartões, primeiro uso, carregando, erro e texto não encontrado.
   · feito quando: C-20 · prova: C-20
-- [ ] **T09** E2E do fluxo completo, axe, capturas e ajustes visuais.
+- [x] **T09** E2E do fluxo completo, axe, capturas e ajustes visuais.
   · feito quando: C-19, C-21 a C-23 · prova: C-19, C-21 a C-23
 - [ ] **T10** Percurso no navegador do harness sobre o build (orquestrador): 1280/390, claro/escuro, teclado, falha de
   rede, duas abas e console.
@@ -38,13 +38,14 @@ Conformance (Haiku) nas fases B e C.
 
 | Critério | Prova | Estado |
 |---|---|---|
-| C-01 a C-04 | `pnpm test:unit` | pendente |
-| C-05 a C-10 | `pnpm test:db` | pendente |
-| C-11 a C-16 | `pnpm test:dom` | pendente |
-| C-17 a C-20 | `pnpm e2e` e `pnpm test:dom` | pendente |
-| C-21 | axe e e2e em 390 px | pendente |
-| C-22 | `pnpm captures` comparado com o protótipo | pendente |
-| C-23 | `pnpm gate:all` e `pnpm e2e` | pendente |
+| C-01 a C-04 | `pnpm test:unit` (154 testes) | verde |
+| C-05 a C-10 | `pnpm test:db` (128 testes) | verde |
+| C-11 a C-16 | `pnpm test:dom` (139 testes) | verde |
+| C-17 a C-20 | `pnpm e2e` (38 testes: duas abas, saída sem salvar, lista, erro com "Tentar de novo", SSR sem nova busca, texto não encontrado) e `pnpm test:dom` | verde |
+| C-19 | `e2e/fluxo.e2e.ts`: fluxo completo sobre o build, idiomas de Ajustes, console sem erro de CSP | verde |
+| C-21 | `e2e/fluxo.e2e.ts`: axe no navegador (lista, cadastro e edição, claro e escuro) e sem rolagem horizontal em 390 px | verde, com contraste fora do axe (ver Limites aceitos) |
+| C-22 | `pnpm captures /textos /textos/novo "/textos/{texto:A Rainy Saturday}/editar"`, 1280/390, claro/escuro, comparadas com os protótipos | conferido; imagens em `captures/2026-12-10/` |
+| C-23 | `pnpm gate:all` (7,9 s) e `pnpm e2e` | verde |
 
 ## Despachos
 
@@ -53,3 +54,4 @@ Conformance (Haiku) nas fases B e C.
 - 2026-12-10: correções da fase A e fase B (T04 a T07) ao implementador (Sonnet)
 - 2026-12-10: verificação (Sonnet) e conformance (Haiku) da fase B: sem bloqueio; correções de visual e de cache
 - 2026-12-10: correções da fase B e fase C (T08 e T09) ao implementador (Sonnet)
+- 2026-12-10: correções da fase B e T08 e T09 (Sonnet): axe com contraste desligado por achado de token (abaixo)

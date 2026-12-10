@@ -172,7 +172,8 @@ test('reabrir um texto para editar mostra a versão atual do servidor, não a do
 
   // Sai para a lista e volta pelo histórico (navegação do cliente, com o cache da primeira aba).
   await page.getByRole('link', { name: 'Textos', exact: true }).first().click();
-  await expect(page).toHaveURL(/\/textos$/);
+  // Espera a lista aparecer (a tela de edição só sai de cena quando a lista carrega).
+  await expect(page.getByRole('link', { name: 'Título novo da outra aba' })).toBeVisible();
   // Registra todo valor que o campo de título tiver na tela depois da volta.
   await page.evaluate(() => {
     const seen: string[] = [];
