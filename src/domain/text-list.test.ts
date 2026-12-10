@@ -113,8 +113,8 @@ describe('C-01: URL', () => {
   });
 
   it('valor inválido é ignorado', () => {
-    expect(parseListSearch({ fase: 'practicing', ordem: 'recent', tags: ',, ,', busca: null })).toEqual(NO_FILTERS);
-    expect(parseListSearch({ fase: 7, ordem: ['numero'], tags: { a: 1 }, busca: true })).toEqual(NO_FILTERS);
+    expect(parseListSearch({ fase: 'practicing', ordem: 'recent', tags: ',, ,', busca: '' })).toEqual(NO_FILTERS);
+    expect(parseListSearch({ fase: 7, ordem: ['numero'], tags: { a: 1 }, busca: { a: 1 } })).toEqual(NO_FILTERS);
     expect(parseListSearch({ ordem: 'recentes' }).order).toBe('recent');
   });
 
@@ -126,6 +126,22 @@ describe('C-01: URL', () => {
     expect(parseListSearch({ busca: 12 }).search).toBe('12');
     expect(parseListSearch({ tags: 5 }).tags).toEqual(['5']);
     expect(parseListSearch({ busca: Number.NaN }).search).toBe('');
+  });
+
+  it('"true" e "null" escritos à mão são texto, não campo vazio; número reescrito fica como o leitor o deu', () => {
+    expect(parseListSearch({ busca: true }).search).toBe('true');
+    expect(parseListSearch({ busca: false }).search).toBe('false');
+    expect(parseListSearch({ busca: null }).search).toBe('null');
+    expect(parseListSearch({ busca: 1000 }).search).toBe('1000');
+  });
+
+  it('busca em branco depois da normalização (só espaço ou só acento solto) vale como sem busca, na leitura e na escrita', () => {
+    expect(parseListSearch({ busca: '   ' }).search).toBe('');
+    expect(parseListSearch({ busca: '\u0301' }).search).toBe('');
+    expect(parseListSearch({ busca: ' \u0301\u0300 ' }).search).toBe('');
+    expect(parseListSearch({ busca: 'a\u0301' }).search).toBe('a\u0301');
+    expect(listSearchParams({ ...NO_FILTERS, search: '   ' })).toEqual({});
+    expect(listSearchParams({ ...NO_FILTERS, search: '\u0301' })).toEqual({});
   });
 
   it('zeros à esquerda e o "#" ficam como vieram; a busca é cortada em 100', () => {

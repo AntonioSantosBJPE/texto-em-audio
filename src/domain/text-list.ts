@@ -1,4 +1,4 @@
-import { clampSearch } from './text-search';
+import { clampSearch, isBlankSearch } from './text-search';
 import { PHASES, type Phase, type TextSummary } from './texts';
 
 export const TEXT_ORDERS = ['recent', 'number', 'title'] as const;
@@ -27,6 +27,13 @@ function asText(value: unknown): string {
   return typeof value === 'number' && Number.isFinite(value) ? String(value) : '';
 }
 
+// O termo da busca escrito à mão: "true" e "null" o roteador lê como booleano e nulo, mas são texto. Número reescrito
+// pelo leitor ("1e3" vira 1000) fica como chegou.
+function asSearchTerm(value: unknown): string {
+  if (typeof value === 'boolean' || value === null) return String(value);
+  return asText(value);
+}
+
 // Valor inválido é ignorado, sem erro.
 export function parseListSearch(raw: Record<string, unknown>): ListFilters {
   const phaseParam = asText(raw.fase);
@@ -37,13 +44,14 @@ export function parseListSearch(raw: Record<string, unknown>): ListFilters {
     .split(',')
     .map((name) => name.trim())
     .filter((name, index, all) => name !== '' && all.indexOf(name) === index);
-  return { search: clampSearch(asText(raw.busca)), phase, tags, order: order ?? DEFAULT_ORDER };
+  const search = clampSearch(asSearchTerm(raw.busca));
+  return { search: isBlankSearch(search) ? '' : search, phase, tags, order: order ?? DEFAULT_ORDER };
 }
 
 // Só o que difere do padrão entra na URL.
 export function listSearchParams(filters: ListFilters): ListSearchParams {
   const params: ListSearchParams = {};
-  if (filters.search !== '') params.busca = filters.search;
+  if (!isBlankSearch(filters.search)) params.busca = filters.search;
   if (filters.phase !== null) params.fase = PHASE_PARAMS[filters.phase];
   if (filters.tags.length > 0) params.tags = filters.tags.join(',');
   if (filters.order !== 'recent') params.ordem = ORDER_PARAMS[filters.order];

@@ -103,6 +103,9 @@ describe('busca de textos (banco)', () => {
       await save(me, draft());
       expect(await find('')).toEqual([]);
       expect(await find('   ')).toEqual([]);
+      // Só marcas de acento soltas: o banco as tira e o padrão viraria "%%", que casa com tudo.
+      expect(await find('\u0301')).toEqual([]);
+      expect(await find(' \u0300\u0301 ')).toEqual([]);
     });
 
     it('"#012" e "#12" acham só o texto 12, não títulos com 12', async () => {

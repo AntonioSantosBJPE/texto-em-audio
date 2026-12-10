@@ -7,6 +7,12 @@ describe('C-01: termo de busca', () => {
     expect(parseSearchTerm(' \t ')).toEqual({ kind: 'empty' });
   });
 
+  it('só marcas de acento soltas (o banco as tira) também não busca nada', () => {
+    expect(parseSearchTerm('\u0301')).toEqual({ kind: 'empty' });
+    expect(parseSearchTerm(' \u0300\u0301 ')).toEqual({ kind: 'empty' });
+    expect(parseSearchTerm('e\u0301')).toMatchObject({ kind: 'text' });
+  });
+
   it('"#12" e "#012" acham só o número', () => {
     expect(parseSearchTerm('#12')).toEqual({ kind: 'number', number: 12 });
     expect(parseSearchTerm(' #012 ')).toEqual({ kind: 'number', number: 12 });

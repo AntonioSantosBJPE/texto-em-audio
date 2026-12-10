@@ -264,6 +264,18 @@ describe('campo de busca e URL', () => {
     expect(document.activeElement).toBe(field);
   });
 
+  it('busca só com espaços ou acento solto vale como sem busca: lista inteira, nada consultado, URL sem busca', async () => {
+    server.searchTexts.mockResolvedValue([]);
+    const { router } = await renderScreens(texts(), { url: '/textos?busca=%20%20' });
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    const u = user();
+    const field = screen.getByRole('textbox', { name: 'Buscar textos' });
+    await u.type(field, '\u0301{Enter}');
+    expect(router.state.location.search).toEqual({});
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(server.searchTexts).not.toHaveBeenCalled();
+  });
+
   it('a URL muda por fora: o campo acompanha e o timer pendente não escreve por cima', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {

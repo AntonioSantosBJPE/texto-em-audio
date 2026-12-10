@@ -21,11 +21,22 @@ export function clampSearch(raw: string): string {
   return /[\uD800-\uDBFF]$/.test(cut) && raw.length > SEARCH_MAX ? cut.slice(0, -1) : cut;
 }
 
+// Sem nada para buscar depois da normalização do banco: só espaço ou só marcas de acento soltas (o Postgres as tira e
+// sobraria um padrão que casa com tudo).
+export function isBlankSearch(raw: string): boolean {
+  return (
+    raw
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim() === ''
+  );
+}
+
 // Acentos, maiúsculas e apóstrofos são tratados no Postgres (mesma expressão das colunas geradas); aqui só a regra
 // do número e o espaço sobrando.
 export function parseSearchTerm(raw: string): SearchTerm {
   const text = clampSearch(raw).replace(/\s+/g, ' ').trim();
-  if (text === '') return { kind: 'empty' };
+  if (isBlankSearch(text)) return { kind: 'empty' };
   const hash = /^#(\d+)$/.exec(text);
   if (hash?.[1] !== undefined) return { kind: 'number', number: toNumber(hash[1]) };
   return { kind: 'text', text, number: /^\d+$/.test(text) ? toNumber(text) : null };

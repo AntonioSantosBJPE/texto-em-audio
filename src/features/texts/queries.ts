@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
-import { clampSearch } from '@/domain/text-search';
+import { clampSearch, isBlankSearch } from '@/domain/text-search';
 import { getNewTextData, getText, getTexts, searchTexts } from './texts.server';
 
 export type NewTextData = Awaited<ReturnType<typeof getNewTextData>>;
@@ -18,7 +18,7 @@ export const textsQueryOptions = () =>
   queryOptions({ queryKey: textKeys.list(), queryFn: () => getTexts(), retry: false });
 
 // A chave é o termo já normalizado: o resultado de um termo nunca é lido por outro.
-export const searchTermKey = (raw: string) => clampSearch(raw).replace(/\s+/g, ' ').trim();
+export const searchTermKey = (raw: string) => (isBlankSearch(raw) ? '' : clampSearch(raw).replace(/\s+/g, ' ').trim());
 
 export const searchQueryOptions = (term: string) =>
   queryOptions({
