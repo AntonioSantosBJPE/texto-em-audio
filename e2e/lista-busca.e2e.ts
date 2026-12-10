@@ -187,11 +187,14 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.getByRole('menu')).toBeVisible();
     expect(await axeViolations(page, { popupOpen: true })).toEqual([]);
     await page.keyboard.press('Escape');
+    // O menu fechado só sai do DOM alguns quadros depois; sem esperar, o seguinte abre e o seletor acha dois.
+    await expect(page.getByRole('menu')).toHaveCount(0);
 
     await page.getByRole('button', { name: /^Ordenar/ }).click();
     await expect(page.getByRole('menu')).toBeVisible();
     expect(await axeViolations(page, { popupOpen: true })).toEqual([]);
     await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Ações do texto Rainy Window' }).click();
     await expect(page.getByRole('menu')).toBeVisible();
