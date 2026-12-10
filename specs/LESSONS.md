@@ -12,6 +12,13 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 
 ## Lições
 
+### 2026-12-10 · 1.2c · Axe do e2e mediu o contraste no meio de uma transição
+
+- **Aconteceu:** no CI, o botão "Salvar" (contorno no passo 1, principal no 2, com transição de 150 ms) foi medido com
+  `#c35124`, contraste 4,37, em vez de `#BE4312` (4,95). Passou na máquina local, mais rápida.
+- **Mudar:** a medição do axe espera não haver animação ou transição em andamento (`animationsSettled`, em
+  `e2e/support/axe.ts`, para todos os e2e de axe); o teste alonga a transição para provar. Sem espera fixa.
+
 ### 2026-12-10 · 1.2c · Tela montava com a localização pendente e remontava, descartando o digitado
 
 - **Aconteceu:** o cadastro aberto pela lista montava com a localização nova e os matches antigos (como "novo") e

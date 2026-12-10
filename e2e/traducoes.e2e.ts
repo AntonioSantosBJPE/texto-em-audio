@@ -229,6 +229,22 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
+test('C-16: o axe espera as transições terminarem (Salvar passa de contorno a principal ao trocar de passo)', async ({
+  page,
+}) => {
+  await createLoggedIn(page, 'Transição lenta');
+  // Alonga a transição do botão só neste teste (folha adotada, que a CSP aceita): no meio dela o contraste é outro.
+  await page.evaluate(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync('#text-save{transition-duration:2s !important}');
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  });
+  await stepButton(page, 2).click();
+  await expect(translation(page, 1)).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+});
+
 test.describe('C-16: celular (390 px)', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
