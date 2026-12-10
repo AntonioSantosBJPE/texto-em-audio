@@ -30,6 +30,7 @@ function makeRouter(initialCollapsed: boolean, path = '/textos') {
       page('/textos', 'Textos'),
       page('/ouvir', 'Ouvir'),
       page('/ajustes', 'Ajustes'),
+      page('/textos/arquivados', 'Arquivados'),
       page('/textos/novo', 'Novo texto'),
       page('/textos/$textId/editar', 'Editar texto'),
     ]),
@@ -146,4 +147,13 @@ it('o foco do botão de recolher segue o teclado depois de recolher', async () =
   await waitFor(() => expect(sidebar().getAttribute('data-collapsed')).toBe('true'));
   expect(document.activeElement).toBe(within(sidebar()).getByRole('button', { name: 'Expandir menu' }));
   await act(async () => {});
+});
+
+it('em /textos/arquivados o item "Textos" continua marcado e a barra de baixo aparece', async () => {
+  await renderShell(false, '/textos/arquivados');
+  const current = within(sidebar())
+    .getAllByRole('link')
+    .filter((l) => l.getAttribute('aria-current') === 'page');
+  expect(current.map((l) => l.textContent)).toEqual(['Textos']);
+  expect(within(bottom()).getAllByRole('link')).toHaveLength(4);
 });
