@@ -117,7 +117,7 @@ function VariantBody({
           />
           {textError !== undefined && <FieldError id="variant-text-error">{textError}</FieldError>}
           {hasSentences ? (
-            <p className="mt-1.5 text-[13px] text-phase-praticar">
+            <p className="mt-1.5 text-[13px] text-[color-mix(in_oklab,var(--phase-praticar)_70%,var(--foreground))]">
               Dividir de novo refaz as frases a partir deste texto. Os ajustes feitos à mão se perdem.
             </p>
           ) : (

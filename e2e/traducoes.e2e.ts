@@ -1,0 +1,301 @@
+import type { Page } from '@playwright/test';
+import { login } from './support/auth';
+import { axeViolations } from './support/axe';
+import { countTexts, resetSettings, resetTexts } from './support/db';
+import { expect, test } from './support/fixtures';
+import { createText, EDIT_URL } from './support/texts';
+
+test.beforeEach(async () => {
+  await resetTexts();
+  await resetSettings();
+});
+test.afterEach(async () => {
+  await resetTexts();
+  await resetSettings();
+});
+
+const footerStatus = (page: Page) => page.locator('footer [role=status]');
+const stepButton = (page: Page, n: 1 | 2) =>
+  page.getByRole('button', { name: n === 1 ? /^Texto e frases/ : /^Traduções e notas/ });
+const translation = (page: Page, n: number) => page.getByRole('textbox', { name: `Tradução da frase ${n}` });
+const title = (page: Page) => page.getByRole('textbox', { name: 'Título' });
+const STEP2_URL = /\/textos\/[0-9a-f-]{36}\/editar\?passo=2$/;
+
+async function createLoggedIn(page: Page, name: string, body = 'One. Two.') {
+  await login(page);
+  await page.goto('/textos');
+  return createText(page, name, { body });
+}
+
+test.describe('C-06: os dois passos são um documento só', () => {
+  test('trocar de passo (barra, voltar, avançar) não salva nem pergunta; sair pergunta, inclusive pelo histórico', async ({
+    page,
+  }) => {
+    await createLoggedIn(page, 'Documento único');
+    await title(page).fill('Documento único II');
+    await stepButton(page, 2).click();
+    await expect(page).toHaveURL(STEP2_URL);
+    await translation(page, 1).fill('Um.');
+
+    await page.goBack();
+    await expect(page).toHaveURL(EDIT_URL);
+    await expect(title(page)).toHaveValue('Documento único II');
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    await page.goForward();
+    await expect(page).toHaveURL(STEP2_URL);
+    await expect(translation(page, 1)).toHaveValue('Um.');
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    await expect(footerStatus(page)).toHaveText('Mudanças não salvas');
+
+    // Sair do texto, com mudanças só no passo 2, pergunta.
+    await page.getByRole('link', { name: 'Textos', exact: true }).first().click();
+    await expect(page.getByRole('alertdialog', { name: 'Sair sem salvar?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Continuar editando' }).click();
+    await expect(page).toHaveURL(STEP2_URL);
+    await expect(translation(page, 1)).toHaveValue('Um.');
+
+    // Um só Salvar grava os dois passos.
+    await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await expect(footerStatus(page)).toHaveText('Salvo');
+    await page.reload();
+    await expect(translation(page, 1)).toHaveValue('Um.');
+    await stepButton(page, 1).click();
+    await expect(title(page)).toHaveValue('Documento único II');
+  });
+
+  test('"Próximo" em texto novo salva, abre o passo 2 e voltar leva ao passo 1 do texto salvo', async ({ page }) => {
+    await login(page);
+    await page.goto('/textos/novo');
+    await expect(stepButton(page, 2)).toBeDisabled();
+    await title(page).fill('Texto novo');
+    await page.getByRole('textbox', { name: 'Texto completo' }).fill('One. Two.');
+    await page.getByRole('button', { name: 'Dividir em frases' }).click();
+    await page.getByRole('button', { name: /Próximo: traduções/ }).click();
+    await expect(page).toHaveURL(STEP2_URL);
+    await expect(page.getByRole('heading', { name: 'Texto novo', level: 1 })).toBeVisible();
+    await expect(footerStatus(page)).toHaveText('Salvo');
+    expect(await countTexts()).toBe(1);
+    await page.goBack();
+    await expect(page).toHaveURL(EDIT_URL);
+    await expect(page.getByRole('heading', { name: 'Editar texto', level: 1 })).toBeVisible();
+  });
+
+  test('"Próximo" com texto não dividido fica no passo 1 e diz o porquê', async ({ page }) => {
+    await login(page);
+    await page.goto('/textos/novo');
+    await title(page).fill('Sem dividir');
+    await page.getByRole('textbox', { name: 'Texto completo' }).fill('One. Two.');
+    await page.getByRole('button', { name: /Próximo: traduções/ }).click();
+    await expect(page.getByText('Divida o texto em frases antes de salvar.')).toBeVisible();
+    await expect(page).toHaveURL(/\/textos\/novo$/);
+    expect(await countTexts()).toBe(0);
+  });
+});
+
+test.describe('C-08: ?passo=2', () => {
+  test('abre direto, recarrega no mesmo lugar e, com valor inválido, abre o passo 1', async ({ page }) => {
+    const id = await createLoggedIn(page, 'Passo na URL');
+    await page.goto(`/textos/${id}/editar?passo=2`);
+    await expect(stepButton(page, 2)).toHaveAttribute('aria-current', 'step');
+    await page.reload();
+    await expect(stepButton(page, 2)).toHaveAttribute('aria-current', 'step');
+    await expect(translation(page, 1)).toBeVisible();
+    for (const invalid of ['3', 'abc', '']) {
+      // biome-ignore lint/performance/noAwaitInLoops: navegações em série na mesma página
+      await page.goto(`/textos/${id}/editar?passo=${invalid}`);
+      await expect(stepButton(page, 1)).toHaveAttribute('aria-current', 'step');
+      await expect(title(page)).toBeVisible();
+    }
+  });
+
+  test('o menu "⋯" da lista e dos arquivados leva ao passo 2; o cartão abre o passo 1', async ({ page }) => {
+    await createLoggedIn(page, 'Menu das traduções');
+    await page.goto('/textos');
+    await page.getByRole('button', { name: 'Ações do texto Menu das traduções' }).click();
+    await page.getByRole('menuitem', { name: 'Traduções e notas' }).click();
+    await expect(page).toHaveURL(STEP2_URL);
+    await expect(stepButton(page, 2)).toHaveAttribute('aria-current', 'step');
+
+    await page.goto('/textos');
+    await page.getByRole('link', { name: 'Menu das traduções' }).click();
+    await expect(page).toHaveURL(EDIT_URL);
+    await expect(stepButton(page, 1)).toHaveAttribute('aria-current', 'step');
+
+    await page.goto('/textos');
+    await page.getByRole('button', { name: 'Ações do texto Menu das traduções' }).click();
+    await page.getByRole('menuitem', { name: 'Arquivar' }).click();
+    await page.goto('/textos/arquivados');
+    await page.getByRole('button', { name: 'Ações do texto Menu das traduções' }).click();
+    await page.getByRole('menuitem', { name: 'Traduções e notas' }).click();
+    await expect(page).toHaveURL(STEP2_URL);
+    await expect(stepButton(page, 2)).toHaveAttribute('aria-current', 'step');
+  });
+});
+
+async function openSecondTab(page: Page, url: string): Promise<Page> {
+  const other = await page.context().newPage();
+  await other.goto(url);
+  await expect(other.getByRole('textbox', { name: 'Título' }).or(translation(other, 1))).toBeVisible();
+  return other;
+}
+
+test.describe('C-13: duas abas, uma em cada passo', () => {
+  async function setup(page: Page) {
+    const id = await createLoggedIn(page, 'Duas abas');
+    await stepButton(page, 2).click();
+    await expect(page).toHaveURL(STEP2_URL);
+    const other = await openSecondTab(page, `/textos/${id}/editar`);
+    await title(other).fill('Título da outra aba');
+    await other.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await expect(footerStatus(other)).toHaveText('Salvo');
+    await translation(page, 1).fill('Minha tradução');
+    await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+    return { id, other };
+  }
+
+  test('o conflito aparece no passo 2 e diz que "Salvar a minha" leva as traduções; "Carregar a versão salva" troca tudo', async ({
+    page,
+  }) => {
+    const { other } = await setup(page);
+    const banner = page.getByRole('alert').filter({ hasText: 'Este texto foi salvo em outra aba.' });
+    await expect(banner).toBeVisible();
+    await expect(banner).toContainText('inclusive traduções e notas');
+    await expect(stepButton(page, 2)).toHaveAttribute('aria-current', 'step');
+    await page.getByRole('button', { name: 'Carregar a versão salva' }).click();
+    await expect(banner).toBeHidden();
+    await expect(stepButton(page, 2)).toHaveAttribute('aria-current', 'step');
+    await expect(page.getByRole('heading', { name: 'Título da outra aba', level: 1 })).toBeVisible();
+    await expect(translation(page, 1)).toHaveValue('');
+    await other.close();
+  });
+
+  test('"Salvar a minha" grava título e traduções por cima da outra aba', async ({ page }) => {
+    const { id, other } = await setup(page);
+    await page.getByRole('button', { name: 'Salvar a minha' }).click();
+    await expect(footerStatus(page)).toHaveText('Salvo');
+    await page.goto(`/textos/${id}/editar?passo=2`);
+    await expect(translation(page, 1)).toHaveValue('Minha tradução');
+    await expect(page.getByRole('heading', { name: 'Duas abas', level: 1 })).toBeVisible();
+    await other.close();
+  });
+
+  test('texto apagado em outra aba: o Salvar do passo 2 avisa e desliga', async ({ page }) => {
+    const id = await createLoggedIn(page, 'Vai sumir');
+    await stepButton(page, 2).click();
+    const other = await openSecondTab(page, `/textos/${id}/editar`);
+    await other.goto('/textos');
+    await other.getByRole('button', { name: 'Ações do texto Vai sumir' }).click();
+    await other.getByRole('menuitem', { name: 'Apagar' }).click();
+    await other.getByRole('button', { name: 'Apagar texto' }).click();
+    await expect(other.getByRole('link', { name: 'Vai sumir' })).toHaveCount(0);
+
+    await translation(page, 1).fill('Ainda aqui');
+    await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Este texto foi apagado.' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Salvar', exact: true })).toBeDisabled();
+    await expect(translation(page, 1)).toHaveValue('Ainda aqui');
+    expect(await countTexts()).toBe(0);
+    await other.close();
+  });
+});
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`C-16: axe sem violações no passo 2, no aviso e no diálogo (${theme})`, async ({ page, context, baseURL }) => {
+    await createLoggedIn(page, 'Acessível', 'One. Two.\nThree. Four.');
+    await context.addCookies([{ name: 'theme', value: theme, url: baseURL ?? '' }]);
+    await page.reload();
+    await stepButton(page, 2).click();
+    await expect(translation(page, 1)).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+
+    await page.getByRole('textbox', { name: 'Tradução completa' }).fill('Um. Dois.\nTrês. Quatro.');
+    await page.getByRole('button', { name: 'Distribuir nas frases vazias' }).click();
+    await expect(page.getByText('4 frases preenchidas. Revise antes de salvar.')).toBeVisible();
+    await page.getByRole('button', { name: 'Adicionar nota' }).first().click();
+    expect(await axeViolations(page)).toEqual([]);
+
+    await translation(page, 1).fill('Um, revisado.');
+    await page.getByRole('textbox', { name: 'Tradução completa' }).fill('Uma só. Linha. Aqui. Mesmo. Mais');
+    await page.getByRole('button', { name: 'Desfazer' }).click();
+    await page.getByRole('button', { name: 'Distribuir nas frases vazias' }).click();
+    await expect(page.getByText('Nada foi preenchido.', { exact: false })).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+
+    await stepButton(page, 1).click();
+    await page.getByRole('button', { name: 'Editar texto completo' }).click();
+    await page.getByRole('button', { name: 'Dividir de novo' }).click();
+    await expect(page.getByRole('alertdialog', { name: 'Dividir de novo?' })).toBeVisible();
+    expect(await axeViolations(page, { popupOpen: true })).toEqual([]);
+  });
+}
+
+test.describe('C-16: celular (390 px)', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('passo 2: sem rolagem horizontal e com toque de 44 px', async ({ page }) => {
+    await createLoggedIn(page, 'Texto no celular', 'One. Two.\nThree. Four.');
+    await stepButton(page, 2).click();
+    await expect(translation(page, 1)).toBeVisible();
+    await page.getByRole('button', { name: 'Tradução completa' }).click();
+    await page.getByRole('textbox', { name: 'Tradução completa' }).fill('Um. Dois.\nTrês. Quatro.');
+    await page.getByRole('button', { name: 'Distribuir nas frases vazias' }).click();
+    await expect(page.getByText('4 frases preenchidas. Revise antes de salvar.')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+    await translation(page, 1).fill('');
+    const targets = {
+      Salvar: page.getByRole('button', { name: 'Salvar', exact: true }),
+      'Passo 1': stepButton(page, 1),
+      'Passo 2': stepButton(page, 2),
+      'Tradução completa': page.getByRole('button', { name: 'Tradução completa' }),
+      Distribuir: page.getByRole('button', { name: 'Distribuir nas frases vazias' }),
+      Desfazer: page.getByRole('button', { name: 'Desfazer' }),
+      'Próxima sem tradução': page.getByRole('button', { name: 'Próxima sem tradução' }),
+      'Adicionar nota': page.getByRole('button', { name: 'Adicionar nota' }).first(),
+    };
+    const heights = await Promise.all(
+      Object.entries(targets).map(async ([name, target]) => [name, (await target.boundingBox())?.height ?? 0] as const),
+    );
+    expect(heights.filter(([, height]) => height < 44)).toEqual([]);
+  });
+});
+
+test('C-15: com 500 frases, a tecla chega à tela em menos de 100 ms (medido no build)', async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  const body = Array.from({ length: 500 }, (_, index) => `Frase número ${index + 1}.`).join(' ');
+  const id = await createLoggedIn(page, 'Quinhentas', body);
+  await page.goto(`/textos/${id}/editar?passo=2`);
+  const field = translation(page, 250);
+  await field.scrollIntoViewIfNeeded();
+  await field.click();
+  await page.evaluate(() => {
+    const samples: number[] = [];
+    (window as unknown as { __latency: number[] }).__latency = samples;
+    let start = 0;
+    document.addEventListener('keydown', (event) => (start = event.timeStamp), true);
+    document.addEventListener(
+      'input',
+      () => {
+        // Duas quadros depois: a tecla já foi pintada.
+        requestAnimationFrame(() => requestAnimationFrame(() => samples.push(performance.now() - start)));
+      },
+      true,
+    );
+  });
+  await page.keyboard.type('traducao de teste com varias letras digitadas', { delay: 80 });
+  await page.waitForTimeout(300);
+  const samples = await page.evaluate(() => (window as unknown as { __latency: number[] }).__latency);
+  expect(samples.length).toBeGreaterThanOrEqual(40);
+  const sorted = [...samples].sort((a, b) => a - b);
+  const median = sorted[Math.floor(sorted.length / 2)] ?? 0;
+  const worst = sorted.at(-1) ?? 0;
+  testInfo.annotations.push({
+    type: 'latência',
+    description: `mediana ${median.toFixed(1)} ms, pior ${worst.toFixed(1)} ms`,
+  });
+  // biome-ignore lint/suspicious/noConsole: a medição vai para o tasks.md
+  console.log(
+    `latência (500 frases): mediana ${median.toFixed(1)} ms, pior ${worst.toFixed(1)} ms, ${samples.length} teclas`,
+  );
+  expect(worst).toBeLessThan(100);
+});

@@ -75,10 +75,10 @@ export function TextEditorPage() {
         ? { kind: 'new', id: session.id, language: data.language, translationLanguage: data.translationLanguage }
         : { kind: 'new', id: session.id, language: 'en', translationLanguage: 'pt-BR' };
 
-  function goStep(next: Step, options: { replace?: boolean; textId?: string } = {}) {
+  function goStep(next: Step, options: { replace?: boolean; textId?: string } = {}): Promise<void> {
     const target = options.textId ?? textId;
-    if (target === undefined) return;
-    void navigate({
+    if (target === undefined) return Promise.resolve();
+    return navigate({
       to: '/textos/$textId/editar',
       params: { textId: target },
       search: next === 2 ? { passo: 2 } : {},
@@ -86,10 +86,14 @@ export function TextEditorPage() {
     });
   }
 
-  // O primeiro Salvar leva à URL de edição (no lugar da de "novo"), já no passo 2 se foi por "Próximo".
+  // O primeiro Salvar leva à URL de edição, no lugar da de "novo". Por "Próximo", o passo 2 vem numa entrada própria
+  // do histórico, e voltar leva ao passo 1 do texto salvo.
   function afterSave(text: TextDocument, options: { next: boolean }) {
-    if (textId === undefined) goStep(options.next ? 2 : 1, { replace: true, textId: text.id });
-    else if (options.next) goStep(2);
+    if (textId === undefined) {
+      void goStep(1, { replace: true, textId: text.id }).then(() =>
+        options.next ? goStep(2, { textId: text.id }) : undefined,
+      );
+    } else if (options.next) void goStep(2);
   }
 
   return (
@@ -102,7 +106,7 @@ export function TextEditorPage() {
         crumb={<Crumb />}
         onSaved={afterSave}
         step={step}
-        onStepChange={(next, options) => goStep(next, options)}
+        onStepChange={(next, options) => void goStep(next, options)}
         onDirtyChange={trackDirty}
       />
     </>

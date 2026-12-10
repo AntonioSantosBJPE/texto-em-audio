@@ -60,9 +60,13 @@ function Progress({ sentences, onNextMissing }: { sentences: SentenceItem[]; onN
           / {plural(total, 'frase traduzida', 'frases traduzidas')}
         </span>
       </div>
-      <div aria-hidden className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
-        <i className="block h-full bg-foreground" style={{ width: `${total === 0 ? 0 : (done / total) * 100}%` }} />
-      </div>
+      {/* A CSP não deixa `style` inline: o <progress> nativo leva o valor sem ele. */}
+      <progress
+        aria-hidden
+        max={Math.max(total, 1)}
+        value={done}
+        className="mt-1.5 h-1.5 w-full appearance-none overflow-hidden rounded-full bg-muted [&::-moz-progress-bar]:bg-foreground [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-foreground"
+      />
       <div className="flex min-h-8 items-center justify-between gap-2 text-[13px]">
         {missing > 0 ? (
           <>

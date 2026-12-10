@@ -358,7 +358,9 @@ export function useTextEditor({ source, onSaved, step, onStepChange }: EditorOpt
       showServerText(result.text);
       queryClient.setQueryData(textKeys.detail(textId), result);
       void queryClient.invalidateQueries({ queryKey: textKeys.list() });
-      requestFocus({ field: 'title' });
+      // No passo 2 a pessoa fica onde está: o foco vai para o passo, não para o título (que levaria ao passo 1).
+      if (stepRef.current === 2) requestAnimationFrame(() => document.getElementById('wizard-step-2')?.focus());
+      else requestFocus({ field: 'title' });
     } catch {
       dispatch({ type: 'failed' });
     }
