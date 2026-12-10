@@ -16,7 +16,7 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 
 - **Aconteceu:** o cadastro aberto pela lista montava com a localização nova e os matches antigos (como "novo") e
   remontava quando o loader respondia; o que foi digitado voltava ao original. O sintoma "Voltar não pergunta" foi
-  relatado como comportamento antigo em vez de investigado; o verificador reproduziu e achou a causa.
+  relatado como comportamento antigo em vez de investigado; o verificador reproduziu e o implementador achou a causa.
 - **Mudar:** ao testar a abertura de uma tela com formulário, atrasar a resposta do servidor (`page.route`) e digitar
   antes dela chegar. Sintoma estranho que se repete não é "comportamento antigo": reproduzir e explicar.
 

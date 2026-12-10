@@ -74,3 +74,4 @@ Verificação (Sonnet, contexto novo) e conformance (Haiku) ao final.
   390); achados: foco perdido ao desligar o botão, campo de tradução com 40 px no celular, aviso de idioma sempre
   visível, rodapé no meio da tela com pouco conteúdo
 - 2026-12-10: lote de correções do percurso (implementador, Sonnet): foco, campos de 44 px, aviso de idioma e rodapé
+- 2026-12-10: segunda verificação (Sonnet, contexto novo), só das correções: nenhum bloqueio nem correção; 6 mutações caíram
