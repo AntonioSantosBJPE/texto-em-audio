@@ -2,9 +2,9 @@ import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TextDocument, TextInput } from '@/domain/texts';
 import { newId } from '@/shared/lib/id';
-import { sentence, tag, textTable, textTag, textVariant, user } from '../db/schema';
+import { sentence, tag, textTable, textTag, textVariant, user, userSettings } from '../db/schema';
 import { type TestDb, useTestDb } from '../db/test-db';
-import { listTexts, listUserTags, readText, saveText } from './texts';
+import { listTexts, listUserTags, readNewTextData, readText, readTextForEdit, saveText } from './texts';
 import { asInput, draft } from './texts.fixtures';
 
 // Borda: o gerador de ID, para forçar uma falha no meio da gravação.
@@ -415,6 +415,38 @@ describe('textos (banco)', () => {
     it('variante sem frases conta zero', async () => {
       await save(me, draft({ variants: [{ label: '', sentences: [] }] }));
       expect((await listTexts(getDb(), me)).map((t) => t.sentenceCount)).toEqual([0]);
+    });
+  });
+  describe('dados para a tela', () => {
+    it('texto novo traz os idiomas padrão de Ajustes e as tags do usuário', async () => {
+      expect(await readNewTextData(getDb(), me)).toEqual({
+        language: 'en',
+        translationLanguage: 'pt-BR',
+        userTags: [],
+      });
+      await getDb()
+        .insert(userSettings)
+        .values({ userId: me, defaultTextLanguage: 'fr', defaultTranslationLanguage: 'de' });
+      await save(me, draft({ tags: ['b', 'a'] }));
+      await save(other, draft({ tags: ['alheia'] }));
+      expect(await readNewTextData(getDb(), me)).toEqual({
+        language: 'fr',
+        translationLanguage: 'de',
+        userTags: ['a', 'b'],
+      });
+    });
+
+    it('a leitura para edição traz o texto e as tags usadas; inexistente, alheio e não-UUID dão não encontrado', async () => {
+      const mine = await save(me, draft({ tags: ['x'] }));
+      await save(me, draft({ tags: ['y'] }));
+      expect(await readTextForEdit(getDb(), me, mine.id)).toEqual({
+        status: 'found',
+        text: mine,
+        userTags: ['x', 'y'],
+      });
+      expect(await readTextForEdit(getDb(), other, mine.id)).toEqual({ status: 'not-found' });
+      expect(await readTextForEdit(getDb(), me, newId())).toEqual({ status: 'not-found' });
+      expect(await readTextForEdit(getDb(), me, 'nao-e-uuid')).toEqual({ status: 'not-found' });
     });
   });
 });

@@ -1,0 +1,97 @@
+import { z } from 'zod';
+import { LANGUAGES } from '@/domain/settings';
+import { normalizeTag, TAGS_MAX } from '@/domain/tags';
+import {
+  NOTES_MAX,
+  normalizeSourceUrl,
+  SENTENCES_MAX_PER_VARIANT,
+  sentencesTextLength,
+  TEXT_MAX_PER_VARIANT,
+  TITLE_MAX,
+  VARIANT_LABEL_MAX,
+  VARIANTS_MAX,
+  VARIANTS_MIN,
+  variantLabelProblems,
+} from '@/domain/texts';
+
+// O mesmo esquema valida o formulário e a server function. As mensagens aparecem na tela.
+const language = z.enum(LANGUAGES, { message: 'Escolha um idioma da lista.' });
+
+const sentenceInput = z.strictObject({
+  id: z.uuid().optional(),
+  original: z.string().trim().min(1, 'A frase não pode ficar vazia.'),
+  endsParagraph: z.boolean(),
+});
+
+const variantInput = z
+  .strictObject({
+    id: z.uuid().optional(),
+    label: z.string().trim().max(VARIANT_LABEL_MAX, `O nome da variante aceita até ${VARIANT_LABEL_MAX} caracteres.`),
+    sentences: z
+      .array(sentenceInput)
+      .max(SENTENCES_MAX_PER_VARIANT, `Cada variante aceita até ${SENTENCES_MAX_PER_VARIANT} frases.`),
+  })
+  .superRefine((variant, ctx) => {
+    if (sentencesTextLength(variant.sentences) > TEXT_MAX_PER_VARIANT) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['sentences'],
+        message: 'O texto passa de 20 mil caracteres por variante.',
+      });
+    }
+  });
+
+const tagInput = z.string().transform(normalizeTag).pipe(z.string().min(1, 'A tag não pode ficar vazia.'));
+
+const sourceUrl = z.string().transform((raw, ctx) => {
+  const url = normalizeSourceUrl(raw);
+  if (url === undefined) {
+    ctx.addIssue({ code: 'custom', message: 'Informe um endereço http ou https válido.' });
+    return z.NEVER;
+  }
+  return url;
+});
+
+export const saveTextInput = z
+  .strictObject({
+    id: z.uuid({ version: 'v7', message: 'Identificador do texto inválido.' }),
+    // Versão em que a tela se baseou; 0 para texto novo.
+    revision: z.number().int().min(0),
+    title: z
+      .string()
+      .trim()
+      .min(1, 'Dê um título ao texto.')
+      .max(TITLE_MAX, `O título aceita até ${TITLE_MAX} caracteres.`),
+    sourceUrl,
+    language,
+    translationLanguage: language,
+    notes: z.string().max(NOTES_MAX, 'As notas aceitam até 20 mil caracteres.'),
+    tags: z
+      .array(tagInput)
+      .max(TAGS_MAX, `Use até ${TAGS_MAX} tags.`)
+      .refine((tags) => new Set(tags).size === tags.length, 'Há tags repetidas.'),
+    variants: z
+      .array(variantInput)
+      .min(VARIANTS_MIN, 'O texto precisa de pelo menos uma variante.')
+      .max(VARIANTS_MAX, `Use até ${VARIANTS_MAX} variantes.`),
+  })
+  .superRefine((input, ctx) => {
+    if (input.language === input.translationLanguage) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['translationLanguage'],
+        message: 'A tradução precisa ser em outro idioma que o do texto.',
+      });
+    }
+    for (const { index, problem } of variantLabelProblems(input.variants.map((variant) => variant.label))) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['variants', index, 'label'],
+        message: problem === 'empty' ? 'Dê um nome à variante.' : 'Já existe uma variante com esse nome.',
+      });
+    }
+  });
+export type SaveTextInput = z.input<typeof saveTextInput>;
+export type SaveTextData = z.output<typeof saveTextInput>;
+
+export const textIdInput = z.strictObject({ id: z.string().max(100) });

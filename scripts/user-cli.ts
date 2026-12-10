@@ -66,5 +66,5 @@ export async function openAuth() {
   const { pool, db } = await import('../src/server/db/client');
   const { env } = await import('../src/server/env');
   const auth = createAuth({ db, secret: env.BETTER_AUTH_SECRET, appUrl: env.APP_URL, secureCookies: true });
-  return { auth, env, close: () => pool.end() };
+  return { auth, db, env, close: () => pool.end() };
 }

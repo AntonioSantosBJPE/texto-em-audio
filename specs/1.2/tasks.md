@@ -6,11 +6,11 @@ Conformance (Haiku) nas fases B e C.
 
 ## Fase A: regras, banco e servidor
 
-- [ ] **T01** Regras em `src/domain`: divisão, operações nas frases, texto completo, tags e limites.
+- [x] **T01** Regras em `src/domain`: divisão, operações nas frases, texto completo, tags e limites.
   · feito quando: C-01 a C-04 · prova: C-01 a C-04
-- [ ] **T02** Cinco tabelas com migração; gravar, ler e listar em `src/server/texts`, com número, versão e transação.
+- [x] **T02** Cinco tabelas com migração; gravar, ler e listar em `src/server/texts`, com número, versão e transação.
   · feito quando: C-05, C-07, C-08, C-10 · prova: C-05, C-07, C-08, C-10
-- [ ] **T03** Server functions (listar, ler, dados para texto novo, salvar) com `authed` e Zod; seed com 3 textos.
+- [x] **T03** Server functions (listar, ler, dados para texto novo, salvar) com `authed` e Zod; seed com 3 textos.
   · feito quando: C-06, C-09 e seed idempotente · prova: C-06, C-09, teste do seed
 
 ## Fase B: cadastro

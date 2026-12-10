@@ -1,5 +1,5 @@
 import { and, asc, count, desc, eq, inArray, notExists, notInArray, sql } from 'drizzle-orm';
-import { isLanguage } from '@/domain/settings';
+import { isLanguage, type Language } from '@/domain/settings';
 import {
   PHASES,
   type Phase,
@@ -11,14 +11,18 @@ import {
 import { newId } from '@/shared/lib/id';
 import type { Db } from '../db/client';
 import { sentence, tag, textTable, textTag, textVariant } from '../db/schema';
+import { readSettings } from '../settings/settings';
 
 // O teste usa a conexão da transação; o app, o pool. Os dois têm a mesma interface de consulta.
-type Executor = Pick<Db, 'select' | 'insert' | 'update' | 'delete' | 'execute' | 'transaction'>;
+export type Executor = Pick<Db, 'select' | 'insert' | 'update' | 'delete' | 'execute' | 'transaction'>;
 
 export type SaveTextResult =
   | { status: 'saved'; text: TextDocument }
   | { status: 'conflict'; currentRevision: number }
   | { status: 'not-found' };
+
+export type NewTextData = { language: Language; translationLanguage: Language; userTags: string[] };
+export type TextForEdit = { status: 'found'; text: TextDocument; userTags: string[] } | { status: 'not-found' };
 
 type TextRow = typeof textTable.$inferSelect;
 
@@ -87,6 +91,26 @@ export async function readText(db: Executor, userId: string, id: string): Promis
 export async function listUserTags(db: Executor, userId: string): Promise<string[]> {
   const rows = await db.select({ name: tag.name }).from(tag).where(eq(tag.userId, userId)).orderBy(asc(tag.name));
   return rows.map((row) => row.name);
+}
+
+// Idiomas padrão de Ajustes e as tags já usadas, para o formulário de texto novo.
+export async function readNewTextData(db: Executor, userId: string): Promise<NewTextData> {
+  const settings = await readSettings(db, userId);
+  return {
+    language: settings.defaultTextLanguage,
+    translationLanguage: settings.defaultTranslationLanguage,
+    userTags: await listUserTags(db, userId),
+  };
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// ID que nem é UUID, texto que não existe e texto de outro usuário dão o mesmo resultado.
+export async function readTextForEdit(db: Executor, userId: string, id: string): Promise<TextForEdit> {
+  if (!UUID.test(id)) return { status: 'not-found' };
+  const text = await readText(db, userId, id);
+  if (!text) return { status: 'not-found' };
+  return { status: 'found', text, userTags: await listUserTags(db, userId) };
 }
 
 export async function listTexts(db: Executor, userId: string): Promise<TextSummary[]> {
