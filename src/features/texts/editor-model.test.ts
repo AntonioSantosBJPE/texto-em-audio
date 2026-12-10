@@ -19,6 +19,7 @@ import {
   valuesFromSource,
   withPendingTag,
 } from './editor-model';
+import { editorSearch } from './schemas';
 
 const base = { id: '0190a000-0000-7000-8000-000000000001', revision: 0 };
 const newValues = (): EditorValues =>
@@ -286,5 +287,18 @@ describe('passo 2: contagem e erros por campo', () => {
     expect(result.focus).toEqual({ field: 'fullTranslation', variantKey: variant.key });
     expect(stepOf(result.focus)).toBe(2);
     expect(stepOf({ field: 'title' })).toBe(1);
+  });
+});
+
+describe('?passo= da edição', () => {
+  it.each([
+    [{ passo: 2 }, { passo: 2 }],
+    [{ passo: '2' }, { passo: 2 }],
+    [{ passo: 3 }, {}],
+    [{ passo: 'abc' }, {}],
+    [{ passo: '' }, {}],
+    [{}, {}],
+  ])('%j vira %j', (raw, expected) => {
+    expect(editorSearch.parse(raw)).toEqual(expected);
   });
 });

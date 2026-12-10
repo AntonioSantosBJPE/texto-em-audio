@@ -116,3 +116,12 @@ export type SaveTextData = z.output<typeof saveTextInput>;
 export const textIdInput = z.strictObject({ id: z.string().max(100) });
 
 export const searchTextsInput = z.strictObject({ term: z.string().max(SEARCH_MAX) });
+
+// `?passo=2` abre o passo das traduções; qualquer outro valor é ignorado e abre o passo 1.
+export const editorSearch = z.object({
+  passo: z
+    .union([z.literal(2), z.literal('2')])
+    .transform((): 2 => 2)
+    .optional()
+    .catch(undefined),
+});

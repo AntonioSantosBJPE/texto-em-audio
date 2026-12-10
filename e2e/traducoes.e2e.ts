@@ -282,8 +282,13 @@ test('C-15: com 500 frases, a tecla chega à tela em menos de 100 ms (medido no 
       true,
     );
   });
-  await page.keyboard.type('traducao de teste com varias letras digitadas', { delay: 80 });
-  await page.waitForTimeout(300);
+  const typed = 'traducao de teste com varias letras digitadas';
+  await page.keyboard.type(typed, { delay: 80 });
+  // Cada tecla registra a amostra dois quadros depois: espera a última, não um tempo.
+  await page.waitForFunction(
+    (count) => (window as unknown as { __latency: number[] }).__latency.length >= count,
+    typed.length,
+  );
   const samples = await page.evaluate(() => (window as unknown as { __latency: number[] }).__latency);
   expect(samples.length).toBeGreaterThanOrEqual(40);
   const sorted = [...samples].sort((a, b) => a - b);
@@ -298,4 +303,93 @@ test('C-15: com 500 frases, a tecla chega à tela em menos de 100 ms (medido no 
     `latência (500 frases): mediana ${median.toFixed(1)} ms, pior ${worst.toFixed(1)} ms, ${samples.length} teclas`,
   );
   expect(worst).toBeLessThan(100);
+});
+
+test.describe('abrir pela lista e digitar enquanto a resposta do servidor não chegou', () => {
+  // Segura as chamadas ao servidor até `release()`; o editor já abre com o texto que estava no cache.
+  async function hold(page: Page) {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/_serverFn/**', async (route) => {
+      await gate;
+      await route.continue();
+    });
+    return release;
+  }
+
+  // O texto fica no cache do navegador (a lista é aberta por navegação interna, sem recarregar).
+  async function openFromListWithCache(page: Page, name: string) {
+    const id = await createLoggedIn(page, name);
+    await page.getByRole('link', { name: 'Textos', exact: true }).first().click();
+    await expect(page.getByRole('link', { name })).toBeVisible();
+    return id;
+  }
+
+  async function saveInOtherTab(page: Page, id: string, newTitle: string) {
+    const other = await openSecondTab(page, `/textos/${id}/editar`);
+    await title(other).fill(newTitle);
+    await other.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await expect(footerStatus(other)).toHaveText('Salvo');
+    await other.close();
+  }
+
+  test('o digitado fica quando a resposta chega, e o Voltar do navegador pergunta antes de sair', async ({ page }) => {
+    await openFromListWithCache(page, 'Abertura');
+    const release = await hold(page);
+    await page.getByRole('link', { name: 'Abertura' }).click();
+    await title(page).fill('Abertura digitada');
+    release();
+    await page.waitForLoadState('networkidle');
+    await expect(title(page)).toHaveValue('Abertura digitada');
+    await expect(footerStatus(page)).toHaveText('Mudanças não salvas');
+
+    // Voltar do navegador com mudanças pergunta; "Continuar editando" mantém a URL e o texto.
+    await page.goBack();
+    const dialog = page.getByRole('alertdialog', { name: 'Sair sem salvar?' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Continuar editando' }).click();
+    await expect(page).toHaveURL(EDIT_URL);
+    await expect(title(page)).toHaveValue('Abertura digitada');
+
+    // Depois de trocar de passo: o Voltar entre passos não pergunta; o Voltar seguinte (sair) pergunta.
+    await stepButton(page, 2).click();
+    await expect(page).toHaveURL(STEP2_URL);
+    await page.goBack();
+    await expect(page).toHaveURL(EDIT_URL);
+    await expect(dialog).toBeHidden();
+    await page.goBack();
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Continuar editando' }).click();
+    await expect(page).toHaveURL(EDIT_URL);
+    await expect(title(page)).toHaveValue('Abertura digitada');
+  });
+
+  test('com versão nova do servidor e a tela alterada, o digitado fica e o conflito aparece ao salvar', async ({
+    page,
+  }) => {
+    const id = await openFromListWithCache(page, 'Versão nova');
+    await saveInOtherTab(page, id, 'Da outra aba');
+    const release = await hold(page);
+    await page.getByRole('link', { name: 'Versão nova' }).click();
+    await title(page).fill('Meu título');
+    release();
+    await page.waitForLoadState('networkidle');
+    await expect(title(page)).toHaveValue('Meu título');
+    await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Este texto foi salvo em outra aba.' })).toBeVisible();
+    await expect(title(page)).toHaveValue('Meu título');
+  });
+
+  test('com versão nova do servidor e a tela sem mudanças, mostra a versão nova', async ({ page }) => {
+    const id = await openFromListWithCache(page, 'Sem mudanças');
+    await saveInOtherTab(page, id, 'Versão da outra aba');
+    const release = await hold(page);
+    await page.getByRole('link', { name: 'Sem mudanças' }).click();
+    await expect(title(page)).toBeVisible();
+    release();
+    await expect(title(page)).toHaveValue('Versão da outra aba');
+    await expect(footerStatus(page)).toHaveText('Salvo');
+  });
 });

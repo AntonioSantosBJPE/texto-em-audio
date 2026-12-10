@@ -1,24 +1,15 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
+import { Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import type { TextDocument } from '@/domain/texts';
+import { editTextId } from '@/shared/components/app-shell/nav-items';
 import { newId } from '@/shared/lib/id';
 import type { EditorSource, Step } from './editor-model';
 import { LeaveGuard } from './leave-guard';
 import { editorSourceQueryOptions } from './queries';
+import { editorSearch } from './schemas';
 import { TextEditor } from './text-editor';
-
-function readTextId(params: unknown): string | undefined {
-  if (typeof params !== 'object' || params === null || !('textId' in params)) return undefined;
-  return typeof params.textId === 'string' ? params.textId : undefined;
-}
-
-// O passo vem de `?passo=2`; qualquer outro valor abre o passo 1.
-function readStep(search: unknown): Step {
-  if (typeof search !== 'object' || search === null || !('passo' in search)) return 1;
-  return search.passo === 2 || search.passo === '2' ? 2 : 1;
-}
 
 function Crumb() {
   return (
@@ -48,8 +39,10 @@ function NotFound() {
 // a instância é uma só: depois do primeiro Salvar a URL muda e o formulário continua o mesmo, com foco, rolagem e
 // o que foi digitado.
 export function TextEditorPage() {
-  const textId = useRouterState({ select: (state) => readTextId(state.matches.at(-1)?.params) });
-  const step = useRouterState({ select: (state) => readStep(state.location.search) });
+  // Do caminho e da busca da localização, que já é a nova enquanto o loader roda: os matches ainda seriam os de antes
+  // e a tela abriria como "novo" e remontaria quando a resposta chegasse, descartando o que foi digitado.
+  const textId = useLocation({ select: (location) => editTextId(location.pathname) });
+  const step: Step = useLocation({ select: (location) => (editorSearch.parse(location.search).passo === 2 ? 2 : 1) });
   const navigate = useNavigate();
   // ID do texto desta abertura: nasce aqui para "Novo texto" e vale até sair da tela (o UUID v7 é do navegador).
   const [session, setSession] = useState(() => ({ id: textId ?? newId(), from: textId }));
