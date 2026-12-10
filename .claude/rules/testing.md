@@ -3,6 +3,7 @@ paths:
   - "**/*.test.ts"
   - "**/*.dom.test.tsx"
   - "**/*.db.test.ts"
+  - "**/*.e2e.ts"
 ---
 
 # Testes
@@ -19,3 +20,7 @@ O porquê está em `arquitetura.md` §1 (Testes) e §7 (Verificação).
 - Sem `@testing-library/jest-dom`: asserções com Testing Library e `expect` puro.
 - Sem meta de cobertura em %. Mutação (Stryker) em `src/domain` no fechamento de cada fase.
 - Não pule (`skip`, `only`) nem afrouxe asserção para o gate passar.
+- Teste de corrida (clique duplo, resposta atrasada, duas abas, trava) deixa a primeira chamada pendente até a
+  segunda acontecer. Confirme por mutação: tire a proteção, veja o teste cair, desfaça. O relatório diz qual foi.
+- Erro que aparece uma vez (teste instável, erro no console, espera extra para passar) é reproduzido e explicado
+  antes de mexer no teste. Guarde a saída; se não reproduzir, relate, não contorne.
