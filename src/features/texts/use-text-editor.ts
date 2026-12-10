@@ -190,6 +190,7 @@ export function useTextEditor({ source, onSaved }: { source: EditorSource; onSav
       data === undefined ? data : { ...data, userTags: mergeTags(data.userTags, text.tags) },
     );
     void queryClient.invalidateQueries({ queryKey: textKeys.list() });
+    void queryClient.invalidateQueries({ queryKey: textKeys.searches() });
   }
 
   async function save(revision = meta.revision) {

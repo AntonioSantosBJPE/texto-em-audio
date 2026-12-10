@@ -17,6 +17,7 @@ import { Route as AuthedOuvirRouteImport } from './routes/_authed/ouvir'
 import { Route as AuthedTextosRouteImport } from './routes/_authed/textos'
 import { Route as DevUiRouteImport } from './routes/[_]dev.ui'
 import { Route as AuthedTextosIndexRouteImport } from './routes/_authed/textos.index'
+import { Route as AuthedTextosArquivadosRouteImport } from './routes/_authed/textos.arquivados'
 import { Route as AuthedTextosNovoRouteImport } from './routes/_authed/textos.novo'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as AuthedTextosTextIdEditarRouteImport } from './routes/_authed/textos.$textId.editar'
@@ -60,6 +61,11 @@ const AuthedTextosIndexRoute = AuthedTextosIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthedTextosRoute,
 } as any)
+const AuthedTextosArquivadosRoute = AuthedTextosArquivadosRouteImport.update({
+  id: '/arquivados',
+  path: '/arquivados',
+  getParentRoute: () => AuthedTextosRoute,
+} as any)
 const AuthedTextosNovoRoute = AuthedTextosNovoRouteImport.update({
   id: '/novo',
   path: '/novo',
@@ -84,6 +90,7 @@ export interface FileRoutesByFullPath {
   '/ouvir': typeof AuthedOuvirRoute
   '/textos': typeof AuthedTextosRouteWithChildren
   '/_dev/ui': typeof DevUiRoute
+  '/textos/arquivados': typeof AuthedTextosArquivadosRoute
   '/textos/novo': typeof AuthedTextosNovoRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/textos/': typeof AuthedTextosIndexRoute
@@ -95,6 +102,7 @@ export interface FileRoutesByTo {
   '/ouvir': typeof AuthedOuvirRoute
   '/_dev/ui': typeof DevUiRoute
   '/': typeof AuthedIndexRoute
+  '/textos/arquivados': typeof AuthedTextosArquivadosRoute
   '/textos/novo': typeof AuthedTextosNovoRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/textos': typeof AuthedTextosIndexRoute
@@ -109,6 +117,7 @@ export interface FileRoutesById {
   '/_authed/textos': typeof AuthedTextosRouteWithChildren
   '/_dev/ui': typeof DevUiRoute
   '/_authed/': typeof AuthedIndexRoute
+  '/_authed/textos/arquivados': typeof AuthedTextosArquivadosRoute
   '/_authed/textos/novo': typeof AuthedTextosNovoRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/_authed/textos/': typeof AuthedTextosIndexRoute
@@ -123,6 +132,7 @@ export interface FileRouteTypes {
     | '/ouvir'
     | '/textos'
     | '/_dev/ui'
+    | '/textos/arquivados'
     | '/textos/novo'
     | '/api/auth/$'
     | '/textos/'
@@ -134,6 +144,7 @@ export interface FileRouteTypes {
     | '/ouvir'
     | '/_dev/ui'
     | '/'
+    | '/textos/arquivados'
     | '/textos/novo'
     | '/api/auth/$'
     | '/textos'
@@ -147,6 +158,7 @@ export interface FileRouteTypes {
     | '/_authed/textos'
     | '/_dev/ui'
     | '/_authed/'
+    | '/_authed/textos/arquivados'
     | '/_authed/textos/novo'
     | '/api/auth/$'
     | '/_authed/textos/'
@@ -218,6 +230,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedTextosIndexRouteImport
       parentRoute: typeof AuthedTextosRoute
     }
+    '/_authed/textos/arquivados': {
+      id: '/_authed/textos/arquivados'
+      path: '/arquivados'
+      fullPath: '/textos/arquivados'
+      preLoaderRoute: typeof AuthedTextosArquivadosRouteImport
+      parentRoute: typeof AuthedTextosRoute
+    }
     '/_authed/textos/novo': {
       id: '/_authed/textos/novo'
       path: '/novo'
@@ -243,12 +262,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthedTextosRouteChildren {
+  AuthedTextosArquivadosRoute: typeof AuthedTextosArquivadosRoute
   AuthedTextosNovoRoute: typeof AuthedTextosNovoRoute
   AuthedTextosIndexRoute: typeof AuthedTextosIndexRoute
   AuthedTextosTextIdEditarRoute: typeof AuthedTextosTextIdEditarRoute
 }
 
 const AuthedTextosRouteChildren: AuthedTextosRouteChildren = {
+  AuthedTextosArquivadosRoute: AuthedTextosArquivadosRoute,
   AuthedTextosNovoRoute: AuthedTextosNovoRoute,
   AuthedTextosIndexRoute: AuthedTextosIndexRoute,
   AuthedTextosTextIdEditarRoute: AuthedTextosTextIdEditarRoute,
