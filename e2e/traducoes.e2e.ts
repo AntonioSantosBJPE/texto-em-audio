@@ -465,3 +465,30 @@ test.describe('foco quando o botão se desliga (Chromium de verdade, por teclado
     await page.unroute('**/_serverFn/**');
   });
 });
+
+for (const size of [
+  { width: 1280, height: 800 },
+  { width: 390, height: 844 },
+]) {
+  test.describe(`rodapé no pé da janela com pouco conteúdo (${size.width} px)`, () => {
+    test.use({ viewport: size });
+
+    test('passos 1 e 2: o rodapé encosta no fim da janela e não cria rolagem', async ({ page }) => {
+      await createLoggedIn(page, 'Pouco conteúdo', 'One.');
+      const check = async () => {
+        const box = await page.locator('footer:has([role=status])').boundingBox();
+        expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBe(size.height);
+        expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true);
+      };
+      await stepButton(page, 2).click();
+      await expect(translation(page, 1)).toBeVisible();
+      await check();
+      // O passo 1 é mais alto que a janela no celular (aí a rolagem é do conteúdo): confere só o fim da página.
+      await stepButton(page, 1).click();
+      await expect(title(page)).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const box = await page.locator('footer:has([role=status])').boundingBox();
+      expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBe(size.height);
+    });
+  });
+}

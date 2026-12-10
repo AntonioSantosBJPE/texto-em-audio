@@ -27,7 +27,15 @@ export function AppShell({ initialCollapsed, children }: { initialCollapsed: boo
         )}
       >
         <SidebarNav collapsed={collapsed} onToggle={toggle} />
-        <main className={cn('min-w-0 px-4 pt-6 desk:px-8 desk:py-8', cadastro ? 'pb-0' : 'pb-28')}>{children}</main>
+        <main
+          className={cn(
+            'min-w-0 px-4 pt-6 desk:px-8 desk:py-8',
+            // O cadastro ocupa a janela toda: o rodapé fica no pé dela mesmo com pouco conteúdo.
+            cadastro ? 'flex min-h-dvh flex-col pb-0 desk:pb-0' : 'pb-28',
+          )}
+        >
+          {children}
+        </main>
         {!cadastro && <BottomNav />}
       </div>
     </TooltipProvider>

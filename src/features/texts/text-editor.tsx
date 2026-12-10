@@ -115,7 +115,7 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange, st
   }
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-[18px]">
+    <div className="flex min-w-0 flex-1 flex-col gap-[18px]">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           {crumb}
@@ -302,7 +302,7 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange, st
 
       {current === 2 && <TranslationStep editor={editor} onStep={selectStep} />}
 
-      <footer className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-border bg-background px-4 py-3.5 desk:-mx-8 desk:px-8">
+      <footer className="sticky bottom-0 z-10 mt-auto -mx-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-border bg-background px-4 py-3.5 desk:-mx-8 desk:px-8">
         <span
           role="status"
           className={cn(
