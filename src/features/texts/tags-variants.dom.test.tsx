@@ -10,6 +10,7 @@ import type { SaveTextInput } from './schemas';
 
 // Borda: a rede.
 vi.mock('./texts.server', () => ({ saveText: vi.fn(), getText: vi.fn(), getNewTextData: vi.fn(), getTexts: vi.fn() }));
+vi.mock('./audio.server', () => ({ getTextAudios: vi.fn(async () => []) }));
 const server = await import('./texts.server');
 const { TextEditor } = await import('./text-editor');
 

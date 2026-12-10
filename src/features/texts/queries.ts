@@ -12,6 +12,7 @@ export const textKeys = {
   search: (term: string) => [...textKeys.searches(), term] as const,
   newData: () => [...textKeys.all, 'new-data'] as const,
   detail: (id: string) => [...textKeys.all, 'detail', id] as const,
+  audios: (id: string) => [...textKeys.all, 'audios', id] as const,
 };
 
 export const textsQueryOptions = () =>

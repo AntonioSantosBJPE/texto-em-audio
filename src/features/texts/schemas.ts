@@ -118,11 +118,11 @@ export const textIdInput = z.strictObject({ id: z.string().max(100) });
 
 export const searchTextsInput = z.strictObject({ term: z.string().max(SEARCH_MAX) });
 
-// `?passo=2` abre o passo das traduções; qualquer outro valor é ignorado e abre o passo 1.
+// `?passo=2` abre o passo das traduções e `?passo=3` o do áudio; qualquer outro valor é ignorado e abre o passo 1.
 export const editorSearch = z.object({
   passo: z
-    .union([z.literal(2), z.literal('2')])
-    .transform((): 2 => 2)
+    .union([z.literal(2), z.literal('2'), z.literal(3), z.literal('3')])
+    .transform((value): 2 | 3 => (Number(value) === 3 ? 3 : 2))
     .optional()
     .catch(undefined),
 });

@@ -50,4 +50,5 @@ Verificação (Sonnet, contexto novo) e conformance (Haiku) ao final.
 ## Despachos
 
 - 2026-12-10: dono aprovou protótipo, spec, plano e os ajustes em `arquitetura.md` e `design/README.md`
-- 2026-12-10: lote A (T01 a T04) ao implementador (Sonnet)
+- 2026-12-10: lote A (T01 a T04) ao implementador (Sonnet): entregue; o Garage recusa tamanho e tipo diferentes dos assinados
+- 2026-12-10: lote B (T05 a T08) ao implementador (Sonnet)

@@ -258,7 +258,7 @@ export type FocusTarget =
   | { field: 'variantText' | 'variantLabel' | 'variantSentences' | 'fullTranslation'; variantKey: string }
   | { field: 'translation' | 'note'; variantKey: string; sentenceKey: string };
 
-export type Step = 1 | 2;
+export type Step = 1 | 2 | 3;
 
 // O passo em que o campo mora: o Salvar leva a pessoa até ele.
 export const stepOf = (target: FocusTarget): Step =>

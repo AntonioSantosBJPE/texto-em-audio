@@ -10,6 +10,7 @@ import { LeaveGuard } from './leave-guard';
 import { editorSourceQueryOptions } from './queries';
 import { editorSearch } from './schemas';
 import { TextEditor } from './text-editor';
+import type { SavedOptions } from './use-text-editor';
 
 function Crumb() {
   return (
@@ -43,7 +44,7 @@ export function TextEditorPage() {
   // cache (texto velho) ou como "novo" e remontaria quando a resposta chegasse, descartando o que foi digitado.
   const textId = useRouterState({ select: (state) => editTextId(resolvedPath(state)) });
   const step: Step = useRouterState({
-    select: (state) => (editorSearch.parse((state.resolvedLocation ?? state.location).search).passo === 2 ? 2 : 1),
+    select: (state) => editorSearch.parse((state.resolvedLocation ?? state.location).search).passo ?? 1,
   });
   const navigate = useNavigate();
   // ID do texto desta abertura: nasce aqui para "Novo texto" e vale até sair da tela (o UUID v7 é do navegador).
@@ -76,19 +77,26 @@ export function TextEditorPage() {
     return navigate({
       to: '/textos/$textId/editar',
       params: { textId: target },
-      search: next === 2 ? { passo: 2 } : {},
+      search: next === 1 ? {} : { passo: next },
       replace: options.replace === true,
     });
   }
 
   // O primeiro Salvar leva à URL de edição, no lugar da de "novo". Por "Próximo", o passo 2 vem numa entrada própria
   // do histórico, e voltar leva ao passo 1 do texto salvo.
-  function afterSave(text: TextDocument, options: { next: boolean }) {
+  function afterSave(text: TextDocument, options: SavedOptions) {
+    const { next } = options;
     if (textId === undefined) {
       void goStep(1, { replace: true, textId: text.id }).then(() =>
-        options.next ? goStep(2, { textId: text.id }) : undefined,
+        next === null ? undefined : goStep(next, { textId: text.id }),
       );
-    } else if (options.next) void goStep(2);
+    } else if (next !== null) void goStep(next);
+  }
+
+  // "Concluir": o que foi gravado já não pede aviso ao sair.
+  function finish() {
+    dirty.current = false;
+    void navigate({ to: '/textos' });
   }
 
   return (
@@ -100,6 +108,7 @@ export function TextEditorPage() {
         userTags={data.userTags}
         crumb={<Crumb />}
         onSaved={afterSave}
+        onFinish={finish}
         step={step}
         onStepChange={(next, options) => void goStep(next, options)}
         onDirtyChange={trackDirty}
