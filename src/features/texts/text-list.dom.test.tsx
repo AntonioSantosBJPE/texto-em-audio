@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TextSummary } from '@/domain/texts';
 import { axeViolations } from '@/shared/lib/test/axe';
+import { deferred } from '@/shared/lib/test/deferred';
 
 const server = vi.hoisted(() => ({
   saveText: vi.fn(),
@@ -278,6 +279,26 @@ describe('campo de busca e URL', () => {
       await vi.advanceTimersByTimeAsync(1000);
       expect(router.state.location.search).toEqual({});
       expect(field.value).toBe('');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('saiu da lista com a tela seguinte ainda carregando: o timer não leva a navegação de volta à lista', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      server.searchTexts.mockResolvedValue([]);
+      const slow = deferred<null>();
+      const { router } = await renderScreens(texts(), { newLoader: () => slow.promise });
+      const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      await u.type(screen.getByRole('textbox', { name: 'Buscar textos' }), 'ra');
+      // A lista segue montada enquanto o loader de "novo" não responde; os 300 ms vencem nesse intervalo.
+      void router.navigate({ to: '/textos/novo' });
+      await vi.advanceTimersByTimeAsync(1000);
+      slow.resolve(null);
+      await waitFor(() => expect(screen.getByText('Cadastro novo')).toBeTruthy());
+      expect(router.state.location.pathname).toBe('/textos/novo');
+      expect(router.state.location.search).toEqual({});
     } finally {
       vi.useRealTimers();
     }

@@ -32,7 +32,11 @@ export function summary(overrides: Partial<TextSummary> = {}): TextSummary {
 
 export async function renderScreens(
   texts: TextSummary[] | undefined,
-  { url = '/textos', Page = TextList }: { url?: string; Page?: () => React.ReactNode } = {},
+  {
+    url = '/textos',
+    Page = TextList,
+    newLoader = async () => null,
+  }: { url?: string; Page?: () => React.ReactNode; newLoader?: () => Promise<unknown> } = {},
 ) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY } } });
   if (texts !== undefined) queryClient.setQueryData(textKeys.list(), texts);
@@ -41,7 +45,12 @@ export async function renderScreens(
     routeTree: root.addChildren([
       createRoute({ getParentRoute: () => root, path: '/textos', component: Page }),
       createRoute({ getParentRoute: () => root, path: '/textos/arquivados', component: ArchivedList }),
-      createRoute({ getParentRoute: () => root, path: '/textos/novo', component: () => <p>Cadastro novo</p> }),
+      createRoute({
+        getParentRoute: () => root,
+        path: '/textos/novo',
+        loader: newLoader,
+        component: () => <p>Cadastro novo</p>,
+      }),
       createRoute({ getParentRoute: () => root, path: '/textos/$textId/editar', component: () => <p>Cadastro</p> }),
     ]),
     history: createMemoryHistory({ initialEntries: [url] }),
