@@ -1,11 +1,11 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Link, useRouter } from '@tanstack/react-router';
 import { BookOpen, Plus } from 'lucide-react';
-import type { ReactNode } from 'react';
 import type { TextSummary } from '@/domain/texts';
+import { LoadFailure } from '@/shared/components/load-failure';
 import { cn } from '@/shared/lib/utils';
 import { Badge } from '@/shared/ui/badge';
-import { Button, buttonVariants } from '@/shared/ui/button';
+import { buttonVariants } from '@/shared/ui/button';
 import { PHASE_INFO } from './phases';
 import { textsQueryOptions } from './queries';
 
@@ -127,24 +127,6 @@ export function TextListSkeleton() {
             <i className="block h-[11px] w-[32%] rounded-md bg-muted" />
           </div>
         ))}
-      </div>
-    </div>
-  );
-}
-
-function LoadFailure({ heading, onRetry, children }: { heading: string; onRetry: () => void; children?: ReactNode }) {
-  return (
-    <div className="grid gap-[18px]">
-      {children}
-      <div
-        role="alert"
-        className="grid justify-items-center gap-2 rounded-[14px] border-[1.5px] border-dashed border-border p-[22px] text-center"
-      >
-        <b className="font-read text-lg font-medium">{heading}</b>
-        <p className="text-[13px] text-muted-foreground">Confira a conexão e tente de novo.</p>
-        <Button variant="outline" size="sm" className="max-desk:h-11" onClick={onRetry}>
-          Tentar de novo
-        </Button>
       </div>
     </div>
   );

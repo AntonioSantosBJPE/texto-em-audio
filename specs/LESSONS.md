@@ -5,6 +5,12 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 
 ## Formato
 
+### 2026-12-10 · 1.2 · E2E que falha "a partir da 2ª chamada" só passou na máquina local
+
+- **Aconteceu:** no CI, a chamada da tela anterior entrou na contagem e quem falhou foi a da sessão. O teste caiu e
+  mostrou um defeito real: sem rede, o app exibia o erro padrão do roteador, em inglês.
+- **Mudar:** esperar a tela anterior carregar (título, não URL) antes de interceptar; testar também a rede toda fora.
+
 ### AAAA-MM-DD · <entrega> · <título curto>
 
 - **Aconteceu:** <fato, sem culpa>

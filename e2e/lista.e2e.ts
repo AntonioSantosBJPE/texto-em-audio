@@ -86,7 +86,8 @@ test('erro ao carregar: "Tentar de novo" busca outra vez e mostra a lista', asyn
   await login(page);
   await createText(page, 'Texto que volta', 'Hello there.');
   await page.getByRole('link', { name: 'Ajustes', exact: true }).first().click();
-  await expect(page).toHaveURL(/\/ajustes$/);
+  // A URL muda antes de o loader de Ajustes acabar; a chamada dele não pode entrar na contagem abaixo.
+  await expect(page.getByRole('heading', { name: 'Ajustes', level: 1 })).toBeVisible();
 
   // A primeira chamada de cada navegação é a da sessão (beforeLoad); a seguinte, a lista, é a que falha.
   let calls = 0;
@@ -100,6 +101,24 @@ test('erro ao carregar: "Tentar de novo" busca outra vez e mostra a lista', asyn
   await page.getByRole('button', { name: 'Tentar de novo' }).click();
   await expect(page.getByRole('link', { name: 'Texto que volta' })).toBeVisible();
   expect(await countTexts()).toBe(1);
+});
+
+test('sem rede já na chamada da sessão: mensagem em português e "Tentar de novo" volta ao app', async ({
+  page,
+  consoleGuard,
+}) => {
+  consoleGuard.allow(/Failed to load resource|ERR_FAILED|Failed to fetch/);
+  await login(page);
+  await page.getByRole('link', { name: 'Ajustes', exact: true }).first().click();
+  await expect(page.getByRole('heading', { name: 'Ajustes', level: 1 })).toBeVisible();
+
+  await page.route('**/_serverFn/**', (route) => route.abort('failed'));
+  await page.getByRole('link', { name: 'Textos', exact: true }).first().click();
+  await expect(page.getByText('Não foi possível carregar a página')).toBeVisible();
+  await expect(page.getByText('Something went wrong!')).toHaveCount(0);
+  await page.unroute('**/_serverFn/**');
+  await page.getByRole('button', { name: 'Tentar de novo' }).click();
+  await expect(page.getByRole('heading', { name: 'Textos', level: 1 })).toBeVisible();
 });
 
 test('texto inexistente: "Texto não encontrado" com link para Textos', async ({ page }) => {

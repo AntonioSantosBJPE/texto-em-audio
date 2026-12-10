@@ -3,6 +3,7 @@ import { createIsomorphicFn } from '@tanstack/react-start';
 import { getCookie } from '@tanstack/react-start/server';
 import { getSessionUser } from '@/features/auth/session.server';
 import { AppShell } from '@/shared/components/app-shell/app-shell';
+import { AppError } from '@/shared/components/load-failure';
 import { parseSidebar, readSidebarCookie } from '@/shared/lib/sidebar';
 
 // Preferência de interface, não dado do usuário: leitura direta do cookie, sem server function.
@@ -17,6 +18,7 @@ export const Route = createFileRoute('/_authed')({
     return { user, sidebarCollapsed: readCollapsed() };
   },
   component: AuthedLayout,
+  errorComponent: AppError,
 });
 
 function AuthedLayout() {
