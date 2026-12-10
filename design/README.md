@@ -97,7 +97,7 @@ Referência visual: `design-system.html`.
 4. **Detalhe do texto:** fases, ação principal da fase atual,
    atalhos para os outros modos, variantes, números, frases, notas, histórico.
 5. **Novo/editar texto:** assistente em passos
-   (1. texto e frases → 2. traduções e notas → 3. áudio e marcação),
+   (1. texto e frases → 2. traduções e notas → 3. áudio, que vira "áudio e marcação" na 1.5),
    podendo salvar no meio e continuar depois.
 6. **Marcação de tempos:** tap-to-mark + ajuste fino.
 7. **Desvendar** · 8. **Praticar** · 9. **Dominar**
@@ -124,8 +124,8 @@ Referência visual: `design-system.html`.
 - `telas/hoje-praticar.html` — Hoje e Praticar.
 - `telas/detalhe-texto.html` — Detalhe do texto e autoavaliação.
 - `telas/textos-login-ajustes.html` — Textos, Login e Ajustes.
-- `telas/cadastro.html` — Novo texto, passos 1 e 2.
-- `telas/marcacao.html` — Passo 3: áudio e marcação de tempos.
+- `telas/cadastro.html` — Novo texto, passos 1, 2 e 3 (envio do áudio).
+- `telas/marcacao.html` — Passo 3: marcação de tempos.
 - `telas/desvendar-dominar.html` — Desvendar e Dominar.
 - `telas/ouvir.html` — Montar a fila, tocando e mini-player.
 

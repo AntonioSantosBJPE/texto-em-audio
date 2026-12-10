@@ -353,6 +353,8 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
   <symbol id="i-wand" viewBox="0 0 24 24"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72Z"/><path d="m14 7 3 3"/></symbol>
   <symbol id="i-note" viewBox="0 0 24 24"><path d="M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z"/><path d="M15 3v6h6"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><circle cx="10" cy="16" r="2"/><path d="M12 16v-6l3 1"/></symbol>
 </svg>
 <style>
 .side-nav .brand .full{white-space:nowrap}
@@ -494,6 +496,31 @@ select.inp{appearance:auto}
 .foot1 .btns{display:flex;gap:8px}
 .phone .wstep{padding:8px;gap:8px}.phone .wstep .n{width:22px;height:22px;font-size:11px}.phone .wstep b{font-size:12.5px}.phone .wstep small{font-size:10.5px}
 .phone .foot1.two{flex-wrap:wrap}.phone .foot1.two .st{width:100%}.phone .foot1.two .btns{width:100%}.phone .foot1.two .btn-primary{flex:1}
+/* passo 3 (1.3) */
+.p3{grid-template-columns:minmax(0,1fr)}
+.drop{border:1.5px dashed color-mix(in oklab,var(--foreground) 28%,var(--border));border-radius:16px;padding:44px 20px;display:grid;justify-items:center;gap:10px;text-align:center;background:color-mix(in oklab,var(--card) 60%,transparent)}
+.drop.over{border-color:var(--primary);background:var(--card)}
+.drop .ico{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:var(--muted)}
+.drop .ico svg.i{width:23px;height:23px}
+.drop h3{font:500 22px/1.25 var(--font-read);margin:4px 0 0}
+.drop .or{font:500 12px var(--font-code);color:var(--muted-foreground)}
+.aud{border:1px solid var(--border);border-radius:16px;background:var(--card);padding:16px;display:grid;gap:14px;min-width:0}
+.aud.over{border-color:var(--primary)}
+.aud .top{display:flex;align-items:center;gap:12px;min-width:0}
+.aud .top>svg.i{width:22px;height:22px;flex:none;color:var(--muted-foreground)}
+.aud .nm{flex:1;min-width:0}
+.aud .nm b{display:block;font:600 15px/1.35 var(--font-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aud .nm small{font:500 12px var(--font-code);color:var(--muted-foreground)}
+.aud .wave{display:block;width:100%;height:72px;color:color-mix(in oklab,var(--foreground) 38%,transparent)}
+.aud .tk{display:flex;justify-content:space-between;font:500 11px var(--font-code);color:var(--muted-foreground);margin-top:6px}
+.upb{height:6px;border-radius:9px;background:var(--muted);overflow:hidden}.upb i{display:block;height:100%;background:var(--foreground)}
+.aud .row{gap:8px}
+.aud .err{margin:0;font-size:13.5px}
+.phone .p3 .drop{padding:30px 14px}.phone .p3 .drop .desk-only{display:none}
+.phone .wsteps{gap:6px}.phone .wstep{flex-direction:column;align-items:flex-start;gap:5px;padding:8px}
+.phone .wstep b{line-height:1.2;min-height:2.4em}.phone .wstep .w{display:none}
+.p3 .rule,.gal .rule{margin-top:10px}.phone .p3 .vtabs button{padding:8px 7px;font-size:12px;min-height:44px}.phone .p3 .vtabs .count{margin-left:2px;font-size:10.5px}
+.phone .wstep small{font-size:10px;white-space:nowrap}
 /* passo 2 (1.2c) */
 .p2{grid-template-columns:minmax(0,1fr)}.p1>*{min-width:0}
 .vtabs .count{margin-left:4px}.phone .p2 .vtabs button{padding:8px 6px;font-size:12px;min-height:38px}.phone .p2 .vtabs .count{margin-left:2px;font-size:11px}
@@ -595,6 +622,41 @@ select.inp{appearance:auto}
   <div class="shot"><span class="cap">Nova variante · a cópia leva traduções, notas e tradução completa</span><div class="ds"><label style="font-size:14px;display:flex;gap:8px;align-items:baseline"><input type="checkbox" checked> Começar com uma cópia das frases e traduções</label></div></div>
   <div class="shot"><span class="cap">Trocar o idioma da tradução quando já existem traduções</span><div class="ds"><div class="lbl2">Tradução para</div><select class="inp" aria-label="Tradução para"><option>Espanhol</option></select><p class="rule">As traduções já escritas continuam como estão.</p></div></div>
 </div>
+<h2 class="sech" id="passo3" style="margin-top:40px">Passo 3 · áudio (1.3) · a marcação entra aqui na 1.5</h2>
+<div class="shot" style="width:100%"><span class="cap">Desktop · interativo: escolha o arquivo, cancele, troque de variante</span>
+<div class="deskwrap"><div class="ds desk">
+  <nav class="side-nav">
+    <div class="brand"><span class="full">Texto em <em>Áudio</em></span><span class="mono-b">T<em>Á</em></span><button class="tog" title="Recolher menu" aria-label="Recolher menu" aria-expanded="true"><svg class="i"><use href="#i-panel"/></svg></button></div>
+    <a title="Hoje"><svg class="i"><use href="#i-home"/></svg><span class="lbl">Hoje</span></a>
+    <a class="on" title="Textos"><svg class="i"><use href="#i-book"/></svg><span class="lbl">Textos</span></a>
+    <a title="Ouvir"><svg class="i"><use href="#i-head"/></svg><span class="lbl">Ouvir</span></a>
+    <a title="Ajustes"><svg class="i"><use href="#i-sliders"/></svg><span class="lbl">Ajustes</span></a>
+  </nav>
+  <div class="appslot" id="p3desk" style="min-width:0;display:flex;flex-direction:column;min-height:640px"></div>
+</div></div></div>
+<div class="stage" style="margin-top:18px">
+  <div class="shot"><span class="cap">Celular · sem áudio</span>
+  <div class="ds phone"><div class="sbar"><span>9:41</span><span>●●●</span></div><div class="appslot" id="p3mob"></div></div></div>
+  <div class="shot"><span class="cap">Celular · enviando</span>
+  <div class="ds phone"><div class="sbar"><span>9:41</span><span>●●●</span></div><div class="appslot" id="p3mob2"></div></div></div>
+  <div class="shot"><span class="cap">Celular · áudio enviado</span>
+  <div class="ds phone"><div class="sbar"><span>9:41</span><span>●●●</span></div><div class="appslot" id="p3mob3"></div></div></div>
+  <div class="shot"><span class="cap">Celular · variante ainda não salva</span>
+  <div class="ds phone"><div class="sbar"><span>9:41</span><span>●●●</span></div><div class="appslot" id="p3mob4"></div></div></div>
+</div>
+<h2 class="sech">Passo 3 · estados</h2>
+<div class="gal">
+  <div class="shot"><span class="cap">Lendo o arquivo · antes de enviar</span><div class="ds"><div class="aud"><div class="top"><svg class="i"><use href="#i-file"/></svg><div class="nm"><b>oliver-grant.mp3</b><small>1,2 MB</small></div></div><span class="note" role="status">Lendo o áudio…</span><div class="row"><button class="btn btn-outline btn-sm">Cancelar</button></div></div></div></div>
+  <div class="shot"><span class="cap">Conferindo · depois de 100%</span><div class="ds"><div class="aud"><div class="top"><svg class="i"><use href="#i-file"/></svg><div class="nm"><b>oliver-grant.mp3</b><small>1,2 MB</small></div></div><div class="upb"><i style="width:100%"></i></div><span class="note" role="status">Conferindo…</span><div class="row"><button class="btn btn-outline btn-sm" disabled>Cancelar</button></div></div></div></div>
+  <div class="shot"><span class="cap">A rede caiu no envio · o arquivo não precisa ser escolhido de novo</span><div class="ds"><div class="aud"><div class="top"><svg class="i"><use href="#i-file"/></svg><div class="nm"><b>oliver-grant.mp3</b><small>1,2 MB</small></div></div><p class="err" role="alert">Não foi possível enviar o áudio.</p><div class="row"><button class="btn btn-outline btn-sm">Tentar de novo</button><button class="btn btn-ghost btn-sm">Escolher outro arquivo</button></div></div></div></div>
+  <div class="shot"><span class="cap">Formato não aceito</span><div class="ds"><div class="drop"><div class="ico"><svg class="i"><use href="#i-upload"/></svg></div><h3>Arraste o áudio aqui</h3><span class="or">ou</span><button class="btn btn-outline">Escolher arquivo</button><p class="note">MP3 ou M4A · até 50 MB</p><p class="err" role="alert">Este arquivo não é MP3 nem M4A.</p></div></div></div>
+  <div class="shot"><span class="cap">Grande demais</span><div class="ds"><div class="drop"><div class="ico"><svg class="i"><use href="#i-upload"/></svg></div><h3>Arraste o áudio aqui</h3><span class="or">ou</span><button class="btn btn-outline">Escolher arquivo</button><p class="note">MP3 ou M4A · até 50 MB</p><p class="err" role="alert">O arquivo tem 72 MB. O limite é 50 MB.</p></div></div></div>
+  <div class="shot"><span class="cap">Não deu para ler</span><div class="ds"><div class="drop"><div class="ico"><svg class="i"><use href="#i-upload"/></svg></div><h3>Arraste o áudio aqui</h3><span class="or">ou</span><button class="btn btn-outline">Escolher arquivo</button><p class="note">MP3 ou M4A · até 50 MB</p><p class="err" role="alert">Não foi possível ler este áudio. O arquivo pode estar corrompido.</p></div></div></div>
+  <div class="shot"><span class="cap">Trocando · o áudio atual continua valendo até o novo terminar</span><div class="ds"><div class="aud"><div class="top"><svg class="i"><use href="#i-file"/></svg><div class="nm"><b>oliver-grant-v2.mp3</b><small>1,3 MB</small></div></div><div><div class="upb"><i style="width:40%"></i></div></div><span class="note" role="status">Enviando… 40%</span><span class="note">O áudio atual continua até este terminar.</span><div class="row"><button class="btn btn-outline btn-sm">Cancelar</button></div></div></div></div>
+  <div class="shot"><span class="cap">Sair do texto durante o envio</span><div class="ds"><div class="dlg" role="dialog" aria-label="Cancelar o envio?"><h3>Cancelar o envio?</h3><p>O áudio ainda está sendo enviado. Se sair agora, o envio é cancelado.</p><div class="row"><button class="btn btn-outline">Cancelar e sair</button><button class="btn btn-primary">Continuar enviando</button></div></div></div></div>
+  <div class="shot"><span class="cap">Passo 1 · apagar variante que tem áudio</span><div class="ds"><div class="dlg" role="dialog" aria-label="Apagar variante"><h3>Apagar “Com contrações”?</h3><p>As 16 frases desta variante, com as traduções, as notas e o áudio, saem do texto quando você salvar.</p><div class="row"><button class="btn btn-outline">Cancelar</button><button class="btn btn-del">Apagar variante</button></div></div></div></div>
+  <div class="shot"><span class="cap">Passo 1 · nova variante · a cópia não leva o áudio</span><div class="ds"><label style="font-size:14px;display:flex;gap:8px;align-items:baseline"><input type="checkbox" checked> Começar com uma cópia das frases e traduções</label><p class="rule">O áudio não é copiado.</p></div></div>
+</div>
 </div>
 <script>
 (function(){
@@ -627,7 +689,9 @@ select.inp{appearance:auto}
   const ic=n=>'<svg class="i"><use href="#i-'+n+'"/></svg>';
   const norm=x=>x.trim().toLowerCase().replace(/^#+/,'').replace(/[^\p{L}\p{N}\s-]/gu,'').replace(/\s+/g,'-').slice(0,30);
   const go2=()=>document.getElementById('passo2').scrollIntoView({behavior:'smooth'});
-  const steps=(cur,saved,total,done)=>'<div class="wsteps" role="group" aria-label="Passos do cadastro"><button class="wstep'+(cur===1?' cur':'')+'" data-step="1"'+(cur===1?' aria-current="step"':'')+'><span class="n">1</span><span><b>Texto e frases</b><small>'+total+(total===1?' frase':' frases')+'</small></span></button><button class="wstep'+(cur===2?' cur':'')+'" data-step="2"'+(cur===2?' aria-current="step"':'')+(saved?'':' disabled')+'><span class="n">2</span><span><b>Traduções e notas</b><small>'+(saved?done+'/'+total+' traduzidas':'salve antes')+'</small></span></button></div>';
+  const steps=(cur,saved,total,done,aud)=>{const one=(n,name,sub,off)=>'<button class="wstep'+(cur===n?' cur':'')+'" data-step="'+n+'"'+(cur===n?' aria-current="step"':'')+(off?' disabled':'')+'><span class="n">'+n+'</span><span><b>'+name+'</b><small>'+sub+'</small></span></button>';
+    return '<div class="wsteps" role="group" aria-label="Passos do cadastro">'+one(1,'Texto e frases',total+(total===1?' frase':' frases'))+one(2,'Traduções e notas',saved?done+'/'+total+'<span class="w"> traduzidas</span>':'salve antes',!saved)+one(3,'Áudio',saved?aud||'sem áudio':'salve antes',!saved)+'</div>'};
+  const go3=()=>document.getElementById('passo3').scrollIntoView({behavior:'smooth'});
   function mount(root,init){
     const s=Object.assign({title:'',src:'',tags:[],mine:['curso-exemplo','iniciante','família','casa'],v:[{name:'',mode:'text',text:'',f:[]}],cur:0,sel:-1,op:'',notes:'',st:'',saved:false,err:{},nv:false},init);
     const V=()=>s.v[s.cur];
@@ -658,7 +722,7 @@ select.inp{appearance:auto}
     function addTag(x){const t=norm(x);if(t&&!s.tags.includes(t)&&s.tags.length<10){s.tags.push(t);s.st='dirty'}draw()}
     root.addEventListener('keydown',e=>{if(e.key==='Enter'&&'tag'in e.target.dataset){e.preventDefault();addTag(e.target.value)}});
     root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,v=V(),row=b.closest('.f2'),i=row?+row.dataset.i:-1;const ch=()=>{s.st='dirty';s.sel=-1;s.op='';draw()};
-      if('step'in d)return d.step==='2'&&go2();
+      if('step'in d)return d.step==='2'?go2():d.step==='3'&&go3();
       if('addtag'in d)return addTag($('[data-tag]').value);
       if(d.use)return addTag(d.use);
       if(d.rm){s.tags=s.tags.filter(t=>t!==d.rm);return ch()}
@@ -704,7 +768,7 @@ select.inp{appearance:auto}
     const msg=()=>{const m=s.msg;if(!m)return'';
       if(m.none)return'<div class="info" role="status"><span><b>Nada foi preenchido.</b> O texto tem '+pl(m.none[0],'frase','frases')+' e a tradução tem '+m.none[1]+'.</span><span>Ponha uma frase por linha na tradução completa, na mesma ordem, e tente de novo.</span></div>';
       return'<div class="info" role="status"><span>'+(m.n?pl(m.n,'frase preenchida','frases preenchidas')+'. Revise antes de salvar.':'<b>Nada foi preenchido.</b>')+'</span>'+m.out.map(o=>'<span><b>Parágrafo '+o[0]+'</b> ficou de fora: tem '+pl(o[1],'frase','frases')+' no texto e '+o[2]+' na tradução.</span>').join('')+(m.n?'<div class="row"><button class="btn btn-outline btn-sm" data-undo>Desfazer</button></div>':'')+'</div>'};
-    const head=()=>steps(2,true,s.v.reduce((a,v)=>a+v.s.length,0),s.v.reduce((a,v)=>a+done(v),0));
+    const head=()=>steps(2,true,s.v.reduce((a,v)=>a+v.s.length,0),s.v.reduce((a,v)=>a+done(v),0),s.v.length>1?'0/'+s.v.length+' enviados':'sem áudio');
     const tabs=()=>s.v.map((x,i)=>'<button aria-pressed="'+(i===s.cur)+'" data-v="'+i+'">'+esc(x.name)+' <span class="count">'+done(x)+'/'+x.s.length+'</span></button>').join('');
     const prog=()=>{const v=V(),n=v.s.length,d=done(v),f=n-d;return'<div class="big">'+d+'<span>/ '+pl(n,'frase traduzida','frases traduzidas')+'</span></div><div class="gbar"><i style="width:'+(n?d/n*100:0)+'%"></i></div><div class="miss">'+(f?'<span>'+(f===1?'Falta 1':'Faltam '+f)+'</span><button class="btn btn-ghost btn-sm" data-nextmiss>Próxima sem tradução</button>':'<span>Tudo traduzido</span>')+'</div>'};
     const canDist=()=>{const v=V();return v.full.trim()&&done(v)<v.s.length};
@@ -717,7 +781,7 @@ select.inp{appearance:auto}
       root.innerHTML='<div class="p1 p2"><div class="wz-head"><div><div class="crumb" style="margin:0">'+ic('left')+'Textos</div><h1>'+esc(s.title)+'</h1></div><span class="count">'+s.num+'</span></div><div data-steps>'+head()+'</div>'+(multi?'<div><div class="vtabs" role="group" aria-label="Variante">'+tabs()+'</div></div>':'')+
       (s.phone?pr+'<details class="full2"'+(s.open?' open':'')+'><summary>Tradução completa <span class="count" style="margin-left:auto">opcional</span></summary><div>'+full()+'</div></details>'+list:
         '<div class="tr2"><div class="aside">'+pr+'<div><div class="fhead"><b>Tradução completa</b><span class="count">opcional</span></div>'+full()+'</div></div>'+list+'</div>')+'</div>'+
-      '<div class="foot1"><span class="st '+s.st+'" role="status">'+({dirty:'Mudanças não salvas',ok:'Salvo'}[s.st])+'</span><button class="btn btn-primary" data-save>Salvar</button></div>';
+      '<div class="foot1 two"><span class="st '+s.st+'" role="status">'+({dirty:'Mudanças não salvas',ok:'Salvo'}[s.st])+'</span><span class="btns"><button class="btn btn-outline" data-save>Salvar</button><button class="btn btn-primary" data-save data-next>Próximo: áudio'+ic('right')+'</button></span></div>';
       root.querySelectorAll('.tarea,.notebox textarea').forEach(grow);$('.p2').scrollTop=keep}
     function sync(){const v=V();if($('[data-prog]'))$('[data-prog]').innerHTML=prog();$('[data-steps]').innerHTML=head();if($('.vtabs'))$('.vtabs').innerHTML=tabs();$('[data-dist]').disabled=!canDist();$('[data-hint]').textContent=hint();const e=$('.st');e.className='st '+s.st;e.textContent=s.st==='dirty'?'Mudanças não salvas':'Salvo'}
     const focusT=i=>{const t=$('[data-i="'+i+'"] [data-t]');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}};
@@ -731,12 +795,13 @@ select.inp{appearance:auto}
     root.addEventListener('toggle',e=>{if(e.target.matches('.full2'))s.open=e.target.open},true);
     root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,v=V();
       if(d.step==='1')return document.querySelector('.sech').scrollIntoView({behavior:'smooth'});
+      if(d.step==='3')return go3();
       if(d.v){s.cur=+d.v;s.msg=null;return draw()}
       if('dist'in d)return dist();
       if('undo'in d){v.s.forEach(x=>{if(x.sug){x.t='';x.sug=false}});s.msg=null;return draw()}
       if('nextmiss'in d){const a=root.contains(document.activeElement)&&s.last||0;const n=v.s.length;for(let k=0;k<n;k++){const i=(a+k)%n;if(!v.s[i].t.trim()){s.last=i+1;return focusT(i)}}return}
       if('note'in d){const i=+b.closest('.sc').dataset.i;v.s[i].open=true;draw();return $('[data-i="'+i+'"] [data-n]').focus()}
-      if('save'in d){s.st='ok';s.msg=null;s.v.forEach(x=>x.s.forEach(y=>{y.sug=false}));draw()}
+      if('save'in d){s.st='ok';s.msg=null;s.v.forEach(x=>x.s.forEach(y=>{y.sug=false}));draw();if('next'in d)go3()}
     });
     draw();return{dist}}
   const CON=SAMPLE.replace(/I am/g,"I'm").replace(/She is/g,"She's").replace(/she is/g,"she's").replace(/You are/g,"You're");
@@ -747,6 +812,36 @@ select.inp{appearance:auto}
   mount2(document.getElementById('p2mob2'),{phone:true,open:true,v:half}).dist();
   const none=two();none[1].s=[];mount2(document.getElementById('p2mob3'),{phone:true,cur:1,v:none});
   mount2(document.getElementById('p2mob4'),{phone:true,v:[{name:'',full:PT,s:sents(SAMPLE,16,{1:NOTE})}]});
+
+  // ===== passo 3 (1.3)
+  const mb=x=>x.toFixed(1).replace('.',',')+' MB';
+  const wave=(()=>{let o='',z=7;for(let k=0;k<200;k++){z=(z*9301+49297)%233280;const h=k%13>10?3:8+z/233280*56;o+='<rect x="'+k+'" y="'+(36-h/2)+'" width=".6" height="'+h+'" fill="currentColor"/>'}return'<svg class="wave" viewBox="0 0 200 72" preserveAspectRatio="none" aria-hidden="true">'+o+'</svg><div class="tk"><span>0:00</span><span>0:36</span></div>'})();
+  function mount3(root,init){
+    const s=Object.assign({cur:0,v:[]},init),$=q=>root.querySelector(q);let iv;
+    const sent=()=>s.v.filter(v=>v.a==='ok').length;
+    const bar=()=>s.v.length>1?sent()+'/'+s.v.length+' enviados':sent()?'enviado':'sem áudio';
+    const lab={none:'sem áudio',up:'enviando',ok:'0:36',new:'nova'};
+    const body=v=>v.a==='new'?'<div class="empty2"><b>Esta variante ainda não foi salva</b><span class="note">Salve o texto para enviar o áudio dela.</span></div>':
+      v.a==='none'?'<div class="drop"><div class="ico">'+ic('upload')+'</div><h3><span class="desk-only">Arraste o áudio aqui</span></h3><span class="or desk-only">ou</span><button class="btn btn-outline" data-pick>Escolher arquivo</button><p class="note">MP3 ou M4A · até 50 MB'+(s.v.length>1?' · um áudio por variante':'')+'</p></div>':
+      '<div class="aud"><div class="top">'+ic('file')+'<div class="nm"><b>'+v.f+'</b><small>'+(v.a==='ok'?'0:36 · ':'')+mb(1.2)+'</small></div>'+(v.a==='ok'?'<button class="btn btn-ghost btn-sm" data-pick>Trocar</button>':'<button class="btn btn-ghost btn-sm" data-cancel>Cancelar</button>')+'</div>'+(v.a==='ok'?'<div>'+wave+'</div>':'<div class="upb" role="progressbar" aria-label="Envio do áudio" aria-valuenow="'+v.p+'"><i style="width:'+v.p+'%"></i></div><span class="note" role="status">Enviando… '+v.p+'%</span>')+'</div>';
+    function draw(){const v=s.v[s.cur],busy=s.v.some(x=>x.a==='up'),dirty=s.v.some(x=>x.a==='new');
+      root.innerHTML='<div class="p1 p3"><div class="wz-head"><div><div class="crumb" style="margin:0">'+ic('left')+'Textos</div><h1>Oliver Grant</h1></div><span class="count">#021</span></div>'+steps(3,true,32,10,bar())+(s.v.length>1?'<div><div class="vtabs" role="group" aria-label="Variante">'+s.v.map((x,i)=>'<button aria-pressed="'+(i===s.cur)+'" data-v="'+i+'">'+x.n+' <span class="count">'+lab[x.a]+'</span></button>').join('')+'</div></div>':'')+'<div>'+body(v)+(v.a==='new'?'':'<p class="rule">O áudio é salvo sozinho quando o envio termina.</p>')+'</div></div>'+
+      '<div class="foot1 two"><span class="st '+(dirty?'dirty':'ok')+'" role="status">'+(dirty?'Mudanças não salvas':'Salvo')+'</span><span class="btns"><button class="btn btn-outline" data-save>Salvar</button><button class="btn btn-primary"'+(busy?' disabled':'')+'>Concluir</button></span></div>'}
+    root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,v=s.v[s.cur];
+      if(d.step==='1')return document.querySelector('.sech').scrollIntoView({behavior:'smooth'});
+      if(d.step==='2')return go2();
+      if(d.v){s.cur=+d.v;return draw()}
+      if('save'in d){s.v.forEach(x=>{if(x.a==='new')x.a='none'});return draw()}
+      if('cancel'in d){clearInterval(iv);v.a=v.old||'none';return draw()}
+      if('pick'in d){v.old=v.a;v.a='up';v.p=0;v.f=v.f||'oliver-grant.mp3';clearInterval(iv);iv=setInterval(()=>{v.p=Math.min(100,v.p+5);if(v.p===100){clearInterval(iv);v.a='ok'}draw()},120);return draw()}
+    });
+    draw()}
+  const A=(n,a,p)=>({n,a,p,f:'oliver-grant.mp3'});
+  mount3(document.getElementById('p3desk'),{v:[A('Sem contrações','ok'),A('Com contrações','none')]});
+  mount3(document.getElementById('p3mob'),{v:[A('','none')]});
+  mount3(document.getElementById('p3mob2'),{v:[A('Sem contrações','up',62),A('Com contrações','none')]});
+  mount3(document.getElementById('p3mob3'),{v:[A('','ok')]});
+  mount3(document.getElementById('p3mob4'),{cur:1,v:[A('Sem contrações','ok'),A('Com contrações','new')]});
   if(document.fonts)document.fonts.ready.then(()=>document.querySelectorAll('.tarea').forEach(t=>{t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}));
 })();
 </script>
