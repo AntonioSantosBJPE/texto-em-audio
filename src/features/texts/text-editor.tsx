@@ -85,6 +85,20 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange, st
     if (active === null || active === document.body) document.getElementById(`wizard-step-${current}`)?.focus();
   }, [current]);
 
+  // Enviar desliga o botão e o navegador joga o foco no body. Se o foco estava no botão ao clicar (ou no Enter), ele
+  // volta quando o envio termina, com sucesso ou falha; quem moveu o foco no meio do envio não é puxado de volta.
+  const restoreFocusTo = useRef<string | null>(null);
+  const keepFocus = (event: { currentTarget: HTMLElement }) => {
+    restoreFocusTo.current = document.activeElement === event.currentTarget ? event.currentTarget.id : null;
+  };
+  useEffect(() => {
+    if (meta.saving || restoreFocusTo.current === null) return;
+    const id = restoreFocusTo.current;
+    restoreFocusTo.current = null;
+    const active = document.activeElement;
+    if (active === null || active === document.body) document.getElementById(id)?.focus();
+  }, [meta.saving]);
+
   function selectStep(next: Step) {
     if (next === current) return;
     if (next === 2 && (!meta.hasSaved || !editor.checkDivided())) return;
@@ -306,7 +320,10 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange, st
             variant={current === 1 ? 'outline' : 'default'}
             className={TOUCH}
             disabled={meta.saving || meta.deleted}
-            onClick={() => void editor.save()}
+            onClick={(event) => {
+              keepFocus(event);
+              void editor.save();
+            }}
           >
             Salvar
           </Button>
@@ -315,7 +332,10 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange, st
               id="text-next"
               className={cn(TOUCH, 'max-desk:flex-1')}
               disabled={meta.saving || meta.deleted}
-              onClick={() => void goNext()}
+              onClick={(event) => {
+                keepFocus(event);
+                void goNext();
+              }}
             >
               Próximo: traduções
               <ChevronRight aria-hidden />

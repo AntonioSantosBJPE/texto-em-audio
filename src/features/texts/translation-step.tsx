@@ -128,7 +128,7 @@ function DistributeNotice({ distribution, onUndo }: { distribution: Distribution
       {hidden > 0 && <span>e mais {plural(hidden, 'parágrafo', 'parágrafos')}</span>}
       {fills.length > 0 && (
         <div className="flex gap-1.5">
-          <Button variant="outline" size="sm" className="max-desk:min-h-11" onClick={onUndo}>
+          <Button id="distribute-undo" variant="outline" size="sm" className="max-desk:min-h-11" onClick={onUndo}>
             Desfazer
           </Button>
         </div>
@@ -223,6 +223,16 @@ export function TranslationStep({ editor, onStep }: { editor: Editor; onStep: (s
   useEffect(() => {
     if (refocusDistribute > 0) document.getElementById('distribute')?.focus();
   }, [refocusDistribute]);
+  // Distribuir que preenche tudo desliga o botão e o foco cairia no body: vai para "Desfazer".
+  const [focusUndo, setFocusUndo] = useState(0);
+  useEffect(() => {
+    if (focusUndo === 0) return;
+    const active = document.activeElement;
+    const button = document.getElementById('distribute') as HTMLButtonElement | null;
+    if (active === null || active === document.body || (active === button && button.disabled)) {
+      document.getElementById('distribute-undo')?.focus();
+    }
+  }, [focusUndo]);
   // O aviso é da variante em que se distribuiu: trocar de variante o fecha (as marcas ficam).
   const [distribution, setDistribution] = useState<{ variantKey: string; value: Distribution } | null>(null);
   const latest = useRef(sentences);
@@ -271,6 +281,7 @@ export function TranslationStep({ editor, onStep }: { editor: Editor; onStep: (s
     const result = distributeTranslation(variant.sentences, variant.fullTranslation);
     setDistribution({ variantKey: variant.key, value: result });
     if (result.fills.length === 0) return;
+    setFocusUndo((count) => count + 1);
     const texts = new Map(result.fills.map((fill) => [fill.index, fill.text]));
     editor.updateVariant(variant.key, (current) => ({
       ...current,

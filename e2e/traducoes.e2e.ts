@@ -377,3 +377,86 @@ test.describe('abrir pela lista com a resposta do servidor atrasada', () => {
     await expect(title(page)).toHaveValue('Abertura digitada');
   });
 });
+
+test.describe('foco quando o botão se desliga (Chromium de verdade, por teclado)', () => {
+  const saveButton = (page: Page) => page.getByRole('button', { name: 'Salvar', exact: true });
+
+  test('Distribuir que preenche tudo leva o foco a "Desfazer"; Desfazer o devolve a "Distribuir"', async ({ page }) => {
+    await createLoggedIn(page, 'Foco distribuir', 'One. Two.');
+    await stepButton(page, 2).click();
+    await page.getByRole('textbox', { name: 'Tradução completa' }).fill('Um. Dois.');
+    const distribute = page.getByRole('button', { name: 'Distribuir nas frases vazias' });
+    await distribute.focus();
+    await page.keyboard.press('Enter');
+    await expect(distribute).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Desfazer' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(distribute).toBeEnabled();
+    await expect(distribute).toBeFocused();
+  });
+
+  for (const step of [1, 2] as const) {
+    test(`Salvar no passo ${step}: o foco continua no botão, com sucesso e com falha`, async ({
+      page,
+      consoleGuard,
+    }) => {
+      consoleGuard.allow(/Failed to load resource|net::ERR/);
+      await createLoggedIn(page, `Foco salvar ${step}`);
+      if (step === 2) await stepButton(page, 2).click();
+      const edit = async (value: string) => {
+        if (step === 1) await title(page).fill(value);
+        else await translation(page, 1).fill(value);
+        await saveButton(page).focus();
+      };
+      await edit('um');
+      await page.keyboard.press('Enter');
+      await expect(footerStatus(page)).toHaveText('Salvo');
+      await expect(saveButton(page)).toBeFocused();
+
+      await edit('dois');
+      await page.route('**/_serverFn/**', (route) => route.abort());
+      await page.keyboard.press('Enter');
+      await expect(footerStatus(page)).toHaveText('Não foi possível salvar');
+      await expect(saveButton(page)).toBeFocused();
+      await page.unroute('**/_serverFn/**');
+    });
+  }
+
+  test('quem moveu o foco durante o envio não é puxado de volta, e o clique duplo gera um envio só', async ({
+    page,
+  }) => {
+    await createLoggedIn(page, 'Foco movido');
+    await title(page).fill('Foco movido 2');
+    let calls = 0;
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/_serverFn/**', async (route) => {
+      calls += 1;
+      await gate;
+      await route.continue();
+    });
+    const save = page.getByRole('button', { name: 'Salvar', exact: true });
+    await save.dblclick();
+    await expect(footerStatus(page)).toHaveText('Salvando…');
+    await page.getByRole('textbox', { name: 'Fonte' }).focus();
+    release();
+    await expect(footerStatus(page)).toHaveText('Salvo');
+    await expect(page.getByRole('textbox', { name: 'Fonte' })).toBeFocused();
+    expect(calls).toBe(1);
+  });
+
+  test('"Próximo: traduções" que falha mantém o foco nele', async ({ page, consoleGuard }) => {
+    consoleGuard.allow(/Failed to load resource|net::ERR/);
+    await createLoggedIn(page, 'Foco próximo');
+    await title(page).fill('Foco próximo 2');
+    const next = page.getByRole('button', { name: /Próximo: traduções/ });
+    await next.focus();
+    await page.route('**/_serverFn/**', (route) => route.abort());
+    await page.keyboard.press('Enter');
+    await expect(footerStatus(page)).toHaveText('Não foi possível salvar');
+    await expect(next).toBeFocused();
+    await page.unroute('**/_serverFn/**');
+  });
+});
