@@ -24,7 +24,7 @@ Estados: ⬜ a fazer · 🟡 em andamento · ✅ feito.
 |---|---|---|---|---|
 | 1.1 | Ajustes (salvam sozinhos); serve de modelo para as próximas features | médio | 0.9 | ✅ |
 | 1.2 | Cadastro, passo 1: texto, idiomas, variantes, tags, notas, divisão em frases; lista simples de Textos | grande | 1.1 | ✅ |
-| 1.2b | Lista de Textos: busca, filtros, ordenação, "incompleto", arquivar e apagar | médio | 1.2 | 🟡 |
+| 1.2b | Lista de Textos: busca, filtros, ordenação, "incompleto", arquivar e apagar | médio | 1.2 | ✅ |
 | 1.2c | Cadastro, passo 2: traduções e notas por frase, tradução completa, "distribuir nas frases vazias" | médio | 1.2 | ⬜ |
 | 1.3 | Upload de áudio: `StorageAdapter`, URL assinada, confirmação, forma de onda, órfãos; "incompleto · falta áudio" na lista; apagar texto remove o áudio | médio | 1.2 | ⬜ |
 | 1.4 | Motor do player e mini-player: `HTMLAudioElement` único, laço rAF, fila, Media Session | grande | 1.3 | ⬜ |

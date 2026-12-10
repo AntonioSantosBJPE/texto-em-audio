@@ -100,3 +100,11 @@ Achar um texto por busca, fase ou tag, ordenar a lista, ver o que está incomple
 - Termo de 1 ou 2 letras não usa o índice.
 - Trecho que começa numa frase e termina na seguinte não é achado.
 - Apagar vale mesmo se o texto foi alterado em outra aba depois de a lista abrir.
+- No celular, o campo de busca mostra o texto longo do desktop, que cabe em 390 px.
+- A URL guarda termo que parece número entre aspas (`?busca=%2212%22`), para voltar igual ao recarregar. Num link escrito
+  à mão sem aspas, `1e3` vira `1000`.
+- Texto novo cuja resposta do primeiro Salvar se perdeu e que foi apagado em outra aba: salvar de novo cria o texto outra
+  vez, porque a tela não sabe que ele chegou a existir.
+- Dois saltos no histórico antes de a página terminar de carregar geram um aviso de hidratação no console; o React refaz
+  a tela no navegador. Só aconteceu em teste automático.
+- `dropdown-menu` de `shared/ui` foi escrito sobre o Base UI, como os outros da 1.2.

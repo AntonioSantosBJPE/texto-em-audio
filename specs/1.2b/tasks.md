@@ -25,7 +25,7 @@ Verificação (Sonnet, contexto novo) e conformance (Haiku) ao final.
 
 ## Fechamento
 
-- [ ] **T08** Verificador, conformance e percurso no navegador do harness sobre o build (orquestrador).
+- [x] **T08** Verificador, conformance e percurso no navegador do harness sobre o build (orquestrador).
   · feito quando: achados corrigidos ou em "Limites aceitos" · prova: registro abaixo
 
 ## Checagens
@@ -52,6 +52,13 @@ Verificação (Sonnet, contexto novo) e conformance (Haiku) ao final.
 
 ## Despachos
 
-- 2026-12-10: lote A (T01 a T03) ao implementador (Sonnet): entregue, sem desvios. Tempo da busca com 40 mil frases (mediana de 10): 1,1 ms em termo raro, 17,8 ms em
-  termo presente em todos os textos
+- 2026-12-10: lote A (T01 a T03) ao implementador (Sonnet): entregue, sem desvios. Busca com 40 mil frases
+  (mediana de 10): 1,1 ms em termo raro, 17,8 ms em termo presente em todos os textos
 - 2026-12-10: lote B (T04 a T07) ao implementador (Sonnet)
+- 2026-12-10: verificação (Sonnet) e conformance (Haiku): nenhum defeito de uso que bloqueie; faltava teste do clique duplo em
+  arquivar, do timer ao sair da tela e da trava ao apagar; busca vazia depois de normalizar achava tudo
+- 2026-12-10: percurso no navegador do T3 Code sobre o build (orquestrador): URL com filtros no login, menu, arquivar sem
+  rede e tentar de novo, desarquivar, apagar com e sem rede, foco, busca, limpar e 390 px; console limpo. Termo digitado
+  logo antes de abrir um cartão conferido com clique e teclado reais no Playwright. Achou: fonte da ordenação e número
+  das fases desalinhado
+- 2026-12-10: correções ao implementador (Sonnet), cada teste novo confirmado por mutação
