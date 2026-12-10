@@ -28,7 +28,7 @@ Verificação (Sonnet, contexto novo) e conformance (Haiku) ao final.
 
 ## Fechamento
 
-- [ ] **T09** Verificador, conformance e percurso no navegador do harness sobre o build (orquestrador).
+- [x] **T09** Verificador, conformance e percurso no navegador do harness sobre o build (orquestrador).
   · feito quando: achados corrigidos ou em "Limites aceitos" · prova: registro abaixo
 
 ## Checagens

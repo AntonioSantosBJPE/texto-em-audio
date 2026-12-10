@@ -12,6 +12,12 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 
 ## Lições
 
+### 2026-12-10 · 1.3 · Invalidação de consulta não era provada por teste nenhum
+
+- **Aconteceu:** tirar a invalidação da lista ou da busca depois de confirmar o áudio não derrubava teste: o loader refaz a
+  consulta ao navegar (`staleTime: 0`) e esconde a falta.
+- **Mudar:** afirmar no teste DOM que a consulta ficou invalidada, com a chave certa, e confirmar por mutação.
+
 ### 2026-12-10 · 1.2c · Axe do e2e mediu o contraste no meio de uma transição
 
 - **Aconteceu:** no CI, o botão "Salvar" (contorno no passo 1, principal no 2, com transição de 150 ms) foi medido com
