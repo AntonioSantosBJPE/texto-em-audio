@@ -302,3 +302,42 @@ describe('?passo= da edição', () => {
     expect(editorSearch.parse(raw)).toEqual(expected);
   });
 });
+
+describe('marca "sugerida" nas operações nas frases', () => {
+  const sentence = (key: string, translation: string, suggested?: boolean) => ({
+    ...item(key, `Original ${key}.`, false),
+    translation,
+    ...(suggested === undefined ? {} : { suggested }),
+  });
+
+  it.each([
+    ['sugerida + digitada', sentence('a', 'Sug.', true), sentence('b', 'Dig.'), false],
+    ['digitada + sugerida', sentence('a', 'Dig.'), sentence('b', 'Sug.', true), false],
+    ['sugerida + sugerida', sentence('a', 'Sug 1.', true), sentence('b', 'Sug 2.', true), true],
+    ['sugerida + vazia', sentence('a', 'Sug.', true), sentence('b', ''), true],
+    ['vazia + sugerida', sentence('a', ''), sentence('b', 'Sug.', true), true],
+    ['digitada + vazia', sentence('a', 'Dig.'), sentence('b', ''), false],
+    ['vazia + vazia', sentence('a', ''), sentence('b', ''), false],
+  ])('juntar %s: marcada = %s', (_name, first, second, marked) => {
+    const [merged] = mergeAt([first, second], 1).sentences;
+    expect(merged?.suggested === true).toBe(marked);
+  });
+
+  it('juntar mantém o texto das duas traduções, marcada ou não', () => {
+    const [merged] = mergeAt([sentence('a', 'Sug.', true), sentence('b', 'Dig.')], 1).sentences;
+    expect(merged?.translation).toBe('Sug. Dig.');
+  });
+
+  it('corrigir o original não muda a marca nem cria marca em texto digitado', () => {
+    const list = [sentence('a', 'Dig.'), sentence('b', 'Sug.', true)];
+    const edited = editAt(list, 0, 'Outro original.').sentences;
+    expect(edited.map((s) => s.suggested === true)).toEqual([false, true]);
+  });
+
+  it('dividir deixa a segunda parte sem marca e não cria marca em texto digitado', () => {
+    const typed = cutAt([{ ...sentence('a', 'Dig.'), original: 'One two.' }], 0, 0).sentences;
+    expect(typed.map((s) => s.suggested === true)).toEqual([false, false]);
+    const suggested = cutAt([{ ...sentence('a', 'Sug.', true), original: 'One two.' }], 0, 0).sentences;
+    expect(suggested.map((s) => s.suggested === true)).toEqual([true, false]);
+  });
+});

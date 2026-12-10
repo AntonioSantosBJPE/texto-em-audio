@@ -126,7 +126,16 @@ export function divideVariant(variant: VariantState): VariantState {
 export function mergeAt(items: SentenceItem[], index: number): SentenceChange {
   const previous = items[index - 1];
   if (previous === undefined) return { sentences: items, focusKey: items[index]?.key };
-  return { sentences: mergeWithPrevious(items, index), focusKey: previous.key };
+  const merged = mergeWithPrevious(items, index);
+  const joined = merged[index - 1];
+  const current = items[index];
+  if (joined === undefined || current === undefined) return { sentences: merged, focusKey: previous.key };
+  // A marca "sugerida" é só das traduções que ninguém digitou: se uma das partes tinha tradução digitada, a frase
+  // unida não é mais só sugestão, e "Desfazer" não pode apagá-la.
+  const typed = (item: SentenceItem) => isTranslated(item) && item.suggested !== true;
+  const suggested = !(typed(previous) || typed(current)) && (previous.suggested === true || current.suggested === true);
+  merged[index - 1] = { ...joined, suggested };
+  return { sentences: merged, focusKey: previous.key };
 }
 
 // Corta depois da palavra `afterWord` (0 é a primeira). A primeira parte conserva chave e ID.
