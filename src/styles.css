@@ -116,6 +116,7 @@
  * Tipografia (design/design-system.html, seção Tipografia). Uso:
  *   t-read     texto de estudo: Literata 20px/1.8 (18,5px no celular)
  *   t-display  título editorial: Literata 34px
+ *   t-page     título das telas do menu: Literata 40px (32px no celular)
  *   t-title    título de interface: Instrument Sans 21px
  *   t-ui       interface: Instrument Sans 15px
  *   t-cap      legenda: Instrument Sans 13px, cor secundária
@@ -130,6 +131,14 @@
 @utility t-display {
   font: 500 34px / 1.1 var(--font-read);
   letter-spacing: -0.015em;
+}
+@utility t-page {
+  font: 500 32px / 1.1 var(--font-read);
+  letter-spacing: -0.02em;
+  @media (min-width: 621px) {
+    font-size: 40px;
+    line-height: 1.05;
+  }
 }
 @utility t-title {
   font: 600 21px / 1.3 var(--font-sans);

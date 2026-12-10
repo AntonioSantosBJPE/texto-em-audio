@@ -88,7 +88,7 @@ export function SettingsPage({ email, initialTheme, onSignOut }: SettingsPagePro
   return (
     <div className="grid gap-3.5">
       <div className="mt-1.5 mb-3 flex items-center justify-between gap-4 desk:mt-0 desk:mb-[18px] desk:items-end">
-        <h1 className="t-display tracking-[-0.02em]! text-[32px]/[1.1]! desk:text-[40px]/[1.05]!">Ajustes</h1>
+        <h1 className="t-page">Ajustes</h1>
         <SavedNotice visible={save.savedVisible} />
       </div>
 

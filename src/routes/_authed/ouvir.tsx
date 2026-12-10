@@ -5,5 +5,5 @@ export const Route = createFileRoute('/_authed/ouvir')({
 });
 
 function OuvirPage() {
-  return <h1 className="t-display">Ouvir</h1>;
+  return <h1 className="t-page">Ouvir</h1>;
 }
