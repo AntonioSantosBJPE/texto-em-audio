@@ -115,6 +115,7 @@ export function PlayerCard({
             </Button>
             <button
               ref={toggle}
+              data-player-toggle=""
               type="button"
               aria-label={status === 'playing' || loading ? 'Pausar' : 'Tocar'}
               className="grid size-12 cursor-pointer place-items-center rounded-full bg-foreground text-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"

@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { PanelLeft } from 'lucide-react';
 import { NAV_ITEMS } from '@/shared/components/app-shell/nav-items';
+import { MiniPlayer } from '@/shared/components/mini-player';
 import { cn } from '@/shared/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip';
 
@@ -12,7 +13,7 @@ export function SidebarNav({ collapsed, onToggle }: { collapsed: boolean; onTogg
       aria-label="Menu lateral"
       data-collapsed={collapsed}
       className={cn(
-        'sticky top-0 hidden h-dvh content-start gap-1 overflow-y-auto border-r border-border bg-card desk:grid',
+        'sticky top-0 hidden h-dvh gap-1 overflow-y-auto border-r border-border bg-card desk:flex desk:flex-col',
         collapsed ? 'px-2.5 py-[22px]' : 'px-3.5 py-[22px]',
       )}
     >
@@ -62,6 +63,10 @@ export function SidebarNav({ collapsed, onToggle }: { collapsed: boolean; onTogg
           </Tooltip>
         );
       })}
+      {/* No pé do menu; sem áudio carregado não ocupa lugar. */}
+      <div className="mt-auto empty:hidden">
+        <MiniPlayer layout="side" collapsed={collapsed} />
+      </div>
     </nav>
   );
 }

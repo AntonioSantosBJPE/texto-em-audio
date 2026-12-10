@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useMobileMiniVisible } from '@/shared/audio/use-mini-player-visible';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 
@@ -43,12 +44,17 @@ export function useNotice() {
 // Região viva sempre montada (o leitor de tela só anuncia o que muda dentro dela). No celular fica acima da barra
 // de baixo; no desktop, no canto da tela.
 export function NoticeRegion({ notice }: { notice: Notice | null }) {
+  // O mini-player fica acima da barra de baixo: o aviso sobe junto para não ficar atrás dele.
+  const miniOn = useMobileMiniVisible();
   return (
     <div
       role="status"
       aria-live="polite"
       aria-atomic="true"
-      className="pointer-events-none fixed inset-x-3 bottom-[84px] z-40 grid desk:inset-x-auto desk:right-8 desk:bottom-6 desk:w-[380px]"
+      className={cn(
+        'pointer-events-none fixed inset-x-3 z-40 grid desk:inset-x-auto desk:right-8 desk:bottom-6 desk:w-[380px]',
+        miniOn ? 'bottom-[172px]' : 'bottom-[84px]',
+      )}
     >
       {notice !== null && (
         <div
