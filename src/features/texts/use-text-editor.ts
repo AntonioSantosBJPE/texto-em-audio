@@ -15,13 +15,15 @@ import {
   valuesFromSource,
   withPendingTag,
 } from './editor-model';
-import { textKeys } from './queries';
+import { textKeys, textQueryOptions } from './queries';
 import { saveText } from './texts.server';
 
 type Meta = {
   dirty: boolean;
   saving: boolean;
   failed: boolean;
+  // Outra aba salvou antes: a revisão do servidor, enquanto o aviso está aberto.
+  conflict: number | null;
   // Já houve um Salvar (ou o texto veio do servidor): o rodapé diz "Salvo" em vez de "Nada salvo ainda".
   hasSaved: boolean;
   revision: number;
@@ -32,7 +34,9 @@ type Action =
   | { type: 'edit' }
   | { type: 'saveStart' }
   | { type: 'saved'; clean: boolean; revision: number; number: number }
-  | { type: 'failed' };
+  | { type: 'failed' }
+  | { type: 'conflict'; revision: number }
+  | { type: 'loaded'; revision: number; number: number };
 
 function reducer(state: Meta, action: Action): Meta {
   switch (action.type) {
@@ -40,12 +44,13 @@ function reducer(state: Meta, action: Action): Meta {
       // Digitar não redesenha a tela quando ela já está "Mudanças não salvas".
       return state.dirty && !state.failed ? state : { ...state, dirty: true, failed: false };
     case 'saveStart':
-      return { ...state, saving: true, failed: false };
+      return { ...state, saving: true, failed: false, conflict: null };
     case 'saved':
       return {
         ...state,
         saving: false,
         failed: false,
+        conflict: null,
         hasSaved: true,
         dirty: !action.clean,
         revision: action.revision,
@@ -53,6 +58,19 @@ function reducer(state: Meta, action: Action): Meta {
       };
     case 'failed':
       return { ...state, saving: false, failed: true };
+    case 'conflict':
+      return { ...state, saving: false, failed: false, dirty: true, conflict: action.revision };
+    case 'loaded':
+      return {
+        ...state,
+        saving: false,
+        failed: false,
+        conflict: null,
+        hasSaved: true,
+        dirty: false,
+        revision: action.revision,
+        number: action.number,
+      };
   }
 }
 
@@ -95,11 +113,14 @@ export function useTextEditor({ source, onSaved }: { source: EditorSource; onSav
   const queryClient = useQueryClient();
   const [textId] = useState(() => sourceId(source));
   const [initial] = useState(() => valuesFromSource(source));
-  const form = useForm({ defaultValues: initial });
+  // Os valores de partida moram no estado: o useForm os reaplica a cada desenho e voltaria ao inicial.
+  const [defaults, setDefaults] = useState(initial);
+  const form = useForm({ defaultValues: defaults });
   const [meta, dispatch] = useReducer(reducer, {
     dirty: false,
     saving: false,
     failed: false,
+    conflict: null,
     hasSaved: source.kind === 'edit',
     revision: source.kind === 'edit' ? source.text.revision : 0,
     number: source.kind === 'edit' ? source.text.number : null,
@@ -171,14 +192,14 @@ export function useTextEditor({ source, onSaved }: { source: EditorSource; onSav
     void queryClient.invalidateQueries({ queryKey: textKeys.list() });
   }
 
-  async function save() {
+  async function save(revision = meta.revision) {
     if (inFlight.current) return;
     const withTag = withPendingTag(form.state.values, normalizeTag);
     if (withTag !== form.state.values) {
       form.setFieldValue('tags', withTag.tags);
       form.setFieldValue('tagDraft', '');
     }
-    const result = validate(withTag, { id: textId, revision: meta.revision });
+    const result = validate(withTag, { id: textId, revision });
     if (!result.ok) {
       setErrors(result.errors);
       requestFocus(result.focus);
@@ -190,6 +211,10 @@ export function useTextEditor({ source, onSaved }: { source: EditorSource; onSav
     dispatch({ type: 'saveStart' });
     try {
       const response = await saveText({ data: result.input });
+      if (response.status === 'conflict') {
+        dispatch({ type: 'conflict', revision: response.currentRevision });
+        return;
+      }
       if (response.status !== 'saved') {
         dispatch({ type: 'failed' });
         return;
@@ -207,6 +232,35 @@ export function useTextEditor({ source, onSaved }: { source: EditorSource; onSav
       dispatch({ type: 'failed' });
     } finally {
       inFlight.current = false;
+    }
+  }
+
+  // "Salvar a minha": reenvia o que está na tela sobre a revisão que o servidor tem agora.
+  function saveMine() {
+    if (meta.conflict !== null) void save(meta.conflict);
+  }
+
+  // "Carregar a versão salva": descarta o que está na tela e mostra o que o servidor tem.
+  async function loadSaved() {
+    try {
+      const result = await queryClient.fetchQuery({ ...textQueryOptions(textId), staleTime: 0 });
+      if (result.status !== 'found') {
+        dispatch({ type: 'failed' });
+        return;
+      }
+      const values = valuesFromSource({ kind: 'edit', text: result.text });
+      setDefaults(values);
+      form.reset(values);
+      setCurrentKey(values.variants[0]?.key ?? '');
+      setErrors(EMPTY_ERRORS);
+      // Conta como mudança do servidor, não da pessoa, mas invalida um envio que ainda esteja no ar.
+      edits.current += 1;
+      dispatch({ type: 'loaded', revision: result.text.revision, number: result.text.number });
+      queryClient.setQueryData(textKeys.detail(textId), result);
+      void queryClient.invalidateQueries({ queryKey: textKeys.list() });
+      requestFocus({ field: 'title' });
+    } catch {
+      dispatch({ type: 'failed' });
     }
   }
 
@@ -233,5 +287,7 @@ export function useTextEditor({ source, onSaved }: { source: EditorSource; onSav
     updateVariants,
     updateVariant,
     save,
+    saveMine,
+    loadSaved,
   };
 }

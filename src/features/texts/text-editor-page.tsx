@@ -1,10 +1,11 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { TextDocument } from '@/domain/texts';
 import { newId } from '@/shared/lib/id';
 import type { EditorSource } from './editor-model';
+import { LeaveGuard } from './leave-guard';
 import { editorSourceQueryOptions } from './queries';
 import { TextEditor } from './text-editor';
 
@@ -54,6 +55,10 @@ export function TextEditorPage() {
     );
   }
   const { data } = useSuspenseQuery(editorSourceQueryOptions(textId));
+  const dirty = useRef(false);
+  const trackDirty = useCallback((value: boolean) => {
+    dirty.current = value;
+  }, []);
 
   if ('status' in data && data.status === 'not-found') return <NotFound />;
   const source: EditorSource =
@@ -69,5 +74,17 @@ export function TextEditorPage() {
     }
   }
 
-  return <TextEditor key={session.id} source={source} userTags={data.userTags} crumb={<Crumb />} onSaved={afterSave} />;
+  return (
+    <>
+      <LeaveGuard dirty={dirty} textId={session.id} />
+      <TextEditor
+        key={session.id}
+        source={source}
+        userTags={data.userTags}
+        crumb={<Crumb />}
+        onSaved={afterSave}
+        onDirtyChange={trackDirty}
+      />
+    </>
+  );
 }

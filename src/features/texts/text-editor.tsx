@@ -53,6 +53,24 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange }: 
         )}
       </header>
 
+      {meta.conflict !== null && (
+        <div
+          role="alert"
+          className="grid gap-2 rounded-xl border border-destructive/45 bg-destructive/8 px-3.5 py-3 text-sm"
+        >
+          <b>Este texto foi salvo em outra aba.</b>
+          <span>O que você fez aqui continua na tela, mas ainda não foi salvo.</span>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" className="max-desk:min-h-11" onClick={() => void editor.loadSaved()}>
+              Carregar a versão salva
+            </Button>
+            <Button variant="outline" size="sm" className="max-desk:min-h-11" onClick={editor.saveMine}>
+              Salvar a minha
+            </Button>
+          </div>
+        </div>
+      )}
+
       <div className="grid gap-3.5 desk:grid-cols-[1.5fr_1fr]">
         <form.Field name="title">
           {(field) => (
@@ -185,7 +203,7 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange }: 
         >
           {STATUS_LABELS[status]}
         </span>
-        <Button className={TOUCH} disabled={meta.saving} onClick={() => void editor.save()}>
+        <Button id="text-save" className={TOUCH} disabled={meta.saving} onClick={() => void editor.save()}>
           Salvar
         </Button>
       </footer>

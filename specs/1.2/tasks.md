@@ -15,13 +15,13 @@ Conformance (Haiku) nas fases B e C.
 
 ## Fase B: cadastro
 
-- [ ] **T04** Rotas e formulário com dados, idiomas, notas e Salvar, com os estados do rodapé.
+- [x] **T04** Rotas e formulário com dados, idiomas, notas e Salvar, com os estados do rodapé.
   · feito quando: C-15, C-16 · prova: C-15, C-16
-- [ ] **T05** Dividir em frases, ajustes por frase e "Editar texto completo".
+- [x] **T05** Dividir em frases, ajustes por frase e "Editar texto completo".
   · feito quando: C-11, C-12 · prova: C-11, C-12
-- [ ] **T06** Tags e variantes.
+- [x] **T06** Tags e variantes.
   · feito quando: C-13, C-14 · prova: C-13, C-14
-- [ ] **T07** Aviso de outra aba e de saída sem salvar.
+- [x] **T07** Aviso de outra aba e de saída sem salvar.
   · feito quando: C-17, C-18 · prova: C-17, C-18
 
 ## Fase C: lista e fechamento
