@@ -86,7 +86,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
+      # Só o Garage: o `services:` do GitHub sobe antes do checkout e não alcança infra/garage/garage.toml.
+      # O bucket, a chave e o CORS do e2e o próprio globalSetup cria.
+      - run: docker compose up -d --wait garage
       - run: pnpm e2e
+      - if: failure()
+        run: docker compose logs garage
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -23,7 +23,7 @@
     "test:dom": "vitest run --project dom",
     "test:db": "vitest run --project db --passWithNoTests",
     "db:up": "docker compose up -d --wait",
-    "storage:init": "node scripts/storage-init.ts",
+    "storage:init": "node --import ./scripts/register-resolver.mjs scripts/storage-init.ts",
     "db:down": "docker compose down",
     "db:seed": "node --import ./scripts/register-resolver.mjs scripts/db-seed.ts",
     "db:auth-schema": "node scripts/auth-schema.ts",
@@ -34,6 +34,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1183.0",
+    "@aws-sdk/s3-request-presigner": "3.1183.0",
     "@base-ui/react": "1.9.0",
     "@fontsource-variable/instrument-sans": "5.3.0",
     "@fontsource-variable/jetbrains-mono": "5.3.0",

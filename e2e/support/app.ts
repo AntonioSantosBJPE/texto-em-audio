@@ -2,6 +2,7 @@ import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { Client } from 'pg';
 import { E2E_DB_NAME, E2E_ORIGIN, E2E_PORT, E2E_USER, testDatabaseUrl, withDatabase } from './env';
+import { prepareE2eStorage, publishE2eStorage } from './storage';
 
 const READY_TIMEOUT_MS = 30_000;
 const STOP_TIMEOUT_MS = 5000;
@@ -58,6 +59,13 @@ async function waitForServer(server: ChildProcess, output: () => string) {
 export async function startApp(): Promise<() => Promise<void>> {
   const testUrl = testDatabaseUrl();
   await recreateDatabase(withDatabase(testUrl, 'postgres'));
+  let storage: Awaited<ReturnType<typeof prepareE2eStorage>>;
+  try {
+    storage = await prepareE2eStorage();
+  } catch (cause) {
+    throw new Error('Garage fora do ar: rode `pnpm db:up`.', { cause });
+  }
+  publishE2eStorage(storage);
 
   // Ambiente explícito: o app do e2e não herda nada do .env de desenvolvimento.
   const env: NodeJS.ProcessEnv = {
@@ -65,11 +73,11 @@ export async function startApp(): Promise<() => Promise<void>> {
     DATABASE_URL: withDatabase(testUrl, E2E_DB_NAME),
     APP_URL: E2E_ORIGIN,
     BETTER_AUTH_SECRET: randomBytes(32).toString('base64'),
-    S3_ENDPOINT: 'http://localhost:39000',
-    S3_REGION: 'garage',
-    S3_BUCKET: 'e2e',
-    S3_ACCESS_KEY_ID: 'e2e',
-    S3_SECRET_ACCESS_KEY: 'e2e',
+    S3_ENDPOINT: storage.endpoint,
+    S3_REGION: storage.region,
+    S3_BUCKET: storage.bucket,
+    S3_ACCESS_KEY_ID: storage.accessKeyId,
+    S3_SECRET_ACCESS_KEY: storage.secretAccessKey,
     SEED_USER_EMAIL: E2E_USER.email,
     SEED_USER_PASSWORD: E2E_USER.password,
   };
