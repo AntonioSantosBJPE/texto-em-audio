@@ -1,0 +1,64 @@
+import type { PlayableAudio } from '@/domain/audio';
+
+export type { PlayableAudio };
+
+export type PlayerStatus = 'empty' | 'loading' | 'playing' | 'paused' | 'failed';
+
+// O que a tela precisa saber de quem toca. Nunca leva a URL assinada.
+export type NowPlaying = Omit<PlayableAudio, 'url' | 'expiresAt'>;
+
+// Troca de referência só quando algo muda; a posição não está aqui (ver `getPositionMs`).
+export type PlayerState = {
+  status: PlayerStatus;
+  // Qual variante está na vez, mesmo antes de a consulta responder ou depois de falhar sem título.
+  variantId: string | null;
+  current: NowPlaying | null;
+  queue: readonly string[];
+  index: number;
+  // Tocou até o fim da fila: continua carregado, pausado.
+  ended: boolean;
+};
+
+export const EMPTY_PLAYER_STATE: PlayerState = {
+  status: 'empty',
+  variantId: null,
+  current: null,
+  queue: [],
+  index: -1,
+  ended: false,
+};
+
+// Busca as URLs assinadas das variantes pedidas; as que não existem mais não voltam. Vem de fora: o motor não conhece o
+// servidor nem as telas.
+export type FetchPlayable = (variantIds: string[]) => Promise<PlayableAudio[]>;
+
+// O pedaço do HTMLAudioElement de que o motor depende (os testes põem um falso fiel ao navegador).
+export interface AudioElementLike {
+  src: string;
+  currentTime: number;
+  readonly paused: boolean;
+  readonly ended: boolean;
+  readonly error: { code: number } | null;
+  preload: string;
+  play(): Promise<void> | undefined;
+  pause(): void;
+  load(): void;
+  removeAttribute(name: string): void;
+  addEventListener(type: string, listener: () => void): void;
+  removeEventListener(type: string, listener: () => void): void;
+}
+
+export type PlayerDeps = {
+  element: AudioElementLike;
+  fetchPlayable: FetchPlayable;
+  now: () => number;
+  raf: (callback: () => void) => unknown;
+  cancelRaf: (handle: unknown) => void;
+  timers: { setInterval: (callback: () => void, ms: number) => unknown; clearInterval: (handle: unknown) => void };
+  // Página visível ou não: o laço de quadros só roda visível.
+  visibility: { isVisible: () => boolean; subscribe: (callback: () => void) => () => void };
+};
+
+export const SKIP_MS = 5000;
+// URL com menos que isto de validade já não é reaproveitada.
+export const URL_MIN_VALIDITY_MS = 5 * 60 * 1000;
