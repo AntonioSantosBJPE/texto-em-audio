@@ -120,3 +120,36 @@ describe('C-17: outra aba salvou', () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 });
+
+describe('C-14: outra aba apagou o texto', () => {
+  beforeEach(() => {
+    send.mockResolvedValue({ status: 'not-found' });
+  });
+
+  it('mostra o aviso do protótipo, mantém o conteúdo e desliga o Salvar (sem "Não foi possível salvar")', async () => {
+    const u = user();
+    const { container } = renderEditor();
+    const banner = await conflict(u);
+    expect(banner.textContent).toContain('Este texto foi apagado.');
+    expect(banner.textContent).toContain(
+      'O que você fez aqui continua na tela, mas não pode mais ser salvo. Copie o que quiser guardar.',
+    );
+    expect(title().value).toBe('Oliver Grant (minha)');
+    expect((screen.getByRole('button', { name: 'Salvar' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(status()).toBe('Mudanças não salvas');
+    expect(screen.queryByRole('button', { name: 'Carregar a versão salva' })).toBeNull();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('"Carregar a versão salva" depois de apagado cai no mesmo aviso, sem perder a tela', async () => {
+    send.mockImplementation(async () => ({ status: 'conflict', currentRevision: 5 }));
+    load.mockResolvedValue({ status: 'not-found' });
+    const u = user();
+    renderEditor();
+    await conflict(u);
+    await u.click(screen.getByRole('button', { name: 'Carregar a versão salva' }));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Este texto foi apagado.'));
+    expect(title().value).toBe('Oliver Grant (minha)');
+    expect((screen.getByRole('button', { name: 'Salvar' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});

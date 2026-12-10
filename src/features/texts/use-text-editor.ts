@@ -24,6 +24,8 @@ type Meta = {
   failed: boolean;
   // Outra aba salvou antes: a revisão do servidor, enquanto o aviso está aberto.
   conflict: number | null;
+  // Outra aba apagou o texto: o conteúdo fica na tela, mas não há mais onde salvar.
+  deleted: boolean;
   // Já houve um Salvar (ou o texto veio do servidor): o rodapé diz "Salvo" em vez de "Nada salvo ainda".
   hasSaved: boolean;
   revision: number;
@@ -36,6 +38,7 @@ type Action =
   | { type: 'saved'; clean: boolean; revision: number; number: number }
   | { type: 'failed' }
   | { type: 'conflict'; revision: number }
+  | { type: 'deleted' }
   | { type: 'loaded'; revision: number; number: number };
 
 function reducer(state: Meta, action: Action): Meta {
@@ -60,6 +63,8 @@ function reducer(state: Meta, action: Action): Meta {
       return { ...state, saving: false, failed: true };
     case 'conflict':
       return { ...state, saving: false, failed: false, dirty: true, conflict: action.revision };
+    case 'deleted':
+      return { ...state, saving: false, failed: false, dirty: true, conflict: null, deleted: true };
     case 'loaded':
       return {
         ...state,
@@ -121,6 +126,7 @@ export function useTextEditor({ source, onSaved }: { source: EditorSource; onSav
     saving: false,
     failed: false,
     conflict: null,
+    deleted: false,
     hasSaved: source.kind === 'edit',
     revision: source.kind === 'edit' ? source.text.revision : 0,
     number: source.kind === 'edit' ? source.text.number : null,
@@ -216,6 +222,10 @@ export function useTextEditor({ source, onSaved }: { source: EditorSource; onSav
         dispatch({ type: 'conflict', revision: response.currentRevision });
         return;
       }
+      if (response.status === 'not-found' && revision > 0) {
+        dispatch({ type: 'deleted' });
+        return;
+      }
       if (response.status !== 'saved') {
         dispatch({ type: 'failed' });
         return;
@@ -268,6 +278,10 @@ export function useTextEditor({ source, onSaved }: { source: EditorSource; onSav
   async function loadSaved() {
     try {
       const result = await queryClient.fetchQuery({ ...textQueryOptions(textId), staleTime: 0 });
+      if (result.status === 'not-found') {
+        dispatch({ type: 'deleted' });
+        return;
+      }
       if (result.status !== 'found') {
         dispatch({ type: 'failed' });
         return;

@@ -53,6 +53,16 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange }: 
         )}
       </header>
 
+      {meta.deleted && (
+        <div
+          role="alert"
+          className="grid gap-2 rounded-xl border border-destructive/45 bg-destructive/8 px-3.5 py-3 text-sm"
+        >
+          <b>Este texto foi apagado.</b>
+          <span>O que você fez aqui continua na tela, mas não pode mais ser salvo. Copie o que quiser guardar.</span>
+        </div>
+      )}
+
       {meta.conflict !== null && (
         <div
           role="alert"
@@ -199,7 +209,12 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange }: 
         >
           {STATUS_LABELS[status]}
         </span>
-        <Button id="text-save" className={TOUCH} disabled={meta.saving} onClick={() => void editor.save()}>
+        <Button
+          id="text-save"
+          className={TOUCH}
+          disabled={meta.saving || meta.deleted}
+          onClick={() => void editor.save()}
+        >
           Salvar
         </Button>
       </footer>
