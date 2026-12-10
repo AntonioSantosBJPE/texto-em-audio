@@ -30,6 +30,8 @@ function makeRouter(initialCollapsed: boolean, path = '/textos') {
       page('/textos', 'Textos'),
       page('/ouvir', 'Ouvir'),
       page('/ajustes', 'Ajustes'),
+      page('/textos/novo', 'Novo texto'),
+      page('/textos/$textId/editar', 'Editar texto'),
     ]),
     history: createMemoryHistory({ initialEntries: [path] }),
   });
@@ -113,6 +115,18 @@ it('celular: barra inferior com os quatro itens; menu lateral escondido por clas
   expect(bottom().className.split(/\s+/)).toContain('desk:hidden');
   expect(sidebar().className.split(/\s+/)).toEqual(expect.arrayContaining(['hidden', 'desk:grid']));
 });
+
+it.each(['/textos/novo', '/textos/abc/editar'])(
+  'o cadastro (%s) esconde a barra inferior; as outras telas mostram',
+  async (path) => {
+    await renderShell(false, path);
+    expect(screen.queryByRole('navigation', { name: 'Barra inferior' })).toBeNull();
+    expect(sidebar()).toBeTruthy();
+    cleanup();
+    await renderShell(false, '/textos');
+    expect(bottom()).toBeTruthy();
+  },
+);
 
 for (const theme of ['claro', 'escuro']) {
   for (const collapsed of [false, true]) {

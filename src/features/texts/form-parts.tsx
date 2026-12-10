@@ -1,0 +1,25 @@
+import type { ReactNode } from 'react';
+import { cn } from '@/shared/lib/utils';
+
+// .lbl2 do protótipo: rótulo em negrito e dica em mono à direita.
+export function FieldLabel({ htmlFor, hint, children }: { htmlFor?: string; hint?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="mb-1.5 flex items-baseline justify-between gap-2 text-[13px] font-semibold">
+      {htmlFor === undefined ? <span>{children}</span> : <label htmlFor={htmlFor}>{children}</label>}
+      {hint !== undefined && (
+        <small className="font-mono text-[11.5px] font-medium text-muted-foreground">{hint}</small>
+      )}
+    </div>
+  );
+}
+
+export function FieldError({ id, children, className }: { id: string; children: ReactNode; className?: string }) {
+  return (
+    <p id={id} role="alert" className={cn('mt-1.5 text-[12.5px] font-medium text-destructive', className)}>
+      {children}
+    </p>
+  );
+}
+
+// Alvo de toque de 44 px no celular, 40 px (campos) ou 32 px (botões pequenos) no desktop.
+export const TOUCH = 'max-desk:min-h-11';

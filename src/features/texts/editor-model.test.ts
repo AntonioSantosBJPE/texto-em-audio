@@ -1,0 +1,203 @@
+import { describe, expect, it } from 'vitest';
+import { normalizeTag } from '@/domain/tags';
+import { echoSaved, savedText } from './editor-fixtures';
+import {
+  applyServerIds,
+  cutAt,
+  divideVariant,
+  type EditorValues,
+  editAt,
+  emptyVariant,
+  mergeAt,
+  needsDivision,
+  removeAt,
+  type SentenceItem,
+  validate,
+  valuesFromSource,
+  withPendingTag,
+} from './editor-model';
+
+const base = { id: '0190a000-0000-7000-8000-000000000001', revision: 0 };
+const newValues = (): EditorValues =>
+  valuesFromSource({ kind: 'new', id: base.id, language: 'en', translationLanguage: 'pt-BR' });
+const item = (key: string, original: string, endsParagraph = false, id?: string): SentenceItem => ({
+  key,
+  original,
+  endsParagraph,
+  ...(id === undefined ? {} : { id }),
+});
+
+describe('valuesFromSource', () => {
+  it('texto novo começa vazio, com os idiomas dados e uma variante sem nome', () => {
+    const values = newValues();
+    expect(values).toMatchObject({ title: '', language: 'en', translationLanguage: 'pt-BR', tags: [], notes: '' });
+    expect(values.variants).toHaveLength(1);
+    expect(values.variants[0]).toMatchObject({ label: '', mode: 'text', text: '', sentences: [] });
+  });
+
+  it('texto salvo abre nas frases, com as chaves locais e os IDs do servidor', () => {
+    const text = savedText();
+    const values = valuesFromSource({ kind: 'edit', text });
+    expect(values.variants[0]?.mode).toBe('list');
+    expect(values.variants[0]?.sentences.map((s) => s.id)).toEqual(text.variants[0]?.sentences.map((s) => s.id));
+    expect(new Set(values.variants[0]?.sentences.map((s) => s.key)).size).toBe(2);
+  });
+});
+
+describe('needsDivision', () => {
+  it('texto digitado que não é o das frases precisa dividir; o mesmo texto não', () => {
+    const variant = { ...emptyVariant(), text: 'Hello there. Bye.' };
+    expect(needsDivision(variant)).toBe(true);
+    const divided = divideVariant(variant);
+    expect(needsDivision(divided)).toBe(false);
+    expect(needsDivision({ ...divided, mode: 'text', text: 'Hello there. Bye.' })).toBe(false);
+    expect(needsDivision({ ...divided, mode: 'text', text: 'Hello there. Bye. Extra.' })).toBe(true);
+    expect(needsDivision(emptyVariant())).toBe(false);
+  });
+});
+
+describe('validate', () => {
+  it('sem título: recusa e manda o foco ao título', () => {
+    const result = validate(newValues(), base);
+    expect(result).toMatchObject({ ok: false, focus: { field: 'title' }, errors: { title: 'Dê um título ao texto.' } });
+  });
+
+  it('texto não dividido: recusa, com a mensagem na variante e o foco no texto', () => {
+    const values = newValues();
+    const [variant] = values.variants;
+    if (!variant) throw new Error('sem variante');
+    const result = validate({ ...values, title: 'T', variants: [{ ...variant, text: 'Algo colado.' }] }, base);
+    expect(result).toMatchObject({ ok: false, focus: { field: 'variantText', variantKey: variant.key } });
+    if (result.ok) return;
+    expect(result.errors.variants[variant.key]?.text).toBe('Divida o texto em frases antes de salvar.');
+  });
+
+  it('título e variante sem frases bastam; a fonte sem protocolo vai como digitada (o esquema completa)', () => {
+    const result = validate({ ...newValues(), title: 'T', sourceUrl: 'exemplo.com' }, base);
+    expect(result.ok).toBe(true);
+  });
+
+  it('fonte javascript: é recusada no campo da fonte', () => {
+    const result = validate({ ...newValues(), title: 'T', sourceUrl: 'javascript:alert(1)' }, base);
+    expect(result).toMatchObject({ ok: false, focus: { field: 'sourceUrl' } });
+  });
+});
+
+describe('withPendingTag', () => {
+  it('a tag digitada e não adicionada entra normalizada; repetida ou vazia não', () => {
+    const values = { ...newValues(), tags: ['casa'], tagDraft: '#Vida Diária' };
+    expect(withPendingTag(values, normalizeTag)).toMatchObject({ tags: ['casa', 'vida-diária'], tagDraft: '' });
+    expect(withPendingTag({ ...values, tagDraft: 'Casa' }, normalizeTag).tags).toEqual(['casa']);
+    const blank = { ...values, tagDraft: '   ' };
+    expect(withPendingTag(blank, normalizeTag)).toBe(blank);
+  });
+});
+
+describe('applyServerIds', () => {
+  it('casa os IDs pela chave, mesmo com a lista mudada durante o envio, sem tocar no resto', () => {
+    const sent: EditorValues = {
+      ...newValues(),
+      title: 'T',
+      variants: [
+        {
+          ...emptyVariant(),
+          mode: 'list',
+          sentences: [item('a', 'One.'), item('b', 'Two.'), item('c', 'Three.', true)],
+        },
+      ],
+    };
+    const saved = echoSaved(validateInput(sent));
+    // Durante o envio: "Two." foi apagada, "One." ganhou texto e uma frase nova entrou no começo.
+    const current: EditorValues = {
+      ...sent,
+      title: 'T mudado',
+      variants: [
+        {
+          ...(sent.variants[0] as (typeof sent.variants)[number]),
+          sentences: [item('n', 'Nova.'), item('a', 'One mudada.'), item('c', 'Three.', true)],
+        },
+      ],
+    };
+    const result = applyServerIds(current, sent, saved);
+    const ids = saved.variants[0]?.sentences.map((s) => s.id) ?? [];
+    expect(result.title).toBe('T mudado');
+    expect(result.variants[0]?.id).toBe(saved.variants[0]?.id);
+    expect(result.variants[0]?.sentences.map((s) => [s.key, s.original, s.id])).toEqual([
+      ['n', 'Nova.', undefined],
+      ['a', 'One mudada.', ids[0]],
+      ['c', 'Three.', ids[2]],
+    ]);
+  });
+});
+
+function validateInput(values: EditorValues) {
+  const result = validate(values, base);
+  if (!result.ok) throw new Error('esperava válido');
+  return result.input;
+}
+
+describe('operações nas frases', () => {
+  const list = () => [
+    item('a', 'I am Oliver Grant.', false, 'id-a'),
+    item('b', 'I am a nurse.', true, 'id-b'),
+    item('c', 'Bye.', true),
+  ];
+
+  it('dividir a variante dá frases novas com chaves próprias e fim de parágrafo', () => {
+    const result = divideVariant({ ...emptyVariant(), text: 'One. Two.\nThree.' });
+    expect(result.mode).toBe('list');
+    expect(result.sentences.map((s) => [s.original, s.endsParagraph, s.id])).toEqual([
+      ['One.', false, undefined],
+      ['Two.', true, undefined],
+      ['Three.', true, undefined],
+    ]);
+    expect(new Set(result.sentences.map((s) => s.key)).size).toBe(3);
+  });
+
+  it('juntar com a anterior mantém chave e ID da primeira e o fim de parágrafo da segunda; o foco vai nela', () => {
+    const result = mergeAt(list(), 1);
+    expect(result.sentences.map((s) => [s.key, s.original, s.id, s.endsParagraph])).toEqual([
+      ['a', 'I am Oliver Grant. I am a nurse.', 'id-a', true],
+      ['c', 'Bye.', undefined, true],
+    ]);
+    expect(result.focusKey).toBe('a');
+    expect(mergeAt(list(), 0).sentences).toEqual(list());
+  });
+
+  it('cortar depois de uma palavra: a primeira parte conserva chave e ID, a segunda é nova e herda o parágrafo', () => {
+    const result = cutAt(list(), 1, 1);
+    expect(result.sentences.map((s) => [s.original, s.id, s.endsParagraph])).toEqual([
+      ['I am Oliver Grant.', 'id-a', false],
+      ['I am', 'id-b', false],
+      ['a nurse.', undefined, true],
+      ['Bye.', undefined, true],
+    ]);
+    expect(result.sentences[1]?.key).toBe('b');
+    expect(result.sentences[2]?.key).not.toBe('b');
+    expect(result.focusKey).toBe('b');
+  });
+
+  it('cortar depois da última palavra não faz nada', () => {
+    expect(cutAt(list(), 2, 0).sentences).toEqual(list());
+  });
+
+  it('editar troca o texto e mantém chave e ID; texto em branco não vale', () => {
+    expect(editAt(list(), 0, '  Nova   frase. ').sentences[0]).toMatchObject({
+      key: 'a',
+      id: 'id-a',
+      original: 'Nova frase.',
+    });
+    expect(editAt(list(), 0, '   ').sentences).toEqual(list());
+  });
+
+  it('apagar leva o foco à frase que ocupa o lugar, ou à anterior se era a última; apagar a última do parágrafo passa o fim', () => {
+    const middle = removeAt(list(), 1);
+    expect(middle.sentences.map((s) => [s.key, s.endsParagraph])).toEqual([
+      ['a', true],
+      ['c', true],
+    ]);
+    expect(middle.focusKey).toBe('c');
+    expect(removeAt(list(), 2).focusKey).toBe('b');
+    expect(removeAt([item('x', 'Só.')], 0)).toEqual({ sentences: [], focusKey: undefined });
+  });
+});
