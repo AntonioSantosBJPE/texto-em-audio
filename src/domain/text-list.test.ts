@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   filterTexts,
+  incompleteReason,
   isIncomplete,
   type ListFilters,
   listSearchParams,
@@ -28,6 +29,37 @@ describe('C-01: incompleto', () => {
     expect(isIncomplete([0])).toBe(true);
     expect(isIncomplete([2, 5, 1])).toBe(false);
     expect(isIncomplete([])).toBe(true);
+  });
+});
+
+describe('C-01: motivo do incompleto', () => {
+  const complete = { sentenceCount: 3, hasAudio: true };
+  const noAudio = { sentenceCount: 3, hasAudio: false };
+  const noSentences = { sentenceCount: 0, hasAudio: false };
+
+  it('texto com frases e áudio em todas as variantes não é incompleto', () => {
+    expect(incompleteReason([complete])).toBeNull();
+    expect(incompleteReason([complete, complete])).toBeNull();
+  });
+
+  it('falta áudio em alguma variante com frases', () => {
+    expect(incompleteReason([noAudio])).toBe('audio');
+    expect(incompleteReason([complete, noAudio])).toBe('audio');
+  });
+
+  it('faltam frases em alguma variante, com ou sem áudio', () => {
+    expect(incompleteReason([noSentences])).toBe('sentences');
+    expect(incompleteReason([{ sentenceCount: 0, hasAudio: true }])).toBe('sentences');
+    expect(incompleteReason([complete, noSentences])).toBe('sentences');
+  });
+
+  it('um só motivo, o primeiro que falta: frases antes de áudio', () => {
+    expect(incompleteReason([noAudio, noSentences])).toBe('sentences');
+    expect(incompleteReason([noSentences, noAudio])).toBe('sentences');
+  });
+
+  it('texto sem variante falta frases', () => {
+    expect(incompleteReason([])).toBe('sentences');
   });
 });
 

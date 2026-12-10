@@ -63,6 +63,17 @@ export function isIncomplete(sentenceCountPerVariant: readonly number[]): boolea
   return sentenceCountPerVariant.length === 0 || sentenceCountPerVariant.some((count) => count === 0);
 }
 
+export type IncompleteReason = 'sentences' | 'audio';
+
+// Um só motivo por texto, o primeiro passo que falta: frases antes de áudio. Texto sem variante não tem o que estudar.
+export function incompleteReason(
+  variants: readonly { sentenceCount: number; hasAudio: boolean }[],
+): IncompleteReason | null {
+  if (variants.length === 0 || variants.some((variant) => variant.sentenceCount === 0)) return 'sentences';
+  if (variants.some((variant) => !variant.hasAudio)) return 'audio';
+  return null;
+}
+
 type Filterable = Pick<TextSummary, 'phase' | 'tags'>;
 
 // Uma fase por vez; as tags somam (E).
