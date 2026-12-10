@@ -164,7 +164,7 @@ Cada tipo de estado tem um lugar só.
 | Estado | Onde |
 |---|---|
 | Dados do servidor | TanStack Query (`queries.ts` da feature) |
-| Filtros, critério da playlist, posição no Desvendar | URL (search params validados com Zod) |
+| Filtros, critério da playlist, posição no Desvendar, passo do cadastro | URL (search params validados com Zod) |
 | Tema e menu recolhido | cookie (lido no SSR) |
 | Player e fila em reprodução | motor em `shared/audio`; fila no localStorage do aparelho |
 | Coisas passageiras (tradução revelada, menu aberto) | `useState` |
@@ -194,8 +194,11 @@ Cada tipo de estado tem um lugar só.
 
 ### Cadastro em etapas
 
-- Cada etapa grava no servidor pelo botão Salvar; sair com mudanças não salvas pede confirmação.
+- Cada etapa grava no servidor pelo botão Salvar; "Próximo" salva e avança.
   A etapa 1 cria o texto, as seguintes o editam.
+- As etapas de texto e de tradução editam o mesmo documento aberto: trocar entre elas não salva nem pergunta.
+  Sair do texto com mudanças não salvas pede confirmação.
+- Cada salvamento envia o documento inteiro, com uma só `revision`.
 - Texto sem frases, sem áudio ou sem marcação aparece como "incompleto"; a falta de tradução não conta.
 
 ## 5. Registro de eventos

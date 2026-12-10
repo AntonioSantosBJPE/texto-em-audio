@@ -108,8 +108,9 @@ Referência visual: `design-system.html`.
 - A fase é o **status** do texto; os 3 modos ficam sempre acessíveis.
 - Mudar de fase abre uma **gaveta de autoavaliação** (60% / 80% / 95%).
 - Cadastro: divisão automática só na pontuação final e na quebra de linha;
-  vírgula e dois-pontos, à mão. Salva pelo botão **Salvar**. Botão **"Distribuir nas frases vazias"**
-  preenche traduções por frase a partir da tradução completa.
+  vírgula e dois-pontos, à mão. Salva pelo botão **Salvar**.
+  **"Distribuir nas frases vazias"** alinha a tradução completa com as frases (por parágrafo ou, se o total bater,
+  na ordem), preenche só as vazias, marca cada uma como "sugerida" e pode ser desfeito antes de salvar.
 - Marcação: começa em 0.75×; a última frase fecha sozinha no fim do áudio;
   ajustar o fim de uma frase move o início da seguinte.
 - Playlist: a fila começa **embaralhada** por padrão; cada áudio concluído
