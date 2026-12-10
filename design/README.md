@@ -34,13 +34,16 @@ Referência visual: `design-system.html`.
 - Tokens próprios: `--highlight` / `--highlight-soft` (marca-texto) e
   `--phase-novo`, `--phase-desvendar`, `--phase-praticar`,
   `--phase-dominar`, `--phase-concluido`.
-- Ação: **caqui** (`#D2562A` claro / `#F0804F` escuro).
+- Ação: **caqui** (`#BE4312` claro / `#F0804F` escuro).
 - Fases: cinza (novo), azul-tinta (desvendar), ocre (praticar),
   petróleo/verde (dominar), vinho/rosa (concluído).
 - **Acessibilidade (daltonismo):** as cores das fases foram ajustadas para
   continuarem distinguíveis em protanopia, deuteranopia e tritanopia
   (diferença mínima ΔE ≥ 22 entre qualquer par) e com contraste ≥ 4,5:1
   sobre os cartões.
+- **Texto sobre fundo tingido** (etiqueta de fase, botão de corte): 70% da cor +
+  30% de `--foreground`, porque a cor pura fica abaixo de 4,5:1. Ponto, barras e
+  gráficos usam a cor pura. Assim os tons das fases não mudam e o ΔE se mantém.
 
   | Fase | Claro | Escuro |
   |---|---|---|

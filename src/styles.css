@@ -13,9 +13,9 @@
   --muted: #ebe4d6;
   --muted-foreground: #6e6455;
   --border: #dcd3c2;
-  --primary: #d2562a;
+  --primary: #be4312;
   --primary-foreground: #fff7ef;
-  --ring: #d2562a;
+  --ring: #be4312;
   --destructive: #b4362b;
   --highlight: rgba(240, 190, 70, 0.55);
   --highlight-soft: rgba(240, 190, 70, 0.2);
@@ -164,14 +164,15 @@
   border-radius: 999px;
   padding: 5px 10px 5px 8px;
   font: 600 12px / 1 var(--font-sans);
-  color: var(--c);
+  /* Texto misturado à cor do texto: a cor da fase pura fica abaixo de 4,5:1 sobre o próprio fundo tingido. */
+  color: color-mix(in oklab, var(--c) 70%, var(--foreground));
   background: color-mix(in oklab, var(--c) 13%, transparent);
   &::before {
     content: "";
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: currentColor;
+    background: var(--c);
   }
 }
 

@@ -46,7 +46,7 @@ it('o head aponta para um favicon que existe em public/', () => {
   const icon = head.links.find((link) => link.rel === 'icon');
   expect(icon?.href).toBe('/favicon.svg');
   expect(existsSync(`public${icon?.href}`)).toBe(true);
-  expect(readFileSync(`public${icon?.href}`, 'utf8')).toContain('#D2562A');
+  expect(readFileSync(`public${icon?.href}`, 'utf8')).toContain('#BE4312');
 });
 
 // A troca de tema é feita direto no DOM por `setTheme`; a navegação seguinte entrega ao root o tema novo do cookie.
