@@ -539,6 +539,23 @@ describe('C-11: distribuir, editar uma sugerida, desfazer e salvar', () => {
     ]);
   });
 
+  it('sugestão feita com o envio no ar continua marcada quando a resposta chega', async () => {
+    const u = await distributed();
+    await u.click(save());
+    expect(calls).toHaveLength(1);
+    // Com a primeira chamada pendente: desfaz, troca a tradução completa e distribui de novo.
+    await u.click(screen.getByRole('button', { name: 'Desfazer' }));
+    const full = screen.getByRole('textbox', { name: 'Tradução completa' });
+    await u.clear(full);
+    await u.type(full, 'Outra um. Outra dois.\n\nOutra três. Outra quatro.');
+    await u.click(distributeButton());
+    expect(marks()).toHaveLength(4);
+    calls[0]?.reply();
+    await waitFor(() => expect(status()).toBe('Mudanças não salvas'));
+    expect(marks()).toHaveLength(4);
+    expect([1, 2, 3, 4].map((n) => tr(n).value)).toEqual(['Outra um.', 'Outra dois.', 'Outra três.', 'Outra quatro.']);
+  });
+
   it('parágrafo que não bate fica de fora e é dito; os outros são preenchidos', async () => {
     await distributed(textWith({ fullTranslation: 'Um. Dois. Três.\n\nEla é Emma. Ela é estudante.' }));
     expect(tr(1).value).toBe('');

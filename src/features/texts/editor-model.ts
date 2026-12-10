@@ -402,13 +402,19 @@ export function validate(values: EditorValues, base: { id: string; revision: num
   return { ok: true, input: toInput(values, base) };
 }
 
-// Salvar confirma as sugestões: as marcas somem (e só somem se o salvamento deu certo).
-export function clearSuggestions(variants: VariantState[]): VariantState[] {
+// Salvar confirma as sugestões que foram enviadas: a marca some só das frases que estavam marcadas, com a mesma
+// tradução, no que foi enviado. Sugestão feita enquanto o envio estava no ar fica marcada.
+export function clearSuggestions(variants: VariantState[], sent: readonly VariantState[]): VariantState[] {
+  const confirmed = new Map<string, string>();
+  for (const variant of sent) {
+    for (const item of variant.sentences) if (item.suggested === true) confirmed.set(item.key, item.translation);
+  }
+  const isConfirmed = (item: SentenceItem) => item.suggested === true && confirmed.get(item.key) === item.translation;
   return variants.map((variant) =>
-    variant.sentences.some((item) => item.suggested === true)
+    variant.sentences.some(isConfirmed)
       ? {
           ...variant,
-          sentences: variant.sentences.map((item) => (item.suggested === true ? { ...item, suggested: false } : item)),
+          sentences: variant.sentences.map((item) => (isConfirmed(item) ? { ...item, suggested: false } : item)),
         }
       : variant,
   );

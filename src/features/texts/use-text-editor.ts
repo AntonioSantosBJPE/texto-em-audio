@@ -296,7 +296,7 @@ export function useTextEditor({ source, onSaved, step, onStepChange }: EditorOpt
       }
       form.setFieldValue(
         'variants',
-        clearSuggestions(applyServerIds(form.state.values, withTag, response.text).variants),
+        clearSuggestions(applyServerIds(form.state.values, withTag, response.text).variants, withTag.variants),
       );
       dispatch({
         type: 'saved',
