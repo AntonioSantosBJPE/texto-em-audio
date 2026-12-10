@@ -1,4 +1,6 @@
-import { type ReactNode, useEffect } from 'react';
+import { useStore } from '@tanstack/react-form';
+import { ChevronRight } from 'lucide-react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { TextDocument } from '@/domain/texts';
 import { normalizeSourceUrl } from '@/domain/texts';
 import { LanguageSelect } from '@/shared/components/language-select';
@@ -6,11 +8,13 @@ import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
-import type { EditorSource } from './editor-model';
+import { type EditorSource, needsDivision, type Step } from './editor-model';
 import { FieldError, FieldLabel, TOUCH } from './form-parts';
 import { TagsSection } from './tags-section';
+import { TranslationStep } from './translation-step';
 import { type SaveStatus, STATUS_LABELS, useTextEditor } from './use-text-editor';
 import { VariantsSection } from './variants-section';
+import { WizardSteps } from './wizard-steps';
 
 const STATUS_DOT: Record<SaveStatus, string> = {
   nothing: 'before:bg-border',
@@ -26,25 +30,86 @@ export type TextEditorProps = {
   userTags: readonly string[];
   // Link de volta para Textos: é da rota (uma feature não importa o roteador na tela).
   crumb: ReactNode;
-  onSaved?: (text: TextDocument) => void;
+  onSaved?: (text: TextDocument, options: { next: boolean }) => void;
   onDirtyChange?: (dirty: boolean) => void;
+  // O passo vem da URL (a rota); sem ele, a tela guarda o passo sozinha.
+  step?: Step;
+  onStepChange?: (step: Step, options?: { replace?: boolean }) => void;
 };
 
-export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange }: TextEditorProps) {
-  const editor = useTextEditor({ source, ...(onSaved === undefined ? {} : { onSaved }) });
+export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange, step, onStepChange }: TextEditorProps) {
+  const [localStep, setLocalStep] = useState<Step>(1);
+  const requested = step ?? localStep;
+  const changeStep = (next: Step, options?: { replace?: boolean }) => {
+    if (onStepChange === undefined) setLocalStep(next);
+    else onStepChange(next, options);
+  };
+  const editor = useTextEditor({
+    source,
+    step: requested,
+    onStepChange: changeStep,
+    onSaved: (text, options) => {
+      onSaved?.(text, options);
+      if (options.next && onStepChange === undefined) setLocalStep(2);
+    },
+  });
   const { form, meta, status, errors } = editor;
   const isNew = !meta.hasSaved && source.kind === 'new';
+  // Avançar pelo histórico para o passo 2 com texto ainda não dividido segue a regra da barra: fica no passo 1.
+  const undivided = requested === 2 && form.state.values.variants.some(needsDivision);
+  const current: Step = requested === 2 && (!meta.hasSaved || undivided) ? 1 : requested;
+  // O passo que vale de verdade (não o pedido): o foco só troca de passo quando precisa.
+  editor.stepRef.current = current;
 
   useEffect(() => {
     onDirtyChange?.(meta.dirty);
   }, [meta.dirty, onDirtyChange]);
+
+  // Pedido de passo 2 que não vale (histórico): volta ao 1 e mostra o porquê.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: só reage ao passo pedido
+  useEffect(() => {
+    if (requested === 2 && current === 1) {
+      changeStep(1, { replace: true });
+      if (undivided) editor.checkDivided();
+    }
+  }, [requested]);
+
+  // Trocar de passo tira da tela o botão que tinha o foco: o foco vai para o passo atual na barra.
+  const firstRender = useRef(true);
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    const active = document.activeElement;
+    if (active === null || active === document.body) document.getElementById(`wizard-step-${current}`)?.focus();
+  }, [current]);
+
+  function selectStep(next: Step) {
+    if (next === current) return;
+    if (next === 2 && (!meta.hasSaved || !editor.checkDivided())) return;
+    changeStep(next);
+  }
+
+  async function goNext() {
+    // Sem mudanças só avança; com elas, salva e avança só se gravou.
+    if (meta.hasSaved && !meta.dirty) {
+      selectStep(2);
+      return;
+    }
+    await editor.save({ next: true });
+  }
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-[18px]">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           {crumb}
-          <h1 className="t-display mt-1 max-desk:text-[28px]">{isNew ? 'Novo texto' : 'Editar texto'}</h1>
+          {current === 2 ? (
+            <StepTitle editor={editor} />
+          ) : (
+            <h1 className="t-display mt-1 max-desk:text-[28px]">{isNew ? 'Novo texto' : 'Editar texto'}</h1>
+          )}
         </div>
         {meta.number !== null && (
           <span className="font-mono text-[11.5px] font-medium text-muted-foreground">
@@ -70,6 +135,7 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange }: 
         >
           <b>Este texto foi salvo em outra aba.</b>
           <span>O que você fez aqui continua na tela, mas ainda não foi salvo.</span>
+          <span>“Salvar a minha” substitui tudo o que foi salvo na outra aba, inclusive traduções e notas.</span>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" className="max-desk:min-h-11" onClick={() => void editor.loadSaved()}>
               Carregar a versão salva
@@ -81,143 +147,170 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange }: 
         </div>
       )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 desk:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <form.Field name="title">
-          {(field) => (
-            <div>
-              <FieldLabel htmlFor="text-title">Título</FieldLabel>
-              <Input
-                id="text-title"
-                className={cn('max-desk:h-11', errors.title !== undefined && 'border-destructive')}
-                value={field.state.value}
-                aria-invalid={errors.title !== undefined}
-                aria-describedby={errors.title === undefined ? undefined : 'text-title-error'}
-                onChange={(event) => {
-                  field.handleChange(event.target.value);
-                  editor.markEdited('title');
-                }}
-              />
-              {errors.title !== undefined && <FieldError id="text-title-error">{errors.title}</FieldError>}
-            </div>
-          )}
-        </form.Field>
-        <form.Field name="sourceUrl">
-          {(field) => (
-            <div>
-              <FieldLabel htmlFor="text-source" hint="opcional">
-                Fonte
-              </FieldLabel>
-              <Input
-                id="text-source"
-                className={cn('max-desk:h-11', errors.sourceUrl !== undefined && 'border-destructive')}
-                placeholder="https://…"
-                value={field.state.value}
-                aria-invalid={errors.sourceUrl !== undefined}
-                aria-describedby={errors.sourceUrl === undefined ? undefined : 'text-source-error'}
-                onChange={(event) => {
-                  field.handleChange(event.target.value);
-                  editor.markEdited('sourceUrl');
-                }}
-                onBlur={() => {
-                  const normalized = normalizeSourceUrl(field.state.value);
-                  if (typeof normalized === 'string' && normalized !== field.state.value) {
-                    field.handleChange(normalized);
+      <WizardSteps editor={editor} step={current} saved={meta.hasSaved} onSelect={selectStep} />
+
+      {/* O passo 1 fica montado (só escondido): os campos guardam o que foi digitado enquanto se está no passo 2. */}
+      <div className={cn('grid grid-cols-[minmax(0,1fr)] content-start gap-[18px]', current === 2 && 'hidden')}>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 desk:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+          <form.Field name="title">
+            {(field) => (
+              <div>
+                <FieldLabel htmlFor="text-title">Título</FieldLabel>
+                <Input
+                  id="text-title"
+                  className={cn('max-desk:h-11', errors.title !== undefined && 'border-destructive')}
+                  value={field.state.value}
+                  aria-invalid={errors.title !== undefined}
+                  aria-describedby={errors.title === undefined ? undefined : 'text-title-error'}
+                  onChange={(event) => {
+                    field.handleChange(event.target.value);
+                    editor.markEdited('title');
+                  }}
+                />
+                {errors.title !== undefined && <FieldError id="text-title-error">{errors.title}</FieldError>}
+              </div>
+            )}
+          </form.Field>
+          <form.Field name="sourceUrl">
+            {(field) => (
+              <div>
+                <FieldLabel htmlFor="text-source" hint="opcional">
+                  Fonte
+                </FieldLabel>
+                <Input
+                  id="text-source"
+                  className={cn('max-desk:h-11', errors.sourceUrl !== undefined && 'border-destructive')}
+                  placeholder="https://…"
+                  value={field.state.value}
+                  aria-invalid={errors.sourceUrl !== undefined}
+                  aria-describedby={errors.sourceUrl === undefined ? undefined : 'text-source-error'}
+                  onChange={(event) => {
+                    field.handleChange(event.target.value);
                     editor.markEdited('sourceUrl');
-                  }
+                  }}
+                  onBlur={() => {
+                    const normalized = normalizeSourceUrl(field.state.value);
+                    if (typeof normalized === 'string' && normalized !== field.state.value) {
+                      field.handleChange(normalized);
+                      editor.markEdited('sourceUrl');
+                    }
+                  }}
+                />
+                {errors.sourceUrl !== undefined && <FieldError id="text-source-error">{errors.sourceUrl}</FieldError>}
+              </div>
+            )}
+          </form.Field>
+        </div>
+
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3.5 desk:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)]">
+          <form.Subscribe selector={(state) => [state.values.language, state.values.translationLanguage] as const}>
+            {([language, translationLanguage]) => (
+              <>
+                <div>
+                  <FieldLabel>Idioma do texto</FieldLabel>
+                  <LanguageSelect
+                    label="Idioma do texto"
+                    value={language}
+                    blocked={translationLanguage}
+                    align="start"
+                    triggerClassName="h-10 w-full max-desk:h-11 bg-card text-[15px] font-normal rounded-lg"
+                    onChange={(next) => {
+                      form.setFieldValue('language', next);
+                      editor.markEdited('translationLanguage');
+                    }}
+                  />
+                </div>
+                <div>
+                  <FieldLabel>Tradução para</FieldLabel>
+                  <LanguageSelect
+                    label="Tradução para"
+                    value={translationLanguage}
+                    blocked={language}
+                    align="start"
+                    triggerClassName="h-10 w-full max-desk:h-11 bg-card text-[15px] font-normal rounded-lg"
+                    onChange={(next) => {
+                      form.setFieldValue('translationLanguage', next);
+                      editor.markEdited('translationLanguage');
+                    }}
+                  />
+                  {errors.translationLanguage !== undefined && (
+                    <FieldError id="text-language-error">{errors.translationLanguage}</FieldError>
+                  )}
+                </div>
+              </>
+            )}
+          </form.Subscribe>
+          <TagsSection editor={editor} userTags={userTags} />
+        </div>
+
+        {current === 1 && <VariantsSection editor={editor} />}
+
+        <form.Field name="notes">
+          {(field) => (
+            <div>
+              <FieldLabel htmlFor="text-notes" hint="opcional · aceita Markdown">
+                Notas do texto
+              </FieldLabel>
+              <Textarea
+                id="text-notes"
+                className="min-h-[110px] font-sans text-sm leading-[1.55]"
+                placeholder="Foco do texto, explicações, o que observar…"
+                value={field.state.value}
+                aria-invalid={errors.notes !== undefined}
+                aria-describedby={errors.notes === undefined ? undefined : 'text-notes-error'}
+                onChange={(event) => {
+                  field.handleChange(event.target.value);
+                  editor.markEdited('notes');
                 }}
               />
-              {errors.sourceUrl !== undefined && <FieldError id="text-source-error">{errors.sourceUrl}</FieldError>}
+              {errors.notes !== undefined && <FieldError id="text-notes-error">{errors.notes}</FieldError>}
             </div>
           )}
         </form.Field>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3.5 desk:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)]">
-        <form.Subscribe selector={(state) => [state.values.language, state.values.translationLanguage] as const}>
-          {([language, translationLanguage]) => (
-            <>
-              <div>
-                <FieldLabel>Idioma do texto</FieldLabel>
-                <LanguageSelect
-                  label="Idioma do texto"
-                  value={language}
-                  blocked={translationLanguage}
-                  align="start"
-                  triggerClassName="h-10 w-full max-desk:h-11 bg-card text-[15px] font-normal rounded-lg"
-                  onChange={(next) => {
-                    form.setFieldValue('language', next);
-                    editor.markEdited('translationLanguage');
-                  }}
-                />
-              </div>
-              <div>
-                <FieldLabel>Tradução para</FieldLabel>
-                <LanguageSelect
-                  label="Tradução para"
-                  value={translationLanguage}
-                  blocked={language}
-                  align="start"
-                  triggerClassName="h-10 w-full max-desk:h-11 bg-card text-[15px] font-normal rounded-lg"
-                  onChange={(next) => {
-                    form.setFieldValue('translationLanguage', next);
-                    editor.markEdited('translationLanguage');
-                  }}
-                />
-                {errors.translationLanguage !== undefined && (
-                  <FieldError id="text-language-error">{errors.translationLanguage}</FieldError>
-                )}
-              </div>
-            </>
-          )}
-        </form.Subscribe>
-        <TagsSection editor={editor} userTags={userTags} />
-      </div>
+      {current === 2 && <TranslationStep editor={editor} onStep={selectStep} />}
 
-      <VariantsSection editor={editor} />
-
-      <form.Field name="notes">
-        {(field) => (
-          <div>
-            <FieldLabel htmlFor="text-notes" hint="opcional · aceita Markdown">
-              Notas do texto
-            </FieldLabel>
-            <Textarea
-              id="text-notes"
-              className="min-h-[110px] font-sans text-sm leading-[1.55]"
-              placeholder="Foco do texto, explicações, o que observar…"
-              value={field.state.value}
-              aria-invalid={errors.notes !== undefined}
-              aria-describedby={errors.notes === undefined ? undefined : 'text-notes-error'}
-              onChange={(event) => {
-                field.handleChange(event.target.value);
-                editor.markEdited('notes');
-              }}
-            />
-            {errors.notes !== undefined && <FieldError id="text-notes-error">{errors.notes}</FieldError>}
-          </div>
-        )}
-      </form.Field>
-
-      <footer className="sticky bottom-0 z-10 -mx-4 flex items-center justify-between gap-2.5 border-t border-border bg-background px-4 py-3.5 desk:-mx-8 desk:px-8">
+      <footer className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-border bg-background px-4 py-3.5 desk:-mx-8 desk:px-8">
         <span
           role="status"
           className={cn(
-            'flex items-center gap-[7px] font-mono text-xs font-medium text-muted-foreground before:size-[7px] before:rounded-full',
+            'flex items-center gap-[7px] max-desk:w-full font-mono text-xs font-medium text-muted-foreground before:size-[7px] before:rounded-full',
             STATUS_DOT[status],
             status === 'failed' && 'text-destructive',
           )}
         >
           {STATUS_LABELS[status]}
         </span>
-        <Button
-          id="text-save"
-          className={TOUCH}
-          disabled={meta.saving || meta.deleted}
-          onClick={() => void editor.save()}
-        >
-          Salvar
-        </Button>
+        <span className="flex gap-2 max-desk:w-full">
+          <Button
+            id="text-save"
+            variant={current === 1 ? 'outline' : 'default'}
+            className={cn(TOUCH, current === 2 && 'max-desk:flex-1')}
+            disabled={meta.saving || meta.deleted}
+            onClick={() => void editor.save()}
+          >
+            Salvar
+          </Button>
+          {current === 1 && (
+            <Button
+              id="text-next"
+              className={cn(TOUCH, 'max-desk:flex-1')}
+              disabled={meta.saving || meta.deleted}
+              onClick={() => void goNext()}
+            >
+              Próximo: traduções
+              <ChevronRight aria-hidden />
+            </Button>
+          )}
+        </span>
       </footer>
     </div>
   );
+}
+
+// O título do texto, no passo 2 (o título é editado no passo 1).
+function StepTitle({ editor }: { editor: ReturnType<typeof useTextEditor> }) {
+  const title = useStore(editor.form.store, (state) => state.values.title);
+  return <h1 className="t-display mt-1 [overflow-wrap:anywhere] max-desk:text-[28px]">{title}</h1>;
 }

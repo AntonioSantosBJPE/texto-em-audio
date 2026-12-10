@@ -3,6 +3,7 @@ import { normalizeTag } from '@/domain/tags';
 import { echoSaved, savedText } from './editor-fixtures';
 import {
   applyServerIds,
+  countTranslated,
   cutAt,
   divideVariant,
   type EditorValues,
@@ -10,8 +11,10 @@ import {
   emptyVariant,
   mergeAt,
   needsDivision,
+  nextUntranslated,
   removeAt,
   type SentenceItem,
+  stepOf,
   validate,
   valuesFromSource,
   withPendingTag,
@@ -244,5 +247,44 @@ describe('operações nas frases', () => {
     expect(middle.focusKey).toBe('c');
     expect(removeAt(list(), 2).focusKey).toBe('b');
     expect(removeAt([item('x', 'Só.')], 0)).toEqual({ sentences: [], focusKey: undefined });
+  });
+});
+
+describe('passo 2: contagem e erros por campo', () => {
+  const t = (translation: string) => ({ translation });
+
+  it('só espaços conta como sem tradução', () => {
+    expect(countTranslated([t('Oi'), t('   '), t(''), t(' Olá ')])).toBe(2);
+  });
+
+  it('a próxima sem tradução segue de onde parou e volta ao começo', () => {
+    const list = [t('a'), t(''), t('c'), t('  ')];
+    expect(nextUntranslated(list, -1)).toBe(1);
+    expect(nextUntranslated(list, 1)).toBe(3);
+    expect(nextUntranslated(list, 3)).toBe(1);
+    expect(nextUntranslated([t('a'), t('b')], 0)).toBe(-1);
+    expect(nextUntranslated([], -1)).toBe(-1);
+  });
+
+  it('o erro de tradução, nota e tradução completa vai ao campo certo, no passo 2', () => {
+    const values = newValues();
+    values.title = 'Título';
+    const variant = values.variants[0];
+    if (variant === undefined) throw new Error('sem variante');
+    variant.fullTranslation = 'f'.repeat(30_001);
+    variant.sentences = [
+      { ...item('a', 'One.', true), translation: 'x'.repeat(2001) },
+      { ...item('b', 'Two.', true), note: 'n'.repeat(2001) },
+    ];
+    const result = validate(values, base);
+    if (result.ok) throw new Error('devia recusar');
+    const errors = result.errors.variants[variant.key];
+    expect(errors?.fullTranslation).toBe('A tradução completa passa de 30.000 caracteres (30.001).');
+    expect(errors?.fields?.a?.translation).toBe('A tradução passa de 2.000 caracteres (2.001).');
+    expect(errors?.fields?.b?.note).toBe('A nota passa de 2.000 caracteres (2.001).');
+    expect(errors?.sentences).toBeUndefined();
+    expect(result.focus).toEqual({ field: 'fullTranslation', variantKey: variant.key });
+    expect(stepOf(result.focus)).toBe(2);
+    expect(stepOf({ field: 'title' })).toBe(1);
   });
 });

@@ -4,7 +4,7 @@ import { ChevronLeft } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import type { TextDocument } from '@/domain/texts';
 import { newId } from '@/shared/lib/id';
-import type { EditorSource } from './editor-model';
+import type { EditorSource, Step } from './editor-model';
 import { LeaveGuard } from './leave-guard';
 import { editorSourceQueryOptions } from './queries';
 import { TextEditor } from './text-editor';
@@ -12,6 +12,12 @@ import { TextEditor } from './text-editor';
 function readTextId(params: unknown): string | undefined {
   if (typeof params !== 'object' || params === null || !('textId' in params)) return undefined;
   return typeof params.textId === 'string' ? params.textId : undefined;
+}
+
+// O passo vem de `?passo=2`; qualquer outro valor abre o passo 1.
+function readStep(search: unknown): Step {
+  if (typeof search !== 'object' || search === null || !('passo' in search)) return 1;
+  return search.passo === 2 || search.passo === '2' ? 2 : 1;
 }
 
 function Crumb() {
@@ -43,6 +49,7 @@ function NotFound() {
 // o que foi digitado.
 export function TextEditorPage() {
   const textId = useRouterState({ select: (state) => readTextId(state.matches.at(-1)?.params) });
+  const step = useRouterState({ select: (state) => readStep(state.location.search) });
   const navigate = useNavigate();
   // ID do texto desta abertura: nasce aqui para "Novo texto" e vale até sair da tela (o UUID v7 é do navegador).
   const [session, setSession] = useState(() => ({ id: textId ?? newId(), from: textId }));
@@ -68,10 +75,21 @@ export function TextEditorPage() {
         ? { kind: 'new', id: session.id, language: data.language, translationLanguage: data.translationLanguage }
         : { kind: 'new', id: session.id, language: 'en', translationLanguage: 'pt-BR' };
 
-  function afterSave(text: TextDocument) {
-    if (textId === undefined) {
-      void navigate({ to: '/textos/$textId/editar', params: { textId: text.id }, replace: true });
-    }
+  function goStep(next: Step, options: { replace?: boolean; textId?: string } = {}) {
+    const target = options.textId ?? textId;
+    if (target === undefined) return;
+    void navigate({
+      to: '/textos/$textId/editar',
+      params: { textId: target },
+      search: next === 2 ? { passo: 2 } : {},
+      replace: options.replace === true,
+    });
+  }
+
+  // O primeiro Salvar leva à URL de edição (no lugar da de "novo"), já no passo 2 se foi por "Próximo".
+  function afterSave(text: TextDocument, options: { next: boolean }) {
+    if (textId === undefined) goStep(options.next ? 2 : 1, { replace: true, textId: text.id });
+    else if (options.next) goStep(2);
   }
 
   return (
@@ -83,6 +101,8 @@ export function TextEditorPage() {
         userTags={data.userTags}
         crumb={<Crumb />}
         onSaved={afterSave}
+        step={step}
+        onStepChange={(next, options) => goStep(next, options)}
         onDirtyChange={trackDirty}
       />
     </>

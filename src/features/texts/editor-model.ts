@@ -8,7 +8,14 @@ import {
   splitSentence,
 } from '@/domain/sentences';
 import type { Language } from '@/domain/settings';
-import type { TextDocument } from '@/domain/texts';
+import {
+  FULL_TRANSLATION_MAX,
+  normalizeMultiline,
+  normalizeTranslation,
+  SENTENCE_NOTE_MAX,
+  type TextDocument,
+  TRANSLATION_MAX,
+} from '@/domain/texts';
 import { newId } from '@/shared/lib/id';
 import { type SaveTextInput, saveTextInput } from './schemas';
 
@@ -217,7 +224,15 @@ export function removeVariant(
 
 // ---- Validação e envio ----
 
-export type VariantErrors = { label?: string; text?: string; sentences?: string };
+export type SentenceErrors = { translation?: string; note?: string };
+export type VariantErrors = {
+  label?: string;
+  text?: string;
+  sentences?: string;
+  fullTranslation?: string;
+  // Erros do passo 2, pela chave da frase.
+  fields?: Record<string, SentenceErrors>;
+};
 export type EditorErrors = {
   title?: string;
   sourceUrl?: string;
@@ -229,7 +244,31 @@ export type EditorErrors = {
 };
 export type FocusTarget =
   | { field: 'title' | 'sourceUrl' | 'notes' | 'tagDraft' }
-  | { field: 'variantText' | 'variantLabel' | 'variantSentences'; variantKey: string };
+  | { field: 'variantText' | 'variantLabel' | 'variantSentences' | 'fullTranslation'; variantKey: string }
+  | { field: 'translation' | 'note'; variantKey: string; sentenceKey: string };
+
+export type Step = 1 | 2;
+
+// O passo em que o campo mora: o Salvar leva a pessoa até ele.
+export const stepOf = (target: FocusTarget): Step =>
+  target.field === 'fullTranslation' || target.field === 'translation' || target.field === 'note' ? 2 : 1;
+
+// Frase com tradução: só espaços conta como vazia (a mesma regra do servidor).
+export const isTranslated = (item: { translation: string }) => item.translation.trim() !== '';
+
+export const countTranslated = (sentences: readonly { translation: string }[]) => sentences.filter(isTranslated).length;
+
+// A próxima frase sem tradução depois de `after` (volta ao começo no fim da lista); -1 se todas têm.
+export function nextUntranslated(sentences: readonly { translation: string }[], after: number): number {
+  const total = sentences.length;
+  for (let step = 1; step <= total; step += 1) {
+    const index = (((after + step) % total) + total) % total;
+    if (sentences[index] !== undefined && !isTranslated(sentences[index])) return index;
+  }
+  return -1;
+}
+
+const thousands = (value: number) => value.toLocaleString('pt-BR');
 
 export const NOT_DIVIDED = 'Divida o texto em frases antes de salvar.';
 
@@ -305,6 +344,28 @@ export function validate(values: EditorValues, base: { id: string; revision: num
         if (third === 'label') {
           entry.label ??= issue.message;
           mark({ field: 'variantLabel', variantKey: variant.key });
+        } else if (third === 'fullTranslation') {
+          const length = normalizeMultiline(variant.fullTranslation).length;
+          entry.fullTranslation ??= `A tradução completa passa de ${thousands(FULL_TRANSLATION_MAX)} caracteres (${thousands(length)}).`;
+          mark({ field: 'fullTranslation', variantKey: variant.key });
+        } else if (
+          third === 'sentences' &&
+          typeof issue.path[3] === 'number' &&
+          (issue.path[4] === 'translation' || issue.path[4] === 'note')
+        ) {
+          const item = variant.sentences[issue.path[3]];
+          if (item === undefined) continue;
+          const field = issue.path[4];
+          const fields = entry.fields ?? {};
+          entry.fields = fields;
+          const slot = fields[item.key] ?? {};
+          fields[item.key] = slot;
+          if (field === 'translation') {
+            slot.translation ??= `A tradução passa de ${thousands(TRANSLATION_MAX)} caracteres (${thousands(normalizeTranslation(item.translation).length)}).`;
+          } else {
+            slot.note ??= `A nota passa de ${thousands(SENTENCE_NOTE_MAX)} caracteres (${thousands(normalizeMultiline(item.note).length)}).`;
+          }
+          mark({ field, variantKey: variant.key, sentenceKey: item.key });
         } else {
           entry.sentences ??= issue.message;
           mark({ field: 'variantSentences', variantKey: variant.key });

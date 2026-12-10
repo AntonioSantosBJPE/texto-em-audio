@@ -8,7 +8,12 @@ import {
   type EditorErrors,
   type EditorSource,
   type FocusTarget,
+  NOT_DIVIDED,
+  needsDivision,
+  type SentenceErrors,
+  type Step,
   sourceId,
+  stepOf,
   type VariantErrors,
   type VariantState,
   validate,
@@ -107,6 +112,12 @@ export const focusId = (target: FocusTarget): string => {
       return `variant-tab-${target.variantKey}`;
     case 'variantSentences':
       return 'variant-region';
+    case 'fullTranslation':
+      return 'full-translation';
+    case 'translation':
+      return `translation-${target.sentenceKey}`;
+    case 'note':
+      return `note-${target.sentenceKey}`;
   }
 };
 
@@ -114,7 +125,17 @@ function mergeTags(known: readonly string[], used: readonly string[]): string[] 
   return [...new Set([...known, ...used])].sort((a, b) => a.localeCompare(b));
 }
 
-export function useTextEditor({ source, onSaved }: { source: EditorSource; onSaved?: (text: TextDocument) => void }) {
+export type SaveOptions = { next?: boolean };
+
+type EditorOptions = {
+  source: EditorSource;
+  onSaved?: (text: TextDocument, options: { next: boolean }) => void;
+  // O passo aberto e o pedido para trocar: o Salvar leva a pessoa ao passo do campo com erro.
+  step: Step;
+  onStepChange: (step: Step) => void;
+};
+
+export function useTextEditor({ source, onSaved, step, onStepChange }: EditorOptions) {
   const queryClient = useQueryClient();
   const [textId] = useState(() => sourceId(source));
   const [initial] = useState(() => valuesFromSource(source));
@@ -140,14 +161,27 @@ export function useTextEditor({ source, onSaved }: { source: EditorSource; onSav
   const inFlight = useRef(false);
   const onSavedRef = useRef(onSaved);
   onSavedRef.current = onSaved;
+  const stepRef = useRef(step);
+  stepRef.current = step;
+  const onStepChangeRef = useRef(onStepChange);
+  onStepChangeRef.current = onStepChange;
+  const handledFocus = useRef(0);
 
+  // Depois da troca de passo o campo ainda não existe: o efeito volta a tentar quando o passo muda.
   useEffect(() => {
-    if (focusRequest === undefined) return;
-    document.getElementById(focusId(focusRequest.target))?.focus();
-  }, [focusRequest]);
+    if (focusRequest === undefined || handledFocus.current === focusRequest.n) return;
+    const element = document.getElementById(focusId(focusRequest.target));
+    if (element === null) {
+      if (step === stepOf(focusRequest.target)) handledFocus.current = focusRequest.n;
+      return;
+    }
+    handledFocus.current = focusRequest.n;
+    element.focus();
+  }, [focusRequest, step]);
 
   function requestFocus(target: FocusTarget) {
     if ('variantKey' in target) setCurrentKey(target.variantKey);
+    if (stepOf(target) !== stepRef.current) onStepChangeRef.current(stepOf(target));
     setFocusRequest((previous) => ({ target, n: (previous?.n ?? 0) + 1 }));
   }
 
@@ -185,6 +219,33 @@ export function useTextEditor({ source, onSaved }: { source: EditorSource; onSav
     );
   }
 
+  function clearSentenceError(variantKey: string, sentenceKey: string, field: keyof SentenceErrors) {
+    if (errors.variants[variantKey]?.fields?.[sentenceKey]?.[field] === undefined) return;
+    setErrors((previous) => {
+      const entry = previous.variants[variantKey];
+      const fields = { ...entry?.fields, [sentenceKey]: { ...entry?.fields?.[sentenceKey], [field]: undefined } };
+      return { ...previous, variants: { ...previous.variants, [variantKey]: { ...entry, fields } } };
+    });
+  }
+
+  // Texto colado que ainda não virou frases não deixa ir ao passo 2: mostra o aviso da 1.2 e leva ao campo.
+  function checkDivided(): boolean {
+    const pending = form.state.values.variants.filter(needsDivision);
+    const first = pending[0];
+    if (first === undefined) return true;
+    setErrors((previous) => ({
+      ...previous,
+      variants: {
+        ...previous.variants,
+        ...Object.fromEntries(
+          pending.map((variant) => [variant.key, { ...previous.variants[variant.key], text: NOT_DIVIDED }]),
+        ),
+      },
+    }));
+    requestFocus({ field: 'variantText', variantKey: first.key });
+    return false;
+  }
+
   function cacheSaved(text: TextDocument) {
     const found = { status: 'found' as const, text };
     const previous = queryClient.getQueryData<{ userTags?: string[] }>(textKeys.detail(text.id));
@@ -199,8 +260,10 @@ export function useTextEditor({ source, onSaved }: { source: EditorSource; onSav
     void queryClient.invalidateQueries({ queryKey: textKeys.searches() });
   }
 
-  async function save(revision = meta.revision) {
-    if (inFlight.current) return;
+  // Devolve o texto gravado, ou `null` quando nada foi gravado (erro, conflito, apagado ou envio em andamento).
+  async function save(options: SaveOptions & { revision?: number } = {}): Promise<TextDocument | null> {
+    const revision = options.revision ?? meta.revision;
+    if (inFlight.current) return null;
     const withTag = withPendingTag(form.state.values, normalizeTag);
     if (withTag !== form.state.values) {
       form.setFieldValue('tags', withTag.tags);
@@ -210,7 +273,7 @@ export function useTextEditor({ source, onSaved }: { source: EditorSource; onSav
     if (!result.ok) {
       setErrors(result.errors);
       requestFocus(result.focus);
-      return;
+      return null;
     }
     setErrors(EMPTY_ERRORS);
     inFlight.current = true;
@@ -220,15 +283,15 @@ export function useTextEditor({ source, onSaved }: { source: EditorSource; onSav
       const response = await saveText({ data: result.input });
       if (response.status === 'conflict') {
         dispatch({ type: 'conflict', revision: response.currentRevision });
-        return;
+        return null;
       }
       if (response.status === 'not-found' && revision > 0) {
         dispatch({ type: 'deleted' });
-        return;
+        return null;
       }
       if (response.status !== 'saved') {
         dispatch({ type: 'failed' });
-        return;
+        return null;
       }
       form.setFieldValue('variants', applyServerIds(form.state.values, withTag, response.text).variants);
       dispatch({
@@ -238,9 +301,11 @@ export function useTextEditor({ source, onSaved }: { source: EditorSource; onSav
         number: response.text.number,
       });
       cacheSaved(response.text);
-      onSavedRef.current?.(response.text);
+      onSavedRef.current?.(response.text, { next: options.next === true });
+      return response.text;
     } catch {
       dispatch({ type: 'failed' });
+      return null;
     } finally {
       inFlight.current = false;
     }
@@ -248,7 +313,7 @@ export function useTextEditor({ source, onSaved }: { source: EditorSource; onSav
 
   // "Salvar a minha": reenvia o que está na tela sobre a revisão que o servidor tem agora.
   function saveMine() {
-    if (meta.conflict !== null) void save(meta.conflict);
+    if (meta.conflict !== null) void save({ revision: meta.conflict });
   }
 
   // Troca o que está na tela pelo texto do servidor.
@@ -315,6 +380,10 @@ export function useTextEditor({ source, onSaved }: { source: EditorSource; onSav
     setCurrentKey,
     markEdited,
     clearVariantError,
+    clearSentenceError,
+    stepRef,
+    checkDivided,
+    requestFocus,
     updateVariants,
     updateVariant,
     save,
