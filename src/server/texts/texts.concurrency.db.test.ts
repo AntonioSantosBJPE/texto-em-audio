@@ -145,4 +145,49 @@ describe('textos (gravações simultâneas)', () => {
       expect(tags).toEqual([]);
     }
   });
+  // Ordem forçada, sem depender de sorte: uma transação à parte segura a trava do usuário, e só soltamos quando as duas
+  // operações já estão esperando por ela (pg_locks). Sem `lockUser` em `deleteText`, o apagar passaria direto e só uma
+  // operação estaria na fila.
+  it('C-06: apagar o único texto com a tag enquanto outro salva com a mesma tag respeita a trava do usuário', async () => {
+    const userId = await freshUser();
+    const first = await saveText(db, userId, draft({ tags: ['solta'] }));
+    if (first.status !== 'saved') throw new Error('criação falhou');
+    const holder = await pool.connect();
+    let released = false;
+    try {
+      await holder.query('begin');
+      await holder.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [`text-save:${userId}`]);
+      const removing = deleteText(db, userId, first.text.id);
+      const saving = saveText(db, userId, draft({ title: 'Outro', tags: ['solta'] }));
+      const waiting = async () => {
+        const result = await pool.query(
+          `select count(*)::int as total from pg_locks
+            where locktype = 'advisory' and not granted
+              and database = (select oid from pg_database where datname = current_database())`,
+        );
+        return result.rows[0].total as number;
+      };
+      const deadline = Date.now() + 5000;
+      // biome-ignore lint/performance/noAwaitInLoops: polling sequencial até as duas operações entrarem na fila
+      while ((await waiting()) < 2 && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      expect(await waiting()).toBe(2);
+      await holder.query('commit');
+      released = true;
+      const [, saved] = await Promise.all([removing, saving]);
+      expect(saved.status).toBe('saved');
+      const links = await db
+        .select({ name: tag.name })
+        .from(schema.textTag)
+        .innerJoin(tag, eq(tag.id, schema.textTag.tagId))
+        .where(eq(tag.userId, userId));
+      expect(links.map((row) => row.name)).toEqual(['solta']);
+      expect(await listUserTags(db, userId)).toEqual(['solta']);
+      expect(await readText(db, userId, first.text.id)).toBeNull();
+    } finally {
+      if (!released) await holder.query('rollback');
+      holder.release();
+    }
+  });
 });
