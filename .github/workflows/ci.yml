@@ -51,8 +51,12 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Sem `update`: o índice do runner basta, e o update era onde a execução travava.
-      - run: sudo apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=20 ffmpeg
+      # O `update` já travou a execução: só roda, com limite de tempo, se o índice do runner apontar para pacote que saiu do ar.
+      - name: instalar ffmpeg
+        run: |
+          apt() { sudo timeout "$1" apt-get "${@:2}" -o Acquire::Retries=3 -o Acquire::http::Timeout=20; }
+          instalar() { apt 180 install -y --no-install-recommends ffmpeg; }
+          instalar || { apt 90 update || true; instalar; }
       - run: pnpm gate:all
 
   e2e:
