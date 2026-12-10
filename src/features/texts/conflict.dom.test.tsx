@@ -46,7 +46,16 @@ beforeEach(() => {
       {
         id: mine.variants[0]?.id ?? '',
         label: '',
-        sentences: [{ id: mine.variants[0]?.sentences[0]?.id ?? '', original: 'Outra frase.', endsParagraph: true }],
+        fullTranslation: '',
+        sentences: [
+          {
+            id: mine.variants[0]?.sentences[0]?.id ?? '',
+            original: 'Outra frase.',
+            endsParagraph: true,
+            translation: '',
+            note: '',
+          },
+        ],
       },
     ],
   });

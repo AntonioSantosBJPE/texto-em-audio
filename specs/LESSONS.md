@@ -5,18 +5,33 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 
 ## Formato
 
-### 2026-12-10 · 1.2 · E2E que falha "a partir da 2ª chamada" só passou na máquina local
-
-- **Aconteceu:** no CI, a chamada da tela anterior entrou na contagem e quem falhou foi a da sessão. O teste caiu e
-  mostrou um defeito real: sem rede, o app exibia o erro padrão do roteador, em inglês.
-- **Mudar:** esperar a tela anterior carregar (título, não URL) antes de interceptar; testar também a rede toda fora.
-
 ### AAAA-MM-DD · <entrega> · <título curto>
 
 - **Aconteceu:** <fato, sem culpa>
 - **Mudar:** <o que fazer diferente; se repetir, regra ou script>
 
 ## Lições
+
+### 2026-12-10 · 1.2c · Axe do e2e mediu o contraste no meio de uma transição
+
+- **Aconteceu:** no CI, o botão "Salvar" (contorno no passo 1, principal no 2, com transição de 150 ms) foi medido com
+  `#c35124`, contraste 4,37, em vez de `#BE4312` (4,95). Passou na máquina local, mais rápida.
+- **Mudar:** a medição do axe espera não haver animação ou transição em andamento (`animationsSettled`, em
+  `e2e/support/axe.ts`, para todos os e2e de axe); o teste alonga a transição para provar. Sem espera fixa.
+
+### 2026-12-10 · 1.2c · Tela montava com a localização pendente e remontava, descartando o digitado
+
+- **Aconteceu:** o cadastro aberto pela lista montava com a localização nova e os matches antigos (como "novo") e
+  remontava quando o loader respondia; o que foi digitado voltava ao original. O sintoma "Voltar não pergunta" foi
+  relatado como comportamento antigo em vez de investigado; o verificador reproduziu e o implementador achou a causa.
+- **Mudar:** ao testar a abertura de uma tela com formulário, atrasar a resposta do servidor (`page.route`) e digitar
+  antes dela chegar. Sintoma estranho que se repete não é "comportamento antigo": reproduzir e explicar.
+
+### 2026-12-10 · 1.2c · Foco perdido ao desligar o botão só aparece no navegador de verdade
+
+- **Aconteceu:** "Distribuir" e "Salvar" desligam o botão e o Chromium joga o foco no body; o happy-dom não mostra, e os
+  testes DOM e o axe passaram.
+- **Mudar:** afirmar o foco no e2e (`toBeFocused`), por teclado, nos botões que se desligam depois de usados.
 
 ### 2026-12-10 · 1.2b · Teste de clique duplo e de trava passava sem a proteção
 
@@ -31,6 +46,12 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
   causa era saltar no histórico antes de a página hidratar.
 - **Mudar:** erro no console que aparece uma vez é reproduzido e explicado antes de mexer no teste. Repete a lição da 1.2.
   Virou regra em `.claude/rules/testing.md`.
+
+### 2026-12-10 · 1.2 · E2E que falha "a partir da 2ª chamada" só passou na máquina local
+
+- **Aconteceu:** no CI, a chamada da tela anterior entrou na contagem e quem falhou foi a da sessão. O teste caiu e
+  mostrou um defeito real: sem rede, o app exibia o erro padrão do roteador, em inglês.
+- **Mudar:** esperar a tela anterior carregar (título, não URL) antes de interceptar; testar também a rede toda fora.
 
 ### 2026-12-10 · 1.2 · Tela presa num texto velho ao voltar e avançar rápido
 

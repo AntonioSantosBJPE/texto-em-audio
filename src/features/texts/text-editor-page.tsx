@@ -3,16 +3,13 @@ import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import type { TextDocument } from '@/domain/texts';
+import { editTextId, resolvedPath } from '@/shared/components/app-shell/nav-items';
 import { newId } from '@/shared/lib/id';
-import type { EditorSource } from './editor-model';
+import type { EditorSource, Step } from './editor-model';
 import { LeaveGuard } from './leave-guard';
 import { editorSourceQueryOptions } from './queries';
+import { editorSearch } from './schemas';
 import { TextEditor } from './text-editor';
-
-function readTextId(params: unknown): string | undefined {
-  if (typeof params !== 'object' || params === null || !('textId' in params)) return undefined;
-  return typeof params.textId === 'string' ? params.textId : undefined;
-}
 
 function Crumb() {
   return (
@@ -42,7 +39,12 @@ function NotFound() {
 // a instância é uma só: depois do primeiro Salvar a URL muda e o formulário continua o mesmo, com foco, rolagem e
 // o que foi digitado.
 export function TextEditorPage() {
-  const textId = useRouterState({ select: (state) => readTextId(state.matches.at(-1)?.params) });
+  // Da localização já resolvida, não da pendente: enquanto o loader roda, a pendente é a nova e a tela abriria com o
+  // cache (texto velho) ou como "novo" e remontaria quando a resposta chegasse, descartando o que foi digitado.
+  const textId = useRouterState({ select: (state) => editTextId(resolvedPath(state)) });
+  const step: Step = useRouterState({
+    select: (state) => (editorSearch.parse((state.resolvedLocation ?? state.location).search).passo === 2 ? 2 : 1),
+  });
   const navigate = useNavigate();
   // ID do texto desta abertura: nasce aqui para "Novo texto" e vale até sair da tela (o UUID v7 é do navegador).
   const [session, setSession] = useState(() => ({ id: textId ?? newId(), from: textId }));
@@ -68,10 +70,25 @@ export function TextEditorPage() {
         ? { kind: 'new', id: session.id, language: data.language, translationLanguage: data.translationLanguage }
         : { kind: 'new', id: session.id, language: 'en', translationLanguage: 'pt-BR' };
 
-  function afterSave(text: TextDocument) {
+  function goStep(next: Step, options: { replace?: boolean; textId?: string } = {}): Promise<void> {
+    const target = options.textId ?? textId;
+    if (target === undefined) return Promise.resolve();
+    return navigate({
+      to: '/textos/$textId/editar',
+      params: { textId: target },
+      search: next === 2 ? { passo: 2 } : {},
+      replace: options.replace === true,
+    });
+  }
+
+  // O primeiro Salvar leva à URL de edição, no lugar da de "novo". Por "Próximo", o passo 2 vem numa entrada própria
+  // do histórico, e voltar leva ao passo 1 do texto salvo.
+  function afterSave(text: TextDocument, options: { next: boolean }) {
     if (textId === undefined) {
-      void navigate({ to: '/textos/$textId/editar', params: { textId: text.id }, replace: true });
-    }
+      void goStep(1, { replace: true, textId: text.id }).then(() =>
+        options.next ? goStep(2, { textId: text.id }) : undefined,
+      );
+    } else if (options.next) void goStep(2);
   }
 
   return (
@@ -83,6 +100,8 @@ export function TextEditorPage() {
         userTags={data.userTags}
         crumb={<Crumb />}
         onSaved={afterSave}
+        step={step}
+        onStepChange={(next, options) => void goStep(next, options)}
         onDirtyChange={trackDirty}
       />
     </>

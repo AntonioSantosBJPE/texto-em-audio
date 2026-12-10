@@ -108,7 +108,7 @@ function NewVariantForm({
       />
       <div className="flex items-center gap-2 text-sm max-desk:min-h-11">
         <Checkbox id="variant-copy" checked={copy} onCheckedChange={(next) => setCopy(next === true)} />
-        <label htmlFor="variant-copy">Começar com uma cópia das frases atuais</label>
+        <label htmlFor="variant-copy">Começar com uma cópia das frases e traduções</label>
       </div>
       <DialogFooter>
         <DialogClose render={<Button variant="outline" className={TOUCH} type="button" />}>Cancelar</DialogClose>
@@ -289,8 +289,8 @@ export function VariantBar({ editor }: { editor: Editor }) {
           <AlertDialogTitle className="[overflow-wrap:anywhere]">Apagar “{current.label}”?</AlertDialogTitle>
           <AlertDialogDescription>
             {current.sentences.length === 1
-              ? 'A frase desta variante sai do texto quando você salvar.'
-              : `As ${current.sentences.length} frases desta variante saem do texto quando você salvar.`}
+              ? 'A frase desta variante, com a tradução e a nota, sai do texto quando você salvar.'
+              : `As ${current.sentences.length} frases desta variante, com as traduções e as notas, saem do texto quando você salvar.`}
           </AlertDialogDescription>
           <AlertDialogFooter>
             <AlertDialogCancel ref={cancelDelete} className={TOUCH}>

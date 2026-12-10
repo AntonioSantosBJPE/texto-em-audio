@@ -14,10 +14,11 @@ export function draft(overrides: Partial<TextInput> = {}): TextInput {
     variants: [
       {
         label: '',
+        fullTranslation: '',
         sentences: [
-          { original: 'One.', endsParagraph: false },
-          { original: 'Two.', endsParagraph: true },
-          { original: 'Three.', endsParagraph: true },
+          { original: 'One.', endsParagraph: false, translation: '', note: '' },
+          { original: 'Two.', endsParagraph: true, translation: '', note: '' },
+          { original: 'Three.', endsParagraph: true, translation: '', note: '' },
         ],
       },
     ],
@@ -39,6 +40,7 @@ export function asInput(doc: TextDocument, overrides: Partial<TextInput> = {}): 
     variants: doc.variants.map((variant) => ({
       id: variant.id,
       label: variant.label,
+      fullTranslation: variant.fullTranslation,
       sentences: variant.sentences.map((item) => ({ ...item })),
     })),
     ...overrides,

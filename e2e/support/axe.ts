@@ -12,7 +12,23 @@ type AxeResult = {
 // O evaluate do Playwright não passa pelo CSP da página.
 // Com `popupOpen`, a regra "region" não vale: o menu e o diálogo (Base UI) ficam num portal fora dos marcos da página,
 // o que é o desenho certo para um popup. O resto (contraste, nomes, papéis) continua cobrado.
+// O contraste é medido com a cor de agora: no meio de uma transição (o "Salvar" que passa de contorno a principal) a cor
+// é uma mistura que não existe em repouso. Por isso a medição espera não haver animação ou transição em andamento.
+// Animação infinita (spinner) não conta, senão a espera nunca acabaria.
+export async function animationsSettled(page: Page) {
+  await page.waitForFunction(
+    () =>
+      document.getAnimations().every((animation) => {
+        if (animation.playState !== 'running') return true;
+        return animation.effect?.getComputedTiming().iterations === Number.POSITIVE_INFINITY;
+      }),
+    undefined,
+    { polling: 'raf' },
+  );
+}
+
 export async function axeViolations(page: Page, options: { popupOpen?: boolean } = {}): Promise<string[]> {
+  await animationsSettled(page);
   await page.evaluate(source);
   const result = await page.evaluate(
     (popupOpen) =>

@@ -1,10 +1,28 @@
 import { useStore } from '@tanstack/react-form';
 import { Edit3, Scissors } from 'lucide-react';
+import { useState } from 'react';
 import { joinSentences } from '@/domain/sentences';
 import { useStableCallback } from '@/shared/lib/use-stable-callback';
+import { cn } from '@/shared/lib/utils';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+} from '@/shared/ui/alert-dialog';
 import { Button } from '@/shared/ui/button';
 import { Textarea } from '@/shared/ui/textarea';
-import { divideVariant, type EditorErrors, type SentenceItem, type VariantState, wordCount } from './editor-model';
+import {
+  countWithExtras,
+  divideVariant,
+  type EditorErrors,
+  type SentenceItem,
+  type VariantState,
+  wordCount,
+} from './editor-model';
 import { FieldError, FieldLabel, TOUCH } from './form-parts';
 import { SentenceList } from './sentence-list';
 import type { useTextEditor } from './use-text-editor';
@@ -44,6 +62,15 @@ function VariantBody({
   const setSentences = useStableCallback((sentences: SentenceItem[]) =>
     editor.updateVariant(key, (current) => ({ ...current, sentences })),
   );
+
+  const [confirming, setConfirming] = useState(false);
+  const lost = countWithExtras(variant.sentences);
+
+  // Refazer as frases perde as traduções e notas: só pergunta quando há o que perder.
+  function requestDivide() {
+    if (hasSentences && lost > 0) setConfirming(true);
+    else divide();
+  }
 
   function divide() {
     editor.updateVariant(key, divideVariant);
@@ -90,7 +117,7 @@ function VariantBody({
           />
           {textError !== undefined && <FieldError id="variant-text-error">{textError}</FieldError>}
           {hasSentences ? (
-            <p className="mt-1.5 text-[13px] text-phase-praticar">
+            <p className="mt-1.5 text-[13px] text-[color-mix(in_oklab,var(--phase-praticar)_70%,var(--foreground))]">
               Dividir de novo refaz as frases a partir deste texto. Os ajustes feitos à mão se perdem.
             </p>
           ) : (
@@ -104,7 +131,7 @@ function VariantBody({
               variant="outline"
               className={TOUCH}
               disabled={variant.text.trim() === '' && !hasSentences}
-              onClick={divide}
+              onClick={requestDivide}
             >
               <Scissors aria-hidden />
               {hasSentences ? 'Dividir de novo' : 'Dividir em frases'}
@@ -143,6 +170,29 @@ function VariantBody({
           {errors?.sentences !== undefined && <FieldError id="variant-sentences-error">{errors.sentences}</FieldError>}
         </div>
       )}
+      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+        <AlertDialogContent>
+          <AlertDialogTitle>Dividir de novo?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {lost === 1
+              ? 'As frases serão refeitas, e a tradução e a nota de 1 frase serão perdidas. A tradução completa continua.'
+              : `As frases serão refeitas, e as traduções e notas de ${lost} frases serão perdidas. A tradução completa continua.`}
+          </AlertDialogDescription>
+          <AlertDialogFooter>
+            <AlertDialogCancel className={TOUCH}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              className={cn(TOUCH, 'bg-destructive text-card hover:bg-destructive/90')}
+              onClick={() => {
+                setConfirming(false);
+                divide();
+              }}
+            >
+              Dividir de novo
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

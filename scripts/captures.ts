@@ -7,7 +7,7 @@ import { startApp } from '../e2e/support/app';
 import { E2E_DB_NAME, E2E_ORIGIN, E2E_USER, testDatabaseUrl, withDatabase } from '../e2e/support/env';
 import { fail, out } from './user-cli';
 
-// Uso: pnpm captures <rota|arquivo.html>... (um alvo pode levar `@seletor` para recortar um elemento,
+// Uso: pnpm captures <rota|arquivo.html>... (um alvo pode levar `>Nome do botão` para abrir um menu, `@seletor` para recortar um elemento,
 // e um arquivo pode levar `#âncora`). Numa rota, `{texto:Título}` vira o ID do texto do seed com esse título. Rotas do app saem logadas com a conta do seed (banco app_e2e).
 const WIDTHS = [
   { width: 1280, height: 800 },
@@ -15,11 +15,26 @@ const WIDTHS = [
 ] as const;
 const THEMES = ['claro', 'escuro'] as const;
 
-type Target = { arg: string; route: boolean; location: string; selector: string | undefined; name: string };
+type Target = {
+  arg: string;
+  route: boolean;
+  location: string;
+  selector: string | undefined;
+  name: string;
+  click?: string;
+};
 
 const slug = (text: string) => text.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '') || 'inicio';
 
-function parseTarget(arg: string): Target {
+function parseTarget(rawArg: string): Target {
+  // `alvo>Nome do botão`: clica no botão antes de capturar (menus abertos).
+  const gt = rawArg.indexOf('>');
+  if (gt !== -1) {
+    const base = parseTarget(rawArg.slice(0, gt));
+    const click = rawArg.slice(gt + 1);
+    return { ...base, arg: rawArg, click, name: `${base.name}-${slug(click)}` };
+  }
+  const arg = rawArg;
   const at = arg.indexOf('@');
   const location = at === -1 ? arg : arg.slice(0, at);
   const selector = at === -1 ? undefined : arg.slice(at + 1);
@@ -90,6 +105,10 @@ async function capture(browser: Browser, targets: Target[], outDir: string): Pro
           const page = await context.newPage();
           await page.goto(target.route ? `${E2E_ORIGIN}${target.location}` : target.location);
           await page.evaluate(() => document.fonts.ready);
+          if (target.click !== undefined) {
+            await page.getByRole('button', { name: target.click }).first().click();
+            await page.getByRole('menu').waitFor();
+          }
           const file = join(outDir, `${target.name}-${viewport.width}-${theme}.png`);
           if (target.selector === undefined) await page.screenshot({ path: file, fullPage: true });
           else await page.locator(target.selector).first().screenshot({ path: file });

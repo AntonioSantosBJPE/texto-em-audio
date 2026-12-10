@@ -9,6 +9,7 @@ import {
   type TextInput,
   type TextSummary,
   type VariantDocument,
+  type VariantDraft,
 } from '@/domain/texts';
 import { newId } from '@/shared/lib/id';
 import type { Db } from '../db/client';
@@ -74,9 +75,16 @@ async function loadDocument(db: Executor, row: TextRow): Promise<TextDocument> {
       (variant): VariantDocument => ({
         id: variant.id,
         label: variant.label,
+        fullTranslation: variant.fullTranslation,
         sentences: sentences
           .filter((item) => item.variantId === variant.id)
-          .map((item) => ({ id: item.id, original: item.original, endsParagraph: item.endsParagraph })),
+          .map((item) => ({
+            id: item.id,
+            original: item.original,
+            endsParagraph: item.endsParagraph,
+            translation: item.translation,
+            note: item.note,
+          })),
       }),
     ),
   };
@@ -200,6 +208,12 @@ export async function searchTexts(db: Executor, userId: string, raw: string): Pr
   return result.rows.map((row) => row.id);
 }
 
+const variantContent = (variant: VariantDocument | VariantDraft) => [
+  variant.label,
+  variant.fullTranslation,
+  variant.sentences.map((s) => [s.original, s.endsParagraph, s.translation, s.note]),
+];
+
 // Compara o conteúdo, sem IDs: o reenvio de uma resposta perdida traz frases sem ID.
 function sameContent(current: TextDocument, input: TextInput): boolean {
   return (
@@ -209,8 +223,7 @@ function sameContent(current: TextDocument, input: TextInput): boolean {
     current.translationLanguage === input.translationLanguage &&
     current.notes === input.notes &&
     JSON.stringify(current.tags) === JSON.stringify(input.tags) &&
-    JSON.stringify(current.variants.map((v) => [v.label, v.sentences.map((s) => [s.original, s.endsParagraph])])) ===
-      JSON.stringify(input.variants.map((v) => [v.label, v.sentences.map((s) => [s.original, s.endsParagraph])]))
+    JSON.stringify(current.variants.map(variantContent)) === JSON.stringify(input.variants.map(variantContent))
   );
 }
 
@@ -238,7 +251,13 @@ async function writeVariantsAndSentences(db: Executor, textId: string, input: Te
     const keepVariant = variant.id !== undefined && ownedVariants.has(variant.id) && !usedVariants.has(variant.id);
     const variantId = keepVariant && variant.id !== undefined ? variant.id : newId();
     usedVariants.add(variantId);
-    variantRows.push({ id: variantId, textId, label: variant.label, position: variantPosition });
+    variantRows.push({
+      id: variantId,
+      textId,
+      label: variant.label,
+      position: variantPosition,
+      fullTranslation: variant.fullTranslation,
+    });
     variant.sentences.forEach((item, position) => {
       const keep = item.id !== undefined && sentenceOwner.get(item.id) === variantId && !usedSentences.has(item.id);
       const sentenceId = keep && item.id !== undefined ? item.id : newId();
@@ -249,6 +268,8 @@ async function writeVariantsAndSentences(db: Executor, textId: string, input: Te
         position,
         original: item.original,
         endsParagraph: item.endsParagraph,
+        translation: item.translation,
+        note: item.note,
       });
     });
   });
@@ -259,7 +280,12 @@ async function writeVariantsAndSentences(db: Executor, textId: string, input: Te
     .values(variantRows)
     .onConflictDoUpdate({
       target: textVariant.id,
-      set: { label: sql.raw('excluded.label'), position: sql.raw('excluded.position'), updatedAt: new Date() },
+      set: {
+        label: sql.raw('excluded.label'),
+        position: sql.raw('excluded.position'),
+        fullTranslation: sql.raw('excluded.full_translation'),
+        updatedAt: new Date(),
+      },
     });
   await db.delete(textVariant).where(and(eq(textVariant.textId, textId), notInArray(textVariant.id, keptVariantIds)));
   const keptSentenceIds = sentenceRows.map((row) => row.id ?? '');
@@ -280,6 +306,8 @@ async function writeVariantsAndSentences(db: Executor, textId: string, input: Te
           position: sql.raw('excluded.position'),
           original: sql.raw('excluded.original'),
           endsParagraph: sql.raw('excluded.ends_paragraph'),
+          translation: sql.raw('excluded.translation'),
+          note: sql.raw('excluded.note'),
           updatedAt: new Date(),
         },
       });

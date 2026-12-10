@@ -1,6 +1,7 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { TextDocument, TextInput } from '@/domain/texts';
+import type { SentenceDraft } from '@/domain/sentences';
+import type { TextDocument, TextInput, VariantDraft } from '@/domain/texts';
 import { newId } from '@/shared/lib/id';
 import { sentence, tag, textTable, textTag, textVariant, user, userSettings } from '../db/schema';
 import { type TestDb, useTestDb } from '../db/test-db';
@@ -52,12 +53,17 @@ describe('textos (banco)', () => {
         notes: 'nota',
         tags: ['zebra', 'abelha', 'meio'],
         variants: [
-          { label: 'B', sentences: [{ original: 'B1.', endsParagraph: true }] },
+          {
+            label: 'B',
+            fullTranslation: '',
+            sentences: [{ original: 'B1.', endsParagraph: true, translation: '', note: '' }],
+          },
           {
             label: 'A',
+            fullTranslation: '',
             sentences: [
-              { original: 'A1.', endsParagraph: false },
-              { original: 'A2.', endsParagraph: true },
+              { original: 'A1.', endsParagraph: false, translation: '', note: '' },
+              { original: 'A2.', endsParagraph: true, translation: '', note: '' },
             ],
           },
         ],
@@ -83,10 +89,11 @@ describe('textos (banco)', () => {
             {
               id: first.variants[0]?.id,
               label: '',
+              fullTranslation: '',
               sentences: [
-                { id: one?.id, original: 'One, corrected.', endsParagraph: false },
-                { original: 'Brand new.', endsParagraph: false },
-                { id: three?.id, original: three?.original ?? '', endsParagraph: true },
+                { id: one?.id, original: 'One, corrected.', endsParagraph: false, translation: '', note: '' },
+                { original: 'Brand new.', endsParagraph: false, translation: '', note: '' },
+                { id: three?.id, original: three?.original ?? '', endsParagraph: true, translation: '', note: '' },
               ],
             },
           ],
@@ -108,12 +115,17 @@ describe('textos (banco)', () => {
         me,
         draft({
           variants: [
-            { label: 'A', sentences: [{ original: 'A1.', endsParagraph: true }] },
+            {
+              label: 'A',
+              fullTranslation: '',
+              sentences: [{ original: 'A1.', endsParagraph: true, translation: '', note: '' }],
+            },
             {
               label: 'B',
+              fullTranslation: '',
               sentences: [
-                { original: 'B1.', endsParagraph: false },
-                { original: 'B2.', endsParagraph: true },
+                { original: 'B1.', endsParagraph: false, translation: '', note: '' },
+                { original: 'B2.', endsParagraph: true, translation: '', note: '' },
               ],
             },
           ],
@@ -124,8 +136,8 @@ describe('textos (banco)', () => {
         me,
         asInput(first, {
           variants: [
-            { id: b?.id, label: 'B', sentences: [...(b?.sentences ?? [])].reverse() },
-            { id: a?.id, label: 'A', sentences: a?.sentences ?? [] },
+            { id: b?.id, label: 'B', fullTranslation: '', sentences: [...(b?.sentences ?? [])].reverse() },
+            { id: a?.id, label: 'A', fullTranslation: '', sentences: a?.sentences ?? [] },
           ],
         }),
       );
@@ -139,14 +151,22 @@ describe('textos (banco)', () => {
         me,
         draft({
           variants: [
-            { label: 'A', sentences: [{ original: 'A1.', endsParagraph: true }] },
-            { label: 'B', sentences: [{ original: 'B1.', endsParagraph: true }] },
+            {
+              label: 'A',
+              fullTranslation: '',
+              sentences: [{ original: 'A1.', endsParagraph: true, translation: '', note: '' }],
+            },
+            {
+              label: 'B',
+              fullTranslation: '',
+              sentences: [{ original: 'B1.', endsParagraph: true, translation: '', note: '' }],
+            },
           ],
         }),
       );
       const second = await save(
         me,
-        asInput(first, { variants: [asInput(first).variants[1] ?? { label: '', sentences: [] }] }),
+        asInput(first, { variants: [asInput(first).variants[1] ?? { label: '', fullTranslation: '', sentences: [] }] }),
       );
       expect(second.variants.map((v) => v.label)).toEqual(['B']);
       expect(await getDb().select().from(textVariant)).toHaveLength(1);
@@ -158,8 +178,16 @@ describe('textos (banco)', () => {
         me,
         draft({
           variants: [
-            { label: 'A', sentences: [{ original: 'A1.', endsParagraph: true }] },
-            { label: 'B', sentences: [{ original: 'B1.', endsParagraph: true }] },
+            {
+              label: 'A',
+              fullTranslation: '',
+              sentences: [{ original: 'A1.', endsParagraph: true, translation: '', note: '' }],
+            },
+            {
+              label: 'B',
+              fullTranslation: '',
+              sentences: [{ original: 'B1.', endsParagraph: true, translation: '', note: '' }],
+            },
           ],
         }),
       );
@@ -172,17 +200,19 @@ describe('textos (banco)', () => {
             {
               id: first.variants[0]?.id,
               label: 'A',
+              fullTranslation: '',
               sentences: [
-                { id: a1?.id, original: 'A1.', endsParagraph: false },
-                { id: a1?.id, original: 'A1 de novo.', endsParagraph: false },
-                { id: b1?.id, original: 'Roubada de B.', endsParagraph: false },
-                { id: newId(), original: 'Inventada.', endsParagraph: true },
+                { id: a1?.id, original: 'A1.', endsParagraph: false, translation: '', note: '' },
+                { id: a1?.id, original: 'A1 de novo.', endsParagraph: false, translation: '', note: '' },
+                { id: b1?.id, original: 'Roubada de B.', endsParagraph: false, translation: '', note: '' },
+                { id: newId(), original: 'Inventada.', endsParagraph: true, translation: '', note: '' },
               ],
             },
             {
               id: first.variants[1]?.id,
               label: 'B',
-              sentences: [{ id: b1?.id, original: 'B1.', endsParagraph: true }],
+              fullTranslation: '',
+              sentences: [{ id: b1?.id, original: 'B1.', endsParagraph: true, translation: '', note: '' }],
             },
           ],
         }),
@@ -203,7 +233,7 @@ describe('textos (banco)', () => {
         asInput(first, {
           variants: [
             ...asInput(first).variants,
-            { label: 'Cópia', sentences: (source?.sentences ?? []).map((s) => ({ ...s })) },
+            { label: 'Cópia', fullTranslation: '', sentences: (source?.sentences ?? []).map((s) => ({ ...s })) },
           ],
         }),
       );
@@ -242,10 +272,11 @@ describe('textos (banco)', () => {
         variants: [
           {
             label: '',
+            fullTranslation: '',
             sentences: [
-              { original: 'X.', endsParagraph: true },
-              { original: 'Y.', endsParagraph: true },
-              { original: 'Z.', endsParagraph: true },
+              { original: 'X.', endsParagraph: true, translation: '', note: '' },
+              { original: 'Y.', endsParagraph: true, translation: '', note: '' },
+              { original: 'Z.', endsParagraph: true, translation: '', note: '' },
             ],
           },
         ],
@@ -254,6 +285,97 @@ describe('textos (banco)', () => {
       ids.failAfter = 3; // as 3 frases novas passam; a tag nova falha, depois de apagar e regravar o resto
       await expect(saveText(getDb(), me, changed)).rejects.toThrow('falha forçada');
       expect(await readText(getDb(), me, first.id)).toEqual(first);
+    });
+  });
+
+  describe('traduções e notas', () => {
+    const translated = () =>
+      draft({
+        variants: [
+          {
+            label: 'V',
+            fullTranslation: 'Um. Dois.\n\nTrês.',
+            sentences: [
+              { original: 'One.', endsParagraph: false, translation: 'Um.', note: 'primeira\nnota' },
+              { original: 'Two.', endsParagraph: true, translation: '', note: '' },
+              { original: 'Three.', endsParagraph: true, translation: 'Três.', note: '' },
+            ],
+          },
+        ],
+      });
+
+    it('C-03: salvar devolve e ler dá os campos novos', async () => {
+      const saved = await save(me, translated());
+      const variant = saved.variants[0];
+      expect(variant?.fullTranslation).toBe('Um. Dois.\n\nTrês.');
+      expect(variant?.sentences.map((s) => [s.translation, s.note])).toEqual([
+        ['Um.', 'primeira\nnota'],
+        ['', ''],
+        ['Três.', ''],
+      ]);
+      expect(await readText(getDb(), me, saved.id)).toEqual(saved);
+    });
+
+    it('C-03: texto de antes da migração abre com os campos vazios', async () => {
+      const saved = await save(me, draft());
+      // Linhas como a migração as deixa: as colunas novas recebem o padrão ''.
+      await getDb().execute(sql`update sentence set translation = default, note = default`);
+      await getDb().execute(sql`update text_variant set full_translation = default`);
+      const read = await readText(getDb(), me, saved.id);
+      expect(read?.variants[0]?.fullTranslation).toBe('');
+      expect(read?.variants[0]?.sentences.map((s) => [s.translation, s.note])).toEqual([
+        ['', ''],
+        ['', ''],
+        ['', ''],
+      ]);
+    });
+
+    it('C-03: a migração dá o padrão vazio às colunas novas', async () => {
+      const rows = await getDb().execute<{ column_name: string; column_default: string; is_nullable: string }>(sql`
+        select column_name, column_default, is_nullable from information_schema.columns
+        where (table_name = 'sentence' and column_name in ('translation', 'note'))
+           or (table_name = 'text_variant' and column_name = 'full_translation')
+        order by column_name`);
+      expect(rows.rows).toEqual([
+        { column_name: 'full_translation', column_default: "''::text", is_nullable: 'NO' },
+        { column_name: 'note', column_default: "''::text", is_nullable: 'NO' },
+        { column_name: 'translation', column_default: "''::text", is_nullable: 'NO' },
+      ]);
+    });
+
+    it('C-04: mudar só um desses campos sobe a revisão e grava', async () => {
+      const first = await save(me, translated());
+      const edits: [string, (v: VariantDraft) => VariantDraft][] = [
+        ['full', (v) => ({ ...v, fullTranslation: 'Nova.' })],
+        [
+          'translation',
+          (v) => ({ ...v, sentences: v.sentences.map((s, i) => (i === 1 ? { ...s, translation: 'Dois.' } : s)) }),
+        ],
+        ['note', (v) => ({ ...v, sentences: v.sentences.map((s, i) => (i === 2 ? { ...s, note: 'n' } : s)) })],
+      ];
+      const current = await edits.reduce(async (previous, [, edit]) => {
+        const input = asInput(await previous);
+        return save(me, { ...input, variants: input.variants.map(edit) });
+      }, Promise.resolve(first));
+      expect(current.revision).toBe(first.revision + 3);
+      expect(current.variants[0]?.fullTranslation).toBe('Nova.');
+      expect(current.variants[0]?.sentences.map((s) => [s.translation, s.note])).toEqual([
+        ['Um.', 'primeira\nnota'],
+        ['Dois.', ''],
+        ['Três.', 'n'],
+      ]);
+    });
+
+    it('C-04: versão antiga com só a tradução diferente é recusada; igual responde como salvo', async () => {
+      const first = await save(me, translated());
+      const input = asInput(first);
+      const stale = {
+        ...input,
+        revision: 0,
+        variants: input.variants.map((v) => ({ ...v, fullTranslation: 'Outra.' })),
+      };
+      expect(await saveText(getDb(), me, stale)).toEqual({ status: 'conflict', currentRevision: 1 });
+      expect(await saveText(getDb(), me, { ...input, revision: 0 })).toEqual({ status: 'saved', text: first });
     });
   });
 
@@ -286,6 +408,9 @@ describe('textos (banco)', () => {
 
     describe('versão antiga com conteúdo quase igual', () => {
       const variantsOf = (doc: TextDocument) => asInput(doc).variants;
+      const withVariantEdit = (doc: TextDocument, edit: (v: VariantDraft) => VariantDraft) => variantsOf(doc).map(edit);
+      const withSentenceEdit = (doc: TextDocument, edit: (s: SentenceDraft, index: number) => SentenceDraft) =>
+        variantsOf(doc).map((v) => ({ ...v, sentences: v.sentences.map(edit) }));
       const changes: [string, (doc: TextDocument) => Partial<TextInput>][] = [
         ['sourceUrl', () => ({ sourceUrl: 'https://exemplo.com/outra' })],
         ['language', () => ({ language: 'es' })],
@@ -313,6 +438,18 @@ describe('textos (banco)', () => {
           }),
         ],
         [
+          'tradução completa',
+          (doc) => ({ variants: withVariantEdit(doc, (v) => ({ ...v, fullTranslation: 'Outra.' })) }),
+        ],
+        [
+          'tradução da frase',
+          (doc) => ({ variants: withSentenceEdit(doc, (s, i) => (i === 1 ? { ...s, translation: 'Dois.' } : s)) }),
+        ],
+        [
+          'nota da frase',
+          (doc) => ({ variants: withSentenceEdit(doc, (s, i) => (i === 1 ? { ...s, note: 'uma nota' } : s)) }),
+        ],
+        [
           'ordem das frases',
           (doc) => ({ variants: variantsOf(doc).map((v) => ({ ...v, sentences: [...v.sentences].reverse() })) }),
         ],
@@ -328,10 +465,11 @@ describe('textos (banco)', () => {
             variants: [
               {
                 label: 'V',
+                fullTranslation: '',
                 sentences: [
-                  { original: 'One.', endsParagraph: false },
-                  { original: 'Two.', endsParagraph: true },
-                  { original: 'Three.', endsParagraph: true },
+                  { original: 'One.', endsParagraph: false, translation: '', note: '' },
+                  { original: 'Two.', endsParagraph: true, translation: '', note: '' },
+                  { original: 'Three.', endsParagraph: true, translation: '', note: '' },
                 ],
               },
             ],
@@ -381,6 +519,7 @@ describe('textos (banco)', () => {
             {
               id: foreignVariant?.id,
               label: 'minha',
+              fullTranslation: '',
               sentences: (foreignVariant?.sentences ?? []).map((s) => ({ ...s, original: `minha ${s.original}` })),
             },
           ],
@@ -449,12 +588,17 @@ describe('textos (banco)', () => {
         draft({
           title: 'Segundo',
           variants: [
-            { label: 'A', sentences: [{ original: 'A1.', endsParagraph: true }] },
+            {
+              label: 'A',
+              fullTranslation: '',
+              sentences: [{ original: 'A1.', endsParagraph: true, translation: '', note: '' }],
+            },
             {
               label: 'B',
+              fullTranslation: '',
               sentences: [
-                { original: 'B1.', endsParagraph: false },
-                { original: 'B2.', endsParagraph: true },
+                { original: 'B1.', endsParagraph: false, translation: '', note: '' },
+                { original: 'B2.', endsParagraph: true, translation: '', note: '' },
               ],
             },
           ],
@@ -483,8 +627,12 @@ describe('textos (banco)', () => {
         draft({
           title: 'Incompleto',
           variants: [
-            { label: 'A', sentences: [{ original: 'x', endsParagraph: true }] },
-            { label: 'B', sentences: [] },
+            {
+              label: 'A',
+              fullTranslation: '',
+              sentences: [{ original: 'x', endsParagraph: true, translation: '', note: '' }],
+            },
+            { label: 'B', fullTranslation: '', sentences: [] },
           ],
         }),
       );
@@ -502,7 +650,7 @@ describe('textos (banco)', () => {
     });
 
     it('variante sem frases conta zero', async () => {
-      await save(me, draft({ variants: [{ label: '', sentences: [] }] }));
+      await save(me, draft({ variants: [{ label: '', fullTranslation: '', sentences: [] }] }));
       expect((await listTexts(getDb(), me)).map((t) => t.sentenceCount)).toEqual([0]);
     });
   });

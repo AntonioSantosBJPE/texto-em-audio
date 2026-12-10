@@ -3,6 +3,7 @@ import { normalizeTag } from '@/domain/tags';
 import { echoSaved, savedText } from './editor-fixtures';
 import {
   applyServerIds,
+  countTranslated,
   cutAt,
   divideVariant,
   type EditorValues,
@@ -10,12 +11,15 @@ import {
   emptyVariant,
   mergeAt,
   needsDivision,
+  nextUntranslated,
   removeAt,
   type SentenceItem,
+  stepOf,
   validate,
   valuesFromSource,
   withPendingTag,
 } from './editor-model';
+import { editorSearch } from './schemas';
 
 const base = { id: '0190a000-0000-7000-8000-000000000001', revision: 0 };
 const newValues = (): EditorValues =>
@@ -24,6 +28,8 @@ const item = (key: string, original: string, endsParagraph = false, id?: string)
   key,
   original,
   endsParagraph,
+  translation: '',
+  note: '',
   ...(id === undefined ? {} : { id }),
 });
 
@@ -41,6 +47,49 @@ describe('valuesFromSource', () => {
     expect(values.variants[0]?.mode).toBe('list');
     expect(values.variants[0]?.sentences.map((s) => s.id)).toEqual(text.variants[0]?.sentences.map((s) => s.id));
     expect(new Set(values.variants[0]?.sentences.map((s) => s.key)).size).toBe(2);
+  });
+});
+
+describe('traduções e notas no documento', () => {
+  it('abrir e devolver não perde tradução, nota nem tradução completa', () => {
+    const text = savedText({
+      variants: [
+        {
+          id: '0190a000-0000-7000-8000-0000000000a1',
+          label: '',
+          fullTranslation: 'Eu sou Oliver.\n\nSou enfermeiro.',
+          sentences: [
+            {
+              id: '0190a000-0000-7000-8000-0000000000b1',
+              original: 'I am Oliver.',
+              endsParagraph: true,
+              translation: 'Eu sou Oliver.',
+              note: 'a\nb',
+            },
+            {
+              id: '0190a000-0000-7000-8000-0000000000b2',
+              original: 'I am a nurse.',
+              endsParagraph: true,
+              translation: '',
+              note: '',
+            },
+          ],
+        },
+      ],
+    });
+    const result = validate(valuesFromSource({ kind: 'edit', text }), { id: text.id, revision: text.revision });
+    if (!result.ok) throw new Error('esperava válido');
+    expect(result.input.variants[0]).toMatchObject({ fullTranslation: 'Eu sou Oliver.\n\nSou enfermeiro.' });
+    expect(result.input.variants[0]?.sentences.map((s) => [s.translation, s.note])).toEqual([
+      ['Eu sou Oliver.', 'a\nb'],
+      ['', ''],
+    ]);
+  });
+
+  it('dividir uma frase traduzida deixa a segunda parte sem tradução', () => {
+    const list = [{ ...item('a', 'One two.', true), translation: 'Um dois.', note: 'n' }];
+    const [first, second] = cutAt(list, 0, 0).sentences;
+    expect([first?.translation, first?.note, second?.translation, second?.note]).toEqual(['Um dois.', 'n', '', '']);
   });
 });
 
@@ -199,5 +248,96 @@ describe('operações nas frases', () => {
     expect(middle.focusKey).toBe('c');
     expect(removeAt(list(), 2).focusKey).toBe('b');
     expect(removeAt([item('x', 'Só.')], 0)).toEqual({ sentences: [], focusKey: undefined });
+  });
+});
+
+describe('passo 2: contagem e erros por campo', () => {
+  const t = (translation: string) => ({ translation });
+
+  it('só espaços conta como sem tradução', () => {
+    expect(countTranslated([t('Oi'), t('   '), t(''), t(' Olá ')])).toBe(2);
+  });
+
+  it('a próxima sem tradução segue de onde parou e volta ao começo', () => {
+    const list = [t('a'), t(''), t('c'), t('  ')];
+    expect(nextUntranslated(list, -1)).toBe(1);
+    expect(nextUntranslated(list, 1)).toBe(3);
+    expect(nextUntranslated(list, 3)).toBe(1);
+    expect(nextUntranslated([t('a'), t('b')], 0)).toBe(-1);
+    expect(nextUntranslated([], -1)).toBe(-1);
+  });
+
+  it('o erro de tradução, nota e tradução completa vai ao campo certo, no passo 2', () => {
+    const values = newValues();
+    values.title = 'Título';
+    const variant = values.variants[0];
+    if (variant === undefined) throw new Error('sem variante');
+    variant.fullTranslation = 'f'.repeat(30_001);
+    variant.sentences = [
+      { ...item('a', 'One.', true), translation: 'x'.repeat(2001) },
+      { ...item('b', 'Two.', true), note: 'n'.repeat(2001) },
+    ];
+    const result = validate(values, base);
+    if (result.ok) throw new Error('devia recusar');
+    const errors = result.errors.variants[variant.key];
+    expect(errors?.fullTranslation).toBe('A tradução completa passa de 30.000 caracteres (30.001).');
+    expect(errors?.fields?.a?.translation).toBe('A tradução passa de 2.000 caracteres (2.001).');
+    expect(errors?.fields?.b?.note).toBe('A nota passa de 2.000 caracteres (2.001).');
+    expect(errors?.sentences).toBeUndefined();
+    expect(result.focus).toEqual({ field: 'fullTranslation', variantKey: variant.key });
+    expect(stepOf(result.focus)).toBe(2);
+    expect(stepOf({ field: 'title' })).toBe(1);
+  });
+});
+
+describe('?passo= da edição', () => {
+  it.each([
+    [{ passo: 2 }, { passo: 2 }],
+    [{ passo: '2' }, { passo: 2 }],
+    [{ passo: 3 }, {}],
+    [{ passo: 'abc' }, {}],
+    [{ passo: '' }, {}],
+    [{}, {}],
+  ])('%j vira %j', (raw, expected) => {
+    expect(editorSearch.parse(raw)).toEqual(expected);
+  });
+});
+
+describe('marca "sugerida" nas operações nas frases', () => {
+  const sentence = (key: string, translation: string, suggested?: boolean) => ({
+    ...item(key, `Original ${key}.`, false),
+    translation,
+    ...(suggested === undefined ? {} : { suggested }),
+  });
+
+  it.each([
+    ['sugerida + digitada', sentence('a', 'Sug.', true), sentence('b', 'Dig.'), false],
+    ['digitada + sugerida', sentence('a', 'Dig.'), sentence('b', 'Sug.', true), false],
+    ['sugerida + sugerida', sentence('a', 'Sug 1.', true), sentence('b', 'Sug 2.', true), true],
+    ['sugerida + vazia', sentence('a', 'Sug.', true), sentence('b', ''), true],
+    ['vazia + sugerida', sentence('a', ''), sentence('b', 'Sug.', true), true],
+    ['digitada + vazia', sentence('a', 'Dig.'), sentence('b', ''), false],
+    ['vazia + vazia', sentence('a', ''), sentence('b', ''), false],
+  ])('juntar %s: marcada = %s', (_name, first, second, marked) => {
+    const [merged] = mergeAt([first, second], 1).sentences;
+    expect(merged?.suggested === true).toBe(marked);
+  });
+
+  it('juntar mantém o texto das duas traduções, marcada ou não', () => {
+    const [merged] = mergeAt([sentence('a', 'Sug.', true), sentence('b', 'Dig.')], 1).sentences;
+    expect(merged?.translation).toBe('Sug. Dig.');
+  });
+
+  it('corrigir o original não muda a marca nem cria marca em texto digitado', () => {
+    const list = [sentence('a', 'Dig.'), sentence('b', 'Sug.', true)];
+    const edited = editAt(list, 0, 'Outro original.').sentences;
+    expect(edited.map((s) => s.suggested === true)).toEqual([false, true]);
+  });
+
+  it('dividir deixa a segunda parte sem marca e não cria marca em texto digitado', () => {
+    const typed = cutAt([{ ...sentence('a', 'Dig.'), original: 'One two.' }], 0, 0).sentences;
+    expect(typed.map((s) => s.suggested === true)).toEqual([false, false]);
+    const suggested = cutAt([{ ...sentence('a', 'Sug.', true), original: 'One two.' }], 0, 0).sentences;
+    expect(suggested.map((s) => s.suggested === true)).toEqual([true, false]);
   });
 });

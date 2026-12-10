@@ -8,17 +8,34 @@ import {
   splitSentence,
 } from '@/domain/sentences';
 import type { Language } from '@/domain/settings';
-import type { TextDocument } from '@/domain/texts';
+import {
+  FULL_TRANSLATION_MAX,
+  normalizeMultiline,
+  normalizeTranslation,
+  SENTENCE_NOTE_MAX,
+  type TextDocument,
+  TRANSLATION_MAX,
+} from '@/domain/texts';
 import { newId } from '@/shared/lib/id';
 import { type SaveTextInput, saveTextInput } from './schemas';
 
 // Frase na tela: `key` é a identidade local (estável entre ações); `id` é a do servidor, quando já foi salva.
-export type SentenceItem = { key: string; id?: string | undefined; original: string; endsParagraph: boolean };
+export type SentenceItem = {
+  key: string;
+  id?: string | undefined;
+  original: string;
+  endsParagraph: boolean;
+  translation: string;
+  note: string;
+  // Preenchida por "Distribuir" e ainda não conferida: some ao editar a frase ou ao salvar.
+  suggested?: boolean | undefined;
+};
 
 export type VariantState = {
   key: string;
   id?: string | undefined;
   label: string;
+  fullTranslation: string;
   // `text`: colando ou editando o texto completo; `list`: ajustando as frases.
   mode: 'text' | 'list';
   text: string;
@@ -44,6 +61,7 @@ export type EditorSource =
 export const emptyVariant = (label = ''): VariantState => ({
   key: newId(),
   label,
+  fullTranslation: '',
   mode: 'text',
   text: '',
   sentences: [],
@@ -75,6 +93,7 @@ export function valuesFromSource(source: EditorSource): EditorValues {
       key: newId(),
       id: variant.id,
       label: variant.label,
+      fullTranslation: variant.fullTranslation,
       mode: variant.sentences.length > 0 ? 'list' : 'text',
       text: '',
       sentences: variant.sentences.map((item) => ({ key: newId(), ...item })),
@@ -107,7 +126,16 @@ export function divideVariant(variant: VariantState): VariantState {
 export function mergeAt(items: SentenceItem[], index: number): SentenceChange {
   const previous = items[index - 1];
   if (previous === undefined) return { sentences: items, focusKey: items[index]?.key };
-  return { sentences: mergeWithPrevious(items, index), focusKey: previous.key };
+  const merged = mergeWithPrevious(items, index);
+  const joined = merged[index - 1];
+  const current = items[index];
+  if (joined === undefined || current === undefined) return { sentences: merged, focusKey: previous.key };
+  // A marca "sugerida" é só das traduções que ninguém digitou: se uma das partes tinha tradução digitada, a frase
+  // unida não é mais só sugestão, e "Desfazer" não pode apagá-la.
+  const typed = (item: SentenceItem) => isTranslated(item) && item.suggested !== true;
+  const suggested = !(typed(previous) || typed(current)) && (previous.suggested === true || current.suggested === true);
+  merged[index - 1] = { ...joined, suggested };
+  return { sentences: merged, focusKey: previous.key };
 }
 
 // Corta depois da palavra `afterWord` (0 é a primeira). A primeira parte conserva chave e ID.
@@ -125,7 +153,7 @@ export function cutAt(items: SentenceItem[], index: number, afterWord: number): 
   const next: SentenceItem[] = [
     ...items.slice(0, index),
     { ...item, original: head.original, endsParagraph: head.endsParagraph },
-    { key: newId(), original: tail.original, endsParagraph: tail.endsParagraph },
+    { key: newId(), original: tail.original, endsParagraph: tail.endsParagraph, translation: '', note: '' },
     ...items.slice(index + 1),
   ];
   return { sentences: next, focusKey: item.key };
@@ -165,12 +193,15 @@ function cloneVariant(source: VariantState, label: string): VariantState {
   return {
     key: newId(),
     label,
+    fullTranslation: source.fullTranslation,
     mode: source.mode,
     text: source.text,
     sentences: source.sentences.map((item) => ({
       key: newId(),
       original: item.original,
       endsParagraph: item.endsParagraph,
+      translation: item.translation,
+      note: item.note,
     })),
   };
 }
@@ -204,7 +235,15 @@ export function removeVariant(
 
 // ---- Validação e envio ----
 
-export type VariantErrors = { label?: string; text?: string; sentences?: string };
+export type SentenceErrors = { translation?: string; note?: string };
+export type VariantErrors = {
+  label?: string;
+  text?: string;
+  sentences?: string;
+  fullTranslation?: string;
+  // Erros do passo 2, pela chave da frase.
+  fields?: Record<string, SentenceErrors>;
+};
 export type EditorErrors = {
   title?: string;
   sourceUrl?: string;
@@ -216,7 +255,35 @@ export type EditorErrors = {
 };
 export type FocusTarget =
   | { field: 'title' | 'sourceUrl' | 'notes' | 'tagDraft' }
-  | { field: 'variantText' | 'variantLabel' | 'variantSentences'; variantKey: string };
+  | { field: 'variantText' | 'variantLabel' | 'variantSentences' | 'fullTranslation'; variantKey: string }
+  | { field: 'translation' | 'note'; variantKey: string; sentenceKey: string };
+
+export type Step = 1 | 2;
+
+// O passo em que o campo mora: o Salvar leva a pessoa até ele.
+export const stepOf = (target: FocusTarget): Step =>
+  target.field === 'fullTranslation' || target.field === 'translation' || target.field === 'note' ? 2 : 1;
+
+// Frase com tradução: só espaços conta como vazia (a mesma regra do servidor).
+export const isTranslated = (item: { translation: string }) => item.translation.trim() !== '';
+
+export const countTranslated = (sentences: readonly { translation: string }[]) => sentences.filter(isTranslated).length;
+
+// Frases com tradução ou nota: o que "Dividir de novo" perderia.
+export const countWithExtras = (sentences: readonly { translation: string; note: string }[]) =>
+  sentences.filter((item) => item.translation.trim() !== '' || item.note.trim() !== '').length;
+
+// A próxima frase sem tradução depois de `after` (volta ao começo no fim da lista); -1 se todas têm.
+export function nextUntranslated(sentences: readonly { translation: string }[], after: number): number {
+  const total = sentences.length;
+  for (let step = 1; step <= total; step += 1) {
+    const index = (((after + step) % total) + total) % total;
+    if (sentences[index] !== undefined && !isTranslated(sentences[index])) return index;
+  }
+  return -1;
+}
+
+const thousands = (value: number) => value.toLocaleString('pt-BR');
 
 export const NOT_DIVIDED = 'Divida o texto em frases antes de salvar.';
 
@@ -233,10 +300,13 @@ export function toInput(values: EditorValues, base: { id: string; revision: numb
     variants: values.variants.map((variant) => ({
       ...(variant.id === undefined ? {} : { id: variant.id }),
       label: variant.label,
+      fullTranslation: variant.fullTranslation,
       sentences: variant.sentences.map((item) => ({
         ...(item.id === undefined ? {} : { id: item.id }),
         original: item.original,
         endsParagraph: item.endsParagraph,
+        translation: item.translation,
+        note: item.note,
       })),
     })),
   };
@@ -289,6 +359,28 @@ export function validate(values: EditorValues, base: { id: string; revision: num
         if (third === 'label') {
           entry.label ??= issue.message;
           mark({ field: 'variantLabel', variantKey: variant.key });
+        } else if (third === 'fullTranslation') {
+          const length = normalizeMultiline(variant.fullTranslation).length;
+          entry.fullTranslation ??= `A tradução completa passa de ${thousands(FULL_TRANSLATION_MAX)} caracteres (${thousands(length)}).`;
+          mark({ field: 'fullTranslation', variantKey: variant.key });
+        } else if (
+          third === 'sentences' &&
+          typeof issue.path[3] === 'number' &&
+          (issue.path[4] === 'translation' || issue.path[4] === 'note')
+        ) {
+          const item = variant.sentences[issue.path[3]];
+          if (item === undefined) continue;
+          const field = issue.path[4];
+          const fields = entry.fields ?? {};
+          entry.fields = fields;
+          const slot = fields[item.key] ?? {};
+          fields[item.key] = slot;
+          if (field === 'translation') {
+            slot.translation ??= `A tradução passa de ${thousands(TRANSLATION_MAX)} caracteres (${thousands(normalizeTranslation(item.translation).length)}).`;
+          } else {
+            slot.note ??= `A nota passa de ${thousands(SENTENCE_NOTE_MAX)} caracteres (${thousands(normalizeMultiline(item.note).length)}).`;
+          }
+          mark({ field, variantKey: variant.key, sentenceKey: item.key });
         } else {
           entry.sentences ??= issue.message;
           mark({ field: 'variantSentences', variantKey: variant.key });
@@ -308,6 +400,24 @@ export function validate(values: EditorValues, base: { id: string; revision: num
   if (focus !== undefined) return { ok: false, errors, focus };
   if (!parsed.success) return { ok: false, errors, focus: { field: 'title' } };
   return { ok: true, input: toInput(values, base) };
+}
+
+// Salvar confirma as sugestões que foram enviadas: a marca some só das frases que estavam marcadas, com a mesma
+// tradução, no que foi enviado. Sugestão feita enquanto o envio estava no ar fica marcada.
+export function clearSuggestions(variants: VariantState[], sent: readonly VariantState[]): VariantState[] {
+  const confirmed = new Map<string, string>();
+  for (const variant of sent) {
+    for (const item of variant.sentences) if (item.suggested === true) confirmed.set(item.key, item.translation);
+  }
+  const isConfirmed = (item: SentenceItem) => item.suggested === true && confirmed.get(item.key) === item.translation;
+  return variants.map((variant) =>
+    variant.sentences.some(isConfirmed)
+      ? {
+          ...variant,
+          sentences: variant.sentences.map((item) => (isConfirmed(item) ? { ...item, suggested: false } : item)),
+        }
+      : variant,
+  );
 }
 
 // A resposta do servidor traz os IDs de variantes e frases na ordem em que foram enviadas. Aplica-os na tela

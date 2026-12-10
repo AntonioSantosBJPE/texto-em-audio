@@ -3,12 +3,17 @@ import { LANGUAGES } from '@/domain/settings';
 import { normalizeTag, TAGS_MAX } from '@/domain/tags';
 import { SEARCH_MAX } from '@/domain/text-search';
 import {
+  FULL_TRANSLATION_MAX,
   NOTES_MAX,
+  normalizeMultiline,
   normalizeSourceUrl,
+  normalizeTranslation,
+  SENTENCE_NOTE_MAX,
   SENTENCES_MAX_PER_VARIANT,
   sentencesTextLength,
   TEXT_MAX_PER_VARIANT,
   TITLE_MAX,
+  TRANSLATION_MAX,
   VARIANT_LABEL_MAX,
   VARIANTS_MAX,
   VARIANTS_MIN,
@@ -18,16 +23,29 @@ import {
 // O mesmo esquema valida o formulário e a server function. As mensagens aparecem na tela.
 const language = z.enum(LANGUAGES, { message: 'Escolha um idioma da lista.' });
 
+// Os campos novos não têm valor padrão: um app antigo, sem eles, recebe erro em vez de apagar o que foi traduzido.
 const sentenceInput = z.strictObject({
   id: z.uuid().optional(),
   original: z.string().trim().min(1, 'A frase não pode ficar vazia.'),
   endsParagraph: z.boolean(),
+  translation: z
+    .string()
+    .transform(normalizeTranslation)
+    .pipe(z.string().max(TRANSLATION_MAX, 'A tradução da frase aceita até 2 mil caracteres.')),
+  note: z
+    .string()
+    .transform(normalizeMultiline)
+    .pipe(z.string().max(SENTENCE_NOTE_MAX, 'A nota da frase aceita até 2 mil caracteres.')),
 });
 
 const variantInput = z
   .strictObject({
     id: z.uuid().optional(),
     label: z.string().trim().max(VARIANT_LABEL_MAX, `O nome da variante aceita até ${VARIANT_LABEL_MAX} caracteres.`),
+    fullTranslation: z
+      .string()
+      .transform(normalizeMultiline)
+      .pipe(z.string().max(FULL_TRANSLATION_MAX, 'A tradução completa aceita até 30 mil caracteres.')),
     sentences: z
       .array(sentenceInput)
       .max(SENTENCES_MAX_PER_VARIANT, `Cada variante aceita até ${SENTENCES_MAX_PER_VARIANT} frases.`),
@@ -98,3 +116,12 @@ export type SaveTextData = z.output<typeof saveTextInput>;
 export const textIdInput = z.strictObject({ id: z.string().max(100) });
 
 export const searchTextsInput = z.strictObject({ term: z.string().max(SEARCH_MAX) });
+
+// `?passo=2` abre o passo das traduções; qualquer outro valor é ignorado e abre o passo 1.
+export const editorSearch = z.object({
+  passo: z
+    .union([z.literal(2), z.literal('2')])
+    .transform((): 2 => 2)
+    .optional()
+    .catch(undefined),
+});

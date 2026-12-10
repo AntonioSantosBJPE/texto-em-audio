@@ -153,6 +153,7 @@ describe('rodapé: estados', () => {
     expect(screen.getByText('#005')).toBeTruthy();
     expect(onSaved).toHaveBeenCalledWith(
       expect.objectContaining({ id: NEW_SOURCE.kind === 'new' ? NEW_SOURCE.id : '' }),
+      { next: false },
     );
     expect(
       queryClient.getQueryData<{ text: TextDocument }>(textKeys.detail(onSaved.mock.calls[0]?.[0].id))?.text.number,
