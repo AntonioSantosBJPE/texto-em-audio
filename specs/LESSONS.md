@@ -23,13 +23,14 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 - **Aconteceu:** a resposta simulada chegava antes do segundo clique, e o teste de "apagar junto com salvar" usava o mesmo
   texto, que a trava de linha já protege. Os dois continuavam verdes sem o código que deviam provar.
 - **Mudar:** em teste de corrida, deixar a primeira chamada pendente até a segunda acontecer, e confirmar por mutação
-  (mesma causa da lição da 1.1 sobre "não perde a mudança").
+  (mesma causa da lição da 1.1 sobre "não perde a mudança"). Virou regra em `.claude/rules/testing.md`.
 
 ### 2026-12-10 · 1.2b · Erro de hidratação sumiu ao reescrever o teste
 
 - **Aconteceu:** o implementador trocou a sequência do e2e e relatou o erro sem investigar. Só reproduzido a pedido; a
   causa era saltar no histórico antes de a página hidratar.
 - **Mudar:** erro no console que aparece uma vez é reproduzido e explicado antes de mexer no teste. Repete a lição da 1.2.
+  Virou regra em `.claude/rules/testing.md`.
 
 ### 2026-12-10 · 1.2 · Tela presa num texto velho ao voltar e avançar rápido
 
