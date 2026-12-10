@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { login } from './support/auth';
-import { countTexts, resetSettings, resetTexts } from './support/db';
+import { countArchived, countTexts, resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
 
 test.beforeEach(async () => {
@@ -159,6 +159,53 @@ test.describe('C-17: duas abas', () => {
     await page.unroute('**/_serverFn/**');
     await other.reload();
     await expect(other.getByRole('textbox', { name: 'Título' })).toHaveValue('Título da outra aba');
+    await other.close();
+  });
+});
+
+test.describe('C-14: texto apagado ou arquivado em outra aba', () => {
+  test('salvar um texto apagado em outra aba mostra o aviso, mantém o conteúdo e desliga o Salvar', async ({
+    page,
+  }) => {
+    const id = await createText(page, 'Texto que some');
+    const other = await openSecondTab(page, id);
+    await other.goto('/textos');
+    await other.getByRole('button', { name: 'Ações do texto Texto que some' }).click();
+    await other.getByRole('menuitem', { name: 'Apagar' }).click();
+    await other.getByRole('button', { name: 'Apagar texto' }).click();
+    await expect(other.getByRole('link', { name: 'Texto que some' })).toHaveCount(0);
+    expect(await countTexts()).toBe(0);
+
+    await page.getByRole('textbox', { name: 'Título' }).fill('Texto que some, editado');
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Este texto foi apagado.' })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue('Texto que some, editado');
+    await expect(page.getByRole('button', { name: 'Salvar' })).toBeDisabled();
+    await expect(page.getByRole('status')).toHaveText('Mudanças não salvas');
+    expect(await countTexts()).toBe(0);
+
+    // Sair ainda pergunta, porque o conteúdo não foi guardado.
+    await page.getByRole('link', { name: 'Textos', exact: true }).first().click();
+    await expect(page.getByRole('alertdialog', { name: 'Sair sem salvar?' })).toBeVisible();
+    await other.close();
+  });
+
+  test('salvar um texto arquivado em outra aba grava e ele continua arquivado', async ({ page }) => {
+    const id = await createText(page, 'Texto que descansa');
+    const other = await openSecondTab(page, id);
+    await other.goto('/textos');
+    await other.getByRole('button', { name: 'Ações do texto Texto que descansa' }).click();
+    await other.getByRole('menuitem', { name: 'Arquivar' }).click();
+    await expect(other.getByRole('link', { name: 'Texto que descansa' })).toHaveCount(0);
+    expect(await countArchived()).toBe(1);
+
+    await page.getByRole('textbox', { name: 'Título' }).fill('Texto que descansa, editado');
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page.getByRole('status')).toHaveText('Salvo');
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    expect(await countArchived()).toBe(1);
+    await page.reload();
+    await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue('Texto que descansa, editado');
     await other.close();
   });
 });

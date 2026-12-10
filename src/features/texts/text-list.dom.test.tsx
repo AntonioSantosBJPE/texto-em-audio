@@ -1,53 +1,33 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TextSummary } from '@/domain/texts';
-import { newId } from '@/shared/lib/id';
 import { axeViolations } from '@/shared/lib/test/axe';
-import { textKeys } from './queries';
+import { deferred } from '@/shared/lib/test/deferred';
 
-vi.mock('./texts.server', () => ({ saveText: vi.fn(), getText: vi.fn(), getNewTextData: vi.fn(), getTexts: vi.fn() }));
-const { TextEditorLoadError, TextList, TextListError, TextListSkeleton, countLabel, sentencesLabel } = await import(
-  './text-list'
-);
+const server = vi.hoisted(() => ({
+  saveText: vi.fn(),
+  getText: vi.fn(),
+  getNewTextData: vi.fn(),
+  getTexts: vi.fn(),
+  searchTexts: vi.fn(),
+  archiveText: vi.fn(),
+  unarchiveText: vi.fn(),
+  deleteText: vi.fn(),
+}));
+vi.mock('./texts.server', () => server);
+const { renderScreens, summary } = await import('./list-test-utils');
+const { TextEditorLoadError, TextList, TextListError, TextListSkeleton, countLabel, listCountLabel, sentencesLabel } =
+  await import('./text-list');
 
 afterEach(cleanup);
+beforeEach(() => {
+  vi.resetAllMocks();
+});
 
-function summary(overrides: Partial<TextSummary> = {}): TextSummary {
-  return { id: newId(), number: 1, title: 'Oliver Grant', phase: 'new', tags: [], sentenceCount: 3, ...overrides };
-}
+const renderWith = (Page: () => React.ReactNode, texts?: TextSummary[]) => renderScreens(texts, { Page });
 
-async function renderWith(Page: () => React.ReactNode, texts?: TextSummary[]) {
-  const queryClient = new QueryClient();
-  if (texts !== undefined) queryClient.setQueryData(textKeys.list(), texts);
-  const root = createRootRoute({ component: Page });
-  const router = createRouter({
-    routeTree: root.addChildren([
-      createRoute({ getParentRoute: () => root, path: '/textos/novo' }),
-      createRoute({ getParentRoute: () => root, path: '/textos/$textId/editar' }),
-    ]),
-    history: createMemoryHistory({ initialEntries: ['/'] }),
-  });
-  await router.load();
-  return {
-    router,
-    ...render(
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>,
-    ),
-  };
-}
-
-describe('C-20: lista de textos', () => {
+describe('lista de textos', () => {
   it('mostra os cartões na ordem recebida, com número de 3 dígitos, fase, tags e frases', async () => {
     const first = summary({
       number: 12,
@@ -56,7 +36,7 @@ describe('C-20: lista de textos', () => {
       tags: ['iniciante'],
       sentenceCount: 1,
     });
-    const second = summary({ number: 3, title: 'A Rainy Saturday', phase: 'done', sentenceCount: 0 });
+    const second = summary({ number: 3, title: 'A Rainy Saturday', phase: 'done', sentenceCount: 0, incomplete: true });
     await renderWith(TextList, [first, second]);
     const links = screen.getAllByRole('link').filter((link) => link.getAttribute('href')?.endsWith('/editar'));
     expect(links.map((link) => link.textContent)).toEqual(['The Lost Key', 'A Rainy Saturday']);
@@ -68,7 +48,9 @@ describe('C-20: lista de textos', () => {
     expect(card1?.textContent).not.toContain('1 frases');
     expect(card2?.textContent).toContain('003');
     expect(card2?.textContent).toContain('Concluído');
-    expect(card2?.textContent).toContain('sem frases');
+    expect(card2?.textContent).toContain('Incompleto · faltam frases');
+    expect(card2?.textContent).not.toContain('sem frases');
+    expect(card1?.textContent).not.toContain('Incompleto');
   });
 
   it('cada cartão tem um link com o título como nome, para a edição do texto', async () => {
@@ -130,5 +112,225 @@ describe('C-20: lista de textos', () => {
     cleanup();
     const error = await renderWith(() => <TextListError onRetry={() => {}} />);
     expect(await axeViolations(error.container)).toEqual([]);
+  });
+});
+
+const user = () => userEvent.setup();
+
+describe('C-13: estados da lista', () => {
+  const full = () => [
+    summary({ number: 3, title: 'Casa nova', phase: 'practicing', tags: ['casa'] }),
+    summary({ number: 2, title: 'Na estação', phase: 'new', tags: ['viagem'] }),
+    summary({ number: 1, title: 'Arquivado antigo', archived: true }),
+  ];
+
+  it('nenhum resultado: resumo de busca, fase e tags, e "Limpar" tira tudo', async () => {
+    server.searchTexts.mockResolvedValue([]);
+    const { router } = await renderScreens(full(), { url: '/textos?fase=dominando&tags=viagem&busca=farol' });
+    await screen.findByText('Nenhum texto encontrado');
+    expect(screen.getByText('“farol” · Dominando · #viagem')).toBeTruthy();
+    expect(screen.getByText('0 de 2 textos')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Ver arquivados (1)' })).toBeTruthy();
+    await user().click(screen.getByRole('button', { name: 'Limpar busca e filtros' }));
+    await waitFor(() => expect(router.state.location.search).toEqual({}));
+    expect(screen.getByRole('link', { name: 'Casa nova' })).toBeTruthy();
+    expect((screen.getByRole('textbox', { name: 'Buscar textos' }) as HTMLInputElement).value).toBe('');
+  });
+
+  it('tag da URL que não existe mais fica como etiqueta removível, com "Nenhum texto encontrado"', async () => {
+    const { router } = await renderScreens(full(), { url: '/textos?tags=sumiu' });
+    await screen.findByText('Nenhum texto encontrado');
+    expect(screen.getByText('#sumiu', { selector: 'p' })).toBeTruthy();
+    await user().click(screen.getByRole('button', { name: 'Remover a tag sumiu' }));
+    await waitFor(() => expect(router.state.location.search).toEqual({}));
+    expect(screen.getByRole('link', { name: 'Casa nova' })).toBeTruthy();
+  });
+
+  it('todos arquivados: convite a cadastrar e link dos arquivados, sem busca nem filtros', async () => {
+    await renderScreens([summary({ archived: true }), summary({ archived: true })]);
+    expect(screen.getByText('Todos os textos estão arquivados')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Novo texto' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Ver arquivados (2)' }).getAttribute('href')).toBe('/textos/arquivados');
+    expect(screen.queryByRole('textbox', { name: 'Buscar textos' })).toBeNull();
+  });
+
+  it('sem arquivados, o link dos arquivados não aparece', async () => {
+    await renderScreens([summary()]);
+    expect(screen.queryByRole('link', { name: /Ver arquivados/ })).toBeNull();
+  });
+
+  it('tela de arquivados: lista só os arquivados, do mais novo ao mais antigo, e o vazio', async () => {
+    const older = summary({ number: 1, title: 'Mais antigo', archived: true, createdAt: '2026-01-01T00:00:00.000Z' });
+    const newer = summary({ number: 2, title: 'Mais novo', archived: true, createdAt: '2026-02-01T00:00:00.000Z' });
+    await renderScreens([older, newer, summary({ title: 'Ativo' })], { url: '/textos/arquivados' });
+    expect(screen.getByRole('heading', { level: 1, name: 'Arquivados' })).toBeTruthy();
+    expect(screen.getAllByRole('listitem').map((card) => within(card).getByRole('heading').textContent)).toEqual([
+      'Mais novo',
+      'Mais antigo',
+    ]);
+    expect(screen.getByRole('link', { name: 'Textos' }).getAttribute('href')).toBe('/textos');
+    cleanup();
+    await renderScreens([summary()], { url: '/textos/arquivados' });
+    expect(screen.getByText('Nenhum texto arquivado')).toBeTruthy();
+  });
+});
+
+describe('filtros e ordem', () => {
+  const texts = () => [
+    summary({
+      number: 3,
+      title: 'Casa nova',
+      phase: 'practicing',
+      tags: ['casa'],
+      createdAt: '2026-03-01T00:00:00.000Z',
+    }),
+    summary({
+      number: 2,
+      title: 'Árvore',
+      phase: 'new',
+      tags: ['casa', 'viagem'],
+      createdAt: '2026-02-01T00:00:00.000Z',
+    }),
+    summary({ number: 1, title: 'Zebra', phase: 'new', createdAt: '2026-01-01T00:00:00.000Z' }),
+  ];
+  const titles = () => screen.getAllByRole('listitem').map((card) => within(card).getByRole('heading').textContent);
+
+  it('fase filtra, os números das fases e o total do cabeçalho não mudam, e o contador diz "1 de 3"', async () => {
+    const { router } = await renderScreens(texts(), { url: '/textos?fase=praticando' });
+    expect(titles()).toEqual(['Casa nova']);
+    expect(screen.getByText('1 de 3 textos')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Novo\s+2/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Todos\s+3/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Praticando/ }).getAttribute('aria-pressed')).toBe('true');
+    await user().click(screen.getByRole('button', { name: /Todos/ }));
+    await waitFor(() => expect(router.state.location.search).toEqual({}));
+    expect(titles()).toHaveLength(3);
+    expect(screen.getByText('3 textos', { selector: 'span' })).toBeTruthy();
+  });
+
+  it('tags somam (E) pelo menu, que continua aberto ao marcar várias; só mostra tags dos não arquivados', async () => {
+    const withArchived = [...texts(), summary({ archived: true, tags: ['so-arquivado'] })];
+    const { router } = await renderScreens(withArchived);
+    const u = user();
+    await u.click(screen.getByRole('button', { name: 'Filtrar por tag' }));
+    expect(screen.queryByRole('menuitemcheckbox', { name: '#so-arquivado' })).toBeNull();
+    await u.click(screen.getByRole('menuitemcheckbox', { name: '#casa' }));
+    await u.click(screen.getByRole('menuitemcheckbox', { name: '#viagem' }));
+    expect(screen.getByRole('menu')).toBeTruthy();
+    await waitFor(() => expect(router.state.location.search).toEqual({ tags: 'casa,viagem' }));
+    expect(titles()).toEqual(['Árvore']);
+    expect(screen.getByRole('button', { name: 'Remover a tag casa' })).toBeTruthy();
+  });
+
+  it('sem nenhuma tag nos textos, o "+ tag" não aparece', async () => {
+    await renderScreens([summary()]);
+    expect(screen.queryByRole('button', { name: 'Filtrar por tag' })).toBeNull();
+  });
+
+  it('as três ordens, pelo menu e pela URL', async () => {
+    const { router } = await renderScreens(texts());
+    expect(titles()).toEqual(['Casa nova', 'Árvore', 'Zebra']);
+    const u = user();
+    await u.click(screen.getByRole('button', { name: /Ordenar/ }));
+    await u.click(screen.getByRole('menuitemradio', { name: 'Título' }));
+    await waitFor(() => expect(router.state.location.search).toEqual({ ordem: 'titulo' }));
+    expect(titles()).toEqual(['Árvore', 'Casa nova', 'Zebra']);
+    await u.click(screen.getByRole('button', { name: /Ordenar/ }));
+    await u.click(screen.getByRole('menuitemradio', { name: 'Número' }));
+    await waitFor(() => expect(titles()).toEqual(['Zebra', 'Árvore', 'Casa nova']));
+  });
+
+  it('contador no singular', () => {
+    expect(listCountLabel(1, 1, false)).toBe('1 texto');
+    expect(listCountLabel(0, 1, true)).toBe('0 de 1 texto');
+    expect(listCountLabel(1, 20, true)).toBe('1 de 20 textos');
+    expect(listCountLabel(20, 20, false)).toBe('20 textos');
+  });
+});
+
+describe('campo de busca e URL', () => {
+  const texts = () => [summary({ number: 2, title: 'Rain' }), summary({ number: 1, title: 'Sun' })];
+
+  it('Enter aplica na hora e "x" limpa na hora, devolvendo o foco ao campo', async () => {
+    server.searchTexts.mockResolvedValue([]);
+    const { router } = await renderScreens(texts());
+    const u = user();
+    const field = screen.getByRole('textbox', { name: 'Buscar textos' });
+    await u.type(field, 'rain{Enter}');
+    expect(router.state.location.search).toEqual({ busca: 'rain' });
+    await u.click(screen.getByRole('button', { name: 'Limpar busca' }));
+    expect(router.state.location.search).toEqual({});
+    expect((field as HTMLInputElement).value).toBe('');
+    expect(document.activeElement).toBe(field);
+  });
+
+  it('busca só com espaços ou acento solto vale como sem busca: lista inteira, nada consultado, URL sem busca', async () => {
+    server.searchTexts.mockResolvedValue([]);
+    const { router } = await renderScreens(texts(), { url: '/textos?busca=%20%20' });
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    const u = user();
+    const field = screen.getByRole('textbox', { name: 'Buscar textos' });
+    await u.type(field, '\u0301{Enter}');
+    expect(router.state.location.search).toEqual({});
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(server.searchTexts).not.toHaveBeenCalled();
+  });
+
+  it('a URL muda por fora: o campo acompanha e o timer pendente não escreve por cima', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      server.searchTexts.mockResolvedValue([]);
+      const { router } = await renderScreens(texts(), { url: '/textos?busca=sun' });
+      const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const field = screen.getByRole('textbox', { name: 'Buscar textos' }) as HTMLInputElement;
+      expect(field.value).toBe('sun');
+      await u.type(field, 'ny');
+      // Menu "Textos": lista limpa antes dos 300 ms.
+      await router.navigate({ to: '/textos' });
+      await waitFor(() => expect(field.value).toBe(''));
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(router.state.location.search).toEqual({});
+      expect(field.value).toBe('');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('saiu da lista com a tela seguinte ainda carregando: o timer não leva a navegação de volta à lista', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      server.searchTexts.mockResolvedValue([]);
+      const slow = deferred<null>();
+      const { router } = await renderScreens(texts(), { newLoader: () => slow.promise });
+      const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      await u.type(screen.getByRole('textbox', { name: 'Buscar textos' }), 'ra');
+      // A lista segue montada enquanto o loader de "novo" não responde; os 300 ms vencem nesse intervalo.
+      void router.navigate({ to: '/textos/novo' });
+      await vi.advanceTimersByTimeAsync(1000);
+      slow.resolve(null);
+      await waitFor(() => expect(screen.getByText('Cadastro novo')).toBeTruthy());
+      expect(router.state.location.pathname).toBe('/textos/novo');
+      expect(router.state.location.search).toEqual({});
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('digitar espera 300 ms e abrir um cartão antes disso não perde o termo', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      server.searchTexts.mockResolvedValue([]);
+      const { router } = await renderScreens(texts());
+      const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      await u.type(screen.getByRole('textbox', { name: 'Buscar textos' }), 'ra');
+      expect(router.state.location.search).toEqual({});
+      await u.click(screen.getByRole('link', { name: 'Sun' }));
+      await waitFor(() => expect(router.state.location.pathname).toMatch(/editar$/));
+      router.history.back();
+      await waitFor(() => expect(router.state.location.pathname).toBe('/textos'));
+      expect(router.state.location.search).toEqual({ busca: 'ra' });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

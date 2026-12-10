@@ -38,3 +38,29 @@ export async function countTexts(): Promise<number> {
     await client.end();
   }
 }
+
+async function withClient<T>(run: (client: Client, owner: string) => Promise<T>): Promise<T> {
+  const client = new Client({ connectionString: withDatabase(testDatabaseUrl(), E2E_DB_NAME) });
+  await client.connect();
+  try {
+    return await run(client, `(select id from "user" where email = '${E2E_USER.email}')`);
+  } finally {
+    await client.end();
+  }
+}
+
+// A fase só muda pelo estudo (1.4 em diante); o e2e a ajusta direto no banco.
+export async function setPhase(title: string, phase: string) {
+  await withClient((client, owner) =>
+    client.query(`update text set phase = $1 where title = $2 and user_id = ${owner}`, [phase, title]),
+  );
+}
+
+export async function countArchived(): Promise<number> {
+  return withClient(async (client, owner) => {
+    const result = await client.query(
+      `select count(*)::int as total from text where user_id = ${owner} and archived_at is not null`,
+    );
+    return result.rows[0].total;
+  });
+}

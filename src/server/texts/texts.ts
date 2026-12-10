@@ -1,5 +1,7 @@
-import { and, asc, count, desc, eq, inArray, notExists, notInArray, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, notExists, notInArray, type SQL, sql } from 'drizzle-orm';
 import { isLanguage, type Language } from '@/domain/settings';
+import { isIncomplete } from '@/domain/text-list';
+import { parseSearchTerm, type SearchTerm } from '@/domain/text-search';
 import {
   PHASES,
   type Phase,
@@ -11,6 +13,7 @@ import {
 import { newId } from '@/shared/lib/id';
 import type { Db } from '../db/client';
 import { sentence, tag, textTable, textTag, textVariant } from '../db/schema';
+import { normalizeSql } from '../db/schema/search-normalize';
 import { readSettings } from '../settings/settings';
 
 // O teste usa a conexão da transação; o app, o pool. Os dois têm a mesma interface de consulta.
@@ -113,6 +116,8 @@ export async function readTextForEdit(db: Executor, userId: string, id: string):
   return { status: 'found', text, userTags: await listUserTags(db, userId) };
 }
 
+// Todos os textos do usuário, arquivados inclusive (`archived`): a lista mostra os ativos e conta os arquivados, a
+// tela de arquivados mostra o resto. Sem frases no payload, só contagens.
 export async function listTexts(db: Executor, userId: string): Promise<TextSummary[]> {
   const rows = await db.select().from(textTable).where(eq(textTable.userId, userId)).orderBy(desc(textTable.number));
   if (rows.length === 0) return [];
@@ -128,30 +133,71 @@ export async function listTexts(db: Executor, userId: string): Promise<TextSumma
     .from(textVariant)
     .where(inArray(textVariant.textId, textIds))
     .orderBy(asc(textVariant.position));
-  const firstVariant = new Map<string, string>();
-  for (const variant of variantRows)
-    if (!firstVariant.has(variant.textId)) firstVariant.set(variant.textId, variant.id);
-  const counts =
-    firstVariant.size === 0
+  const countRows =
+    variantRows.length === 0
       ? []
       : await db
           .select({ variantId: sentence.variantId, total: count() })
           .from(sentence)
-          .where(inArray(sentence.variantId, [...firstVariant.values()]))
+          .where(
+            inArray(
+              sentence.variantId,
+              variantRows.map((variant) => variant.id),
+            ),
+          )
           .groupBy(sentence.variantId);
-  const totalByVariant = new Map(counts.map((row) => [row.variantId, row.total]));
+  const totalByVariant = new Map(countRows.map((row) => [row.variantId, row.total]));
+  const countsByText = new Map<string, number[]>();
+  for (const variant of variantRows) {
+    const counts = countsByText.get(variant.textId) ?? [];
+    counts.push(totalByVariant.get(variant.id) ?? 0);
+    countsByText.set(variant.textId, counts);
+  }
   return rows.map((row) => {
-    const variantId = firstVariant.get(row.id);
     if (!isPhase(row.phase)) throw new Error('Fase desconhecida em text');
+    const counts = countsByText.get(row.id) ?? [];
     return {
       id: row.id,
       number: row.number,
       title: row.title,
       phase: row.phase,
       tags: tagRows.filter((item) => item.textId === row.id).map((item) => item.name),
-      sentenceCount: variantId === undefined ? 0 : (totalByVariant.get(variantId) ?? 0),
+      // Frases da primeira variante.
+      sentenceCount: counts[0] ?? 0,
+      incomplete: isIncomplete(counts),
+      archived: row.archivedAt !== null,
+      createdAt: row.createdAt.toISOString(),
     };
   });
+}
+
+// Só os IDs dos textos ativos do usuário que casam com o termo; fase, tags e ordem ficam no navegador. O termo passa
+// pela mesma normalização das colunas (`normalizeSql`). `%`, `_` e `\` valem como texto. Cada ramo do UNION usa o
+// índice de trigramas de uma tabela; um OR entre tabelas os impediria. Termo de 1 ou 2 letras não usa o índice.
+export function searchQuery(userId: string, term: SearchTerm): SQL | null {
+  if (term.kind === 'empty') return null;
+  const byNumber = (value: number | null) =>
+    value === null
+      ? null
+      : sql`select t.id from ${textTable} t where t.user_id = ${userId} and t.archived_at is null and t.number = ${value}`;
+  if (term.kind === 'number') {
+    return byNumber(term.number);
+  }
+  const pattern = sql`'%' || ${normalizeSql(sql`${term.text.replace(/[\\%_]/g, '\\$&')}::text`)} || '%'`;
+  const branches = [
+    sql`select t.id from ${textTable} t where t.user_id = ${userId} and t.archived_at is null and t.title_search like ${pattern}`,
+    sql`select t.id from ${sentence} s join ${textVariant} v on v.id = s.variant_id join ${textTable} t on t.id = v.text_id
+      where s.original_search like ${pattern} and t.user_id = ${userId} and t.archived_at is null`,
+    byNumber(term.number),
+  ].filter((branch) => branch !== null);
+  return sql.join(branches, sql` union `);
+}
+
+export async function searchTexts(db: Executor, userId: string, raw: string): Promise<string[]> {
+  const query = searchQuery(userId, parseSearchTerm(raw));
+  if (query === null) return [];
+  const result = await db.execute<{ id: string }>(query);
+  return result.rows.map((row) => row.id);
 }
 
 // Compara o conteúdo, sem IDs: o reenvio de uma resposta perdida traz frases sem ID.
@@ -240,6 +286,19 @@ async function writeVariantsAndSentences(db: Executor, textId: string, input: Te
   }
 }
 
+// Tag sem texto some. Roda sob a trava do usuário, então nenhum outro salvamento está ligando a tag agora.
+async function deleteUnusedTags(db: Executor, userId: string) {
+  await db
+    .delete(tag)
+    .where(
+      and(eq(tag.userId, userId), notExists(db.select({ one: sql`1` }).from(textTag).where(eq(textTag.tagId, tag.id)))),
+    );
+}
+
+async function lockUser(db: Executor, userId: string) {
+  await db.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`text-save:${userId}`}, 0))`);
+}
+
 async function writeTags(db: Executor, userId: string, textId: string, names: readonly string[]) {
   await db.delete(textTag).where(eq(textTag.textId, textId));
   if (names.length > 0) {
@@ -260,19 +319,14 @@ async function writeTags(db: Executor, userId: string, textId: string, names: re
       }),
     );
   }
-  // Tag sem texto some. Roda sob a trava do usuário, então nenhum outro salvamento está ligando a tag agora.
-  await db
-    .delete(tag)
-    .where(
-      and(eq(tag.userId, userId), notExists(db.select({ one: sql`1` }).from(textTag).where(eq(textTag.tagId, tag.id)))),
-    );
+  await deleteUnusedTags(db, userId);
 }
 
 // Grava o documento inteiro numa transação. A trava do usuário (advisory) ordena criações, números e tags; a linha
 // do texto é travada ao conferir a versão. Tudo ou nada: qualquer erro desfaz.
 export async function saveText(db: Executor, userId: string, input: TextInput): Promise<SaveTextResult> {
   return db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`text-save:${userId}`}, 0))`);
+    await lockUser(tx, userId);
     const [existing] = await tx
       .select()
       .from(textTable)
@@ -320,4 +374,37 @@ export async function saveText(db: Executor, userId: string, input: TextInput): 
     await writeTags(tx, userId, row.id, input.tags);
     return { status: 'saved', text: await loadDocument(tx, row) };
   });
+}
+
+export type ArchiveResult = { status: 'ok' } | { status: 'not-found' };
+
+// Arquivar e desarquivar não mexem na revisão nem em `updated_at` (não é edição do conteúdo) e repetir não muda
+// nada. Texto que não existe, que já foi apagado ou que é de outro usuário: `not-found`, o mesmo para os três.
+async function setArchived(db: Executor, userId: string, id: string, archived: boolean): Promise<ArchiveResult> {
+  if (!UUID.test(id)) return { status: 'not-found' };
+  const rows = await db
+    .update(textTable)
+    .set({
+      archivedAt: archived ? sql`coalesce(${textTable.archivedAt}, now())` : null,
+      updatedAt: sql`${textTable.updatedAt}`,
+    })
+    .where(and(eq(textTable.id, id), eq(textTable.userId, userId)))
+    .returning({ id: textTable.id });
+  return rows.length === 0 ? { status: 'not-found' } : { status: 'ok' };
+}
+
+export const archiveText = (db: Executor, userId: string, id: string) => setArchived(db, userId, id, true);
+export const unarchiveText = (db: Executor, userId: string, id: string) => setArchived(db, userId, id, false);
+
+// Remove o texto (variantes, frases e vínculos de tag saem em cascata) e as tags que ficaram sem texto. Mesma trava
+// do salvamento: um salvamento simultâneo termina antes ou depois, nunca no meio. Apagar o que já não existe é
+// sucesso, igual a apagar texto de outro usuário (nada revela se existe).
+export async function deleteText(db: Executor, userId: string, id: string): Promise<{ status: 'ok' }> {
+  if (!UUID.test(id)) return { status: 'ok' };
+  await db.transaction(async (tx) => {
+    await lockUser(tx, userId);
+    await tx.delete(textTable).where(and(eq(textTable.id, id), eq(textTable.userId, userId)));
+    await deleteUnusedTags(tx, userId);
+  });
+  return { status: 'ok' };
 }

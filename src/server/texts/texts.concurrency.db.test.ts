@@ -8,7 +8,7 @@ import { newId } from '@/shared/lib/id';
 import type { Db } from '../db/client';
 import * as schema from '../db/schema';
 import { sentence, tag, textTable, user } from '../db/schema';
-import { listUserTags, readText, saveText } from './texts';
+import { deleteText, listUserTags, readText, saveText } from './texts';
 import { asInput, draft } from './texts.fixtures';
 
 // Conexões de verdade (a transação do `useTestDb` usa uma só e não enfileira nada): prova a trava do usuário e da
@@ -117,6 +117,77 @@ describe('textos (gravações simultâneas)', () => {
       expect([removed.status, added.status]).toEqual(['saved', 'saved']);
       expect(second?.tags).toEqual(['partilhada']);
       expect(tags).toEqual(['partilhada']);
+    }
+  });
+
+  it('C-06: apagar junto com salvar o mesmo texto não deixa sobra', async () => {
+    const all = await rounds(async (userId) => {
+      const first = await saveText(db, userId, draft({ tags: ['solta'] }));
+      if (first.status !== 'saved') throw new Error('criação falhou');
+      const [saved] = await Promise.all([
+        saveText(db, userId, asInput(first.text, { title: 'Novo', tags: ['solta', 'nova'] })),
+        deleteText(db, userId, first.text.id),
+      ]);
+      const remaining = await readText(db, userId, first.text.id);
+      const variants = await db
+        .select({ id: schema.textVariant.id })
+        .from(schema.textVariant)
+        .where(eq(schema.textVariant.textId, first.text.id));
+      const links = await db.select().from(schema.textTag).where(eq(schema.textTag.textId, first.text.id));
+      return { saved, remaining, variants: variants.length, links: links.length, tags: await listUserTags(db, userId) };
+    });
+    for (const { saved, remaining, variants, links, tags } of all) {
+      // Salvou e apagou depois (nada sobra), ou apagou e o salvamento viu "não encontrado".
+      expect(['saved', 'not-found']).toContain(saved.status);
+      expect(remaining).toBeNull();
+      expect(variants).toBe(0);
+      expect(links).toBe(0);
+      expect(tags).toEqual([]);
+    }
+  });
+  // Ordem forçada, sem depender de sorte: uma transação à parte segura a trava do usuário, e só soltamos quando as duas
+  // operações já estão esperando por ela (pg_locks). Sem `lockUser` em `deleteText`, o apagar passaria direto e só uma
+  // operação estaria na fila.
+  it('C-06: apagar o único texto com a tag enquanto outro salva com a mesma tag respeita a trava do usuário', async () => {
+    const userId = await freshUser();
+    const first = await saveText(db, userId, draft({ tags: ['solta'] }));
+    if (first.status !== 'saved') throw new Error('criação falhou');
+    const holder = await pool.connect();
+    let released = false;
+    try {
+      await holder.query('begin');
+      await holder.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [`text-save:${userId}`]);
+      const removing = deleteText(db, userId, first.text.id);
+      const saving = saveText(db, userId, draft({ title: 'Outro', tags: ['solta'] }));
+      const waiting = async () => {
+        const result = await pool.query(
+          `select count(*)::int as total from pg_locks
+            where locktype = 'advisory' and not granted
+              and database = (select oid from pg_database where datname = current_database())`,
+        );
+        return result.rows[0].total as number;
+      };
+      const deadline = Date.now() + 5000;
+      // biome-ignore lint/performance/noAwaitInLoops: polling sequencial até as duas operações entrarem na fila
+      while ((await waiting()) < 2 && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      expect(await waiting()).toBe(2);
+      await holder.query('commit');
+      released = true;
+      const [, saved] = await Promise.all([removing, saving]);
+      expect(saved.status).toBe('saved');
+      const links = await db
+        .select({ name: tag.name })
+        .from(schema.textTag)
+        .innerJoin(tag, eq(tag.id, schema.textTag.tagId))
+        .where(eq(tag.userId, userId));
+      expect(links.map((row) => row.name)).toEqual(['solta']);
+      expect(await listUserTags(db, userId)).toEqual(['solta']);
+      expect(await readText(db, userId, first.text.id)).toBeNull();
+    } finally {
+      if (!released) await holder.query('rollback');
+      holder.release();
     }
   });
 });

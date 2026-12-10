@@ -1,0 +1,108 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useRef } from 'react';
+import type { TextSummary } from '@/domain/texts';
+import type { Notice } from '@/shared/components/notice-region';
+import { textKeys } from './queries';
+import { archiveText, deleteText, unarchiveText } from './texts.server';
+
+type Show = (notice: Omit<Notice, 'key'>) => void;
+type Kind = 'archive' | 'unarchive';
+
+const FAIL_MESSAGE: Record<Kind, string> = {
+  archive: 'Não foi possível arquivar',
+  unarchive: 'Não foi possível desarquivar',
+};
+const OK_MESSAGE: Record<Kind, string> = { archive: 'Texto arquivado', unarchive: 'Texto desarquivado' };
+
+// Arquivar, desarquivar e apagar. O cartão só muda depois da resposta do servidor; com a resposta, o cache da lista
+// já reflete o resultado e só depois a lista é pedida de novo: se esse pedido falhar, o cartão não fica na tela como
+// se nada tivesse acontecido.
+export function useTextActions({ show, onLeave }: { show: Show; onLeave: (id: string) => void }) {
+  const queryClient = useQueryClient();
+  const busy = useRef(new Set<string>());
+  const showRef = useRef(show);
+  showRef.current = show;
+  const onLeaveRef = useRef(onLeave);
+  onLeaveRef.current = onLeave;
+
+  const refresh = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: textKeys.list() });
+    void queryClient.invalidateQueries({ queryKey: textKeys.searches() });
+  }, [queryClient]);
+
+  const dropFromSearches = useCallback(
+    (id: string) =>
+      queryClient.setQueriesData<string[]>({ queryKey: textKeys.searches() }, (ids) =>
+        ids?.filter((current) => current !== id),
+      ),
+    [queryClient],
+  );
+
+  const forget = useCallback(
+    (id: string) => {
+      onLeaveRef.current(id);
+      queryClient.setQueryData<TextSummary[]>(textKeys.list(), (list) => list?.filter((text) => text.id !== id));
+      dropFromSearches(id);
+      refresh();
+    },
+    [dropFromSearches, queryClient, refresh],
+  );
+
+  const toggle = useCallback(
+    async (kind: Kind, id: string) => {
+      const key = `${kind}:${id}`;
+      if (busy.current.has(key)) return;
+      busy.current.add(key);
+      try {
+        const result = await (kind === 'archive' ? archiveText : unarchiveText)({ data: { id } });
+        if (result.status === 'ok') {
+          onLeaveRef.current(id);
+          queryClient.setQueryData<TextSummary[]>(textKeys.list(), (list) =>
+            list?.map((text) => (text.id === id ? { ...text, archived: kind === 'archive' } : text)),
+          );
+          if (kind === 'archive') dropFromSearches(id);
+          refresh();
+          showRef.current({ kind: 'ok', message: OK_MESSAGE[kind] });
+        } else {
+          forget(id);
+          showRef.current({ kind: 'info', message: 'Este texto já foi apagado.' });
+        }
+      } catch {
+        showRef.current({
+          kind: 'bad',
+          message: FAIL_MESSAGE[kind],
+          retry: () => void toggle(kind, id),
+        });
+      } finally {
+        busy.current.delete(key);
+      }
+    },
+    [dropFromSearches, forget, queryClient, refresh],
+  );
+
+  const archive = useCallback((text: TextSummary) => void toggle('archive', text.id), [toggle]);
+  const unarchive = useCallback((text: TextSummary) => void toggle('unarchive', text.id), [toggle]);
+
+  // Falha volta como `false`: a falha aparece no próprio diálogo, que continua aberto.
+  const remove = useCallback(
+    async (id: string): Promise<boolean> => {
+      const key = `delete:${id}`;
+      if (busy.current.has(key)) return false;
+      busy.current.add(key);
+      try {
+        await deleteText({ data: { id } });
+        forget(id);
+        queryClient.removeQueries({ queryKey: textKeys.detail(id) });
+        showRef.current({ kind: 'ok', message: 'Texto apagado' });
+        return true;
+      } catch {
+        return false;
+      } finally {
+        busy.current.delete(key);
+      }
+    },
+    [forget, queryClient],
+  );
+
+  return { archive, unarchive, remove };
+}

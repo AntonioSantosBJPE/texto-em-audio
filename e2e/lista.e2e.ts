@@ -45,7 +45,7 @@ test('lista: mais recente primeiro, cartão leva à edição, e o estado novo ap
   await createText(page, 'Segundo texto', 'Only one sentence.');
 
   await page.getByRole('link', { name: 'Textos', exact: true }).first().click();
-  await expect(page.getByText('2 textos', { exact: true })).toBeVisible();
+  await expect(page.locator('p', { hasText: /^2 textos$/ })).toBeVisible();
   const cards = page.getByRole('listitem');
   await expect(cards.nth(0)).toContainText('002');
   await expect(cards.nth(0)).toContainText('Segundo texto');
@@ -147,7 +147,7 @@ test('voltar à lista mostra o texto que outra aba criou depois (a lista nunca v
   await expect(page).toHaveURL(/\/ajustes$/);
   await page.getByRole('link', { name: 'Textos', exact: true }).first().click();
   await expect(page.getByRole('link', { name: 'Texto da outra aba' })).toBeVisible();
-  await expect(page.getByText('2 textos', { exact: true })).toBeVisible();
+  await expect(page.locator('p', { hasText: /^2 textos$/ })).toBeVisible();
 });
 
 for (const [name, open, heading] of [

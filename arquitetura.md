@@ -73,6 +73,9 @@ i18n, RLS/multi-tenant, prova de plano de consulta, camadas por módulo de API.
 - Números de progresso (escutas, tempo, ofensiva) são calculados a partir dos eventos.
   Exceção: `text.phase`, gravada na mesma transação do evento `phase_change`.
 - Texto com histórico é arquivado (`archived_at`); apagar de verdade só vale para texto sem eventos.
+- Busca de textos no Postgres: título e frase têm uma coluna gerada, sem acento nem maiúscula (`title_search`,
+  `original_search`), com índice de trigramas (`pg_trgm`, extensão criada na migração). A busca devolve só os IDs;
+  fase, tags e ordem filtram no navegador.
 
 ### Tabelas do MVP
 

@@ -1,0 +1,93 @@
+import { clampSearch, isBlankSearch } from './text-search';
+import { PHASES, type Phase, type TextSummary } from './texts';
+
+export const TEXT_ORDERS = ['recent', 'number', 'title'] as const;
+export type TextOrder = (typeof TEXT_ORDERS)[number];
+export const DEFAULT_ORDER: TextOrder = 'recent';
+
+export type ListFilters = { search: string; phase: Phase | null; tags: string[]; order: TextOrder };
+export const NO_FILTERS: ListFilters = { search: '', phase: null, tags: [], order: DEFAULT_ORDER };
+
+// Valores da URL em português.
+const PHASE_PARAMS: Record<Phase, string> = {
+  new: 'novo',
+  unraveling: 'desvendando',
+  practicing: 'praticando',
+  mastering: 'dominando',
+  done: 'concluido',
+};
+const ORDER_PARAMS: Record<Exclude<TextOrder, 'recent'>, string> = { number: 'numero', title: 'titulo' };
+
+export type ListSearchParams = { busca?: string; fase?: string; tags?: string; ordem?: string };
+
+// O roteador lê "?busca=12" como número; aqui volta a ser texto. Zeros à esquerda ("012") só sobrevivem se o
+// valor chegou como texto: quem escreve a URL precisa mantê-lo assim.
+function asText(value: unknown): string {
+  if (typeof value === 'string') return value;
+  return typeof value === 'number' && Number.isFinite(value) ? String(value) : '';
+}
+
+// O termo da busca escrito à mão: "true" e "null" o roteador lê como booleano e nulo, mas são texto. Número reescrito
+// pelo leitor ("1e3" vira 1000) fica como chegou.
+function asSearchTerm(value: unknown): string {
+  if (typeof value === 'boolean' || value === null) return String(value);
+  return asText(value);
+}
+
+// Valor inválido é ignorado, sem erro.
+export function parseListSearch(raw: Record<string, unknown>): ListFilters {
+  const phaseParam = asText(raw.fase);
+  const phase = PHASES.find((candidate) => PHASE_PARAMS[candidate] === phaseParam) ?? null;
+  const orderParam = asText(raw.ordem);
+  const order = TEXT_ORDERS.find((candidate) => candidate !== 'recent' && ORDER_PARAMS[candidate] === orderParam);
+  const tags = asText(raw.tags)
+    .split(',')
+    .map((name) => name.trim())
+    .filter((name, index, all) => name !== '' && all.indexOf(name) === index);
+  const search = clampSearch(asSearchTerm(raw.busca));
+  return { search: isBlankSearch(search) ? '' : search, phase, tags, order: order ?? DEFAULT_ORDER };
+}
+
+// Só o que difere do padrão entra na URL.
+export function listSearchParams(filters: ListFilters): ListSearchParams {
+  const params: ListSearchParams = {};
+  if (!isBlankSearch(filters.search)) params.busca = filters.search;
+  if (filters.phase !== null) params.fase = PHASE_PARAMS[filters.phase];
+  if (filters.tags.length > 0) params.tags = filters.tags.join(',');
+  if (filters.order !== 'recent') params.ordem = ORDER_PARAMS[filters.order];
+  return params;
+}
+
+// Incompleto: alguma variante sem frase (um texto sem variante também não tem o que estudar).
+export function isIncomplete(sentenceCountPerVariant: readonly number[]): boolean {
+  return sentenceCountPerVariant.length === 0 || sentenceCountPerVariant.some((count) => count === 0);
+}
+
+type Filterable = Pick<TextSummary, 'phase' | 'tags'>;
+
+// Uma fase por vez; as tags somam (E).
+export function filterTexts<T extends Filterable>(
+  texts: readonly T[],
+  filters: Pick<ListFilters, 'phase' | 'tags'>,
+): T[] {
+  return texts.filter(
+    (text) =>
+      (filters.phase === null || text.phase === filters.phase) &&
+      filters.tags.every((name) => text.tags.includes(name)),
+  );
+}
+
+const titleCollator = new Intl.Collator('pt-BR', { sensitivity: 'base' });
+
+// Recentes: cadastro mais novo primeiro. Número: crescente. Título: A a Z sem diferenciar acento, empate pelo número.
+export function sortTexts<T extends Pick<TextSummary, 'number' | 'title'> & { createdAt: string }>(
+  texts: readonly T[],
+  order: TextOrder,
+): T[] {
+  const sorted = [...texts];
+  if (order === 'number') return sorted.sort((a, b) => a.number - b.number);
+  if (order === 'title') {
+    return sorted.sort((a, b) => titleCollator.compare(a.title, b.title) || a.number - b.number);
+  }
+  return sorted.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.number - a.number);
+}

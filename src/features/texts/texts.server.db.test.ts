@@ -16,7 +16,8 @@ vi.mock('@/server/db/client', () => ({
   db: new Proxy({}, { get: (_target, key) => Reflect.get(current.db as object, key) }),
 }));
 
-const { getNewTextData, getText, getTexts, saveText } = await import('./texts.server');
+const { getNewTextData, getText, getTexts, saveText, searchTexts, archiveText, unarchiveText, deleteText } =
+  await import('./texts.server');
 
 // `__executeServer` é a entrada que o Start usa no servidor: roda `authed`, valida a entrada e só então o handler.
 // Sem o compilador do Start o handler em si não é ligado aqui (a lógica dele é testada em server/texts).
@@ -68,6 +69,10 @@ describe('server functions de textos', () => {
     expect(status(await execute(getNewTextData))).toBe(401);
     expect(status(await execute(getText, { id: newId() }))).toBe(401);
     expect(status(await execute(saveText, valid()))).toBe(401);
+    expect(status(await execute(searchTexts, { term: 'a' }))).toBe(401);
+    expect(status(await execute(archiveText, { id: newId() }))).toBe(401);
+    expect(status(await execute(unarchiveText, { id: newId() }))).toBe(401);
+    expect(status(await execute(deleteText, { id: newId() }))).toBe(401);
   });
 
   it('com sessão e entrada válida, passam pelo middleware e pela validação', async () => {
@@ -75,6 +80,17 @@ describe('server functions de textos', () => {
     expect((await execute(getNewTextData)).error).toBeUndefined();
     expect((await execute(getText, { id: newId() })).error).toBeUndefined();
     expect((await execute(saveText, valid())).error).toBeUndefined();
+    expect((await execute(searchTexts, { term: 'a' })).error).toBeUndefined();
+    expect((await execute(archiveText, { id: newId() })).error).toBeUndefined();
+    expect((await execute(unarchiveText, { id: newId() })).error).toBeUndefined();
+    expect((await execute(deleteText, { id: newId() })).error).toBeUndefined();
+    expect((await execute(deleteText, { id: newId(), userId: 'outro' })).error).toBeInstanceOf(Error);
+  });
+
+  it('a busca recusa termo com mais de 100 caracteres e campo de usuário vindo do cliente', async () => {
+    expect((await execute(searchTexts, { term: 'a'.repeat(101) })).error).toBeInstanceOf(Error);
+    expect((await execute(searchTexts, { term: 'a', userId: 'outro' })).error).toBeInstanceOf(Error);
+    expect((await execute(searchTexts, { term: 'a'.repeat(100) })).error).toBeUndefined();
   });
 
   it('a validação normaliza tags e fonte (o handler recebe o que o esquema devolve)', async () => {

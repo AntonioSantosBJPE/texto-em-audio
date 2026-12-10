@@ -1,5 +1,7 @@
+import { sql } from 'drizzle-orm';
 import { boolean, index, integer, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 import { user } from './auth';
+import { normalizeSql } from './search-normalize';
 
 const timestamps = {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -26,9 +28,16 @@ export const textTable = pgTable(
     translationLanguage: text('translation_language').notNull(),
     phase: text('phase').notNull().default('new'),
     notes: text('notes').notNull().default(''),
+    // Arquivado some da lista e da busca; salvar não muda.
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
+    // Título normalizado para a busca (ver search-normalize.ts); o Postgres mantém.
+    titleSearch: text('title_search').generatedAlwaysAs(normalizeSql(sql`title`)),
     ...timestamps,
   },
-  (table) => [unique('text_user_id_number_unique').on(table.userId, table.number)],
+  (table) => [
+    unique('text_user_id_number_unique').on(table.userId, table.number),
+    index('text_title_search_trgm_idx').using('gin', table.titleSearch.op('gin_trgm_ops')),
+  ],
 );
 
 export const tag = pgTable(
@@ -82,7 +91,11 @@ export const sentence = pgTable(
     position: integer('position').notNull(),
     original: text('original').notNull(),
     endsParagraph: boolean('ends_paragraph').notNull().default(false),
+    originalSearch: text('original_search').generatedAlwaysAs(normalizeSql(sql`original`)),
     ...timestamps,
   },
-  (table) => [index('sentence_variant_id_position_idx').on(table.variantId, table.position)],
+  (table) => [
+    index('sentence_variant_id_position_idx').on(table.variantId, table.position),
+    index('sentence_original_search_trgm_idx').using('gin', table.originalSearch.op('gin_trgm_ops')),
+  ],
 );
