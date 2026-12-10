@@ -111,5 +111,8 @@ Enviar o áudio de cada variante pelo passo 3 do cadastro, direto do navegador a
 ## Limites aceitos
 
 - Duração e onda vêm do navegador, e o servidor só confere os limites: o dono do texto é o único que as usa.
-- Arquivo muito longo pode não caber na memória de um celular; aparece como "não foi possível ler".
+- Ler o arquivo gasta memória conforme a duração: 50 min chegam a 2,4 GB no computador. Num celular, um áudio assim pode
+  aparecer como "não foi possível ler" ou fechar a aba. Textos de poucos minutos não sofrem com isso.
+- Sair do texto nos instantes de "Conferindo…" não desfaz a confirmação: o áudio pode ficar salvo.
+- Quem tem a tela aberta enquanto o áudio é trocado em outra aba vê o antigo até a consulta ser refeita.
 - Arquivo que sobrou fica no storage até o próximo envio do usuário.

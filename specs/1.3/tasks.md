@@ -75,3 +75,9 @@ do Playwright, build de produção, máquina local, envio ao Garage local:
 - 2026-12-10: dono aprovou protótipo, spec, plano e os ajustes em `arquitetura.md` e `design/README.md`
 - 2026-12-10: lote A (T01 a T04) ao implementador (Sonnet): entregue; o Garage recusa tamanho e tipo diferentes dos assinados
 - 2026-12-10: lote B (T05 a T08) ao implementador (Sonnet): entregue
+- 2026-12-10: verificação (Sonnet) e conformance (Haiku): nada bloqueia; faltava provar a confirmação repetida depois da
+  troca e a invalidação das consultas; a aba da variante não dizia "enviando"
+- 2026-12-10: percurso do orquestrador no navegador do T3 Code sobre o build (menu "⋯", arquivo inválido, envio de 24 MB
+  segurado no meio, troca de passo, diálogo de saída, falha ao trocar, "Tentar de novo", "Concluir", lista; 1280 escuro e
+  390 claro); achado: falha ao trocar não tinha como voltar ao áudio atual
+- 2026-12-10: lote de correções ao implementador (Sonnet)
