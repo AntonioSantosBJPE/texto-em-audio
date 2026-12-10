@@ -74,3 +74,13 @@ export function isValidPeaks(value: readonly number[]): boolean {
 export function isValidDurationMs(value: number): boolean {
   return Number.isInteger(value) && value >= 1 && value <= AUDIO_DURATION_MAX_MS;
 }
+
+// O áudio pronto de uma variante, como a tela o mostra (nome, duração, tamanho e onda).
+export type VariantAudio = {
+  id: string;
+  fileName: string;
+  sizeBytes: number;
+  durationMs: number;
+  peaks: number[];
+};
+export type TextAudio = VariantAudio & { variantId: string };

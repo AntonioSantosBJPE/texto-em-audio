@@ -11,6 +11,11 @@ const BAR_COLORS = ['bg-phase-desvendar', 'bg-phase-praticar', 'bg-phase-dominar
 export const cardLinkId = (id: string) => `text-link-${id}`;
 export const cardActionsId = (id: string) => `text-actions-${id}`;
 
+const INCOMPLETE_LABEL = {
+  sentences: 'Incompleto · faltam frases',
+  audio: 'Incompleto · falta áudio',
+} as const;
+
 export function sentencesLabel(count: number): string {
   if (count === 0) return 'sem frases';
   return count === 1 ? '1 frase' : `${count} frases`;
@@ -91,15 +96,15 @@ export const TextCard = memo(function TextCard({ text, actions }: { text: TextSu
       </div>
       <div className="col-start-2 col-end-4 flex min-w-0 flex-wrap items-center gap-1.5 desk:col-[2/4]">
         <Badge variant={phase.variant}>{phase.label}</Badge>
-        {text.incomplete && (
+        {text.incompleteReason !== null && (
           <span className="inline-flex items-center rounded-full border border-dashed border-[color-mix(in_oklab,var(--phase-praticar)_60%,transparent)] px-2 py-1 text-[11px] leading-none font-semibold text-[color-mix(in_oklab,var(--phase-praticar)_70%,var(--foreground))] desk:px-[9px] desk:py-[5px] desk:text-xs">
-            Incompleto · faltam frases
+            {INCOMPLETE_LABEL[text.incompleteReason]}
           </span>
         )}
         {text.tags.map((tag) => (
           <Badge key={tag}>{tag}</Badge>
         ))}
-        {!text.incomplete && (
+        {text.incompleteReason === null && (
           <span className="font-mono text-[11px] font-medium text-muted-foreground desk:ml-auto desk:text-xs">
             {sentencesLabel(text.sentenceCount)}
           </span>

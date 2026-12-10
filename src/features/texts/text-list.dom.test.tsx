@@ -36,7 +36,13 @@ describe('lista de textos', () => {
       tags: ['iniciante'],
       sentenceCount: 1,
     });
-    const second = summary({ number: 3, title: 'A Rainy Saturday', phase: 'done', sentenceCount: 0, incomplete: true });
+    const second = summary({
+      number: 3,
+      title: 'A Rainy Saturday',
+      phase: 'done',
+      sentenceCount: 0,
+      incompleteReason: 'sentences',
+    });
     await renderWith(TextList, [first, second]);
     const links = screen.getAllByRole('link').filter((link) => link.getAttribute('href')?.endsWith('/editar'));
     expect(links.map((link) => link.textContent)).toEqual(['The Lost Key', 'A Rainy Saturday']);

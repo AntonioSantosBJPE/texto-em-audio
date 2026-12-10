@@ -58,11 +58,6 @@ export function listSearchParams(filters: ListFilters): ListSearchParams {
   return params;
 }
 
-// Incompleto: alguma variante sem frase (um texto sem variante também não tem o que estudar).
-export function isIncomplete(sentenceCountPerVariant: readonly number[]): boolean {
-  return sentenceCountPerVariant.length === 0 || sentenceCountPerVariant.some((count) => count === 0);
-}
-
 export type IncompleteReason = 'sentences' | 'audio';
 
 // Um só motivo por texto, o primeiro passo que falta: frases antes de áudio. Texto sem variante não tem o que estudar.

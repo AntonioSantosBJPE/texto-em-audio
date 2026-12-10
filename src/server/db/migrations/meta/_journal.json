@@ -36,6 +36,13 @@
       "when": 1796908644273,
       "tag": "0004_first_lady_vermin",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796924669859,
+      "tag": "0005_left_tyrannus",
+      "breakpoints": true
     }
   ]
 }

@@ -638,14 +638,15 @@ describe('textos (banco)', () => {
       );
       await getDb().update(textTable).set({ archivedAt: new Date() }).where(eq(textTable.id, complete.id));
       const list = await listTexts(getDb(), me);
-      expect(list.map((t) => [t.title, t.incomplete, t.archived])).toEqual([
-        ['Incompleto', true, false],
-        ['Completo', false, true],
+      expect(list.map((t) => [t.title, t.incompleteReason, t.archived])).toEqual([
+        ['Incompleto', 'sentences', false],
+        // Tem frases, mas ainda sem áudio.
+        ['Completo', 'audio', true],
       ]);
       expect(list[0]).toMatchObject({ id: incomplete.id, sentenceCount: 1 });
       expect(Date.parse(list[0]?.createdAt ?? '')).not.toBeNaN();
       expect(Object.keys(list[0] ?? {}).sort()).toEqual(
-        ['archived', 'createdAt', 'id', 'incomplete', 'number', 'phase', 'sentenceCount', 'tags', 'title'].sort(),
+        ['archived', 'createdAt', 'id', 'incompleteReason', 'number', 'phase', 'sentenceCount', 'tags', 'title'].sort(),
       );
     });
 

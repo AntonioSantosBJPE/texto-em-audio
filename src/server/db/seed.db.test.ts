@@ -62,7 +62,9 @@ describe('seedTexts', () => {
       [5, 'mastering'],
     ]);
     expect(texts.every((text) => text.tags.includes('exemplo'))).toBe(true);
-    expect(texts.filter((text) => text.incomplete).map((text) => text.title)).toEqual(['The Night Market']);
+    expect(texts.filter((text) => text.incompleteReason === 'sentences').map((text) => text.title)).toEqual([
+      'The Night Market',
+    ]);
     expect(texts.filter((text) => text.archived).map((text) => text.title)).toEqual(['A Quiet Harbor']);
     const variants = await getDb().select().from(textVariant);
     expect(variants.filter((variant) => variant.label !== '').map((variant) => variant.label)).toEqual([

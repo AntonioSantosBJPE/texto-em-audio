@@ -1,5 +1,6 @@
 import type { SentenceDraft } from './sentences';
 import type { Language } from './settings';
+import type { IncompleteReason } from './text-list';
 
 export const TITLE_MAX = 120;
 export const SOURCE_URL_MAX = 2000;
@@ -118,8 +119,8 @@ export type TextSummary = {
   tags: string[];
   // Frases da primeira variante.
   sentenceCount: number;
-  // Alguma variante sem frase.
-  incomplete: boolean;
+  // O primeiro que falta: frases, depois áudio (ver `incompleteReason`); null quando está completo.
+  incompleteReason: IncompleteReason | null;
   archived: boolean;
   // ISO 8601.
   createdAt: string;

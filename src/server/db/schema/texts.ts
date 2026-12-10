@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { boolean, index, integer, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import { audioFile } from './audio';
 import { user } from './auth';
 import { normalizeSql } from './search-normalize';
 
@@ -76,6 +77,8 @@ export const textVariant = pgTable(
       .references(() => textTable.id, { onDelete: 'cascade' }),
     label: text('label').notNull().default(''),
     position: integer('position').notNull(),
+    // Opcional; soltar o áudio (apagar o registro) deixa a variante sem áudio.
+    audioFileId: uuid('audio_file_id').references(() => audioFile.id, { onDelete: 'set null' }),
     // Tradução da variante inteira, em texto puro; vazia até a pessoa escrever.
     fullTranslation: text('full_translation').notNull().default(''),
     ...timestamps,

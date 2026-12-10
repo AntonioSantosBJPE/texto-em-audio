@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   filterTexts,
   incompleteReason,
-  isIncomplete,
   type ListFilters,
   listSearchParams,
   NO_FILTERS,
@@ -20,16 +19,6 @@ const item = (id: string, overrides: Partial<Item> = {}): Item => ({
   tags: [],
   createdAt: '2026-01-01T00:00:00.000Z',
   ...overrides,
-});
-
-describe('C-01: incompleto', () => {
-  it('alguma variante sem frase deixa o texto incompleto', () => {
-    expect(isIncomplete([3])).toBe(false);
-    expect(isIncomplete([3, 0])).toBe(true);
-    expect(isIncomplete([0])).toBe(true);
-    expect(isIncomplete([2, 5, 1])).toBe(false);
-    expect(isIncomplete([])).toBe(true);
-  });
 });
 
 describe('C-01: motivo do incompleto', () => {

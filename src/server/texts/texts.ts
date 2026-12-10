@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, inArray, notExists, notInArray, type SQL, sql } from 'drizzle-orm';
 import { isLanguage, type Language } from '@/domain/settings';
-import { isIncomplete } from '@/domain/text-list';
+import { incompleteReason } from '@/domain/text-list';
 import { parseSearchTerm, type SearchTerm } from '@/domain/text-search';
 import {
   PHASES,
@@ -12,10 +12,13 @@ import {
   type VariantDraft,
 } from '@/domain/texts';
 import { newId } from '@/shared/lib/id';
+import { type AudioRef, audioOfVariantsLeaving, removeAudioFiles } from '../audio/audio';
 import type { Db } from '../db/client';
 import { sentence, tag, textTable, textTag, textVariant } from '../db/schema';
 import { normalizeSql } from '../db/schema/search-normalize';
 import { readSettings } from '../settings/settings';
+import type { StorageAdapter } from '../storage/storage';
+import { lockUser } from './lock';
 
 // O teste usa a conexão da transação; o app, o pool. Os dois têm a mesma interface de consulta.
 export type Executor = Pick<Db, 'select' | 'insert' | 'update' | 'delete' | 'execute' | 'transaction'>;
@@ -137,7 +140,7 @@ export async function listTexts(db: Executor, userId: string): Promise<TextSumma
     .where(inArray(textTag.textId, textIds))
     .orderBy(asc(textTag.position));
   const variantRows = await db
-    .select({ id: textVariant.id, textId: textVariant.textId })
+    .select({ id: textVariant.id, textId: textVariant.textId, audioFileId: textVariant.audioFileId })
     .from(textVariant)
     .where(inArray(textVariant.textId, textIds))
     .orderBy(asc(textVariant.position));
@@ -155,15 +158,15 @@ export async function listTexts(db: Executor, userId: string): Promise<TextSumma
           )
           .groupBy(sentence.variantId);
   const totalByVariant = new Map(countRows.map((row) => [row.variantId, row.total]));
-  const countsByText = new Map<string, number[]>();
+  const variantsByText = new Map<string, { sentenceCount: number; hasAudio: boolean }[]>();
   for (const variant of variantRows) {
-    const counts = countsByText.get(variant.textId) ?? [];
-    counts.push(totalByVariant.get(variant.id) ?? 0);
-    countsByText.set(variant.textId, counts);
+    const variants = variantsByText.get(variant.textId) ?? [];
+    variants.push({ sentenceCount: totalByVariant.get(variant.id) ?? 0, hasAudio: variant.audioFileId !== null });
+    variantsByText.set(variant.textId, variants);
   }
   return rows.map((row) => {
     if (!isPhase(row.phase)) throw new Error('Fase desconhecida em text');
-    const counts = countsByText.get(row.id) ?? [];
+    const variants = variantsByText.get(row.id) ?? [];
     return {
       id: row.id,
       number: row.number,
@@ -171,8 +174,8 @@ export async function listTexts(db: Executor, userId: string): Promise<TextSumma
       phase: row.phase,
       tags: tagRows.filter((item) => item.textId === row.id).map((item) => item.name),
       // Frases da primeira variante.
-      sentenceCount: counts[0] ?? 0,
-      incomplete: isIncomplete(counts),
+      sentenceCount: variants[0]?.sentenceCount ?? 0,
+      incompleteReason: incompleteReason(variants),
       archived: row.archivedAt !== null,
       createdAt: row.createdAt.toISOString(),
     };
@@ -227,7 +230,7 @@ function sameContent(current: TextDocument, input: TextInput): boolean {
   );
 }
 
-async function writeVariantsAndSentences(db: Executor, textId: string, input: TextInput) {
+async function writeVariantsAndSentences(db: Executor, textId: string, input: TextInput): Promise<AudioRef[]> {
   const existingVariants = await db
     .select({ id: textVariant.id })
     .from(textVariant)
@@ -287,6 +290,8 @@ async function writeVariantsAndSentences(db: Executor, textId: string, input: Te
         updatedAt: new Date(),
       },
     });
+  // Os arquivos das variantes que saem são apagados do storage depois do commit (quem chama).
+  const released = await audioOfVariantsLeaving(db, textId, keptVariantIds);
   await db.delete(textVariant).where(and(eq(textVariant.textId, textId), notInArray(textVariant.id, keptVariantIds)));
   const keptSentenceIds = sentenceRows.map((row) => row.id ?? '');
   await db
@@ -312,6 +317,7 @@ async function writeVariantsAndSentences(db: Executor, textId: string, input: Te
         },
       });
   }
+  return released;
 }
 
 // Tag sem texto some. Roda sob a trava do usuário, então nenhum outro salvamento está ligando a tag agora.
@@ -321,10 +327,6 @@ async function deleteUnusedTags(db: Executor, userId: string) {
     .where(
       and(eq(tag.userId, userId), notExists(db.select({ one: sql`1` }).from(textTag).where(eq(textTag.tagId, tag.id)))),
     );
-}
-
-async function lockUser(db: Executor, userId: string) {
-  await db.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`text-save:${userId}`}, 0))`);
 }
 
 async function writeTags(db: Executor, userId: string, textId: string, names: readonly string[]) {
@@ -352,8 +354,16 @@ async function writeTags(db: Executor, userId: string, textId: string, names: re
 
 // Grava o documento inteiro numa transação. A trava do usuário (advisory) ordena criações, números e tags; a linha
 // do texto é travada ao conferir a versão. Tudo ou nada: qualquer erro desfaz.
-export async function saveText(db: Executor, userId: string, input: TextInput): Promise<SaveTextResult> {
-  return db.transaction(async (tx) => {
+// `storage` apaga, depois do commit, o áudio das variantes que saíram; sem ele o registro fica e a limpeza do próximo
+// envio cuida do arquivo.
+export async function saveText(
+  db: Executor,
+  userId: string,
+  input: TextInput,
+  storage?: StorageAdapter,
+): Promise<SaveTextResult> {
+  let released: AudioRef[] = [];
+  const result = await db.transaction(async (tx): Promise<SaveTextResult> => {
     await lockUser(tx, userId);
     const [existing] = await tx
       .select()
@@ -398,10 +408,12 @@ export async function saveText(db: Executor, userId: string, input: TextInput): 
       row = updated;
     }
 
-    await writeVariantsAndSentences(tx, row.id, input);
+    released = await writeVariantsAndSentences(tx, row.id, input);
     await writeTags(tx, userId, row.id, input.tags);
     return { status: 'saved', text: await loadDocument(tx, row) };
   });
+  if (storage) await removeAudioFiles(db, storage, released);
+  return result;
 }
 
 export type ArchiveResult = { status: 'ok' } | { status: 'not-found' };
@@ -427,12 +439,25 @@ export const unarchiveText = (db: Executor, userId: string, id: string) => setAr
 // Remove o texto (variantes, frases e vínculos de tag saem em cascata) e as tags que ficaram sem texto. Mesma trava
 // do salvamento: um salvamento simultâneo termina antes ou depois, nunca no meio. Apagar o que já não existe é
 // sucesso, igual a apagar texto de outro usuário (nada revela se existe).
-export async function deleteText(db: Executor, userId: string, id: string): Promise<{ status: 'ok' }> {
+export async function deleteText(
+  db: Executor,
+  userId: string,
+  id: string,
+  storage?: StorageAdapter,
+): Promise<{ status: 'ok' }> {
   if (!UUID.test(id)) return { status: 'ok' };
+  let released: AudioRef[] = [];
   await db.transaction(async (tx) => {
     await lockUser(tx, userId);
+    // As chaves são lidas aqui, sob a trava; os arquivos saem do storage só depois do commit.
+    const [owned] = await tx
+      .select({ id: textTable.id })
+      .from(textTable)
+      .where(and(eq(textTable.id, id), eq(textTable.userId, userId)));
+    released = owned ? await audioOfVariantsLeaving(tx, owned.id) : [];
     await tx.delete(textTable).where(and(eq(textTable.id, id), eq(textTable.userId, userId)));
     await deleteUnusedTags(tx, userId);
   });
+  if (storage) await removeAudioFiles(db, storage, released);
   return { status: 'ok' };
 }
