@@ -50,11 +50,29 @@ const valid = (): Json => ({
   translationLanguage: 'pt-BR',
   notes: '',
   tags: ['a'],
-  variants: [{ label: '', sentences: [{ original: 'One.', endsParagraph: true }] }],
+  variants: [
+    {
+      label: '',
+      fullTranslation: '',
+      sentences: [{ original: 'One.', endsParagraph: true, translation: '', note: '' }],
+    },
+  ],
 });
 const withChange = (change: Json): Json => ({ ...valid(), ...change });
 const variants = (count: number): Json[] =>
-  Array.from({ length: count }, (_, index) => ({ label: `V${index}`, sentences: [] }));
+  Array.from({ length: count }, (_, index) => ({ label: `V${index}`, fullTranslation: '', sentences: [] }));
+const oneSentence = (change: Json): Json => ({
+  variants: [
+    {
+      label: '',
+      fullTranslation: '',
+      sentences: [{ original: 'One.', endsParagraph: true, translation: '', note: '', ...change }],
+    },
+  ],
+});
+const withFull = (fullTranslation: string): Json => ({
+  variants: [{ label: '', fullTranslation, sentences: [] }],
+});
 
 describe('server functions de textos', () => {
   const getDb = useTestDb();
@@ -108,17 +126,45 @@ describe('server functions de textos', () => {
       ['notas de 20001 caracteres', withChange({ notes: 'a'.repeat(20_001) })],
       [
         'texto de 20001 caracteres numa variante',
-        withChange({ variants: [{ label: '', sentences: [{ original: 'a'.repeat(20_001), endsParagraph: true }] }] }),
+        withChange({
+          variants: [
+            {
+              label: '',
+              fullTranslation: '',
+              sentences: [{ original: 'a'.repeat(20_001), endsParagraph: true, translation: '', note: '' }],
+            },
+          ],
+        }),
       ],
       [
         '501 frases',
         withChange({
           variants: [
-            { label: '', sentences: Array.from({ length: 501 }, () => ({ original: 'a.', endsParagraph: false })) },
+            {
+              label: '',
+              fullTranslation: '',
+              sentences: Array.from({ length: 501 }, () => ({
+                original: 'a.',
+                endsParagraph: false,
+                translation: '',
+                note: '',
+              })),
+            },
           ],
         }),
       ],
-      ['frase vazia', withChange({ variants: [{ label: '', sentences: [{ original: ' ', endsParagraph: true }] }] })],
+      [
+        'frase vazia',
+        withChange({
+          variants: [
+            {
+              label: '',
+              fullTranslation: '',
+              sentences: [{ original: ' ', endsParagraph: true, translation: '', note: '' }],
+            },
+          ],
+        }),
+      ],
       ['idioma fora da lista', withChange({ language: 'ja' })],
       ['idioma de tradução fora da lista', withChange({ translationLanguage: 'xx' })],
       ['idiomas iguais', withChange({ language: 'es', translationLanguage: 'es' })],
@@ -130,8 +176,8 @@ describe('server functions de textos', () => {
         'nomes de variante repetidos',
         withChange({
           variants: [
-            { label: 'A', sentences: [] },
-            { label: 'a', sentences: [] },
+            { label: 'A', fullTranslation: '', sentences: [] },
+            { label: 'a', fullTranslation: '', sentences: [] },
           ],
         }),
       ],
@@ -139,12 +185,15 @@ describe('server functions de textos', () => {
         'variante sem nome entre duas',
         withChange({
           variants: [
-            { label: 'A', sentences: [] },
-            { label: ' ', sentences: [] },
+            { label: 'A', fullTranslation: '', sentences: [] },
+            { label: ' ', fullTranslation: '', sentences: [] },
           ],
         }),
       ],
-      ['nome de variante com 41 caracteres', withChange({ variants: [{ label: 'a'.repeat(41), sentences: [] }] })],
+      [
+        'nome de variante com 41 caracteres',
+        withChange({ variants: [{ label: 'a'.repeat(41), fullTranslation: '', sentences: [] }] }),
+      ],
       ['11 tags', withChange({ tags: Array.from({ length: 11 }, (_, index) => `t${index}`) })],
       ['tag vazia depois de normalizar', withChange({ tags: ['###'] })],
       ['tags repetidas', withChange({ tags: ['a', '#A'] })],
@@ -152,6 +201,16 @@ describe('server functions de textos', () => {
       ['revisão fracionária', withChange({ revision: 1.5 })],
       ['ID do texto que não é UUID', withChange({ id: 'abc' })],
       ['campo desconhecido (userId do cliente)', withChange({ userId: 'outro' })],
+      ['tradução da frase de 2001 caracteres', withChange(oneSentence({ translation: 'a'.repeat(2001) }))],
+      ['nota da frase de 2001 caracteres', withChange(oneSentence({ note: 'a'.repeat(2001) }))],
+      ['tradução completa de 30001 caracteres', withChange(withFull('a'.repeat(30_001)))],
+      [
+        'frase sem os campos novos (app antigo)',
+        withChange({
+          variants: [{ label: '', fullTranslation: '', sentences: [{ original: 'One.', endsParagraph: true }] }],
+        }),
+      ],
+      ['variante sem a tradução completa (app antigo)', withChange({ variants: [{ label: '', sentences: [] }] })],
       ['sem corpo', undefined],
     ];
     it.each(invalid)('%s', async (_name, data) => {
@@ -162,6 +221,21 @@ describe('server functions de textos', () => {
       expect(await getDb().select().from(textVariant)).toEqual([]);
       expect(await getDb().select().from(sentence)).toEqual([]);
       expect(await getDb().select().from(tag)).toEqual([]);
+    });
+
+    it('nos limites exatos passa; a quebra na tradução da frase vira espaço e só espaços é vazio', async () => {
+      const { saveTextInput } = await import('./schemas');
+      const ok = (change: Json) => saveTextInput.parse(withChange(change)).variants[0]?.sentences[0];
+      const limit = ok(oneSentence({ translation: 'a'.repeat(2000), note: 'b'.repeat(2000) }));
+      expect([limit?.translation.length, limit?.note.length]).toEqual([2000, 2000]);
+      expect(saveTextInput.parse(withChange(withFull('c'.repeat(30_000)))).variants[0]?.fullTranslation).toHaveLength(
+        30_000,
+      );
+      expect(ok(oneSentence({ translation: 'Um\ndois', note: 'a\n\nb' }))).toMatchObject({
+        translation: 'Um dois',
+        note: 'a\n\nb',
+      });
+      expect(ok(oneSentence({ translation: ' \n ', note: '  ' }))).toMatchObject({ translation: '', note: '' });
     });
 
     it('as mensagens vêm em português', async () => {

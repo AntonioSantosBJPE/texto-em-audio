@@ -108,8 +108,16 @@ describe('arquivar, desarquivar e apagar (banco)', () => {
         draft({
           tags: ['so-aqui', 'partilhada'],
           variants: [
-            { label: 'A', sentences: [{ original: 'a1', endsParagraph: true }] },
-            { label: 'B', sentences: [{ original: 'b1', endsParagraph: true }] },
+            {
+              label: 'A',
+              fullTranslation: '',
+              sentences: [{ original: 'a1', endsParagraph: true, translation: '', note: '' }],
+            },
+            {
+              label: 'B',
+              fullTranslation: '',
+              sentences: [{ original: 'b1', endsParagraph: true, translation: '', note: '' }],
+            },
           ],
         }),
       );

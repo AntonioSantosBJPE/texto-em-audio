@@ -13,12 +13,20 @@ import { newId } from '@/shared/lib/id';
 import { type SaveTextInput, saveTextInput } from './schemas';
 
 // Frase na tela: `key` é a identidade local (estável entre ações); `id` é a do servidor, quando já foi salva.
-export type SentenceItem = { key: string; id?: string | undefined; original: string; endsParagraph: boolean };
+export type SentenceItem = {
+  key: string;
+  id?: string | undefined;
+  original: string;
+  endsParagraph: boolean;
+  translation: string;
+  note: string;
+};
 
 export type VariantState = {
   key: string;
   id?: string | undefined;
   label: string;
+  fullTranslation: string;
   // `text`: colando ou editando o texto completo; `list`: ajustando as frases.
   mode: 'text' | 'list';
   text: string;
@@ -44,6 +52,7 @@ export type EditorSource =
 export const emptyVariant = (label = ''): VariantState => ({
   key: newId(),
   label,
+  fullTranslation: '',
   mode: 'text',
   text: '',
   sentences: [],
@@ -75,6 +84,7 @@ export function valuesFromSource(source: EditorSource): EditorValues {
       key: newId(),
       id: variant.id,
       label: variant.label,
+      fullTranslation: variant.fullTranslation,
       mode: variant.sentences.length > 0 ? 'list' : 'text',
       text: '',
       sentences: variant.sentences.map((item) => ({ key: newId(), ...item })),
@@ -125,7 +135,7 @@ export function cutAt(items: SentenceItem[], index: number, afterWord: number): 
   const next: SentenceItem[] = [
     ...items.slice(0, index),
     { ...item, original: head.original, endsParagraph: head.endsParagraph },
-    { key: newId(), original: tail.original, endsParagraph: tail.endsParagraph },
+    { key: newId(), original: tail.original, endsParagraph: tail.endsParagraph, translation: '', note: '' },
     ...items.slice(index + 1),
   ];
   return { sentences: next, focusKey: item.key };
@@ -165,12 +175,15 @@ function cloneVariant(source: VariantState, label: string): VariantState {
   return {
     key: newId(),
     label,
+    fullTranslation: source.fullTranslation,
     mode: source.mode,
     text: source.text,
     sentences: source.sentences.map((item) => ({
       key: newId(),
       original: item.original,
       endsParagraph: item.endsParagraph,
+      translation: item.translation,
+      note: item.note,
     })),
   };
 }
@@ -233,10 +246,13 @@ export function toInput(values: EditorValues, base: { id: string; revision: numb
     variants: values.variants.map((variant) => ({
       ...(variant.id === undefined ? {} : { id: variant.id }),
       label: variant.label,
+      fullTranslation: variant.fullTranslation,
       sentences: variant.sentences.map((item) => ({
         ...(item.id === undefined ? {} : { id: item.id }),
         original: item.original,
         endsParagraph: item.endsParagraph,
+        translation: item.translation,
+        note: item.note,
       })),
     })),
   };

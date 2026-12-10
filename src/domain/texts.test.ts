@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeSourceUrl, variantLabelProblems } from './texts';
+import { normalizeMultiline, normalizeSourceUrl, normalizeTranslation, variantLabelProblems } from './texts';
 
 describe('fonte', () => {
   it('vazia vira null', () => {
@@ -42,5 +42,19 @@ describe('nomes de variante', () => {
       { index: 2, problem: 'repeated' },
     ]);
     expect(variantLabelProblems(['A', 'B'])).toEqual([]);
+  });
+});
+
+describe('normalização de tradução e nota', () => {
+  it('tradução da frase: quebra vira espaço e só espaços é vazio', () => {
+    expect(normalizeTranslation('Um\ndois')).toBe('Um dois');
+    expect(normalizeTranslation('Um \r\n\n  dois  ')).toBe('Um dois');
+    expect(normalizeTranslation(' \n \t ')).toBe('');
+  });
+
+  it('nota e tradução completa: as quebras ficam e só espaços é vazio', () => {
+    expect(normalizeMultiline('a\n\nb')).toBe('a\n\nb');
+    expect(normalizeMultiline('a\r\nb')).toBe('a\nb');
+    expect(normalizeMultiline('  \n  ')).toBe('');
   });
 });

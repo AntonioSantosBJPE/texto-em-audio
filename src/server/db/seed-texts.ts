@@ -10,7 +10,14 @@ type SeedText = {
   phase: Phase;
   tags: string[];
   notes: string;
-  variants: { label: string; text: string }[];
+  // `translations` e `notes` seguem a ordem das frases ('' onde não há); sem eles, a variante fica sem tradução.
+  variants: {
+    label: string;
+    text: string;
+    translations?: string[];
+    notes?: string[];
+    fullTranslation?: string;
+  }[];
   archived?: true;
 };
 
@@ -25,6 +32,15 @@ const SEED_TEXTS: SeedText[] = [
       {
         label: '',
         text: 'Every morning, Nina walks to the corner bakery. The baker, Mr. Alves, always smiles at her.\n\nShe buys two rolls and a small coffee. Then she sits by the window and watches the street wake up.',
+        translations: [
+          'Toda manhã, Nina vai a pé até a padaria da esquina.',
+          'O padeiro, o Sr. Alves, sempre sorri para ela.',
+          'Ela compra dois pãezinhos e um café pequeno.',
+          'Depois se senta junto à janela e vê a rua acordar.',
+        ],
+        notes: ['', '"Mr." é o tratamento antes do sobrenome.\nEm português: "Sr."', '', '"Wake up" é acordar.'],
+        fullTranslation:
+          'Toda manhã, Nina vai a pé até a padaria da esquina. O padeiro, o Sr. Alves, sempre sorri para ela.\n\nEla compra dois pãezinhos e um café pequeno. Depois se senta junto à janela e vê a rua acordar.',
       },
     ],
   },
@@ -37,6 +53,14 @@ const SEED_TEXTS: SeedText[] = [
       {
         label: 'Sem contrações',
         text: 'It is raining, so we are staying home. I am reading a book and my brother is playing chess.\n\nWe do not mind the weather. It is a good day for soup!',
+        translations: [
+          'Está chovendo, então ficamos em casa.',
+          'Eu estou lendo um livro e meu irmão está jogando xadrez.',
+          '',
+          '',
+        ],
+        fullTranslation:
+          'Está chovendo, então ficamos em casa. Eu estou lendo um livro e meu irmão está jogando xadrez.\n\nNão nos importamos com o tempo. É um bom dia para tomar sopa!',
       },
       {
         label: 'Com contrações',
@@ -88,7 +112,15 @@ function toInput(seed: SeedText): TextInput {
     translationLanguage: 'pt-BR',
     notes: seed.notes,
     tags: seed.tags,
-    variants: seed.variants.map((variant) => ({ label: variant.label, sentences: divideText(variant.text) })),
+    variants: seed.variants.map((variant) => ({
+      label: variant.label,
+      fullTranslation: variant.fullTranslation ?? '',
+      sentences: divideText(variant.text).map((sentence, index) => ({
+        ...sentence,
+        translation: variant.translations?.[index] ?? '',
+        note: variant.notes?.[index] ?? '',
+      })),
+    })),
   };
 }
 

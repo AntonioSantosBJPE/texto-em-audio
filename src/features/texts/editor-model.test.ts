@@ -24,6 +24,8 @@ const item = (key: string, original: string, endsParagraph = false, id?: string)
   key,
   original,
   endsParagraph,
+  translation: '',
+  note: '',
   ...(id === undefined ? {} : { id }),
 });
 
@@ -41,6 +43,49 @@ describe('valuesFromSource', () => {
     expect(values.variants[0]?.mode).toBe('list');
     expect(values.variants[0]?.sentences.map((s) => s.id)).toEqual(text.variants[0]?.sentences.map((s) => s.id));
     expect(new Set(values.variants[0]?.sentences.map((s) => s.key)).size).toBe(2);
+  });
+});
+
+describe('traduções e notas no documento', () => {
+  it('abrir e devolver não perde tradução, nota nem tradução completa', () => {
+    const text = savedText({
+      variants: [
+        {
+          id: '0190a000-0000-7000-8000-0000000000a1',
+          label: '',
+          fullTranslation: 'Eu sou Oliver.\n\nSou enfermeiro.',
+          sentences: [
+            {
+              id: '0190a000-0000-7000-8000-0000000000b1',
+              original: 'I am Oliver.',
+              endsParagraph: true,
+              translation: 'Eu sou Oliver.',
+              note: 'a\nb',
+            },
+            {
+              id: '0190a000-0000-7000-8000-0000000000b2',
+              original: 'I am a nurse.',
+              endsParagraph: true,
+              translation: '',
+              note: '',
+            },
+          ],
+        },
+      ],
+    });
+    const result = validate(valuesFromSource({ kind: 'edit', text }), { id: text.id, revision: text.revision });
+    if (!result.ok) throw new Error('esperava válido');
+    expect(result.input.variants[0]).toMatchObject({ fullTranslation: 'Eu sou Oliver.\n\nSou enfermeiro.' });
+    expect(result.input.variants[0]?.sentences.map((s) => [s.translation, s.note])).toEqual([
+      ['Eu sou Oliver.', 'a\nb'],
+      ['', ''],
+    ]);
+  });
+
+  it('dividir uma frase traduzida deixa a segunda parte sem tradução', () => {
+    const list = [{ ...item('a', 'One two.', true), translation: 'Um dois.', note: 'n' }];
+    const [first, second] = cutAt(list, 0, 0).sentences;
+    expect([first?.translation, first?.note, second?.translation, second?.note]).toEqual(['Um dois.', 'n', '', '']);
   });
 });
 

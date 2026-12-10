@@ -267,8 +267,18 @@ describe('C-14: variantes', () => {
       kind: 'edit',
       text: savedText({
         variants: [
-          { id: newId(), label: 'Um', sentences: [{ id: newId(), original: 'One.', endsParagraph: true }] },
-          { id: newId(), label: ' ', sentences: [{ id: newId(), original: 'Two.', endsParagraph: true }] },
+          {
+            id: newId(),
+            label: 'Um',
+            fullTranslation: '',
+            sentences: [{ id: newId(), original: 'One.', endsParagraph: true, translation: '', note: '' }],
+          },
+          {
+            id: newId(),
+            label: ' ',
+            fullTranslation: '',
+            sentences: [{ id: newId(), original: 'Two.', endsParagraph: true, translation: '', note: '' }],
+          },
         ],
       }),
     });

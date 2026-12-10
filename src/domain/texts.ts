@@ -6,6 +6,9 @@ export const SOURCE_URL_MAX = 2000;
 export const TEXT_MAX_PER_VARIANT = 20_000;
 export const SENTENCES_MAX_PER_VARIANT = 500;
 export const NOTES_MAX = 20_000;
+export const TRANSLATION_MAX = 2000;
+export const SENTENCE_NOTE_MAX = 2000;
+export const FULL_TRANSLATION_MAX = 30_000;
 export const VARIANTS_MIN = 1;
 export const VARIANTS_MAX = 4;
 export const VARIANT_LABEL_MAX = 40;
@@ -16,6 +19,7 @@ export type Phase = (typeof PHASES)[number];
 export type VariantDraft = {
   id?: string | undefined;
   label: string;
+  fullTranslation: string;
   sentences: SentenceDraft[];
 };
 
@@ -32,6 +36,16 @@ export type TextInput = {
   tags: string[];
   variants: VariantDraft[];
 };
+
+// Tradução da frase: uma linha só (quebra, com os espaços em volta, vira um espaço); só espaços é vazio.
+export function normalizeTranslation(raw: string): string {
+  return raw.replace(/\s*[\r\n]+\s*/g, ' ').trim();
+}
+
+// Nota e tradução completa: as quebras ficam; só espaços é vazio.
+export function normalizeMultiline(raw: string): string {
+  return raw.trim() === '' ? '' : raw.replace(/\r\n?/g, '\n').trim();
+}
 
 const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 // "localhost:3000" e "exemplo.com:8080" são host e porta, não um protocolo.
@@ -72,8 +86,14 @@ export function variantLabelProblems(labels: readonly string[]): VariantLabelPro
   return problems;
 }
 
-export type SentenceDocument = { id: string; original: string; endsParagraph: boolean };
-export type VariantDocument = { id: string; label: string; sentences: SentenceDocument[] };
+export type SentenceDocument = {
+  id: string;
+  original: string;
+  endsParagraph: boolean;
+  translation: string;
+  note: string;
+};
+export type VariantDocument = { id: string; label: string; fullTranslation: string; sentences: SentenceDocument[] };
 
 // O texto como está gravado: o que o servidor devolve ao ler e ao salvar.
 export type TextDocument = {

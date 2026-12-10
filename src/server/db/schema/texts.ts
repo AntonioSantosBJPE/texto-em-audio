@@ -76,6 +76,8 @@ export const textVariant = pgTable(
       .references(() => textTable.id, { onDelete: 'cascade' }),
     label: text('label').notNull().default(''),
     position: integer('position').notNull(),
+    // Tradução da variante inteira, em texto puro; vazia até a pessoa escrever.
+    fullTranslation: text('full_translation').notNull().default(''),
     ...timestamps,
   },
   (table) => [index('text_variant_text_id_position_idx').on(table.textId, table.position)],
@@ -91,6 +93,9 @@ export const sentence = pgTable(
     position: integer('position').notNull(),
     original: text('original').notNull(),
     endsParagraph: boolean('ends_paragraph').notNull().default(false),
+    // Uma linha só; a nota guarda as quebras. As duas vazias por padrão.
+    translation: text('translation').notNull().default(''),
+    note: text('note').notNull().default(''),
     originalSearch: text('original_search').generatedAlwaysAs(normalizeSql(sql`original`)),
     ...timestamps,
   },

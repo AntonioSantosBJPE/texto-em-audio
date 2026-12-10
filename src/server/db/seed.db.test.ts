@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { newId } from '@/shared/lib/id';
 import { type Auth, createAuth } from '../auth/create-auth';
 import { listTexts } from '../texts/texts';
-import { account, textTable, textVariant, user } from './schema';
+import { account, sentence, textTable, textVariant, user } from './schema';
 import { seedAccount } from './seed';
 import { seedTexts } from './seed-texts';
 import { useTestDb } from './test-db';
@@ -70,6 +70,29 @@ describe('seedTexts', () => {
       'Com contrações',
     ]);
     expect(await getDb().select().from(textVariant)).toHaveLength(6);
+  });
+
+  it('traz um texto totalmente traduzido, um pela metade e um sem nada, e a segunda rodada não muda isso', async () => {
+    await seedTexts(getDb(), userId);
+    await seedTexts(getDb(), userId);
+    const rows = await getDb()
+      .select({
+        title: textTable.title,
+        full: textVariant.fullTranslation,
+        translation: sentence.translation,
+        note: sentence.note,
+      })
+      .from(sentence)
+      .innerJoin(textVariant, eq(textVariant.id, sentence.variantId))
+      .innerJoin(textTable, eq(textTable.id, textVariant.textId));
+    const of = (title: string) => rows.filter((row) => row.title === title);
+    expect(of('The Corner Bakery')).toHaveLength(4);
+    expect(of('The Corner Bakery').every((row) => row.translation !== '' && row.full !== '')).toBe(true);
+    expect(of('The Corner Bakery').some((row) => row.note.includes('\n'))).toBe(true);
+    const half = of('A Rainy Saturday').filter((row) => row.full !== '');
+    expect(half.filter((row) => row.translation !== '')).toHaveLength(2);
+    expect(half.filter((row) => row.translation === '')).toHaveLength(2);
+    expect(of('The Lost Key').every((row) => row.translation === '' && row.note === '' && row.full === '')).toBe(true);
   });
 
   it('um texto já presente é pulado e os outros entram', async () => {

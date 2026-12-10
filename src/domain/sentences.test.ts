@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  type DistributeSentence,
+  distributeTranslation,
   divideText,
   editSentence,
   joinSentences,
@@ -93,10 +95,10 @@ describe('C-01: divisão em frases', () => {
 
   it('toda quebra de linha encerra a frase e o parágrafo', () => {
     expect(divideText('One two\nThree four. Five\r\n\r\nSix')).toEqual([
-      { original: 'One two', endsParagraph: true },
-      { original: 'Three four.', endsParagraph: false },
-      { original: 'Five', endsParagraph: true },
-      { original: 'Six', endsParagraph: true },
+      { original: 'One two', endsParagraph: true, translation: '', note: '' },
+      { original: 'Three four.', endsParagraph: false, translation: '', note: '' },
+      { original: 'Five', endsParagraph: true, translation: '', note: '' },
+      { original: 'Six', endsParagraph: true, translation: '', note: '' },
     ]);
   });
 
@@ -107,7 +109,7 @@ describe('C-01: divisão em frases', () => {
 
   it('espaços repetidos viram um só e frases novas não têm ID', () => {
     const [sentence] = divideText('  Hello    there.  ');
-    expect(sentence).toEqual({ original: 'Hello there.', endsParagraph: true });
+    expect(sentence).toEqual({ original: 'Hello there.', endsParagraph: true, translation: '', note: '' });
     expect('id' in (sentence ?? {})).toBe(false);
   });
 });
@@ -129,9 +131,9 @@ describe('C-02: texto completo', () => {
 
   it('texto montado tem linha em branco só entre parágrafos', () => {
     const joined = joinSentences([
-      { original: 'A b.', endsParagraph: false },
-      { original: 'C d.', endsParagraph: true },
-      { original: 'E f.', endsParagraph: true },
+      { original: 'A b.', endsParagraph: false, translation: '', note: '' },
+      { original: 'C d.', endsParagraph: true, translation: '', note: '' },
+      { original: 'E f.', endsParagraph: true, translation: '', note: '' },
     ]);
     expect(joined).toBe('A b. C d.\n\nE f.');
   });
@@ -139,16 +141,16 @@ describe('C-02: texto completo', () => {
 
 describe('C-03: operações nas frases', () => {
   const base: SentenceDraft[] = [
-    { id: 'a', original: 'One two three.', endsParagraph: false },
-    { id: 'b', original: 'Four five.', endsParagraph: true },
-    { id: 'c', original: 'Six seven.', endsParagraph: true },
+    { id: 'a', original: 'One two three.', endsParagraph: false, translation: '', note: '' },
+    { id: 'b', original: 'Four five.', endsParagraph: true, translation: '', note: '' },
+    { id: 'c', original: 'Six seven.', endsParagraph: true, translation: '', note: '' },
   ];
 
   it('juntar mantém o ID da primeira e o fim de parágrafo da segunda', () => {
     const result = mergeWithPrevious(base, 1);
     expect(result).toEqual([
-      { id: 'a', original: 'One two three. Four five.', endsParagraph: true },
-      { id: 'c', original: 'Six seven.', endsParagraph: true },
+      { id: 'a', original: 'One two three. Four five.', endsParagraph: true, translation: '', note: '' },
+      { id: 'c', original: 'Six seven.', endsParagraph: true, translation: '', note: '' },
     ]);
   });
 
@@ -161,8 +163,8 @@ describe('C-03: operações nas frases', () => {
     const result = splitSentence(base, 1, 'Four'.length);
     expect(result).toEqual([
       base[0],
-      { id: 'b', original: 'Four', endsParagraph: false },
-      { original: 'five.', endsParagraph: true },
+      { id: 'b', original: 'Four', endsParagraph: false, translation: '', note: '' },
+      { original: 'five.', endsParagraph: true, translation: '', note: '' },
       base[2],
     ]);
     expect('id' in (result[2] ?? {})).toBe(false);
@@ -179,22 +181,24 @@ describe('C-03: operações nas frases', () => {
       id: 'b',
       original: 'Four and five.',
       endsParagraph: true,
+      translation: '',
+      note: '',
     });
     expect(editSentence(base, 1, '   ')).toEqual(base);
   });
 
   it('apagar a última do parágrafo passa o fim para a anterior', () => {
     expect(removeSentence(base, 1)).toEqual([
-      { id: 'a', original: 'One two three.', endsParagraph: true },
-      { id: 'c', original: 'Six seven.', endsParagraph: true },
+      { id: 'a', original: 'One two three.', endsParagraph: true, translation: '', note: '' },
+      { id: 'c', original: 'Six seven.', endsParagraph: true, translation: '', note: '' },
     ]);
   });
 
   it('apagar do meio do parágrafo não mexe nos outros', () => {
     const three: SentenceDraft[] = [
-      { id: 'a', original: 'A.', endsParagraph: false },
-      { id: 'b', original: 'B.', endsParagraph: false },
-      { id: 'c', original: 'C.', endsParagraph: true },
+      { id: 'a', original: 'A.', endsParagraph: false, translation: '', note: '' },
+      { id: 'b', original: 'B.', endsParagraph: false, translation: '', note: '' },
+      { id: 'c', original: 'C.', endsParagraph: true, translation: '', note: '' },
     ];
     expect(removeSentence(three, 1)).toEqual([three[0], three[2]]);
   });
@@ -210,5 +214,140 @@ describe('C-03: operações nas frases', () => {
     editSentence(base, 0, 'x');
     removeSentence(base, 1);
     expect(base).toEqual(copy);
+  });
+});
+
+describe('C-01: tradução e nota nos ajustes', () => {
+  const at = (id: string, translation: string, note: string, endsParagraph = false): SentenceDraft => ({
+    id,
+    original: `Frase ${id}.`,
+    endsParagraph,
+    translation,
+    note,
+  });
+
+  it('corrigir o original mantém tradução e nota', () => {
+    const [edited] = editSentence([at('a', 'Sentença a.', 'nota\nem duas linhas')], 0, 'Frase nova.');
+    expect(edited).toMatchObject({ original: 'Frase nova.', translation: 'Sentença a.', note: 'nota\nem duas linhas' });
+  });
+
+  it('juntar une a tradução com espaço e a nota com quebra de linha', () => {
+    const [merged] = mergeWithPrevious([at('a', 'Um.', 'n1'), at('b', 'Dois.', 'n2', true)], 1);
+    expect(merged).toMatchObject({ id: 'a', translation: 'Um. Dois.', note: 'n1\nn2' });
+  });
+
+  it('juntar com um lado vazio fica só com o outro, sem separador sobrando', () => {
+    const only = (translation: string, note: string, first: boolean) => {
+      const filled = at('x', translation, note);
+      const empty = at('y', '', '');
+      const [merged] = mergeWithPrevious(first ? [filled, empty] : [empty, filled], 1);
+      return [merged?.translation, merged?.note];
+    };
+    expect(only('Um.', 'n1', true)).toEqual(['Um.', 'n1']);
+    expect(only('Dois.', 'n2', false)).toEqual(['Dois.', 'n2']);
+  });
+
+  it('juntar duas frases sem tradução nem nota deixa vazio', () => {
+    const [merged] = mergeWithPrevious([at('a', '', ''), at('b', '', '')], 1);
+    expect([merged?.translation, merged?.note]).toEqual(['', '']);
+  });
+
+  it('dividir deixa tradução e nota na primeira parte e a segunda nasce vazia', () => {
+    const result = splitSentence([at('a', 'Um dois.', 'nota')], 0, 'Frase'.length);
+    expect(result[0]).toMatchObject({ id: 'a', translation: 'Um dois.', note: 'nota' });
+    expect(result[1]).toMatchObject({ translation: '', note: '' });
+  });
+
+  it('apagar leva tradução e nota junto; as outras frases ficam como estão', () => {
+    const list = [at('a', 'Um.', 'n1'), at('b', 'Dois.', 'n2', true)];
+    expect(removeSentence(list, 0)).toEqual([list[1]]);
+  });
+
+  it('frase nova da divisão do texto nasce sem tradução nem nota', () => {
+    expect(divideText('One.')[0]).toMatchObject({ translation: '', note: '' });
+  });
+});
+
+describe('C-02: distribuir a tradução completa', () => {
+  // Variante: parágrafos com as quantidades dadas; `done` marca posições já traduzidas.
+  function variant(counts: number[], done: number[] = []): DistributeSentence[] {
+    return counts
+      .flatMap((count, paragraph) =>
+        Array.from({ length: count }, (_, position) => ({
+          original: `O${paragraph}${position}.`,
+          endsParagraph: position === count - 1,
+          translation: '',
+        })),
+      )
+      .map((item, index) => (done.includes(index) ? { ...item, translation: 'Já.' } : item));
+  }
+  const texts = (fills: { text: string }[]) => fills.map((fill) => fill.text);
+
+  it('mesmo número de parágrafos e de frases: preenche tudo, um a um', () => {
+    const { fills, result } = distributeTranslation(variant([2, 1]), 'A1. A2.\n\nB1.');
+    expect(fills).toEqual([
+      { index: 0, text: 'A1.' },
+      { index: 1, text: 'A2.' },
+      { index: 2, text: 'B1.' },
+    ]);
+    expect(result).toEqual({ kind: 'paragraphs', skipped: [] });
+  });
+
+  it('parágrafo com outra quantidade de frases fica de fora; os demais são preenchidos', () => {
+    const { fills, result } = distributeTranslation(variant([2, 2, 1]), 'A1. A2.\n\nB1.\n\nC1.');
+    expect(fills).toEqual([
+      { index: 0, text: 'A1.' },
+      { index: 1, text: 'A2.' },
+      { index: 4, text: 'C1.' },
+    ]);
+    expect(result).toEqual({ kind: 'paragraphs', skipped: [{ paragraph: 2, sentences: 2, translated: 1 }] });
+  });
+
+  it('número de parágrafos diferente mas mesmo total de frases: preenche na ordem', () => {
+    const { fills, result } = distributeTranslation(variant([2, 1]), 'A1. A2. A3.');
+    expect(texts(fills)).toEqual(['A1.', 'A2.', 'A3.']);
+    expect(fills.map((fill) => fill.index)).toEqual([0, 1, 2]);
+    expect(result).toEqual({ kind: 'total' });
+  });
+
+  it('nada bate: não preenche e devolve os dois totais', () => {
+    const { fills, result } = distributeTranslation(variant([2, 1]), 'A1. A2.');
+    expect(fills).toEqual([]);
+    expect(result).toEqual({ kind: 'none', sentences: 3, translated: 2 });
+  });
+
+  it('uma frase por linha vira um parágrafo por frase', () => {
+    const { fills, result } = distributeTranslation(variant([1, 1, 1]), 'A\nB\nC');
+    expect(texts(fills)).toEqual(['A', 'B', 'C']);
+    expect(result).toEqual({ kind: 'paragraphs', skipped: [] });
+  });
+
+  it('frase já traduzida no meio é mantida e ocupa o lugar no alinhamento', () => {
+    const { fills } = distributeTranslation(variant([3], [1]), 'A1. A2. A3.');
+    expect(fills).toEqual([
+      { index: 0, text: 'A1.' },
+      { index: 2, text: 'A3.' },
+    ]);
+    const total = distributeTranslation(variant([2, 1], [1]), 'A1. A2. A3.');
+    expect(total.fills).toEqual([
+      { index: 0, text: 'A1.' },
+      { index: 2, text: 'A3.' },
+    ]);
+  });
+
+  it('só espaços na tradução da frase conta como vazia', () => {
+    const list = variant([1]).map((item) => ({ ...item, translation: '   ' }));
+    expect(distributeTranslation(list, 'Um.').fills).toEqual([{ index: 0, text: 'Um.' }]);
+  });
+
+  it('tradução completa vazia ou variante sem frases não preenche nada', () => {
+    expect(distributeTranslation(variant([2]), '').result).toEqual({ kind: 'none', sentences: 2, translated: 0 });
+    expect(distributeTranslation([], 'Um.').result).toEqual({ kind: 'none', sentences: 0, translated: 1 });
+    expect(distributeTranslation([], '').fills).toEqual([]);
+  });
+
+  it('usa a mesma divisão da 1.2 (Mr. não corta)', () => {
+    const { fills } = distributeTranslation(variant([2]), 'Sr. Silva saiu. Mr. Smith ficou.');
+    expect(texts(fills)).toEqual(['Sr. Silva saiu.', 'Mr. Smith ficou.']);
   });
 });

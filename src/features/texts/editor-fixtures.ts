@@ -19,9 +19,10 @@ export function savedText(overrides: Partial<TextDocument> = {}): TextDocument {
       {
         id: newId(),
         label: '',
+        fullTranslation: '',
         sentences: [
-          { id: newId(), original: 'I am Oliver.', endsParagraph: false },
-          { id: newId(), original: 'I am a nurse.', endsParagraph: true },
+          { id: newId(), original: 'I am Oliver.', endsParagraph: false, translation: '', note: '' },
+          { id: newId(), original: 'I am a nurse.', endsParagraph: true, translation: '', note: '' },
         ],
       },
     ],
@@ -45,10 +46,13 @@ export function echoSaved(input: SaveTextInput, number = 1): TextDocument {
     variants: input.variants.map((variant) => ({
       id: variant.id ?? newId(),
       label: variant.label.trim(),
+      fullTranslation: variant.fullTranslation,
       sentences: variant.sentences.map((item) => ({
         id: item.id ?? newId(),
         original: item.original.trim(),
         endsParagraph: item.endsParagraph,
+        translation: item.translation,
+        note: item.note,
       })),
     })),
   };

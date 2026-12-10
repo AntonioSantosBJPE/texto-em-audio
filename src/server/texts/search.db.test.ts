@@ -13,7 +13,7 @@ async function createUser(db: TestDb, name: string) {
   return id;
 }
 
-const one = (original: string) => [{ original, endsParagraph: true }];
+const one = (original: string) => [{ original, endsParagraph: true, translation: '', note: '' }];
 
 describe('busca de textos (banco)', () => {
   const getDb = useTestDb();
@@ -34,7 +34,10 @@ describe('busca de textos (banco)', () => {
   async function numbered(count: number) {
     const ids: string[] = [];
     for (let index = 1; index <= count; index++) {
-      const input = draft({ title: `Texto ${index}`, variants: [{ label: '', sentences: one('Sem nada.') }] });
+      const input = draft({
+        title: `Texto ${index}`,
+        variants: [{ label: '', fullTranslation: '', sentences: one('Sem nada.') }],
+      });
       // biome-ignore lint/performance/noAwaitInLoops: o número do texto sai da ordem em que são gravados
       ids.push((await save(me, input)).id);
     }
@@ -45,7 +48,7 @@ describe('busca de textos (banco)', () => {
     it('acha por título, por frase do meio e pela segunda variante', async () => {
       const byTitle = await save(
         me,
-        draft({ title: 'The Lost Key', variants: [{ label: '', sentences: one('Nada.') }] }),
+        draft({ title: 'The Lost Key', variants: [{ label: '', fullTranslation: '', sentences: one('Nada.') }] }),
       );
       const byMiddle = await save(
         me,
@@ -54,10 +57,11 @@ describe('busca de textos (banco)', () => {
           variants: [
             {
               label: '',
+              fullTranslation: '',
               sentences: [
-                { original: 'First line.', endsParagraph: false },
-                { original: 'The rain in Spain stays mainly.', endsParagraph: false },
-                { original: 'Last line.', endsParagraph: true },
+                { original: 'First line.', endsParagraph: false, translation: '', note: '' },
+                { original: 'The rain in Spain stays mainly.', endsParagraph: false, translation: '', note: '' },
+                { original: 'Last line.', endsParagraph: true, translation: '', note: '' },
               ],
             },
           ],
@@ -68,8 +72,8 @@ describe('busca de textos (banco)', () => {
         draft({
           title: 'Terceiro',
           variants: [
-            { label: 'A', sentences: one('Nada aqui.') },
-            { label: 'B', sentences: one('A unique platypus appears.') },
+            { label: 'A', fullTranslation: '', sentences: one('Nada aqui.') },
+            { label: 'B', fullTranslation: '', sentences: one('A unique platypus appears.') },
           ],
         }),
       );
@@ -83,7 +87,10 @@ describe('busca de textos (banco)', () => {
     it('ignora acento, maiúscula, apóstrofo curvo e espaço sobrando, dos dois lados', async () => {
       const text = await save(
         me,
-        draft({ title: 'Café da MANHÃ', variants: [{ label: '', sentences: one('It’s  a “quiet”   Évening.') }] }),
+        draft({
+          title: 'Café da MANHÃ',
+          variants: [{ label: '', fullTranslation: '', sentences: one('It’s  a “quiet”   Évening.') }],
+        }),
       );
       expect((await find('cafe da manha')).sort()).toEqual([text.id]);
       expect(await find('CAFÉ')).toEqual([text.id]);
@@ -95,7 +102,10 @@ describe('busca de textos (banco)', () => {
     });
 
     it('espaço duplo gravado na frase é achado por termo com um espaço só', async () => {
-      const text = await save(me, draft({ title: 'X', variants: [{ label: '', sentences: one('um   dois') }] }));
+      const text = await save(
+        me,
+        draft({ title: 'X', variants: [{ label: '', fullTranslation: '', sentences: one('um   dois') }] }),
+      );
       expect(await find('um dois')).toEqual([text.id]);
     });
 
@@ -110,7 +120,10 @@ describe('busca de textos (banco)', () => {
 
     it('"#012" e "#12" acham só o texto 12, não títulos com 12', async () => {
       const ids = await numbered(12);
-      const decoy = await save(me, draft({ title: 'Capítulo 12', variants: [{ label: '', sentences: one('Nada.') }] }));
+      const decoy = await save(
+        me,
+        draft({ title: 'Capítulo 12', variants: [{ label: '', fullTranslation: '', sentences: one('Nada.') }] }),
+      );
       expect(await find('#12')).toEqual([ids[11]]);
       expect(await find('#012')).toEqual([ids[11]]);
       expect(await find('#12')).not.toContain(decoy.id);
@@ -120,11 +133,11 @@ describe('busca de textos (banco)', () => {
       const ids = await numbered(12);
       const inTitle = await save(
         me,
-        draft({ title: 'Capítulo 12', variants: [{ label: '', sentences: one('Nada.') }] }),
+        draft({ title: 'Capítulo 12', variants: [{ label: '', fullTranslation: '', sentences: one('Nada.') }] }),
       );
       const inSentence = await save(
         me,
-        draft({ title: 'Outro', variants: [{ label: '', sentences: one('Eram 12 gatos.') }] }),
+        draft({ title: 'Outro', variants: [{ label: '', fullTranslation: '', sentences: one('Eram 12 gatos.') }] }),
       );
       expect((await find('12')).sort()).toEqual([ids[11], inTitle.id, inSentence.id].sort());
       expect((await find('012')).sort()).toEqual([ids[11]].sort());
@@ -134,7 +147,7 @@ describe('busca de textos (banco)', () => {
     it('"#abc" é busca comum no texto', async () => {
       const text = await save(
         me,
-        draft({ title: 'Use #abc aqui', variants: [{ label: '', sentences: one('Nada.') }] }),
+        draft({ title: 'Use #abc aqui', variants: [{ label: '', fullTranslation: '', sentences: one('Nada.') }] }),
       );
       expect(await find('#abc')).toEqual([text.id]);
     });
@@ -149,16 +162,28 @@ describe('busca de textos (banco)', () => {
     it('"%", "_" e a barra invertida são texto comum', async () => {
       const percent = await save(
         me,
-        draft({ title: 'Desconto de 50% hoje', variants: [{ label: '', sentences: one('a') }] }),
+        draft({ title: 'Desconto de 50% hoje', variants: [{ label: '', fullTranslation: '', sentences: one('a') }] }),
       );
       const underscore = await save(
         me,
-        draft({ title: 'snake_case aqui', variants: [{ label: '', sentences: one('b') }] }),
+        draft({ title: 'snake_case aqui', variants: [{ label: '', fullTranslation: '', sentences: one('b') }] }),
       );
-      const slash = await save(me, draft({ title: 'Caminho a\\b', variants: [{ label: '', sentences: one('c') }] }));
-      await save(me, draft({ title: 'Desconto de 505 hoje', variants: [{ label: '', sentences: one('d') }] }));
-      await save(me, draft({ title: 'snakeXcase aqui', variants: [{ label: '', sentences: one('e') }] }));
-      await save(me, draft({ title: 'Caminho aXb', variants: [{ label: '', sentences: one('f') }] }));
+      const slash = await save(
+        me,
+        draft({ title: 'Caminho a\\b', variants: [{ label: '', fullTranslation: '', sentences: one('c') }] }),
+      );
+      await save(
+        me,
+        draft({ title: 'Desconto de 505 hoje', variants: [{ label: '', fullTranslation: '', sentences: one('d') }] }),
+      );
+      await save(
+        me,
+        draft({ title: 'snakeXcase aqui', variants: [{ label: '', fullTranslation: '', sentences: one('e') }] }),
+      );
+      await save(
+        me,
+        draft({ title: 'Caminho aXb', variants: [{ label: '', fullTranslation: '', sentences: one('f') }] }),
+      );
       expect(await find('50%')).toEqual([percent.id]);
       expect(await find('%')).toEqual([percent.id]);
       expect(await find('_')).toEqual([underscore.id]);
@@ -168,7 +193,10 @@ describe('busca de textos (banco)', () => {
     });
 
     it('termo com aspas simples não quebra a consulta', async () => {
-      const text = await save(me, draft({ title: "Rock 'n' roll", variants: [{ label: '', sentences: one('x') }] }));
+      const text = await save(
+        me,
+        draft({ title: "Rock 'n' roll", variants: [{ label: '', fullTranslation: '', sentences: one('x') }] }),
+      );
       expect(await find("'n'")).toEqual([text.id]);
       expect(await find("'; drop table text; --")).toEqual([]);
     });
@@ -178,7 +206,7 @@ describe('busca de textos (banco)', () => {
     it('arquivado não aparece, nem por título, frase ou número', async () => {
       const text = await save(
         me,
-        draft({ title: 'Guardado', variants: [{ label: '', sentences: one('frase única') }] }),
+        draft({ title: 'Guardado', variants: [{ label: '', fullTranslation: '', sentences: one('frase única') }] }),
       );
       expect(await find('guardado')).toEqual([text.id]);
       await getDb().update(textTable).set({ archivedAt: new Date() }).where(eq(textTable.id, text.id));
@@ -193,7 +221,7 @@ describe('busca de textos (banco)', () => {
     it('frase corrigida é achada pelo texto novo e não pelo antigo', async () => {
       const text = await save(
         me,
-        draft({ title: 'T', variants: [{ label: '', sentences: one('The old sentence.') }] }),
+        draft({ title: 'T', variants: [{ label: '', fullTranslation: '', sentences: one('The old sentence.') }] }),
       );
       expect(await find('old sentence')).toEqual([text.id]);
       const stored = text.variants[0]?.sentences[0];
@@ -203,7 +231,10 @@ describe('busca de textos (banco)', () => {
           {
             id: text.variants[0]?.id,
             label: '',
-            sentences: [{ id: stored?.id, original: 'A brand-new line.', endsParagraph: true }],
+            fullTranslation: '',
+            sentences: [
+              { id: stored?.id, original: 'A brand-new line.', endsParagraph: true, translation: '', note: '' },
+            ],
           },
         ],
       });
@@ -212,14 +243,20 @@ describe('busca de textos (banco)', () => {
     });
 
     it('título corrigido é achado pelo novo e não pelo antigo', async () => {
-      const text = await save(me, draft({ title: 'Antigo', variants: [{ label: '', sentences: one('x') }] }));
+      const text = await save(
+        me,
+        draft({ title: 'Antigo', variants: [{ label: '', fullTranslation: '', sentences: one('x') }] }),
+      );
       await getDb().update(textTable).set({ title: 'Novíssimo' }).where(eq(textTable.id, text.id));
       expect(await find('antigo')).toEqual([]);
       expect(await find('novissimo')).toEqual([text.id]);
     });
 
     it('as colunas geradas acompanham o dado gravado direto', async () => {
-      const text = await save(me, draft({ title: 'T', variants: [{ label: '', sentences: one('abc') }] }));
+      const text = await save(
+        me,
+        draft({ title: 'T', variants: [{ label: '', fullTranslation: '', sentences: one('abc') }] }),
+      );
       await getDb().update(sentence).set({ original: 'Ação ÚNICA' });
       const rows = await getDb().execute<{ s: string }>(sql`select original_search as s from ${sentence}`);
       expect(rows.rows.map((row) => row.s)).toEqual(['acao unica']);
@@ -229,11 +266,14 @@ describe('busca de textos (banco)', () => {
     it('não acha texto de outro usuário', async () => {
       const mine = await save(
         me,
-        draft({ title: 'Segredo meu', variants: [{ label: '', sentences: one('palavra rara') }] }),
+        draft({ title: 'Segredo meu', variants: [{ label: '', fullTranslation: '', sentences: one('palavra rara') }] }),
       );
       const theirs = await save(
         other,
-        draft({ title: 'Segredo deles', variants: [{ label: '', sentences: one('palavra rara') }] }),
+        draft({
+          title: 'Segredo deles',
+          variants: [{ label: '', fullTranslation: '', sentences: one('palavra rara') }],
+        }),
       );
       expect(await find('segredo')).toEqual([mine.id]);
       expect(await find('palavra rara')).toEqual([mine.id]);
@@ -249,12 +289,13 @@ describe('busca de textos (banco)', () => {
           variants: [
             {
               label: 'A',
+              fullTranslation: '',
               sentences: [
-                { original: 'repete', endsParagraph: false },
-                { original: 'repete', endsParagraph: true },
+                { original: 'repete', endsParagraph: false, translation: '', note: '' },
+                { original: 'repete', endsParagraph: true, translation: '', note: '' },
               ],
             },
-            { label: 'B', sentences: one('repete') },
+            { label: 'B', fullTranslation: '', sentences: one('repete') },
           ],
         }),
       );
