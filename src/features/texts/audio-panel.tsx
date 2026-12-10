@@ -1,4 +1,4 @@
-import { File as FileIcon, Upload } from 'lucide-react';
+import { FileMusic, Upload } from 'lucide-react';
 import { type DragEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import type { VariantAudio } from '@/domain/audio';
 import { formatDuration } from '@/shared/lib/format-duration';
@@ -43,7 +43,7 @@ function Waveform({ peaks, durationMs }: { peaks: readonly number[]; durationMs:
 function FileHead({ name, detail, action }: { name: string; detail: string; action?: ReactNode }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <FileIcon aria-hidden className="size-[22px] flex-none text-muted-foreground" />
+      <FileMusic aria-hidden className="size-[22px] flex-none text-muted-foreground" />
       <div className="min-w-0 flex-1">
         <b className="block truncate text-[15px] leading-[1.35] font-semibold" title={name}>
           {name}
@@ -225,22 +225,32 @@ export function AudioPanel({ audio, entry, multi, onPick, onCancel, onRetry }: A
           <span className="text-[13px] text-muted-foreground">O áudio atual continua até este terminar.</span>
         )}
         {upload.phase === 'failed' && (
-          <p role="alert" className="m-0 text-[13.5px] font-medium text-destructive">
-            {upload.message}
-          </p>
+          <>
+            <p role="alert" className="m-0 text-[13.5px] font-medium text-destructive">
+              {upload.message}
+            </p>
+            {replacing && <span className="text-[13px] text-muted-foreground">O áudio atual continua valendo.</span>}
+          </>
         )}
         <div className="flex flex-wrap gap-2">
           {upload.phase === 'failed' ? (
-            upload.retry && (
-              <>
-                <Button id="audio-retry" variant="outline" size="sm" className={TOUCH} onClick={onRetry}>
-                  Tentar de novo
+            <>
+              {upload.retry && (
+                <>
+                  <Button id="audio-retry" variant="outline" size="sm" className={TOUCH} onClick={onRetry}>
+                    Tentar de novo
+                  </Button>
+                  <Button variant="ghost" size="sm" className={TOUCH} onClick={pick}>
+                    Escolher outro arquivo
+                  </Button>
+                </>
+              )}
+              {replacing && (
+                <Button variant="ghost" size="sm" className={TOUCH} onClick={onCancel}>
+                  Cancelar
                 </Button>
-                <Button variant="ghost" size="sm" className={TOUCH} onClick={pick}>
-                  Escolher outro arquivo
-                </Button>
-              </>
-            )
+              )}
+            </>
           ) : (
             <Button
               id="audio-cancel"

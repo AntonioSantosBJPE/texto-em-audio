@@ -162,6 +162,45 @@ describe('áudio (banco)', () => {
       expect(await records()).toHaveLength(1);
     });
 
+    it('repetir a confirmação do áudio X depois que a variante trocou para Y: não existe mais, e Y segue ligado', async () => {
+      const text = await createText(me);
+      const variantId = text.variants[0]?.id ?? '';
+      const x = await uploadAudio(getDb(), storage, me, variantId, { name: 'x.mp3' });
+      // Com o storage fora na troca, o X fica pronto no banco, sem variante (o caso em que só o vínculo o descarta).
+      storage.onDelete = () => {
+        throw new Error('storage fora do ar');
+      };
+      const y = await uploadAudio(getDb(), storage, me, variantId, { name: 'y.mp3' });
+      storage.onDelete = undefined;
+      expect((await records()).find((row) => row.id === x.audioFileId)?.status).toBe('ready');
+      const again = await confirmUpload(getDb(), storage, me, {
+        audioFileId: x.audioFileId,
+        variantId,
+        durationMs: 8300,
+        peaks: PEAKS,
+      });
+      expect(again).toEqual({ status: 'not-found' });
+      expect(await linked(variantId)).toBe(y.audioFileId);
+      expect(storage.objects.has(y.key)).toBe(true);
+    });
+
+    it('confirmar o áudio ligado à variante A passando a variante B: não existe, e nada muda', async () => {
+      const text = await createText(me, 2);
+      const a = text.variants[0]?.id ?? '';
+      const b = text.variants[1]?.id ?? '';
+      const first = await uploadAudio(getDb(), storage, me, a);
+      const other = await confirmUpload(getDb(), storage, me, {
+        audioFileId: first.audioFileId,
+        variantId: b,
+        durationMs: 8300,
+        peaks: PEAKS,
+      });
+      expect(other).toEqual({ status: 'not-found' });
+      expect(await linked(a)).toBe(first.audioFileId);
+      expect(await linked(b)).toBeNull();
+      expect(storage.objects.has(first.key)).toBe(true);
+    });
+
     it('variante apagada durante o envio: não existe mais e o arquivo é apagado', async () => {
       const text = await createText(me, 2);
       const variantId = text.variants[1]?.id ?? '';

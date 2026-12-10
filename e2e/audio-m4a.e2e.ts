@@ -5,9 +5,6 @@ import { resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
 import { createText } from './support/texts';
 
-// C-15: o Chromium do Playwright pode não trazer o decodificador de M4A (AAC); o Chrome instalado traz.
-test.use({ channel: 'chrome' });
-
 test.beforeEach(async () => {
   await resetTexts();
   await resetSettings();
@@ -17,7 +14,7 @@ test.afterEach(async () => {
   await resetSettings();
 });
 
-test('M4A é lido e enviado no Chrome, com a CSP do build', async ({ page }) => {
+test('M4A é lido e enviado no Chromium do Playwright, com a CSP do build', async ({ page }) => {
   await login(page);
   const id = await createText(page, 'CSP M4A');
   await page.goto(`/textos/${id}/editar?passo=3`);

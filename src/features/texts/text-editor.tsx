@@ -316,7 +316,7 @@ export function TextEditor({
           <TagsSection editor={editor} userTags={userTags} />
         </div>
 
-        {current === 1 && <VariantsSection editor={editor} />}
+        {current === 1 && <VariantsSection editor={editor} audios={audios ?? []} />}
 
         <form.Field name="notes">
           {(field) => (

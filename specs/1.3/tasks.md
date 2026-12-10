@@ -70,6 +70,20 @@ do Playwright, build de produção, máquina local, envio ao Garage local:
   isso pode falhar e cai em "Não foi possível ler este áudio" (limite já aceito na spec).
 - M4A decodificou no Chromium do Playwright e no Chrome instalado.
 
+### Correções da verificação
+
+| Achado | Prova | Resultado |
+|---|---|---|
+| Confirmação repetida depois da troca, e de áudio de outra variante | `audio.db.test.ts` (C-03, 2 testes novos); mutação: `alreadyReady` ignorando o vínculo derruba os dois | feito |
+| Confirmar invalida lista e buscas | `audio-upload.dom.test.tsx` "confirmar deixa a lista e as buscas para refazer"; mutações: sem `list()` e sem `searches()` derrubam. A invalidação da consulta de áudios era redundante com o `setQueryData`: ficou só o `setQueryData` | feito |
+| Salvar e "Carregar a versão salva" invalidam a consulta de áudios | `audio-upload.dom.test.tsx` (Salvar) e `conflict.dom.test.tsx` (carregar); mutações: tirar cada invalidação derruba o teste | feito |
+| Aba da variante diz "enviando" (também ao trocar) | `audio-upload.dom.test.tsx` "a aba da variante com envio em andamento..." (duas variantes); mutação | feito |
+| Falha ao trocar: "O áudio atual continua valendo.", Cancelar, foco em Trocar; sem áudio fica como estava | `audio-upload.dom.test.tsx` (2 testes); mutação no botão | feito |
+| Diálogo de apagar variante só cita o áudio quando há | `audio-upload.dom.test.tsx` "apagar variante com e sem áudio"; `tags-variants.dom.test.tsx`; mutação (`hasAudio` fixo) | feito |
+| Ícone do arquivo com nota musical | `FileMusic` do lucide em `audio-panel.tsx`; captura | feito |
+| M4A no CI | o canal `chrome` saiu: o Chromium do Playwright decodifica (o teste exige a duração 0:07 ou 0:08, que só existe depois de decodificar); passou com `pnpm e2e e2e/audio-m4a.e2e.ts` | feito |
+| Capturas `cadastro-1280-*` com 338x588 | são recortes do elemento do protótipo (alvo com `@seletor`), não defeito; passo 3 e menu "⋯" refeitos em `captures/2026-12-10` | feito |
+
 ## Despachos
 
 - 2026-12-10: dono aprovou protótipo, spec, plano e os ajustes em `arquitetura.md` e `design/README.md`

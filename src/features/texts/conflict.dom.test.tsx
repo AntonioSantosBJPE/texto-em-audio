@@ -11,6 +11,7 @@ import type { SaveTextInput } from './schemas';
 vi.mock('./texts.server', () => ({ saveText: vi.fn(), getText: vi.fn(), getNewTextData: vi.fn(), getTexts: vi.fn() }));
 vi.mock('./audio.server', () => ({ getTextAudios: vi.fn(async () => []) }));
 const server = await import('./texts.server');
+const audioServer = await import('./audio.server');
 const { TextEditor } = await import('./text-editor');
 
 const send = vi.mocked(server.saveText);
@@ -102,6 +103,15 @@ describe('C-17: outra aba salvou', () => {
     expect(sent[1]?.variants[0]?.sentences.map((s) => s.original)).toEqual(['I am Oliver.', 'I am a nurse.']);
     expect(screen.queryByRole('alert')).toBeNull();
     expect(load).not.toHaveBeenCalled();
+  });
+
+  it('"Carregar a versão salva" refaz a consulta dos áudios do texto', async () => {
+    const u = user();
+    renderEditor();
+    await conflict(u);
+    const before = vi.mocked(audioServer.getTextAudios).mock.calls.length;
+    await u.click(screen.getByRole('button', { name: 'Carregar a versão salva' }));
+    await waitFor(() => expect(vi.mocked(audioServer.getTextAudios).mock.calls.length).toBeGreaterThan(before));
   });
 
   it('"Carregar a versão salva" descarta o que está na tela e mostra a do servidor, sem enviar nada', async () => {

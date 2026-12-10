@@ -458,7 +458,8 @@ test.describe('foco quando o botão se desliga (Chromium de verdade, por teclado
       release = resolve;
     });
     await page.route('**/_serverFn/**', async (route) => {
-      calls += 1;
+      // Só os salvamentos (POST): depois do Salvar, a consulta de áudios do texto é refeita (GET).
+      if (route.request().method() === 'POST') calls += 1;
       await gate;
       await route.continue();
     });

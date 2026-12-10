@@ -11,19 +11,26 @@ import type { useTextEditor } from './use-text-editor';
 type Editor = ReturnType<typeof useTextEditor>;
 
 // O que a aba da variante diz do áudio dela.
-function tabCaption(variant: VariantState, audio: TextAudio | undefined): string {
+function tabCaption(variant: VariantState, audio: TextAudio | undefined, uploading: boolean): string {
   if (variant.id === undefined) return 'nova';
+  if (uploading) return 'enviando';
   return audio === undefined ? 'sem áudio' : formatDuration(audio.durationMs);
 }
+
+// Envio em andamento (a falha não conta: ela tem o cartão dela).
+const isUploading = (entry: AudioUploads['state'][string] | undefined) =>
+  entry?.upload !== undefined && entry.upload.phase !== 'failed';
 
 function VariantTabs({
   variants,
   audios,
+  uploads,
   currentKey,
   onSelect,
 }: {
   variants: VariantState[];
   audios: readonly TextAudio[];
+  uploads: AudioUploads['state'];
   currentKey: string;
   onSelect: (key: string) => void;
 }) {
@@ -47,6 +54,7 @@ function VariantTabs({
             {tabCaption(
               variant,
               audios.find((audio) => audio.variantId === variant.id),
+              variant.id !== undefined && isUploading(uploads[variant.id]),
             )}
           </span>
         </button>
@@ -100,6 +108,7 @@ export function AudioStep({
         <VariantTabs
           variants={variants}
           audios={audios}
+          uploads={uploads.state}
           currentKey={variant.key}
           onSelect={(key) => editor.setCurrentKey(key)}
         />

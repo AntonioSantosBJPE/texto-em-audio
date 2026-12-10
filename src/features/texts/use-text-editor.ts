@@ -264,6 +264,8 @@ export function useTextEditor({ source, onSaved, step, onStepChange }: EditorOpt
     );
     void queryClient.invalidateQueries({ queryKey: textKeys.list() });
     void queryClient.invalidateQueries({ queryKey: textKeys.searches() });
+    // Variante apagada leva o áudio junto: a consulta de áudios se refaz.
+    void queryClient.invalidateQueries({ queryKey: textKeys.audios(text.id) });
   }
 
   // Devolve o texto gravado, ou `null` quando nada foi gravado (erro, conflito, apagado ou envio em andamento).
@@ -366,6 +368,7 @@ export function useTextEditor({ source, onSaved, step, onStepChange }: EditorOpt
       showServerText(result.text);
       queryClient.setQueryData(textKeys.detail(textId), result);
       void queryClient.invalidateQueries({ queryKey: textKeys.list() });
+      void queryClient.invalidateQueries({ queryKey: textKeys.audios(textId) });
       // No passo 2 a pessoa fica onde está: o foco vai para o passo, não para o título (que levaria ao passo 1).
       if (stepRef.current !== 1)
         requestAnimationFrame(() => document.getElementById(`wizard-step-${stepRef.current}`)?.focus());

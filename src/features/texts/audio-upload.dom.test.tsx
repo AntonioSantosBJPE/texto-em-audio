@@ -368,6 +368,75 @@ describe('C-09: estados do passo 3', () => {
   });
 });
 
+describe('consultas depois do envio e do Salvar', () => {
+  it('confirmar deixa a lista e as buscas para refazer', async () => {
+    const text = oneVariant();
+    renderStep3(text);
+    queryClient.setQueryData(['texts', 'list'], []);
+    queryClient.setQueryData(['texts', 'search', 'oliver'], []);
+    await toSending();
+    act(() => puts[0]?.ok());
+    await waitFor(() => expect(confirms).toHaveLength(1));
+    expect(queryClient.getQueryState(['texts', 'list'])?.isInvalidated).toBe(false);
+    const done = audioFor(text.variants[0]?.id ?? '');
+    await act(async () => confirms[0]?.reply({ status: 'ready', audio: done } as ConfirmReply));
+    expect(queryClient.getQueryState(['texts', 'list'])?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(['texts', 'search', 'oliver'])?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryData(['texts', 'audios', text.id])).toEqual([done]);
+  });
+
+  it('Salvar refaz a consulta dos áudios do texto (variante apagada leva o áudio)', async () => {
+    const u = user();
+    renderStep3(oneVariant(), 1);
+    await flush();
+    const before = listAudios.mock.calls.length;
+    await u.type(screen.getByRole('textbox', { name: 'Título' }), '!');
+    await u.click(screen.getByRole('button', { name: 'Salvar' }));
+    await act(async () => saves[0]?.reply({ status: 'saved', text: echoSaved(saves[0].input) }));
+    await waitFor(() => expect(listAudios.mock.calls.length).toBeGreaterThan(before));
+  });
+});
+
+describe('aba da variante e falha ao trocar', () => {
+  it('a aba da variante com envio em andamento diz "enviando", também ao trocar; a outra segue como estava', async () => {
+    const u = user();
+    serverAudios = [audioFor(A)];
+    renderStep3(twoVariants(), 3);
+    expect(tab('Sem contrações').textContent).toContain('0:36');
+    await toSending(mp3('novo.mp3'));
+    expect(tab('Sem contrações').textContent).toContain('enviando');
+    expect(tab('Com contrações').textContent).toContain('sem áudio');
+    await u.click(button('Cancelar'));
+    expect(tab('Sem contrações').textContent).toContain('0:36');
+  });
+
+  it('falha ao trocar: o áudio atual continua valendo e Cancelar volta a ele, com o foco em Trocar', async () => {
+    const u = user();
+    const text = oneVariant();
+    serverAudios = [audioFor(text.variants[0]?.id ?? '')];
+    renderStep3(text);
+    await toSending(mp3('novo.mp3'));
+    act(() => puts[0]?.fail());
+    await screen.findByRole('alert');
+    expect(screen.getByText('O áudio atual continua valendo.')).toBeTruthy();
+    expect(button('Tentar de novo')).toBeTruthy();
+    await u.click(button('Cancelar'));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText('oliver-grant.mp3')).toBeTruthy();
+    expect(screen.getByText('0:36 · 1,2 MB')).toBeTruthy();
+    expect(document.activeElement).toBe(button('Trocar'));
+  });
+
+  it('falha sem áudio anterior: nada de "continua valendo" nem de Cancelar', async () => {
+    renderStep3(oneVariant());
+    await toSending();
+    act(() => puts[0]?.fail());
+    await screen.findByRole('alert');
+    expect(screen.queryByText('O áudio atual continua valendo.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Cancelar' })).toBeNull();
+  });
+});
+
 describe('C-10: cancelar e falhar ao trocar', () => {
   it('cancelar a troca mantém o áudio antigo na tela e no servidor', async () => {
     const text = oneVariant();
@@ -579,6 +648,38 @@ describe('C-14: teclado, foco e anúncios', () => {
     await act(async () => confirms[0]?.reply({ status: 'ready', audio: done } as ConfirmReply));
     await screen.findByText('0:36 · 1,2 MB');
     expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
+describe('apagar variante com e sem áudio', () => {
+  async function openDelete(withAudio: boolean) {
+    const u = user();
+    const text = savedText({
+      title: 'Oliver Grant',
+      variants: [
+        { id: A, label: 'Sem contrações', fullTranslation: '', sentences: [] },
+        { id: B, label: 'Com contrações', fullTranslation: '', sentences: [] },
+      ],
+    });
+    serverAudios = withAudio ? [audioFor(B)] : [];
+    renderStep3(text, 1);
+    await flush();
+    await u.click(tab('Com contrações'));
+    await u.click(button(/^Apagar$/));
+  }
+
+  it('com áudio: cita o áudio', async () => {
+    await openDelete(true);
+    expect(screen.getByRole('alertdialog').textContent).toContain(
+      'com as traduções, as notas e o áudio, saem do texto',
+    );
+  });
+
+  it('sem áudio: não cita o áudio', async () => {
+    await openDelete(false);
+    const text = screen.getByRole('alertdialog').textContent ?? '';
+    expect(text).toContain('com as traduções e as notas, saem do texto');
+    expect(text).not.toContain('áudio');
   });
 });
 

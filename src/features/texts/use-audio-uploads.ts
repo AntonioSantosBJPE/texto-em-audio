@@ -65,8 +65,7 @@ export function useAudioUploads(textId: string) {
         ...(current ?? []).filter((item) => item.variantId !== variantId),
         audio,
       ]);
-      // As consultas se acertam com o servidor, e o cartão da lista deixa de dizer "falta áudio".
-      void queryClient.invalidateQueries({ queryKey: textKeys.audios(textId) });
+      // A consulta de áudios já recebe a resposta da confirmação; a lista deixa de dizer "falta áudio".
       void queryClient.invalidateQueries({ queryKey: textKeys.list() });
       void queryClient.invalidateQueries({ queryKey: textKeys.searches() });
     },

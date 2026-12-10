@@ -1,6 +1,7 @@
 import { useStore } from '@tanstack/react-form';
 import { Edit3, Plus, X } from 'lucide-react';
 import { type FormEvent, useRef, useState } from 'react';
+import type { TextAudio } from '@/domain/audio';
 import { VARIANT_LABEL_MAX, VARIANTS_MAX } from '@/domain/texts';
 import { cn } from '@/shared/lib/utils';
 import {
@@ -157,7 +158,7 @@ function RenameForm({
   );
 }
 
-export function VariantBar({ editor }: { editor: Editor }) {
+export function VariantBar({ editor, audios }: { editor: Editor; audios: readonly TextAudio[] }) {
   const { form, errors, currentKey } = editor;
   const variants = useStore(form.store, (state) => state.values.variants);
   const [dialog, setDialog] = useState<Dialogs>(null);
@@ -166,6 +167,7 @@ export function VariantBar({ editor }: { editor: Editor }) {
   const returnTo = useRef<string | null>(null);
   const current = variants.find((variant) => variant.key === currentKey) ?? variants[0];
   if (current === undefined) return null;
+  const hasAudio = audios.some((audio) => audio.variantId === current.id);
   const multi = variants.length > 1;
   const finalFocus = () => (returnTo.current === null ? true : (document.getElementById(returnTo.current) ?? true));
   const close = () => setDialog(null);
@@ -290,8 +292,8 @@ export function VariantBar({ editor }: { editor: Editor }) {
           <AlertDialogTitle className="[overflow-wrap:anywhere]">Apagar “{current.label}”?</AlertDialogTitle>
           <AlertDialogDescription>
             {current.sentences.length === 1
-              ? 'A frase desta variante, com a tradução, a nota e o áudio, sai do texto quando você salvar.'
-              : `As ${current.sentences.length} frases desta variante, com as traduções, as notas e o áudio, saem do texto quando você salvar.`}
+              ? `A frase desta variante, com a tradução${hasAudio ? ',' : ' e'} a nota${hasAudio ? ' e o áudio' : ''}, sai do texto quando você salvar.`
+              : `As ${current.sentences.length} frases desta variante, com as traduções${hasAudio ? ',' : ' e'} as notas${hasAudio ? ' e o áudio' : ''}, saem do texto quando você salvar.`}
           </AlertDialogDescription>
           <AlertDialogFooter>
             <AlertDialogCancel ref={cancelDelete} className={TOUCH}>
