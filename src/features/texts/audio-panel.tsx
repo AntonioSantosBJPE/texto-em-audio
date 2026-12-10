@@ -1,59 +1,13 @@
-import { FileMusic, Upload } from 'lucide-react';
-import { type DragEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { Upload } from 'lucide-react';
+import { type DragEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { VariantAudio } from '@/domain/audio';
-import { formatDuration } from '@/shared/lib/format-duration';
 import { formatSize } from '@/shared/lib/format-size';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
+import { FileHead } from './file-head';
 import { TOUCH } from './form-parts';
+import { PlayerCard } from './player-card';
 import type { VariantUpload } from './use-audio-uploads';
-
-const WAVE_BARS = 200;
-
-// A onda do arquivo: 1.000 pontos viram 200 barras finas (o maior de cada grupo), como no protótipo.
-function Waveform({ peaks, durationMs }: { peaks: readonly number[]; durationMs: number }) {
-  const path = useMemo(() => {
-    const group = Math.max(1, Math.floor(peaks.length / WAVE_BARS));
-    let out = '';
-    for (let bar = 0; bar < WAVE_BARS; bar++) {
-      const peak = peaks.slice(bar * group, (bar + 1) * group).reduce((top, value) => Math.max(top, value), 0);
-      const height = 3 + (peak / 100) * 61;
-      out += `M${bar} ${36 - height / 2}h.6v${height}h-.6z`;
-    }
-    return out;
-  }, [peaks]);
-  return (
-    <div>
-      <svg
-        aria-hidden
-        viewBox={`0 0 ${WAVE_BARS} 72`}
-        preserveAspectRatio="none"
-        className="block h-[72px] w-full text-[color-mix(in_oklab,var(--foreground)_38%,transparent)]"
-      >
-        <path d={path} fill="currentColor" />
-      </svg>
-      <div className="mt-1.5 flex justify-between font-mono text-[11px] font-medium text-muted-foreground">
-        <span>0:00</span>
-        <span>{formatDuration(durationMs)}</span>
-      </div>
-    </div>
-  );
-}
-
-function FileHead({ name, detail, action }: { name: string; detail: string; action?: ReactNode }) {
-  return (
-    <div className="flex min-w-0 items-center gap-3">
-      <FileMusic aria-hidden className="size-[22px] flex-none text-muted-foreground" />
-      <div className="min-w-0 flex-1">
-        <b className="block truncate text-[15px] leading-[1.35] font-semibold" title={name}>
-          {name}
-        </b>
-        <small className="font-mono text-xs font-medium text-muted-foreground">{detail}</small>
-      </div>
-      {action}
-    </div>
-  );
-}
 
 const hasFiles = (event: DragEvent) => Array.from(event.dataTransfer.types).includes('Files');
 
@@ -71,6 +25,7 @@ const FOCUS_ID: Record<Kind, string> = {
 };
 
 export type AudioPanelProps = {
+  variantId: string;
   // O áudio pronto da variante, se houver.
   audio: VariantAudio | undefined;
   entry: VariantUpload | undefined;
@@ -81,7 +36,7 @@ export type AudioPanelProps = {
   onRetry: () => void;
 };
 
-export function AudioPanel({ audio, entry, multi, onPick, onCancel, onRetry }: AudioPanelProps) {
+export function AudioPanel({ variantId, audio, entry, multi, onPick, onCancel, onRetry }: AudioPanelProps) {
   const upload = entry?.upload;
   const kind: Kind =
     upload === undefined ? (audio === undefined ? 'drop' : 'ready') : upload.phase === 'failed' ? 'failed' : 'working';
@@ -167,17 +122,7 @@ export function AudioPanel({ audio, entry, multi, onPick, onCancel, onRetry }: A
         )}
       >
         <legend className="sr-only">Áudio da variante</legend>
-        <FileHead
-          name={audio.fileName}
-          detail={`${formatDuration(audio.durationMs)} · ${formatSize(audio.sizeBytes)}`}
-          action={
-            <Button id="audio-pick" variant="ghost" size="sm" className={TOUCH} onClick={pick}>
-              Trocar
-            </Button>
-          }
-        />
-        <Waveform peaks={audio.peaks} durationMs={audio.durationMs} />
-        {rejection}
+        <PlayerCard audio={audio} variantId={variantId} onPick={pick} rejection={rejection} />
       </fieldset>
     );
   } else if (upload !== undefined) {

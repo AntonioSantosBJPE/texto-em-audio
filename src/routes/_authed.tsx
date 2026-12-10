@@ -2,9 +2,15 @@ import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
 import { createIsomorphicFn } from '@tanstack/react-start';
 import { getCookie } from '@tanstack/react-start/server';
 import { getSessionUser } from '@/features/auth/session.server';
+import { getPlayableAudios } from '@/features/player/player.server';
+import { configurePlayer } from '@/shared/audio/player';
 import { AppShell } from '@/shared/components/app-shell/app-shell';
 import { AppError } from '@/shared/components/load-failure';
 import { parseSidebar, readSidebarCookie } from '@/shared/lib/sidebar';
+
+// O motor do player não conhece o servidor: a raiz do app diz como buscar as URLs. Antes do primeiro render, porque os hooks
+// leem o motor uma vez só. No servidor `getPlayer()` é `null` e isto não cria nada.
+configurePlayer((variantIds) => getPlayableAudios({ data: { variantIds } }));
 
 // Preferência de interface, não dado do usuário: leitura direta do cookie, sem server function.
 const readCollapsed = createIsomorphicFn()

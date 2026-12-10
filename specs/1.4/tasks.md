@@ -14,7 +14,7 @@ Cada fase termina com o verificador (Sonnet, contexto novo). A fase seguinte só
   · feito quando: C-04, C-06 e C-07 no unitário · prova: C-04, C-06, C-07
 - [x] **T04** Fila, dados guardados no aparelho e Media Session.
   · feito quando: C-05, C-08, C-09 · prova: C-05, C-08, C-09
-- [ ] **T05** Verificação da fase 1.
+- [x] **T05** Verificação da fase 1.
 
 ## Fase 2: telas
 
@@ -50,3 +50,6 @@ Cada fase termina com o verificador (Sonnet, contexto novo). A fase seguinte só
 ## Despachos
 
 - 2026-12-10: dono aprovou protótipo, spec, plano, fila só no motor, trecho na 1.5 e mini-player no pé do menu.
+- Fase 1: implementador (Sonnet) em T01 a T04; verificador achou 1 bloqueio (pausa rápida sem teste) e 3 correções (áudio que não existe
+  mais, cache depois da troca, fila toda apagada em série), resolvidos em `96555d5` e `fd106c6`.
+- Fase 2: implementador novo (Sonnet) em T06 a T09.

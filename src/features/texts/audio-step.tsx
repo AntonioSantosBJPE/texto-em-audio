@@ -118,6 +118,7 @@ export function AudioStep({
       ) : (
         <AudioPanel
           key={variant.id}
+          variantId={variant.id}
           audio={audios.find((audio) => audio.variantId === variant.id)}
           entry={uploads.state[variant.id]}
           multi={variants.length > 1}

@@ -29,7 +29,7 @@ fone. O motor é o que as telas de estudo e a playlist vão usar depois.
 
 - **Um `HTMLAudioElement` no app**, criado só no navegador. No servidor, os hooks leem "nada tocando".
 - O motor não conhece servidor nem telas: recebe por fora a função que busca as URLs.
-- **Estados:** vazio, carregando, tocando, pausado e com falha. O laço `requestAnimationFrame` só roda tocando, com a página
+- **Estados:** vazio, carregando, tocando, pausado, com falha e áudio que não existe mais. O laço `requestAnimationFrame` só roda tocando, com a página
   visível. Quem lê o estado não redesenha a cada quadro: a posição é uma leitura à parte.
 - **Tocar sai do próprio toque:** a URL é buscada quando o botão aparece, porque o Safari recusa tocar depois de uma espera.
   Se o navegador recusar, o player fica pausado, sem mensagem de erro.
