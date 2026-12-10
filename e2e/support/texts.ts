@@ -4,7 +4,7 @@ export const EDIT_URL = /\/textos\/([0-9a-f-]{36})\/editar$/;
 
 export async function addTag(page: Page, tag: string) {
   await page.getByRole('textbox', { name: 'Tags' }).fill(tag);
-  await page.getByRole('button', { name: 'Adicionar' }).click();
+  await page.getByRole('button', { name: 'Adicionar', exact: true }).click();
 }
 
 // Cadastra um texto pela tela: título, até duas tags e frases já divididas. Devolve o ID.

@@ -11,6 +11,7 @@ type SeedText = {
   tags: string[];
   notes: string;
   variants: { label: string; text: string }[];
+  archived?: true;
 };
 
 // Conteúdo fictício e original, só para desenvolvimento (sem áudio até a 1.3).
@@ -55,6 +56,26 @@ const SEED_TEXTS: SeedText[] = [
       },
     ],
   },
+  {
+    title: 'The Night Market',
+    phase: 'new',
+    tags: ['exemplo', 'passeio'],
+    notes: 'Rascunho: ainda faltam as frases.',
+    variants: [{ label: '', text: '' }],
+  },
+  {
+    title: 'A Quiet Harbor',
+    phase: 'mastering',
+    tags: ['exemplo', 'viagem'],
+    notes: 'Texto já estudado, guardado em Arquivados.',
+    archived: true,
+    variants: [
+      {
+        label: '',
+        text: 'At dawn, the fishing boats leave the harbor. The water is calm and the gulls follow them.\n\nBy noon, the boats return. The fishermen sell their catch on the pier.',
+      },
+    ],
+  },
 ];
 
 function toInput(seed: SeedText): TextInput {
@@ -85,7 +106,10 @@ export async function seedTexts(db: Executor, userId: string): Promise<{ created
     const input = toInput(seed);
     const result = await saveText(db, userId, input);
     if (result.status !== 'saved') throw new Error(`Seed de "${seed.title}" não foi gravado (${result.status})`);
-    await db.update(textTable).set({ phase: seed.phase }).where(eq(textTable.id, input.id));
+    await db
+      .update(textTable)
+      .set({ phase: seed.phase, ...(seed.archived ? { archivedAt: new Date() } : {}) })
+      .where(eq(textTable.id, input.id));
     created++;
   }, Promise.resolve());
   return { created, existing: SEED_TEXTS.length - created };

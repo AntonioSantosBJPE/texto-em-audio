@@ -15,20 +15,22 @@ import {
 } from '@/shared/ui/dropdown-menu';
 import { PHASE_INFO } from './phases';
 
+// Classes literais (o Tailwind só gera o que lê no texto); o CSP barra `style=` inline.
 const PHASE_COLOR: Record<Phase, string> = {
-  new: 'var(--phase-novo)',
-  unraveling: 'var(--phase-desvendar)',
-  practicing: 'var(--phase-praticar)',
-  mastering: 'var(--phase-dominar)',
-  done: 'var(--phase-concluido)',
+  new: '[--c:var(--phase-novo)]',
+  unraveling: '[--c:var(--phase-desvendar)]',
+  practicing: '[--c:var(--phase-praticar)]',
+  mastering: '[--c:var(--phase-dominar)]',
+  done: '[--c:var(--phase-concluido)]',
 };
+const FOREGROUND_COLOR = '[--c:var(--foreground)]';
 
 export const ORDER_LABELS: Record<TextOrder, string> = { recent: 'Recentes', number: 'Número', title: 'Título' };
 
 // A etiqueta tem 32 px; no celular a área de toque chega a 44 px por uma área invisível (a linha em volta dá o
 // espaço, para a rolagem horizontal não cortá-la).
 const CHIP =
-  "relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-[7px] rounded-full border border-border bg-card px-3 text-[13px] font-semibold whitespace-nowrap text-muted-foreground after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] desk:after:hidden";
+  "relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-[7px] rounded-full border border-border bg-card px-3 text-[13px] font-semibold whitespace-nowrap text-muted-foreground after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] desk:after:hidden";
 const CHIP_ON =
   'border-[color-mix(in_oklab,var(--c)_55%,var(--border))] bg-[color-mix(in_oklab,var(--c)_12%,var(--card))] text-foreground';
 // Contagem sobre o fundo tingido: 70% da cor e 30% do texto (design/README.md, Tokens).
@@ -116,8 +118,7 @@ export function PhaseFilter({
         type="button"
         aria-pressed={phase === null}
         onClick={() => onChange(null)}
-        style={{ '--c': 'var(--foreground)' } as React.CSSProperties}
-        className={cn(CHIP, phase === null && CHIP_ON)}
+        className={cn(CHIP, FOREGROUND_COLOR, phase === null && CHIP_ON)}
       >
         Todos <b className={cn('font-mono text-[11.5px] font-semibold', phase === null && COUNT_ON)}>{total}</b>
       </button>
@@ -129,8 +130,7 @@ export function PhaseFilter({
             type="button"
             aria-pressed={on}
             onClick={() => onChange(on ? null : item)}
-            style={{ '--c': PHASE_COLOR[item] } as React.CSSProperties}
-            className={cn(CHIP, on && CHIP_ON)}
+            className={cn(CHIP, PHASE_COLOR[item], on && CHIP_ON)}
           >
             <i aria-hidden className="size-[7px] rounded-full bg-[var(--c)]" />
             {PHASE_INFO[item].label}{' '}
@@ -187,8 +187,7 @@ export function TagFilter({
           type="button"
           aria-label={`Remover a tag ${name}`}
           onClick={() => onChange(selected.filter((tag) => tag !== name))}
-          style={{ '--c': 'var(--foreground)' } as React.CSSProperties}
-          className={cn(CHIP, CHIP_ON, 'font-mono text-[12.5px] font-medium')}
+          className={cn(CHIP, FOREGROUND_COLOR, CHIP_ON, 'font-mono text-[12.5px] font-medium')}
         >
           #{name}
           <X aria-hidden className="size-[13px]" />

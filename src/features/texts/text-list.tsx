@@ -226,7 +226,7 @@ export function TextList() {
   const filtered = term !== '' || filters.phase !== null || filters.tags.length > 0;
 
   return (
-    <div className="grid gap-[18px]" onClickCapture={list.flush}>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-[18px]" onClickCapture={list.flush}>
       <div className="flex items-end justify-between gap-4">
         <div>
           {header}
@@ -237,7 +237,7 @@ export function TextList() {
         <NewTextLink />
       </div>
 
-      <div className="grid gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 desk:gap-3.5">
         <SearchField
           value={list.text}
           inputRef={list.inputRef}
@@ -246,8 +246,8 @@ export function TextList() {
           onSubmit={() => list.commit()}
           onClear={list.clearSearch}
         />
-        <div className="flex flex-col gap-3 desk:flex-row desk:flex-wrap desk:items-center desk:gap-2">
-          <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-1.5 [-ms-overflow-style:none] [scrollbar-width:none] max-desk:-my-1.5 desk:contents [&::-webkit-scrollbar]:hidden">
+        <div className="flex flex-col gap-2 desk:flex-row desk:flex-wrap desk:items-center">
+          <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-2 [-ms-overflow-style:none] [scrollbar-width:none] max-desk:-my-2 desk:contents [&::-webkit-scrollbar]:hidden">
             <PhaseFilter
               phase={filters.phase}
               counts={phaseCounts}
@@ -256,13 +256,13 @@ export function TextList() {
             />
           </div>
           <span aria-hidden className="mx-1 h-[22px] w-px bg-border max-desk:hidden" />
-          <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-1.5 [-ms-overflow-style:none] [scrollbar-width:none] max-desk:-my-1.5 desk:contents [&::-webkit-scrollbar]:hidden">
+          <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-2 [-ms-overflow-style:none] [scrollbar-width:none] max-desk:-my-2 desk:contents [&::-webkit-scrollbar]:hidden">
             <TagFilter available={allTags} selected={filters.tags} onChange={(tags) => list.change({ tags })} />
           </div>
         </div>
       </div>
 
-      <div className="flex items-center justify-between font-mono text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+      <div className="-mb-2 flex items-center justify-between font-mono text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
         <span>{listCountLabel(searchFailed ? 0 : shown.length, active.length, filtered)}</span>
         <SortMenu order={filters.order} onChange={(order) => list.change({ order })} />
       </div>

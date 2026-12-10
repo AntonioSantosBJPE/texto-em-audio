@@ -50,28 +50,32 @@ describe('seedTexts', () => {
       .values({ id: userId, name: 'seed', email: `seed-${userId}@exemplo.com` });
   });
 
-  it('cria 3 textos fictícios em fases diferentes, um com duas variantes, e não duplica na segunda rodada', async () => {
-    expect(await seedTexts(getDb(), userId)).toEqual({ created: 3, existing: 0 });
-    expect(await seedTexts(getDb(), userId)).toEqual({ created: 0, existing: 3 });
+  it('cria 5 textos fictícios (um incompleto e um arquivado), um com duas variantes, e não duplica na segunda rodada', async () => {
+    expect(await seedTexts(getDb(), userId)).toEqual({ created: 5, existing: 0 });
+    expect(await seedTexts(getDb(), userId)).toEqual({ created: 0, existing: 5 });
     const texts = await listTexts(getDb(), userId);
     expect(texts.map((text) => [text.number, text.phase]).sort()).toEqual([
       [1, 'new'],
       [2, 'practicing'],
       [3, 'mastering'],
+      [4, 'new'],
+      [5, 'mastering'],
     ]);
-    expect(texts.every((text) => text.sentenceCount > 0 && text.tags.includes('exemplo'))).toBe(true);
+    expect(texts.every((text) => text.tags.includes('exemplo'))).toBe(true);
+    expect(texts.filter((text) => text.incomplete).map((text) => text.title)).toEqual(['The Night Market']);
+    expect(texts.filter((text) => text.archived).map((text) => text.title)).toEqual(['A Quiet Harbor']);
     const variants = await getDb().select().from(textVariant);
     expect(variants.filter((variant) => variant.label !== '').map((variant) => variant.label)).toEqual([
       'Sem contrações',
       'Com contrações',
     ]);
-    expect(await getDb().select().from(textVariant)).toHaveLength(4);
+    expect(await getDb().select().from(textVariant)).toHaveLength(6);
   });
 
   it('um texto já presente é pulado e os outros entram', async () => {
     await seedTexts(getDb(), userId);
     await getDb().delete(textTable).where(eq(textTable.title, 'The Lost Key'));
-    expect(await seedTexts(getDb(), userId)).toEqual({ created: 1, existing: 2 });
-    expect(await listTexts(getDb(), userId)).toHaveLength(3);
+    expect(await seedTexts(getDb(), userId)).toEqual({ created: 1, existing: 4 });
+    expect(await listTexts(getDb(), userId)).toHaveLength(5);
   });
 });

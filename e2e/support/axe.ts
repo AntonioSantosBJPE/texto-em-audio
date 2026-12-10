@@ -10,10 +10,17 @@ type AxeResult = {
 
 // Roda o axe no navegador real, com layout e estilos: é a única camada que mede contraste (o happy-dom não mede).
 // O evaluate do Playwright não passa pelo CSP da página.
-export async function axeViolations(page: Page): Promise<string[]> {
+// Com `popupOpen`, a regra "region" não vale: o menu e o diálogo (Base UI) ficam num portal fora dos marcos da página,
+// o que é o desenho certo para um popup. O resto (contraste, nomes, papéis) continua cobrado.
+export async function axeViolations(page: Page, options: { popupOpen?: boolean } = {}): Promise<string[]> {
   await page.evaluate(source);
-  const result = await page.evaluate(() =>
-    (window as unknown as { axe: { run: (context: unknown) => Promise<AxeResult> } }).axe.run(document),
+  const result = await page.evaluate(
+    (popupOpen) =>
+      (window as unknown as { axe: { run: (context: unknown, options: unknown) => Promise<AxeResult> } }).axe.run(
+        document,
+        popupOpen ? { rules: { region: { enabled: false } } } : {},
+      ),
+    options.popupOpen === true,
   );
   return result.violations.map(
     (violation) =>
