@@ -5,5 +5,5 @@ export const Route = createFileRoute('/_authed/textos')({
 });
 
 function TextosPage() {
-  return <h1 className="t-display">Textos</h1>;
+  return <h1 className="t-page">Textos</h1>;
 }

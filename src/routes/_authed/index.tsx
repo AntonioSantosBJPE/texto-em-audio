@@ -5,5 +5,5 @@ export const Route = createFileRoute('/_authed/')({
 });
 
 function HojePage() {
-  return <h1 className="t-display">Hoje</h1>;
+  return <h1 className="t-page">Hoje</h1>;
 }
