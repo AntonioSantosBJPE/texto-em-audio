@@ -36,7 +36,9 @@ describe('C-04: plano da busca', () => {
     await pool.end();
     const admin = new Pool({ connectionString: withDatabase(process.env.TEST_DATABASE_URL ?? '', 'postgres'), max: 1 });
     try {
-      await admin.query(`drop database if exists ${DB_NAME} with (force)`);
+      // Sem `with (force)`: `pool.end()` volta antes de as conexões fecharem, e o force as derrubaria (57P01) fora de qualquer teste.
+      // O drop comum já espera até 5 s por elas.
+      await admin.query(`drop database if exists ${DB_NAME}`);
     } finally {
       await admin.end();
     }
