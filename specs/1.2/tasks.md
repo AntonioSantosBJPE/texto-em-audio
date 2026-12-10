@@ -55,3 +55,10 @@ Conformance (Haiku) nas fases B e C.
 - 2026-12-10: verificação (Sonnet) e conformance (Haiku) da fase B: sem bloqueio; correções de visual e de cache
 - 2026-12-10: correções da fase B e fase C (T08 e T09) ao implementador (Sonnet)
 - 2026-12-10: correções da fase B e T08 e T09 (Sonnet): axe com contraste desligado por achado de token (abaixo)
+- 2026-12-10: percurso no navegador do T3 Code sobre o build (orquestrador): primeiro uso, validação, dividir, cortar
+  pelo teclado, tag, falha de rede, sair sem salvar, lista e histórico; console limpo. Celular e escuro com Playwright,
+  porque a aba do T3 Code estava em segundo plano. Achou: foco inicial em "Sair sem salvar", fundo claro do diálogo no
+  escuro e fonte do "Cancelar"
+- 2026-12-10: verificação (Sonnet) e conformance (Haiku) da fase C: voltar e avançar rápido mostra texto velho, título
+  longo sem espaço estoura a lista, erro em inglês ao abrir sem rede
+- 2026-12-10: último lote de correções ao implementador (Sonnet)
