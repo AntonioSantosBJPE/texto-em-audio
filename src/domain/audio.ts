@@ -110,3 +110,18 @@ export type VariantAudio = {
   peaks: number[];
 };
 export type TextAudio = VariantAudio & { variantId: string };
+
+// Teto de variantes numa consulta de reprodução (uma fila inteira cabe).
+export const PLAYABLE_MAX_VARIANTS = 500;
+
+// O que o motor precisa para tocar uma variante. A URL vale até `expiresAt` e só vive na memória.
+export type PlayableAudio = {
+  variantId: string;
+  textId: string;
+  title: string;
+  variantLabel: string;
+  audioFileId: string;
+  durationMs: number;
+  url: string;
+  expiresAt: string;
+};
