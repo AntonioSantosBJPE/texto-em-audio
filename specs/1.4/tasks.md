@@ -62,3 +62,14 @@ Cada fase termina com o verificador (Sonnet, contexto novo). A fase seguinte só
 - Fase 1: implementador (Sonnet) em T01 a T04; verificador achou 1 bloqueio (pausa rápida sem teste) e 3 correções (áudio que não existe
   mais, cache depois da troca, fila toda apagada em série), resolvidos em `96555d5` e `fd106c6`.
 - Fase 2: implementador novo (Sonnet) em T06 a T09.
+
+## Retomada (pausa em 2026-12-10)
+
+- T06 a T09 commitadas até `5ff265e`. Gate (`gate:all`) e e2e inteiros verdes em duas rodadas: implementador e verificador.
+- Verificador da fase 2 interrompido antes de relatar achados: repetir em contexto novo, incluindo `missing`, `forget` e `refresh`
+  (`96555d5`, `fd106c6`), que ainda não foram verificados.
+- Conformance feita, sem divergência grave. Sem captura: carregando, menu recolhido, fim, áudio que não existe mais, fila e mini-player
+  acima do Salvar. Conferir no percurso.
+- Corrigir: `scripts/generate-audio.test.ts` passa de 5 s com a máquina ocupada (dar limite maior só a esse teste).
+- Depois: percurso no navegador sobre o build, correções, PR e "sim" do dono.
+- Máquina do dono: `VITEST_MAX_WORKERS=6 nice -n 19`, uma suíte por vez. Antes de tudo, `pnpm db:up`.
