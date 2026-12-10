@@ -75,7 +75,7 @@ test.describe('C-08: enviar, recarregar e ver o áudio', () => {
     await page.reload();
     await expect(readyCard(page)).toContainText('envio-1.mp3');
     await expect(readyCard(page)).toContainText(/0:0[78]/);
-    const wave = await readyCard(page).locator('svg.block path').getAttribute('d');
+    const wave = await readyCard(page).locator('svg.block path').first().getAttribute('d');
     const heights = new Set([...(wave ?? '').matchAll(/v([\d.]+)h/g)].map((match) => match[1]));
     expect(heights.size, 'a onda varia (não é uma linha reta)').toBeGreaterThan(3);
 

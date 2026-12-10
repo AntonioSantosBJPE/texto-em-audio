@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { type Browser, chromium } from '@playwright/test';
+import { type Browser, chromium, type Page } from '@playwright/test';
 import { Client } from 'pg';
 import { startApp } from '../e2e/support/app';
 import { E2E_DB_NAME, E2E_ORIGIN, E2E_USER, testDatabaseUrl, withDatabase } from '../e2e/support/env';
@@ -22,11 +22,20 @@ type Target = {
   selector: string | undefined;
   name: string;
   click?: string;
+  // Passos depois de abrir a página, em ordem: `+Nome` clica no botão, `+/Nome` no link (navegação sem recarregar, para o
+  // player seguir tocando) e `+~sem-audio` impede o navegador de baixar o áudio (estado de falha).
+  steps?: string[];
 };
 
 const slug = (text: string) => text.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '') || 'inicio';
 
 function parseTarget(rawArg: string): Target {
+  const plus = rawArg.indexOf('+');
+  if (plus !== -1) {
+    const steps = rawArg.slice(plus + 1).split('+');
+    const base = parseTarget(rawArg.slice(0, plus));
+    return { ...base, arg: rawArg, steps, name: `${base.name}-${steps.map(slug).join('-')}` };
+  }
   // `alvo>Nome do botão`: clica no botão antes de capturar (menus abertos).
   const gt = rawArg.indexOf('>');
   if (gt !== -1) {
@@ -81,6 +90,24 @@ const today = () => {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 };
 
+async function runStep(page: Page, step: string) {
+  if (step === '~sem-audio') {
+    await page.route(
+      (url) => url.origin !== E2E_ORIGIN && url.pathname.includes('/audio/'),
+      (route) => route.abort(),
+    );
+    return;
+  }
+  const link = step.startsWith('/');
+  const name = link ? step.slice(1) : step;
+  await page
+    .getByRole(link ? 'link' : 'button', { name, exact: true })
+    .first()
+    .click();
+  // Tempo do áudio carregar e do desenho assentar.
+  await page.waitForTimeout(1200);
+}
+
 async function capture(browser: Browser, targets: Target[], outDir: string): Promise<string[]> {
   const files: string[] = [];
   for (const viewport of WIDTHS) {
@@ -100,6 +127,8 @@ async function capture(browser: Browser, targets: Target[], outDir: string): Pro
           });
           if (!response.ok()) throw new Error(`Login da conta do seed falhou (${response.status()}).`);
         }
+        // Cada captura começa sem o ponto que a anterior guardou no aparelho (o player volta pausado onde estava).
+        await context.addInitScript(() => localStorage.removeItem('tea.player.v1'));
         for (const target of targets) {
           // biome-ignore lint/performance/noAwaitInLoops: capturas em sequência
           const page = await context.newPage();
@@ -108,6 +137,10 @@ async function capture(browser: Browser, targets: Target[], outDir: string): Pro
           if (target.click !== undefined) {
             await page.getByRole('button', { name: target.click }).first().click();
             await page.getByRole('menu').waitFor();
+          }
+          for (const step of target.steps ?? []) {
+            // biome-ignore lint/performance/noAwaitInLoops: os passos são em ordem
+            await runStep(page, step);
           }
           const file = join(outDir, `${target.name}-${viewport.width}-${theme}.png`);
           if (target.selector === undefined) await page.screenshot({ path: file, fullPage: true });

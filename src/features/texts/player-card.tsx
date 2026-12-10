@@ -107,7 +107,7 @@ export function PlayerCard({
             <Button
               variant="ghost"
               className={STEP_BUTTON}
-              aria-label="Voltar 5 segundos"
+              aria-label="−5 s, voltar 5 segundos"
               disabled={!mine || firstLoad}
               onClick={() => player?.skipBack()}
             >
@@ -130,7 +130,7 @@ export function PlayerCard({
             <Button
               variant="ghost"
               className={STEP_BUTTON}
-              aria-label="Avançar 5 segundos"
+              aria-label="+5 s, avançar 5 segundos"
               disabled={!mine || firstLoad}
               onClick={() => player?.skipForward()}
             >

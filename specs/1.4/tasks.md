@@ -18,13 +18,13 @@ Cada fase termina com o verificador (Sonnet, contexto novo). A fase seguinte só
 
 ## Fase 2: telas
 
-- [ ] **T06** Cartão do passo 3 com tocar, ±5 s e onda.
+- [x] **T06** Cartão do passo 3 com tocar, ±5 s e onda.
   · feito quando: C-10 e o cartão em C-15 e C-16 · prova: C-10, C-15, C-16
-- [ ] **T07** Mini-player no casco, no celular e no computador, sem cobrir barra, Salvar, aviso e lista.
+- [x] **T07** Mini-player no casco, no celular e no computador, sem cobrir barra, Salvar, aviso e lista.
   · feito quando: C-11, C-17 e o mini-player em C-15 e C-16 · prova: C-11, C-15 a C-17
-- [ ] **T08** Recarregar, trocar, apagar, sair da conta e troca de usuário.
+- [x] **T08** Recarregar, trocar, apagar, sair da conta e troca de usuário.
   · feito quando: C-12 a C-14 · prova: C-12 a C-14
-- [ ] **T09** Rede caindo no e2e, axe, capturas e ajustes visuais.
+- [x] **T09** Rede caindo no e2e, axe, capturas e ajustes visuais.
   · feito quando: C-06, C-18, C-19 · prova: C-06, C-18, C-19
 
 ## Fechamento
@@ -41,11 +41,20 @@ Cada fase termina com o verificador (Sonnet, contexto novo). A fase seguinte só
 | C-03 | `src/server/audio/playback.db.test.ts` (dono, pendente, sem áudio, 500/501) e `src/features/player/player.server.db.test.ts` (401, 500, entrada inválida) | ok |
 | C-04 | `src/shared/audio/player-engine.test.ts` (estados, ±5 s, laço, servidor vazio em `use-player.server.test.ts`, hooks em `use-player.dom.test.tsx`) | ok |
 | C-05 | `src/shared/audio/player-queue.test.ts` e `player-missing.test.ts` (fila grande: 2 consultas) | ok |
-| C-06 | `src/shared/audio/player-engine.test.ts`, bloco C-06, `player-abort.test.ts` e `player-missing.test.ts` (áudio que não existe mais); e2e da rede fica para a T09 | ok (unitário) |
+| C-06 | `src/shared/audio/player-engine.test.ts`, bloco C-06, `player-abort.test.ts` e `player-missing.test.ts` (áudio que não existe mais); e2e da rede em `e2e/player-network.e2e.ts` (áudio bloqueado no storage com o app de pé: erro no cartão e no mini, "Tentar de novo" volta ao ponto guardado, foco no botão de tocar; mutação de `retry` para 0 e do resgate do foco derruba o teste) | ok |
 | C-07 | `player-engine.test.ts`, `player-queue.test.ts` e `player-forget.test.ts` (resposta a caminho de `forget`), confirmados por mutação | ok |
 | C-08 | `player-store.test.ts`, `player-persistence.test.ts`, `player-lifecycle.test.ts` | ok |
 | C-09 | `src/shared/audio/media-session.test.ts` | ok |
-| C-10 a C-19 | | pendente |
+| C-10 | `player-card.dom.test.tsx` (seek, ±5 s) e `e2e/player.e2e.ts` (MP3 e M4A no build com CSP: tocar, pausar, clique na onda, ±5 s; no-op do `onChange` da onda derruba o e2e) | ok |
+| C-11 | `e2e/player-shell.e2e.ts`: navegar Textos, Ajustes, Ouvir e Novo mantém o mesmo elemento de áudio, sem pausa, com o tempo andando; o título do mini leva ao passo 3 | ok |
+| C-12 | `e2e/player-lifecycle.e2e.ts`: fila de 3 escrita no formato do aparelho, volta pausada no ponto com título, toca até o fim; item apagado é pulado; tirar o `signIn` da raiz derruba o teste | ok |
+| C-13 | `player-wiring.dom.test.tsx` (trocar, apagar variante, Salvar com falha, título), `text-actions.dom.test.tsx` (apagar texto) e `player-forget.test.ts` (`forgetText`), cada um confirmado por mutação; e2e em `player-lifecycle.e2e.ts` (trocar com envio falho, variante, texto com falha do servidor) | ok |
+| C-14 | `e2e/player-lifecycle.e2e.ts`: Sair apaga o guardado, sessão vencida para o áudio na navegação e a mesma conta volta pausada, guardado de outra conta não volta; tirar `signOut` ou `sessionExpired` derruba o teste | ok |
+| C-15 | `player-card.dom.test.tsx` e `mini-player.dom.test.tsx` (cada estado: vazio, carregando, tocando, pausado, falha, não existe mais, fila) e capturas em 1280 e 390, claro e escuro, conferidas com o protótipo | ok |
+| C-16 | `player-card.dom.test.tsx`, `mini-player.dom.test.tsx` (teclado, `aria-valuetext`, só carregando e falha anunciam) e e2e do foco ao fechar e ao tentar de novo | ok |
+| C-17 | `e2e/player-shell.e2e.ts` a 390 px: mini acima da barra e do Salvar, aviso e fim da lista livres, título longo sem quebra, alvos de 44 px; `pb-48` e `bottom-[172px]` confirmados por mutação | ok |
+| C-18 | `e2e/player-network.e2e.ts`: axe com o player parado, tocando, no mini e em falha, claro e escuro, 1280 e 390, alvos de 44 px (achou e corrigiu `label-content-name-mismatch` nos botões ±5 s) | ok |
+| C-19 | `pnpm gate:all` (15,6 s, build incluído) e `pnpm e2e` inteiros, 139 testes; gate dos commits em ~12 s de 60 s | ok |
 
 ## Despachos
 

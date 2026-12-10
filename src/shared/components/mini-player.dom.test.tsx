@@ -193,9 +193,9 @@ describe('C-15: no pé do menu lateral', () => {
     const { rig, playing, region } = await setup('side');
     await playing();
     expect(within(region()).getByText('Oliver Grant')).toBeTruthy();
-    await userEvent.click(within(region()).getByRole('button', { name: 'Avançar 5 segundos' }));
+    await userEvent.click(within(region()).getByRole('button', { name: /avançar 5 segundos/ }));
     expect(rig.element.currentTime).toBe(5);
-    await userEvent.click(within(region()).getByRole('button', { name: 'Voltar 5 segundos' }));
+    await userEvent.click(within(region()).getByRole('button', { name: /voltar 5 segundos/ }));
     expect(rig.element.currentTime).toBe(0);
     expect(within(region()).getByRole('button', { name: 'Fechar o player' })).toBeTruthy();
   });

@@ -75,9 +75,13 @@ for (const [label, file] of [
     await expect.poll(() => seconds(page)).toBeGreaterThanOrEqual(5);
     expect(await seconds(page)).toBeLessThanOrEqual(7);
 
-    await card(page).getByRole('button', { name: 'Voltar 5 segundos' }).click();
+    await card(page)
+      .getByRole('button', { name: /voltar 5 segundos/ })
+      .click();
     await expect.poll(() => seconds(page)).toBeLessThanOrEqual(2);
-    await card(page).getByRole('button', { name: 'Avançar 5 segundos' }).click();
+    await card(page)
+      .getByRole('button', { name: /avançar 5 segundos/ })
+      .click();
     await expect.poll(() => seconds(page)).toBeGreaterThanOrEqual(5);
   });
 }

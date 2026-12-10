@@ -209,7 +209,7 @@ function StepButton({ delta, controls }: { delta: -5 | 5; controls: ReturnType<t
     <Button
       variant="ghost"
       size="icon"
-      aria-label={delta < 0 ? 'Voltar 5 segundos' : 'Avançar 5 segundos'}
+      aria-label={delta < 0 ? '−5 s, voltar 5 segundos' : '+5 s, avançar 5 segundos'}
       className={cn(ICON_BUTTON, 'size-[34px] font-mono text-xs')}
       onClick={() => (delta < 0 ? controls.player?.skipBack() : controls.player?.skipForward())}
     >

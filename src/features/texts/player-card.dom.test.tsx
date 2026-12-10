@@ -50,8 +50,8 @@ describe('C-15: cartão do áudio pronto, cada estado', () => {
     const { slider } = setup();
     expect(slider().disabled).toBe(true);
     expect(slider().getAttribute('aria-valuetext')).toBe('0:00 de 0:36');
-    expect((screen.getByRole('button', { name: 'Voltar 5 segundos' }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole('button', { name: 'Avançar 5 segundos' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /voltar 5 segundos/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /avançar 5 segundos/ }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByRole('button', { name: 'Tocar' })).toBeTruthy();
     expect(screen.getByText('oliver-grant.mp3')).toBeTruthy();
   });
@@ -71,7 +71,7 @@ describe('C-15: cartão do áudio pronto, cada estado', () => {
     expect(screen.getByRole('button', { name: 'Pausar' })).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe('Carregando…');
     expect(screen.queryByRole('slider')).toBeNull();
-    expect((screen.getByRole('button', { name: 'Voltar 5 segundos' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /voltar 5 segundos/ }) as HTMLButtonElement).disabled).toBe(true);
     await act(async () => {
       pending.release([audio('a')]);
       await settle();
@@ -112,7 +112,7 @@ describe('C-15: cartão do áudio pronto, cada estado', () => {
     expect(screen.getByRole('alert').textContent).toBe('Não foi possível tocar o áudio.');
     expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeTruthy();
     expect(screen.queryByRole('slider')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Avançar 5 segundos' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /avançar 5 segundos/ })).toBeNull();
   });
 
   it('com outro áudio tocando: o cartão fica parado e tocar troca o áudio', async () => {
@@ -149,9 +149,9 @@ describe('C-10: onda e botões movem a posição', () => {
     await act(async () => {
       rig.element.advance(3);
     });
-    await userEvent.click(screen.getByRole('button', { name: 'Voltar 5 segundos' }));
+    await userEvent.click(screen.getByRole('button', { name: /voltar 5 segundos/ }));
     expect(rig.element.currentTime).toBe(0);
-    await userEvent.click(screen.getByRole('button', { name: 'Avançar 5 segundos' }));
+    await userEvent.click(screen.getByRole('button', { name: /avançar 5 segundos/ }));
     expect(rig.element.currentTime).toBe(5);
     expect(slider().getAttribute('aria-valuetext')).toBe('0:05 de 0:36');
   });
