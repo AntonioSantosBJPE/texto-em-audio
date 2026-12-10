@@ -1,5 +1,7 @@
+import { useLocation } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
 import { BottomNav } from '@/shared/components/app-shell/bottom-nav';
+import { isCadastroPath } from '@/shared/components/app-shell/nav-items';
 import { SidebarNav } from '@/shared/components/app-shell/sidebar-nav';
 import { setSidebar } from '@/shared/lib/sidebar';
 import { cn } from '@/shared/lib/utils';
@@ -8,6 +10,7 @@ import { TooltipProvider } from '@/shared/ui/tooltip';
 // Casco: menu lateral recolhível no desktop, barra inferior no celular (arquitetura §4: menu em cookie).
 export function AppShell({ initialCollapsed, children }: { initialCollapsed: boolean; children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(initialCollapsed);
+  const cadastro = useLocation({ select: (location) => isCadastroPath(location.pathname) });
 
   function toggle() {
     const next = !collapsed;
@@ -24,8 +27,8 @@ export function AppShell({ initialCollapsed, children }: { initialCollapsed: boo
         )}
       >
         <SidebarNav collapsed={collapsed} onToggle={toggle} />
-        <main className="min-w-0 px-4 pt-6 pb-28 desk:px-8 desk:py-8">{children}</main>
-        <BottomNav />
+        <main className={cn('min-w-0 px-4 pt-6 desk:px-8 desk:py-8', cadastro ? 'pb-0' : 'pb-28')}>{children}</main>
+        {!cadastro && <BottomNav />}
       </div>
     </TooltipProvider>
   );

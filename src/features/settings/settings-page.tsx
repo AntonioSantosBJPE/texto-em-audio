@@ -1,14 +1,12 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { LogOut } from 'lucide-react';
 import { useState } from 'react';
-import { GOAL_MAX, GOAL_MIN, GOAL_STEP, isLanguage, LANGUAGES, type Language } from '@/domain/settings';
+import { GOAL_MAX, GOAL_MIN, GOAL_STEP } from '@/domain/settings';
+import { LanguageSelect } from '@/shared/components/language-select';
 import { NumberStepper } from '@/shared/components/number-stepper';
-import { SelectFallback, useIsClient } from '@/shared/components/select-fallback';
 import { setTheme, type Theme } from '@/shared/lib/theme';
 import { Button } from '@/shared/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group';
-import { LANGUAGE_LABELS } from './languages';
 import { settingsQueryOptions } from './queries';
 import { SavedNotice } from './saved-notice';
 import { RowHint, RowTitle, SettingsRow, SettingsSection } from './settings-layout';
@@ -19,44 +17,6 @@ const THEME_OPTIONS: { value: Theme; label: string }[] = [
   { value: 'light', label: 'Claro' },
   { value: 'dark', label: 'Escuro' },
 ];
-const LANGUAGE_ITEMS = LANGUAGES.map((value) => ({ value, label: LANGUAGE_LABELS[value] }));
-
-function LanguageSelect({
-  label,
-  value,
-  blocked,
-  onChange,
-}: {
-  label: string;
-  value: Language;
-  // O idioma do outro campo: a opção fica desabilitada (texto e tradução não podem ser iguais).
-  blocked: Language;
-  onChange: (language: Language) => void;
-}) {
-  const isClient = useIsClient();
-  if (!isClient) return <SelectFallback label={LANGUAGE_LABELS[value]} ariaLabel={label} />;
-  return (
-    <Select
-      value={value}
-      items={LANGUAGE_ITEMS}
-      onValueChange={(next) => {
-        if (isLanguage(next) && next !== value) onChange(next);
-      }}
-    >
-      <SelectTrigger aria-label={label}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent align="end" alignItemWithTrigger={false}>
-        {LANGUAGE_ITEMS.map((item) => (
-          <SelectItem key={item.value} value={item.value} disabled={item.value === blocked}>
-            {item.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
-
 type SettingsPageProps = {
   email: string;
   initialTheme: Theme;

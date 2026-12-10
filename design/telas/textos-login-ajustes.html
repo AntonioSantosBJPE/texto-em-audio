@@ -398,11 +398,42 @@ button.sel{color:var(--foreground);cursor:pointer}
 /* padrão do menu lateral (unificado) */
 .desk .side-nav .brand{font:500 18px var(--font-read);white-space:nowrap;padding:0 0 18px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px}
 .desk.collapsed .side-nav .brand{padding:0 0 18px;flex-direction:column;gap:8px}
+
+/* textos: menu, incompleto, estados (1.2 e 1.2b) */
+.search .kbd{flex:none}
+.titem{cursor:default}.titem h3{cursor:pointer}
+.inc{display:inline-flex;align-items:center;font:600 12px/1 var(--font-ui);padding:5px 9px;border-radius:999px;border:1px dashed color-mix(in oklab,var(--phase-praticar) 60%,transparent);color:var(--phase-praticar);white-space:nowrap}
+.mitem .inc{font-size:11px;padding:4px 8px}
+.tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.titem{grid-template-columns:34px minmax(0,1fr) auto;gap:6px 12px;align-items:start}
+.titem .num{padding-top:5px;width:auto}
+.titem>div:nth-child(2){display:contents}
+.titem h3{margin:0;padding-top:3px}
+.titem .meta{grid-column:2/4;grid-row:2}
+.titem .side{grid-column:3;grid-row:1;display:flex;align-items:center;gap:6px}
+.titem .fq{font:500 12px var(--font-code);color:var(--muted-foreground);margin-left:auto}
+.more{position:relative;width:34px;height:34px;border:0;background:none;border-radius:8px;display:grid;place-items:center;color:var(--muted-foreground);cursor:pointer;font:700 17px/1 var(--font-ui)}
+.more:hover,.more[aria-expanded=true]{background:var(--muted);color:var(--foreground)}
+.menu{background:var(--card);border:1px solid var(--border);border-radius:11px;box-shadow:var(--shadow);padding:5px;min-width:190px;display:grid}
+.menu.pop{position:absolute;z-index:5}
+.menu button{border:0;background:none;color:var(--foreground);font:500 14px var(--font-ui);padding:10px;border-radius:8px;text-align:left;cursor:pointer;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.menu button:hover{background:var(--muted)}.menu button.del{color:var(--destructive)}.menu button svg.i{width:15px;height:15px}
+.menu b.h{font:600 11px var(--font-code);color:var(--muted-foreground);padding:8px 10px 4px}
+.lk{font:600 13px var(--font-ui);color:var(--muted-foreground);text-decoration:underline;text-underline-offset:3px;background:none;border:0;cursor:pointer;padding:8px 0}
+.mitem{grid-template-columns:30px 1fr 34px}
+.gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start;margin-top:18px}
+.gal .ds{padding:18px;border-radius:14px;width:100%}
+.gal .shot{width:100%}
+.dlg{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:var(--shadow);display:grid;gap:8px}
+.dlg h3{font:500 21px/1.25 var(--font-read);margin:0}.dlg p{font-size:14px;color:var(--muted-foreground)}
+.dlg .row{justify-content:flex-end;margin-top:8px}.btn-del{background:var(--destructive);color:var(--card)}
+.sk{border:1px solid var(--border);border-radius:14px;background:var(--card);height:78px;padding:16px;display:grid;gap:10px;margin-bottom:8px}
+.sk i{display:block;height:14px;width:55%;background:var(--muted);border-radius:6px}.sk i+i{width:32%;height:11px}
 </style>
 
 <!-- ================= TEXTOS ================= -->
 <div class="group-t">Textos</div>
-<div class="shot" style="width:100%"><span class="cap">Textos · desktop · filtros: Praticando + #curso-exemplo</span>
+<div class="shot" style="width:100%"><span class="cap">Textos · desktop · sem filtros · menu ⋯ aberto no primeiro · escutas entram na 1.7</span>
 <div class="deskwrap"><div class="ds desk">
   <nav class="side-nav">
     <div class="brand"><span class="full">Texto em <em>Áudio</em></span><span class="mono-b">T<em>Á</em></span><button class="tog" title="Recolher menu" aria-label="Recolher menu" aria-expanded="true"><svg class="i"><use href="#i-panel"/></svg></button></div>
@@ -412,46 +443,64 @@ button.sel{color:var(--foreground);cursor:pointer}
     <a title="Ajustes"><svg class="i"><use href="#i-sliders"/></svg><span class="lbl">Ajustes</span></a>
   </nav>
   <div class="dmain">
-    <div class="ph"><div><h1>Textos</h1><div class="cnt">20 textos · 7 concluídos · 4h38 de áudio ouvido</div></div><button class="btn btn-primary"><svg class="i"><use href="#i-plus"/></svg>Novo texto</button></div>
+    <div class="ph"><div><h1>Textos</h1><div class="cnt">20 textos · 7 concluídos</div></div><button class="btn btn-primary"><svg class="i"><use href="#i-plus"/></svg>Novo texto</button></div>
     <div class="search"><svg class="i"><use href="#i-search"/></svg><span>Buscar por título, número ou frase…</span><span class="kbd">/</span></div>
     <div class="filters">
-      <span class="chip">Todos <b>20</b></span>
+      <span class="chip on">Todos <b>20</b></span>
       <span class="chip" style="--c:var(--phase-novo)"><i class="d"></i>Novo <b>6</b></span>
       <span class="chip" style="--c:var(--phase-desvendar)"><i class="d"></i>Desvendando <b>2</b></span>
-      <span class="chip on" style="--c:var(--phase-praticar)"><i class="d"></i>Praticando <b>3</b></span>
+      <span class="chip" style="--c:var(--phase-praticar)"><i class="d"></i>Praticando <b>3</b></span>
       <span class="chip" style="--c:var(--phase-dominar)"><i class="d"></i>Dominando <b>2</b></span>
       <span class="chip" style="--c:var(--phase-concluido)"><i class="d"></i>Concluído <b>7</b></span>
       <span class="vsep"></span>
-      <span class="chip tagc on">#curso-exemplo<svg class="i"><use href="#i-x"/></svg></span>
       <span class="chip tagc"><svg class="i"><use href="#i-plus"/></svg>tag</span>
     </div>
-    <div class="listbar"><span>3 textos</span><span class="sort"><svg class="i"><use href="#i-sort"/></svg>Estudados recentemente</span></div>
-    <div class="tgrid">
+    <div class="listbar"><span>20 textos</span><span class="sort"><svg class="i"><use href="#i-sort"/></svg>Recentes<svg class="i"><use href="#i-down"/></svg></span></div>
+    <div style="position:relative"><div class="tgrid">
       <div class="titem">
-        <span class="num">001</span>
-        <div><h3>Oliver Grant</h3><div class="meta"><span class="badge p-pra">Praticando</span><span class="tag">iniciante</span></div></div>
-        <div class="side"><div class="pbars"><i class="f" style="--c:var(--phase-desvendar)"></i><i class="f" style="--c:var(--phase-praticar)"></i><i></i><i></i></div><span class="mono"><svg class="i"><use href="#i-head"/></svg>23</span></div>
+        <span class="num">021</span>
+        <div><h3>A letter to Anna</h3><div class="meta"><span class="badge p-novo">Novo</span><span class="inc">Incompleto · faltam frases</span><span class="fq">sem frases</span></div></div>
+        <div class="side"><div class="pbars"><i></i><i></i><i></i><i></i></div><button class="more" aria-label="Ações do texto" aria-expanded="true">⋯</button></div>
       </div>
       <div class="titem">
-        <span class="num">005</span>
-        <div><h3>Oliver and Grace</h3><div class="meta"><span class="badge p-pra">Praticando</span><span class="tag">família</span></div></div>
-        <div class="side"><div class="pbars"><i class="f" style="--c:var(--phase-desvendar)"></i><i class="f" style="--c:var(--phase-praticar)"></i><i></i><i></i></div><span class="mono"><svg class="i"><use href="#i-head"/></svg>9</span></div>
+        <span class="num">020</span>
+        <div><h3>At the station</h3><div class="meta"><span class="badge p-novo">Novo</span><span class="inc">Incompleto · falta áudio</span><span class="tag">viagem</span><span class="fq">14 frases</span></div></div>
+        <div class="side"><div class="pbars"><i></i><i></i><i></i><i></i></div><button class="more" aria-label="Ações do texto" aria-expanded="false">⋯</button></div>
+      </div>
+      <div class="titem">
+        <span class="num">014</span>
+        <div><h3>Welcome to the Blue Lake Inn</h3><div class="meta"><span class="badge p-con">Concluído</span><span class="tag">viagem</span><span class="fq">31 frases</span></div></div>
+        <div class="side"><div class="pbars"><i class="f" style="--c:var(--phase-desvendar)"></i><i class="f" style="--c:var(--phase-praticar)"></i><i class="f" style="--c:var(--phase-dominar)"></i><i class="f" style="--c:var(--phase-concluido)"></i></div><button class="more" aria-label="Ações do texto" aria-expanded="false">⋯</button></div>
       </div>
       <div class="titem">
         <span class="num">011</span>
-        <div><h3>Your new garden</h3><div class="meta"><span class="badge p-pra">Praticando</span><span class="tag">casa</span></div></div>
-        <div class="side"><div class="pbars"><i class="f" style="--c:var(--phase-desvendar)"></i><i class="f" style="--c:var(--phase-praticar)"></i><i></i><i></i></div><span class="mono"><svg class="i"><use href="#i-head"/></svg>4</span></div>
+        <div><h3>Your new garden</h3><div class="meta"><span class="badge p-pra">Praticando</span><span class="tag">casa</span><span class="fq">18 frases</span></div></div>
+        <div class="side"><div class="pbars"><i class="f" style="--c:var(--phase-desvendar)"></i><i class="f" style="--c:var(--phase-praticar)"></i><i></i><i></i></div><button class="more" aria-label="Ações do texto" aria-expanded="false">⋯</button></div>
       </div>
-    </div>
-    <div class="listbar" style="margin-top:26px"><span>Estado vazio · ex.: Dominando + #viagem</span></div>
-    <div class="empty">
-      <span class="ico"><svg class="i"><use href="#i-search"/></svg></span>
-      <b>Nenhum texto em Dominando com #viagem</b>
-      <p class="note">O texto #014 tem essa tag, mas está em Concluído.</p>
-      <button class="btn btn-outline btn-sm">Limpar filtros</button>
-    </div>
+      <div class="titem">
+        <span class="num">009</span>
+        <div><h3>Your friend Carl</h3><div class="meta"><span class="badge p-dom">Dominando</span><span class="tag">família</span><span class="fq">22 frases</span></div></div>
+        <div class="side"><div class="pbars"><i class="f" style="--c:var(--phase-desvendar)"></i><i class="f" style="--c:var(--phase-praticar)"></i><i class="f" style="--c:var(--phase-dominar)"></i><i></i></div><button class="more" aria-label="Ações do texto" aria-expanded="false">⋯</button></div>
+      </div>
+      <div class="titem">
+        <span class="num">001</span>
+        <div><h3>Oliver Grant</h3><div class="meta"><span class="badge p-pra">Praticando</span><span class="tag">curso-exemplo</span><span class="tag">iniciante</span><span class="fq">19 frases</span></div></div>
+        <div class="side"><div class="pbars"><i class="f" style="--c:var(--phase-desvendar)"></i><i class="f" style="--c:var(--phase-praticar)"></i><i></i><i></i></div><button class="more" aria-label="Ações do texto" aria-expanded="false">⋯</button></div>
+      </div>
+    </div><div class="menu pop" style="left:calc(50% - 215px);top:52px"><button>Editar</button><button>Arquivar</button><button class="del">Apagar</button></div></div>
+    <div style="text-align:center;margin-top:14px"><button class="lk">Ver arquivados (2)</button></div>
   </div>
 </div></div></div>
+
+<div class="gal">
+  <div class="shot"><span class="cap">Arquivados · mesma lista, sem filtros</span><div class="ds"><div class="crumb" style="display:flex;gap:4px;align-items:center;font:600 13px var(--font-ui);color:var(--muted-foreground)"><svg class="i" style="width:16px;height:16px"><use href="#i-left"/></svg>Textos</div><h1 style="font:500 32px/1.2 var(--font-read);margin:4px 0 12px">Arquivados</h1><div class="mlist"><div class="mitem"><span class="num">003</span><div><h4>The blue umbrella</h4><div class="meta"><span class="badge p-des">Desvendando</span><span class="x">12 frases</span></div></div><button class="more" aria-label="Ações do texto" aria-expanded="true">⋯</button></div></div><div style="display:flex;justify-content:flex-end;margin-top:4px"><div class="menu"><button>Desarquivar</button><button class="del">Apagar</button></div></div></div></div>
+  <div class="shot"><span class="cap">Apagar · só para texto sem histórico de estudo</span><div class="ds"><div class="dlg" role="dialog" aria-label="Apagar texto"><h3>Apagar “A letter to Anna”?</h3><p>O texto, as frases e as notas somem de vez. Para só tirar da lista, arquive.</p><div class="row"><button class="btn btn-outline">Cancelar</button><button class="btn btn-del">Apagar texto</button></div></div></div></div>
+  <div class="shot"><span class="cap">Filtro de tags e ordenação abertos</span><div class="ds"><div class="row" style="align-items:flex-start;flex-wrap:nowrap"><div class="menu"><b class="h">TEXTOS COM TODAS AS TAGS</b><button>#curso-exemplo<svg class="i"><use href="#i-check"/></svg></button><button>#iniciante<svg class="i"><use href="#i-check"/></svg></button><button>#família</button><button>#viagem</button></div><div class="menu" style="min-width:120px"><button>Recentes<svg class="i"><use href="#i-check"/></svg></button><button>Número</button><button>Título</button></div></div></div></div>
+  <div class="shot"><span class="cap">Nenhum resultado</span><div class="ds"><div class="empty"><span class="ico"><svg class="i"><use href="#i-search"/></svg></span><b>Nenhum texto encontrado</b><p class="note">Dominando · #viagem</p><button class="btn btn-outline btn-sm">Limpar filtros</button></div></div></div>
+  <div class="shot"><span class="cap">Primeiro uso · nenhum texto</span><div class="ds"><div class="empty"><span class="ico"><svg class="i"><use href="#i-book"/></svg></span><b>Cadastre seu primeiro texto</b><p class="note">Cole um texto e divida em frases para começar.</p><button class="btn btn-primary"><svg class="i"><use href="#i-plus"/></svg>Novo texto</button></div></div></div>
+  <div class="shot"><span class="cap">Não carregou</span><div class="ds"><div class="empty"><b>Não foi possível carregar os textos</b><p class="note">Confira a conexão e tente de novo.</p><button class="btn btn-outline btn-sm">Tentar de novo</button></div></div></div>
+  <div class="shot"><span class="cap">Carregando</span><div class="ds"><div class="sk"><i></i><i></i></div><div class="sk"><i></i><i></i></div></div></div>
+</div>
 
 <div class="stage" style="margin-top:18px">
   <div class="shot"><span class="cap">Textos · celular</span>
@@ -472,13 +521,13 @@ button.sel{color:var(--foreground);cursor:pointer}
         <span class="chip tagc"><svg class="i"><use href="#i-plus"/></svg>tag</span>
         <span class="chip tagc">#curso-exemplo</span><span class="chip tagc">#iniciante</span><span class="chip tagc">#família</span>
       </div>
-      <div class="listbar" style="margin-top:10px"><span>20 textos</span><span class="sort"><svg class="i"><use href="#i-sort"/></svg>Recentes</span></div>
+      <div class="listbar" style="margin-top:10px"><span>20 textos</span><span class="sort"><svg class="i"><use href="#i-sort"/></svg>Número</span></div>
       <div class="mlist">
-        <div class="mitem"><span class="num">001</span><div><h4>Oliver Grant</h4><div class="meta"><span class="badge p-pra">Praticando</span><span class="x">23 escutas</span></div></div></div>
-        <div class="mitem"><span class="num">002</span><div><h4>Kate from Leeds</h4><div class="meta"><span class="badge p-des">Desvendando</span><span class="x">8/14 frases</span></div></div></div>
-        <div class="mitem"><span class="num">009</span><div><h4>Your friend Carl</h4><div class="meta"><span class="badge p-dom">Dominando</span><span class="x">41 escutas</span></div></div></div>
-        <div class="mitem"><span class="num">014</span><div><h4>Welcome to the Blue Lake Inn</h4><div class="meta"><span class="badge p-con">Concluído</span><span class="x">112 escutas</span></div></div></div>
-        <div class="mitem"><span class="num">017</span><div><h4>The fox, the owl and the turtle</h4><div class="meta"><span class="badge p-novo">Novo</span><span class="x">sem áudio marcado</span></div></div></div>
+        <div class="mitem"><span class="num">001</span><div><h4>Oliver Grant</h4><div class="meta"><span class="badge p-pra">Praticando</span><span class="x">19 frases</span></div></div><button class="more" aria-label="Ações do texto" aria-expanded="false">⋯</button></div>
+        <div class="mitem"><span class="num">002</span><div><h4>Kate from Leeds</h4><div class="meta"><span class="badge p-des">Desvendando</span><span class="x">14 frases</span></div></div><button class="more" aria-label="Ações do texto" aria-expanded="false">⋯</button></div>
+        <div class="mitem"><span class="num">009</span><div><h4>Your friend Carl</h4><div class="meta"><span class="badge p-dom">Dominando</span><span class="x">22 frases</span></div></div><button class="more" aria-label="Ações do texto" aria-expanded="false">⋯</button></div>
+        <div class="mitem"><span class="num">014</span><div><h4>Welcome to the Blue Lake Inn</h4><div class="meta"><span class="badge p-con">Concluído</span><span class="x">31 frases</span></div></div><button class="more" aria-label="Ações do texto" aria-expanded="false">⋯</button></div>
+        <div class="mitem"><span class="num">017</span><div><h4>The fox, the owl and the turtle</h4><div class="meta"><span class="badge p-novo">Novo</span><span class="inc">Incompleto · falta áudio</span></div></div><button class="more" aria-label="Ações do texto" aria-expanded="false">⋯</button></div>
       </div>
     </div>
     <nav class="bnav">

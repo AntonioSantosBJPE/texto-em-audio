@@ -1,0 +1,415 @@
+import type { Page } from '@playwright/test';
+import { login } from './support/auth';
+import { countTexts, resetSettings, resetTexts } from './support/db';
+import { expect, test } from './support/fixtures';
+
+test.beforeEach(async () => {
+  await resetTexts();
+  await resetSettings();
+});
+test.afterEach(async () => {
+  await resetTexts();
+  await resetSettings();
+});
+
+async function openNew(page: Page) {
+  await login(page);
+  await page.goto('/textos/novo');
+  await expect(page.getByRole('heading', { name: 'Novo texto', level: 1 })).toBeVisible();
+}
+
+test('o primeiro Salvar troca a URL para a de edição sem remontar a tela: foco, rolagem e digitação seguem', async ({
+  page,
+}) => {
+  await openNew(page);
+  await page.getByRole('textbox', { name: 'Título' }).fill('Meu primeiro texto');
+  const notes = page.getByRole('textbox', { name: 'Notas do texto' });
+  await notes.fill('uma nota');
+  // Marca o nó: se a tela remontasse, a marca sumiria.
+  await page.evaluate(() => {
+    (document.getElementById('text-notes') as HTMLElement & { __mark?: boolean }).__mark = true;
+  });
+
+  // Segura a resposta para digitar durante o envio.
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/_serverFn/**', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    await held;
+    return route.continue();
+  });
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByRole('status')).toHaveText('Salvando…');
+  await notes.click();
+  await page.keyboard.type(' e mais');
+  release();
+
+  await expect(page).toHaveURL(/\/textos\/[0-9a-f-]{36}\/editar$/);
+  await expect(page.getByRole('heading', { name: 'Editar texto', level: 1 })).toBeVisible();
+  expect(await page.evaluate(() => (document.getElementById('text-notes') as { __mark?: boolean }).__mark)).toBe(true);
+  expect(await page.evaluate(() => document.activeElement?.id)).toBe('text-notes');
+  await expect(notes).toHaveValue('uma nota e mais');
+  await expect(page.getByRole('status')).toHaveText('Mudanças não salvas');
+  expect(await countTexts()).toBe(1);
+
+  // Recarregar na URL de edição mostra o que foi salvo.
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue('Meu primeiro texto');
+  await expect(page.getByRole('textbox', { name: 'Notas do texto' })).toHaveValue('uma nota');
+});
+
+const EDIT_URL = /\/textos\/([0-9a-f-]{36})\/editar$/;
+
+// Cria um texto com título e devolve o ID (já na URL de edição).
+async function createText(page: Page, title: string, options: { loggedIn?: boolean } = {}): Promise<string> {
+  if (options.loggedIn === true) await page.goto('/textos/novo');
+  else await openNew(page);
+  await page.getByRole('textbox', { name: 'Título' }).fill(title);
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page).toHaveURL(EDIT_URL);
+  await expect(page.getByRole('status')).toHaveText('Salvo');
+  return EDIT_URL.exec(page.url())?.[1] ?? '';
+}
+
+// A segunda aba não passa pelo fixture: espera a hidratação à mão.
+async function openSecondTab(page: Page, id: string): Promise<Page> {
+  const other = await page.context().newPage();
+  await other.goto(`/textos/${id}/editar`);
+  await other.waitForFunction(() =>
+    [...document.body.querySelectorAll('*')].some((node) =>
+      Object.keys(node).some((k) => k.startsWith('__reactFiber')),
+    ),
+  );
+  await expect(other.getByRole('textbox', { name: 'Título' })).toBeVisible();
+  return other;
+}
+
+async function saveInOtherTab(other: Page, title: string) {
+  await other.getByRole('textbox', { name: 'Título' }).fill(title);
+  await other.getByRole('button', { name: 'Salvar' }).click();
+  await expect(other.getByRole('status')).toHaveText('Salvo');
+}
+
+test.describe('C-17: duas abas', () => {
+  test('a segunda a salvar vê o aviso; "Carregar a versão salva" mostra a da outra aba', async ({ page }) => {
+    const id = await createText(page, 'Texto original');
+    const other = await openSecondTab(page, id);
+    await saveInOtherTab(other, 'Título da outra aba');
+
+    await page.getByRole('textbox', { name: 'Título' }).fill('Título da primeira aba');
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    const banner = page.getByRole('alert').filter({ hasText: 'Este texto foi salvo em outra aba.' });
+    await expect(banner).toBeVisible();
+    await expect(page.getByRole('status')).toHaveText('Mudanças não salvas');
+    await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue('Título da primeira aba');
+
+    await page.getByRole('button', { name: 'Carregar a versão salva' }).click();
+    await expect(banner).toBeHidden();
+    await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue('Título da outra aba');
+    await expect(page.getByRole('status')).toHaveText('Salvo');
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('text-title');
+    await page.reload();
+    await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue('Título da outra aba');
+    await other.close();
+  });
+
+  test('"Salvar a minha" substitui a versão da outra aba', async ({ page }) => {
+    const id = await createText(page, 'Texto original');
+    const other = await openSecondTab(page, id);
+    await saveInOtherTab(other, 'Título da outra aba');
+
+    await page.getByRole('textbox', { name: 'Título' }).fill('Título da primeira aba');
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await page.getByRole('button', { name: 'Salvar a minha' }).click();
+    await expect(page.getByRole('status')).toHaveText('Salvo');
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    expect(await countTexts()).toBe(1);
+    await page.reload();
+    await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue('Título da primeira aba');
+    await other.close();
+  });
+
+  test('corrida: a outra aba grava enquanto o meu envio está parado na rede; o meu vira aviso, não sobrescreve', async ({
+    page,
+  }) => {
+    const id = await createText(page, 'Texto original');
+    const other = await openSecondTab(page, id);
+
+    // Segura só o meu envio; a outra aba salva inteira nesse intervalo.
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/_serverFn/**', async (route) => {
+      if (route.request().method() !== 'POST') return route.continue();
+      await held;
+      return route.continue();
+    });
+    await page.getByRole('textbox', { name: 'Título' }).fill('Título da primeira aba');
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page.getByRole('status')).toHaveText('Salvando…');
+
+    await saveInOtherTab(other, 'Título da outra aba');
+    // A outra já gravou; só agora o meu envio chega ao servidor.
+    release();
+    await expect(page.getByRole('alert').filter({ hasText: 'Este texto foi salvo em outra aba.' })).toBeVisible();
+    await expect(page.getByRole('status')).toHaveText('Mudanças não salvas');
+    await page.unroute('**/_serverFn/**');
+    await other.reload();
+    await expect(other.getByRole('textbox', { name: 'Título' })).toHaveValue('Título da outra aba');
+    await other.close();
+  });
+});
+
+test('reabrir um texto para editar mostra a versão atual do servidor, não a do cache, sem piscar a antiga', async ({
+  page,
+}) => {
+  const id = await createText(page, 'Título antigo');
+  const other = await openSecondTab(page, id);
+  await saveInOtherTab(other, 'Título novo da outra aba');
+
+  // Sai para a lista e volta pelo histórico (navegação do cliente, com o cache da primeira aba).
+  await page.getByRole('link', { name: 'Textos', exact: true }).first().click();
+  // Espera a lista aparecer (a tela de edição só sai de cena quando a lista carrega).
+  await expect(page.getByRole('link', { name: 'Título novo da outra aba' })).toBeVisible();
+  // Registra todo valor que o campo de título tiver na tela depois da volta.
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    (window as unknown as { __titles: string[] }).__titles = seen;
+    new MutationObserver(() => {
+      const input = document.getElementById('text-title') as HTMLInputElement | null;
+      if (input) seen.push(input.value);
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await page.goBack();
+  await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue('Título novo da outra aba');
+  const seen = await page.evaluate(() => (window as unknown as { __titles: string[] }).__titles);
+  expect(seen).not.toContain('Título antigo');
+  await other.close();
+});
+
+// Abre o texto pela lista (histórico: lista, edição), com a outra aba salvando depois.
+async function openFromList(page: Page, title: string) {
+  await page.getByRole('link', { name: 'Textos', exact: true }).first().click();
+  await page.getByRole('link', { name: title, exact: true }).click();
+  await expect(page).toHaveURL(EDIT_URL);
+  await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue(title);
+}
+
+// Atrasa as server functions (leitura) para que a ida à lista ainda esteja pendente quando se volta.
+async function slowServerFns(page: Page, ms: number) {
+  await page.route('**/_serverFn/**', async (route) => {
+    if (route.request().method() === 'GET') await new Promise((resolve) => setTimeout(resolve, ms));
+    return route.continue();
+  });
+}
+
+test.describe('voltar e avançar rápido', () => {
+  for (const [gap, delay] of [
+    [0, 400],
+    [30, 1500],
+    [30, 400],
+  ] as const) {
+    test(`sem mudanças, termina na versão atual do servidor (intervalo ${gap} ms, atraso ${delay} ms)`, async ({
+      page,
+    }) => {
+      const id = await createText(page, 'AAA');
+      await openFromList(page, 'AAA');
+      const other = await openSecondTab(page, id);
+      await saveInOtherTab(other, 'AAA novo');
+
+      await slowServerFns(page, delay);
+      await page.goBack();
+      await page.waitForTimeout(gap);
+      await page.goForward();
+      await expect(page).toHaveURL(EDIT_URL);
+      await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue('AAA novo', { timeout: 10_000 });
+      await expect(page.getByRole('status')).toHaveText('Salvo');
+      await other.close();
+    });
+  }
+
+  test('com mudanças não salvas, o digitado nunca é trocado sozinho', async ({ page }) => {
+    const id = await createText(page, 'AAA');
+    await openFromList(page, 'AAA');
+    const other = await openSecondTab(page, id);
+    await saveInOtherTab(other, 'AAA novo');
+
+    await page.getByRole('textbox', { name: 'Título' }).fill('AAA digitado');
+    await slowServerFns(page, 400);
+    await page.goBack();
+    await page.waitForTimeout(30);
+    await page.goForward();
+    // O aviso de saída pode surgir pela ida à lista; escolher ficar mantém a tela como está.
+    const dialog = page.getByRole('alertdialog', { name: 'Sair sem salvar?' });
+    if (await dialog.isVisible()) await dialog.getByRole('button', { name: 'Continuar editando' }).click();
+    await page.waitForTimeout(2000);
+    await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue('AAA digitado');
+    await expect(page.getByRole('status')).toHaveText('Mudanças não salvas');
+    // A tela segue numa versão velha: salvar vira o aviso de outra aba, sem sobrescrever.
+    await page.unroute('**/_serverFn/**');
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Este texto foi salvo em outra aba.' })).toBeVisible();
+    await other.reload();
+    await expect(other.getByRole('textbox', { name: 'Título' })).toHaveValue('AAA novo');
+    await other.close();
+  });
+
+  test('numa versão velha, salvar mostra o aviso de outra aba e não sobrescreve', async ({ page }) => {
+    const id = await createText(page, 'AAA');
+    await openFromList(page, 'AAA');
+    const other = await openSecondTab(page, id);
+    await saveInOtherTab(other, 'AAA novo');
+
+    // Digita, e só depois a outra aba salva: a tela fica com a revisão velha e mudanças não salvas.
+    await page.getByRole('textbox', { name: 'Título' }).fill('AAA da primeira');
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Este texto foi salvo em outra aba.' })).toBeVisible();
+    await other.reload();
+    await expect(other.getByRole('textbox', { name: 'Título' })).toHaveValue('AAA novo');
+    await other.close();
+  });
+});
+
+test.describe('C-18: sair com mudanças', () => {
+  test('pergunta; "Continuar editando" mantém tudo; "Sair sem salvar" sai', async ({ page }) => {
+    await openNew(page);
+    await page.getByRole('textbox', { name: 'Título' }).fill('Ainda sem salvar');
+    await page.getByRole('link', { name: 'Textos', exact: true }).first().click();
+    const dialog = page.getByRole('alertdialog', { name: 'Sair sem salvar?' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText('As mudanças deste texto serão perdidas.');
+    // O foco inicial é "Continuar editando": um Enter logo ao abrir não descarta nada.
+    await expect(dialog.getByRole('button', { name: 'Continuar editando' })).toBeFocused();
+    await dialog.getByRole('button', { name: 'Continuar editando' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/\/textos\/novo$/);
+    await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue('Ainda sem salvar');
+    await expect(page.getByRole('status')).toHaveText('Mudanças não salvas');
+
+    await page.getByRole('link', { name: 'Textos', exact: true }).first().click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Sair sem salvar' }).click();
+    await expect(page).toHaveURL(/\/textos$/);
+    expect(await countTexts()).toBe(0);
+  });
+
+  test('sem mudanças sai direto, e depois de salvar também', async ({ page }) => {
+    await openNew(page);
+    await page.getByRole('link', { name: 'Textos', exact: true }).first().click();
+    await expect(page).toHaveURL(/\/textos$/);
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+
+    await createText(page, 'Salvo e pronto', { loggedIn: true });
+    await page.getByRole('link', { name: 'Textos', exact: true }).first().click();
+    await expect(page).toHaveURL(/\/textos$/);
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  });
+
+  test('o primeiro Salvar, mesmo com digitação durante o envio, não dispara o aviso', async ({ page }) => {
+    await openNew(page);
+    const notes = page.getByRole('textbox', { name: 'Notas do texto' });
+    await page.getByRole('textbox', { name: 'Título' }).fill('Com digitação no envio');
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/_serverFn/**', async (route) => {
+      if (route.request().method() !== 'POST') return route.continue();
+      await held;
+      return route.continue();
+    });
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await notes.fill('digitado durante o envio');
+    release();
+    await expect(page).toHaveURL(EDIT_URL);
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    await expect(page.getByRole('status')).toHaveText('Mudanças não salvas');
+  });
+
+  test('fechar ou recarregar com mudanças aciona o aviso do navegador; sem mudanças, não', async ({ page }) => {
+    // O aviso é o `beforeunload` cancelável: o navegador mostra o diálogo dele. Aqui lê-se se a tela o pede.
+    const asks = () =>
+      page.evaluate(() => {
+        const event = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(event);
+        return event.defaultPrevented;
+      });
+    await openNew(page);
+    expect(await asks()).toBe(false);
+    await page.getByRole('textbox', { name: 'Título' }).fill('Mudança');
+    expect(await asks()).toBe(true);
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page.getByRole('status')).toHaveText('Salvo');
+    expect(await asks()).toBe(false);
+  });
+});
+
+test('"Novo texto" depois de salvar começa vazio, com outro ID', async ({ page }) => {
+  const first = await createText(page, 'Primeiro');
+  await page.getByRole('link', { name: 'Textos', exact: true }).first().click();
+  await page.getByRole('link', { name: 'Novo texto' }).click();
+  await expect(page).toHaveURL(/\/textos\/novo$/);
+  await expect(page.getByRole('heading', { name: 'Novo texto', level: 1 })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue('');
+  await expect(page.getByRole('status')).toHaveText('Nada salvo ainda');
+  await page.getByRole('textbox', { name: 'Título' }).fill('Segundo');
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page).toHaveURL(EDIT_URL);
+  const second = EDIT_URL.exec(page.url())?.[1] ?? '';
+  expect(second).not.toBe(first);
+  expect(await countTexts()).toBe(2);
+});
+
+test.describe('celular (390 px)', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('uma coluna, sem rolagem horizontal, toque de 44 px, Salvar sempre visível e sem barra inferior', async ({
+    page,
+  }) => {
+    await openNew(page);
+    await page.getByRole('textbox', { name: 'Título' }).fill('Texto no celular');
+    await page
+      .getByRole('textbox', { name: 'Texto completo' })
+      .fill(Array.from({ length: 60 }, (_, i) => `Esta é a frase número ${i + 1}.`).join(' '));
+    await page.getByRole('button', { name: 'Dividir em frases' }).click();
+    await expect(page.getByRole('button', { name: /^60 / })).toBeVisible();
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await expect(page.getByRole('navigation', { name: 'Barra inferior' })).toBeHidden();
+
+    // Rolando até o fim e voltando ao início, o rodapé com Salvar segue na tela.
+    const scrollTo = (position: 'top' | 'bottom') =>
+      page.evaluate((to) => {
+        const target = document.scrollingElement;
+        if (target) target.scrollTop = to === 'top' ? 0 : target.scrollHeight;
+        for (const el of document.querySelectorAll('main, [data-scroll]')) {
+          (el as HTMLElement).scrollTop = to === 'top' ? 0 : (el as HTMLElement).scrollHeight;
+        }
+      }, position);
+    const saveInView = async () => {
+      const box = await page.getByRole('button', { name: 'Salvar' }).boundingBox();
+      expect(box).not.toBeNull();
+      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(844);
+      expect(box?.y ?? -1).toBeGreaterThanOrEqual(0);
+    };
+    await scrollTo('bottom');
+    await saveInView();
+    await scrollTo('top');
+    await saveInView();
+
+    const targets = {
+      Salvar: page.getByRole('button', { name: 'Salvar' }),
+      Adicionar: page.getByRole('button', { name: 'Adicionar' }),
+      'Nova variante': page.getByRole('button', { name: 'Nova variante' }),
+      'Editar texto completo': page.getByRole('button', { name: 'Editar texto completo' }),
+      Título: page.getByRole('textbox', { name: 'Título' }),
+      Textos: page.getByRole('link', { name: 'Textos', exact: true }).first(),
+    };
+    const heights = await Promise.all(
+      Object.entries(targets).map(async ([name, target]) => [name, (await target.boundingBox())?.height ?? 0] as const),
+    );
+    expect(heights.filter(([, height]) => height < 44)).toEqual([]);
+  });
+});

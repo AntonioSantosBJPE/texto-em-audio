@@ -8,3 +8,6 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/ouvir', label: 'Ouvir', icon: Headphones },
   { to: '/ajustes', label: 'Ajustes', icon: SlidersHorizontal },
 ];
+
+// O cadastro de texto esconde a barra de baixo no celular (o rodapé dele tem o Salvar).
+export const isCadastroPath = (pathname: string) => /^\/textos\/(novo|[^/]+\/editar)\/?$/.test(pathname);

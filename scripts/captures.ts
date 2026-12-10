@@ -2,12 +2,13 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { type Browser, chromium } from '@playwright/test';
+import { Client } from 'pg';
 import { startApp } from '../e2e/support/app';
-import { E2E_ORIGIN, E2E_USER } from '../e2e/support/env';
+import { E2E_DB_NAME, E2E_ORIGIN, E2E_USER, testDatabaseUrl, withDatabase } from '../e2e/support/env';
 import { fail, out } from './user-cli';
 
 // Uso: pnpm captures <rota|arquivo.html>... (um alvo pode levar `@seletor` para recortar um elemento,
-// e um arquivo pode levar `#âncora`). Rotas do app saem logadas com a conta do seed (banco app_e2e).
+// e um arquivo pode levar `#âncora`). Numa rota, `{texto:Título}` vira o ID do texto do seed com esse título. Rotas do app saem logadas com a conta do seed (banco app_e2e).
 const WIDTHS = [
   { width: 1280, height: 800 },
   { width: 390, height: 844 },
@@ -33,6 +34,30 @@ function parseTarget(arg: string): Target {
     selector,
     name: slug(anchor === undefined ? base : `${base}-${anchor}`),
   };
+}
+
+// Troca `{texto:Título}` pelo ID do texto do seed (o ID nasce a cada banco recriado, então não dá para fixar na rota).
+async function resolveTexts(targets: Target[]): Promise<Target[]> {
+  if (!targets.some((target) => target.location.includes('{texto:'))) return targets;
+  const client = new Client({ connectionString: withDatabase(testDatabaseUrl(), E2E_DB_NAME) });
+  await client.connect();
+  try {
+    const resolved: Target[] = [];
+    for (const target of targets) {
+      let location = target.location;
+      for (const match of target.location.matchAll(/\{texto:([^}]+)\}/g)) {
+        const [placeholder = '', title = ''] = match;
+        // biome-ignore lint/performance/noAwaitInLoops: poucas consultas, em sequência
+        const found = await client.query('select id from text where title = $1 limit 1', [title]);
+        if (found.rows[0] === undefined) throw new Error(`Texto do seed não encontrado: ${title}`);
+        location = location.replace(placeholder, found.rows[0].id);
+      }
+      resolved.push({ ...target, location });
+    }
+    return resolved;
+  } finally {
+    await client.end();
+  }
 }
 
 const today = () => {
@@ -87,9 +112,10 @@ const outDir = join('captures', today());
 mkdirSync(outDir, { recursive: true });
 
 const stopApp = targets.some((target) => target.route) ? await startApp() : undefined;
+const resolvedTargets = await resolveTexts(targets);
 const browser = await chromium.launch();
 try {
-  for (const file of await capture(browser, targets, outDir)) out(file);
+  for (const file of await capture(browser, resolvedTargets, outDir)) out(file);
 } finally {
   await browser.close();
   stopApp?.();

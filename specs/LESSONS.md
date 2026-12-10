@@ -5,12 +5,30 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 
 ## Formato
 
+### 2026-12-10 · 1.2 · E2E que falha "a partir da 2ª chamada" só passou na máquina local
+
+- **Aconteceu:** no CI, a chamada da tela anterior entrou na contagem e quem falhou foi a da sessão. O teste caiu e
+  mostrou um defeito real: sem rede, o app exibia o erro padrão do roteador, em inglês.
+- **Mudar:** esperar a tela anterior carregar (título, não URL) antes de interceptar; testar também a rede toda fora.
+
 ### AAAA-MM-DD · <entrega> · <título curto>
 
 - **Aconteceu:** <fato, sem culpa>
 - **Mudar:** <o que fazer diferente; se repetir, regra ou script>
 
 ## Lições
+
+### 2026-12-10 · 1.2 · Tela presa num texto velho ao voltar e avançar rápido
+
+- **Aconteceu:** o editor fica montado para não perder o foco no primeiro Salvar, e por isso não lia a versão nova que
+  o loader trazia. O implementador contornou a espera no teste em vez de relatar como defeito.
+- **Mudar:** teste que precisa de espera extra para passar é sinal de defeito; reproduzir antes de contornar.
+
+### 2026-12-10 · 1.2 · Contraste dos tokens só apareceu no axe do navegador
+
+- **Aconteceu:** o happy-dom não mede contraste; no navegador, o texto do botão primário e o selo "Novo" ficam abaixo
+  de 4,5:1, e a regra de contraste foi desligada no e2e.
+- **Mudar:** decidir os tokens com o dono e religar a regra (`e2e/support/axe.ts`).
 
 ### 2026-12-09 · 1.1 · E2E de "não perde a mudança" passava sem o código
 

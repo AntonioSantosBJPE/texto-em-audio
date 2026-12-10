@@ -1,0 +1,163 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { sentence, tag, textTable, textVariant } from '@/server/db/schema';
+import { useTestDb } from '@/server/db/test-db';
+import { newId } from '@/shared/lib/id';
+
+// Bordas: a sessão (Better Auth), os cabeçalhos da requisição e o pool do app, que aqui é a transação do teste.
+const current = vi.hoisted(() => ({ userId: undefined as string | undefined, db: undefined as unknown }));
+vi.mock('@/server/auth/auth', () => ({
+  auth: { api: { getSession: async () => (current.userId === undefined ? null : { user: { id: current.userId } }) } },
+}));
+vi.mock('@tanstack/react-start/server', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-start/server')>()),
+  getRequestHeaders: () => new Headers(),
+}));
+vi.mock('@/server/db/client', () => ({
+  db: new Proxy({}, { get: (_target, key) => Reflect.get(current.db as object, key) }),
+}));
+
+const { getNewTextData, getText, getTexts, saveText } = await import('./texts.server');
+
+// `__executeServer` é a entrada que o Start usa no servidor: roda `authed`, valida a entrada e só então o handler.
+// Sem o compilador do Start o handler em si não é ligado aqui (a lógica dele é testada em server/texts).
+type ServerEntry = { __executeServer: (options: { data?: unknown }) => Promise<{ error?: unknown }> };
+
+function execute(fn: unknown, data?: unknown): Promise<{ error?: unknown }> {
+  const storage = (globalThis as Record<symbol, { run: <R>(store: object, fn: () => R) => R } | undefined>)[
+    Symbol.for('tanstack-start:start-storage-context')
+  ];
+  if (!storage) throw new Error('armazenamento de contexto do Start ausente');
+  const store = {
+    request: new Request('http://localhost/_serverFn/x'),
+    startOptions: {},
+    contextAfterGlobalMiddlewares: {},
+    handlerType: 'serverFn',
+    getRouter: () => undefined,
+  };
+  return storage.run(store, () => (fn as ServerEntry).__executeServer({ data }));
+}
+
+const status = (outcome: { error?: unknown }) => (outcome.error as Response | undefined)?.status;
+
+type Json = Record<string, unknown>;
+const valid = (): Json => ({
+  id: newId(),
+  revision: 0,
+  title: 'Título',
+  sourceUrl: '',
+  language: 'en',
+  translationLanguage: 'pt-BR',
+  notes: '',
+  tags: ['a'],
+  variants: [{ label: '', sentences: [{ original: 'One.', endsParagraph: true }] }],
+});
+const withChange = (change: Json): Json => ({ ...valid(), ...change });
+const variants = (count: number): Json[] =>
+  Array.from({ length: count }, (_, index) => ({ label: `V${index}`, sentences: [] }));
+
+describe('server functions de textos', () => {
+  const getDb = useTestDb();
+  beforeEach(() => {
+    current.db = getDb();
+    current.userId = '019f0000-0000-7000-8000-000000000001';
+  });
+
+  it('C-09: sem sessão, toda função responde 401', async () => {
+    current.userId = undefined;
+    expect(status(await execute(getTexts))).toBe(401);
+    expect(status(await execute(getNewTextData))).toBe(401);
+    expect(status(await execute(getText, { id: newId() }))).toBe(401);
+    expect(status(await execute(saveText, valid()))).toBe(401);
+  });
+
+  it('com sessão e entrada válida, passam pelo middleware e pela validação', async () => {
+    expect((await execute(getTexts)).error).toBeUndefined();
+    expect((await execute(getNewTextData)).error).toBeUndefined();
+    expect((await execute(getText, { id: newId() })).error).toBeUndefined();
+    expect((await execute(saveText, valid())).error).toBeUndefined();
+  });
+
+  it('a validação normaliza tags e fonte (o handler recebe o que o esquema devolve)', async () => {
+    const { saveTextInput } = await import('./schemas');
+    const parsed = saveTextInput.parse(
+      withChange({ tags: ['#Vida Diária', 'ok'], sourceUrl: 'exemplo.com', title: '  Oi ' }),
+    );
+    expect(parsed).toMatchObject({ tags: ['vida-diária', 'ok'], sourceUrl: 'https://exemplo.com', title: 'Oi' });
+  });
+
+  describe('C-06: entrada inválida é recusada antes de gravar', () => {
+    const invalid: [string, unknown][] = [
+      ['título vazio', withChange({ title: '   ' })],
+      ['título de 121 caracteres', withChange({ title: 'a'.repeat(121) })],
+      ['notas de 20001 caracteres', withChange({ notes: 'a'.repeat(20_001) })],
+      [
+        'texto de 20001 caracteres numa variante',
+        withChange({ variants: [{ label: '', sentences: [{ original: 'a'.repeat(20_001), endsParagraph: true }] }] }),
+      ],
+      [
+        '501 frases',
+        withChange({
+          variants: [
+            { label: '', sentences: Array.from({ length: 501 }, () => ({ original: 'a.', endsParagraph: false })) },
+          ],
+        }),
+      ],
+      ['frase vazia', withChange({ variants: [{ label: '', sentences: [{ original: ' ', endsParagraph: true }] }] })],
+      ['idioma fora da lista', withChange({ language: 'ja' })],
+      ['idioma de tradução fora da lista', withChange({ translationLanguage: 'xx' })],
+      ['idiomas iguais', withChange({ language: 'es', translationLanguage: 'es' })],
+      ['fonte javascript:', withChange({ sourceUrl: 'javascript:alert(1)' })],
+      ['fonte ftp', withChange({ sourceUrl: 'ftp://exemplo.com' })],
+      ['zero variantes', withChange({ variants: [] })],
+      ['cinco variantes', withChange({ variants: variants(5) })],
+      [
+        'nomes de variante repetidos',
+        withChange({
+          variants: [
+            { label: 'A', sentences: [] },
+            { label: 'a', sentences: [] },
+          ],
+        }),
+      ],
+      [
+        'variante sem nome entre duas',
+        withChange({
+          variants: [
+            { label: 'A', sentences: [] },
+            { label: ' ', sentences: [] },
+          ],
+        }),
+      ],
+      ['nome de variante com 41 caracteres', withChange({ variants: [{ label: 'a'.repeat(41), sentences: [] }] })],
+      ['11 tags', withChange({ tags: Array.from({ length: 11 }, (_, index) => `t${index}`) })],
+      ['tag vazia depois de normalizar', withChange({ tags: ['###'] })],
+      ['tags repetidas', withChange({ tags: ['a', '#A'] })],
+      ['revisão negativa', withChange({ revision: -1 })],
+      ['revisão fracionária', withChange({ revision: 1.5 })],
+      ['ID do texto que não é UUID', withChange({ id: 'abc' })],
+      ['campo desconhecido (userId do cliente)', withChange({ userId: 'outro' })],
+      ['sem corpo', undefined],
+    ];
+    it.each(invalid)('%s', async (_name, data) => {
+      const outcome = await execute(saveText, data);
+      expect(outcome.error).toBeInstanceOf(Error);
+      expect(status(outcome)).toBeUndefined();
+      expect(await getDb().select().from(textTable)).toEqual([]);
+      expect(await getDb().select().from(textVariant)).toEqual([]);
+      expect(await getDb().select().from(sentence)).toEqual([]);
+      expect(await getDb().select().from(tag)).toEqual([]);
+    });
+
+    it('as mensagens vêm em português', async () => {
+      const { saveTextInput } = await import('./schemas');
+      const messages = (input: Json) => saveTextInput.safeParse(input).error?.issues.map((issue) => issue.message);
+      expect(messages(withChange({ title: '' }))).toEqual(['Dê um título ao texto.']);
+      expect(messages(withChange({ language: 'es', translationLanguage: 'es' }))).toEqual([
+        'A tradução precisa ser em outro idioma que o do texto.',
+      ]);
+      expect(messages(withChange({ sourceUrl: 'javascript:1' }))).toEqual([
+        'Informe um endereço http ou https válido.',
+      ]);
+    });
+  });
+});

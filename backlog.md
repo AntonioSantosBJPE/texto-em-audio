@@ -23,12 +23,14 @@ Estados: ⬜ a fazer · 🟡 em andamento · ✅ feito.
 | id | Item | Porte | Depende | Estado |
 |---|---|---|---|---|
 | 1.1 | Ajustes (salvam sozinhos); serve de modelo para as próximas features | médio | 0.9 | ✅ |
-| 1.2 | Cadastro, etapa 1: texto, idiomas, variantes, tags, notas, divisão em frases; lista de Textos com filtros, "incompleto" e arquivar | grande | 1.1 | ⬜ |
+| 1.2 | Cadastro, passo 1: texto, idiomas, variantes, tags, notas, divisão em frases; lista simples de Textos | grande | 1.1 | ✅ |
+| 1.2b | Lista de Textos: busca, filtros, ordenação, "incompleto", arquivar e apagar | médio | 1.2 | ⬜ |
+| 1.2c | Cadastro, passo 2: traduções e notas por frase, tradução completa, "distribuir nas frases vazias" | médio | 1.2 | ⬜ |
 | 1.3 | Upload de áudio: `StorageAdapter`, URL assinada, confirmação, forma de onda, órfãos | médio | 1.2 | ⬜ |
 | 1.4 | Motor do player e mini-player: `HTMLAudioElement` único, laço rAF, fila, Media Session | grande | 1.3 | ⬜ |
-| 1.5 | Marcação: tap-to-mark, desconto do toque, ajuste fino, "distribuir nas frases vazias"; ajuste do desconto do toque em Ajustes | grande | 1.4 | ⬜ |
-| 1.6 | Detalhe do texto e Desvendar | médio | 1.5 | ⬜ |
-| 1.7 | Praticar: karaokê, clique na frase, loop, velocidade; contagem de escuta (regra dos 80%); velocidade padrão em Ajustes | médio | 1.6 | ⬜ |
+| 1.5 | Marcação: tap-to-mark, desconto do toque, ajuste fino; ajuste do desconto do toque em Ajustes | grande | 1.4 | ⬜ |
+| 1.6 | Detalhe do texto (com as notas em Markdown formatadas) e Desvendar | médio | 1.5, 1.2c | ⬜ |
+| 1.7 | Praticar: karaokê, clique na frase, loop, velocidade; contagem de escuta (regra dos 80%); velocidade padrão em Ajustes; escutas e ordenação "Estudados recentemente" na lista de Textos | médio | 1.6, 1.2b | ⬜ |
 | 1.8 | Dominar: repetir N vezes ou por X minutos; mudança de fase com autoavaliação | médio | 1.7 | ⬜ |
 | 1.9 | Tempo de estudo: rastreio pelo relógio, batida de 30 s, `sendBeacon`; fuso em Ajustes | médio | 1.7 | ⬜ |
 | 1.10 | Ouvir/playlist: por tags, seleção ou fase; embaralhar e repetir | médio | 1.9 | ⬜ |
@@ -48,6 +50,26 @@ Estados: ⬜ a fazer · 🟡 em andamento · ✅ feito.
 |---|---|---|
 | 3.1 | Progresso geral e por tag, mapa de calor, gráficos | ⬜ |
 | 3.2 | Meta diária, ofensiva e conquistas | ⬜ |
+
+## Depois do MVP: praticidade
+
+Adiado na 1.2 para começar simples. Sem ordem nem porte; cada item vira entrega quando o dono pedir.
+
+**Cadastro**
+- Salvamento automático, com reenvio sozinho quando a rede voltar.
+- Dividir em frases enquanto digito.
+- Editar o texto completo sem perder os ajustes feitos à mão nas frases (nem tradução, nota e tempos).
+- Sugestões de divisão em vírgula, ponto e vírgula e dois-pontos, com "aceitar todas".
+- Sugestão de tags ao digitar, sem diferenciar acento; renomear uma tag em todos os textos.
+- Visualizar as notas formatadas enquanto escrevo.
+- Mudar a ordem das variantes.
+
+**Lista de Textos**
+- Filtro "Incompletos".
+- "Desfazer" ao arquivar.
+- Números das fases acompanhando a busca e as tags.
+- Mostrar no cartão a frase encontrada pela busca.
+- Paginação, se a lista passar de algumas centenas de textos.
 
 ## Pendências de fora
 

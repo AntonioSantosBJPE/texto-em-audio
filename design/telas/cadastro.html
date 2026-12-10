@@ -457,10 +457,93 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .desk.collapsed .side-nav .brand{padding:0 0 18px;flex-direction:column;gap:8px}
 </style>
 
-<div class="shot" style="width:100%"><span class="cap">Novo/editar texto · desktop · clique nos passos para alternar</span>
+<style>
+/* passo 1, versão simples (1.2) */
+.sech{font:500 26px/1.15 'Literata',Georgia,serif;margin:26px 0 4px;text-align:center}
+.p1{padding:24px 32px 24px;display:grid;gap:18px;min-width:0;align-content:start;flex:1}
+.err{font:500 12.5px var(--font-ui);color:var(--destructive);margin-top:5px}
+.inp.bad,.ta.bad{border-color:var(--destructive)}
+select.inp{appearance:auto}
+.tagrow{display:flex;gap:8px}.tagrow .inp{flex:1;min-width:0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.chips small{font:500 11.5px var(--font-code);color:var(--muted-foreground)}
+.chips .tg{display:inline-flex;align-items:center;gap:5px;height:28px;font:500 12px var(--font-code);border-radius:7px;padding:0 9px;background:var(--muted);border:1px solid transparent;color:var(--foreground);cursor:pointer}
+.chips .tg.add{background:none;border:1px dashed var(--border);color:var(--muted-foreground)}
+.chips .tg svg.i{width:12px;height:12px}
+.vtabs{display:inline-flex;background:var(--muted);border-radius:10px;padding:3px;max-width:100%;overflow:auto}
+.vtabs button{border:0;background:none;font:600 12.5px var(--font-ui);padding:8px 14px;border-radius:7px;color:var(--muted-foreground);cursor:pointer;white-space:nowrap}
+.vtabs button[aria-pressed=true]{background:var(--card);color:var(--foreground);box-shadow:var(--shadow)}
+.box{border:1px solid var(--border);border-radius:12px;background:var(--card);padding:14px;display:grid;gap:10px}
+.box .chk{display:flex;gap:8px;align-items:center;font-size:14px}
+.p1 .ta{min-height:240px}.p1 .ta.nt{min-height:110px;font:14px/1.55 var(--font-ui)}
+.fl2{border:1px solid var(--border);border-radius:12px;background:var(--card);overflow:hidden}
+.f2{border-bottom:1px solid var(--border)}.f2:last-child{border-bottom:0}
+.f2.par{border-bottom:3px double var(--border)}
+.f2>button.line{display:grid;grid-template-columns:28px 1fr;gap:8px;width:100%;text-align:left;border:0;background:none;color:inherit;padding:11px 14px;cursor:pointer;align-items:baseline;font:400 16.5px/1.45 var(--font-read)}
+.f2>button.line:hover{background:color-mix(in oklab,var(--muted) 45%,transparent)}
+.f2 .n{font:500 11.5px var(--font-code);color:var(--muted-foreground)}
+.f2.on{background:color-mix(in oklab,var(--muted) 60%,transparent)}
+.f2 .a{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 12px 50px}
+.f2 .cutw{padding:2px 14px 12px 50px;font:400 17px/2.1 var(--font-read)}
+.f2 .cutw button{border:0;background:color-mix(in oklab,var(--primary) 14%,transparent);color:var(--primary);width:20px;height:28px;border-radius:5px;margin:0 2px;cursor:pointer;font:600 14px var(--font-code);padding:0;vertical-align:middle}
+.f2 .cutw button:hover{background:var(--primary);color:var(--primary-foreground)}
+.f2 .ed{padding:0 14px 12px 50px;display:grid;gap:8px}.f2 .ed textarea{min-height:64px;font-size:16px;padding:8px 12px}
+.foot1{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 32px;border-top:1px solid var(--border);background:var(--background);position:sticky;bottom:0}
+.st{font:500 12px var(--font-code);color:var(--muted-foreground);display:flex;gap:7px;align-items:center}
+.st::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--c,var(--border))}
+.st.dirty{--c:var(--phase-praticar)}.st.ok{--c:var(--phase-dominar)}.st.bad{--c:var(--destructive);color:var(--destructive)}
+.warnl{font-size:13px;color:var(--phase-praticar);margin:6px 0 0}
+.act{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.phone .p1{padding:8px 16px 16px;gap:16px;overflow:auto;flex:1;min-height:0}
+.phone .fgrid,.phone .f3{grid-template-columns:1fr}
+.phone .wz-head h1{font-size:28px}
+.phone .foot1{padding:10px 16px 18px}
+.phone .f2 .a,.phone .f2 .cutw,.phone .f2 .ed{padding-left:14px}
+.phone .btn,.phone .inp{min-height:44px}.phone .chips .tg{height:36px}
+.phone .appslot{display:flex;flex-direction:column;flex:1;min-height:0}
+.gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}
+.gal .ds{padding:18px;border-radius:14px;width:100%}
+.gal .shot{width:100%}
+.dlg{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:var(--shadow);display:grid;gap:8px}
+.dlg h3{font:500 21px/1.25 var(--font-read);margin:0}.dlg p{font-size:14px;color:var(--muted-foreground)}
+.dlg .row{justify-content:flex-end;margin-top:8px}
+.btn-del{background:var(--destructive);color:var(--card)}
+.banner{border:1px solid color-mix(in oklab,var(--destructive) 45%,var(--border));background:color-mix(in oklab,var(--destructive) 8%,var(--card));border-radius:12px;padding:12px 14px;display:grid;gap:8px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:default}
+.desk .slist{max-height:620px;overflow:auto;padding-right:4px}
+</style>
+<h2 class="sech">Passo 1 · texto e frases (1.2)</h2>
+<div class="shot" style="width:100%"><span class="cap">Desktop · interativo: divida o texto, clique numa frase, adicione tags e salve</span>
 <div class="deskwrap"><div class="ds desk">
   <nav class="side-nav">
-    <div class="brand"><span class="full">Texto em <em>Áudio</em></span><span class="mono-b">T<em>Á</em></span><button class="tog" id="navtog" title="Recolher menu" aria-label="Recolher menu" aria-expanded="true"><svg class="i"><use href="#i-panel"/></svg></button></div>
+    <div class="brand"><span class="full">Texto em <em>Áudio</em></span><span class="mono-b">T<em>Á</em></span><button class="tog" title="Recolher menu" aria-label="Recolher menu" aria-expanded="true"><svg class="i"><use href="#i-panel"/></svg></button></div>
+    <a title="Hoje"><svg class="i"><use href="#i-home"/></svg><span class="lbl">Hoje</span></a>
+    <a class="on" title="Textos"><svg class="i"><use href="#i-book"/></svg><span class="lbl">Textos</span></a>
+    <a title="Ouvir"><svg class="i"><use href="#i-head"/></svg><span class="lbl">Ouvir</span></a>
+    <a title="Ajustes"><svg class="i"><use href="#i-sliders"/></svg><span class="lbl">Ajustes</span></a>
+  </nav>
+  <div class="appslot" id="p1desk" style="min-width:0;display:flex;flex-direction:column;min-height:760px"></div>
+</div></div></div>
+<div class="stage" style="margin-top:18px">
+  <div class="shot"><span class="cap">Celular · interativo · role para ver tudo</span>
+  <div class="ds phone"><div class="sbar"><span>9:41</span><span>●●●</span></div><div class="appslot" id="p1mob"></div></div></div>
+  <div class="shot"><span class="cap">Celular · já dividido · texto salvo</span>
+  <div class="ds phone"><div class="sbar"><span>9:41</span><span>●●●</span></div><div class="appslot" id="p1mob2"></div></div></div>
+</div>
+<h2 class="sech">Passo 1 · estados</h2>
+<div class="gal">
+  <div class="shot"><span class="cap">Não salvou (rede) · nada se perde na tela</span><div class="ds"><div class="foot1" style="padding:0;border:0"><span class="st bad">Não foi possível salvar</span><button class="btn btn-primary">Salvar</button></div></div></div>
+  <div class="shot"><span class="cap">Salvando</span><div class="ds"><div class="foot1" style="padding:0;border:0"><span class="st">Salvando…</span><button class="btn btn-primary" disabled>Salvar</button></div></div></div>
+  <div class="shot"><span class="cap">Mudou em outra aba</span><div class="ds"><div class="banner" role="alert"><b>Este texto foi salvo em outra aba.</b><span>O que você fez aqui continua na tela, mas ainda não foi salvo.</span><div class="row"><button class="btn btn-outline btn-sm">Carregar a versão salva</button><button class="btn btn-outline btn-sm">Salvar a minha</button></div></div></div></div>
+  <div class="shot"><span class="cap">Sair com mudanças não salvas</span><div class="ds"><div class="dlg" role="dialog" aria-label="Sair sem salvar?"><h3>Sair sem salvar?</h3><p>As mudanças deste texto serão perdidas.</p><div class="row"><button class="btn btn-outline">Sair sem salvar</button><button class="btn btn-primary">Continuar editando</button></div></div></div></div>
+  <div class="shot"><span class="cap">Nova variante · a primeira ganha nome aqui</span><div class="ds"><div class="dlg" role="dialog" aria-label="Nova variante"><h3>Nova variante</h3><p>Cada variante tem seu texto, frases e áudio.</p><div><div class="lbl2">Nome da variante atual</div><input class="inp" value="Sem contrações"></div><div><div class="lbl2">Nome da nova variante</div><input class="inp" value="Com contrações"></div><label style="font-size:14px;display:flex;gap:8px;align-items:baseline"><input type="checkbox" checked> Começar com uma cópia das frases atuais</label><div class="row"><button class="btn btn-outline">Cancelar</button><button class="btn btn-primary">Criar variante</button></div></div></div></div>
+  <div class="shot"><span class="cap">Apagar variante · só quando há mais de uma</span><div class="ds"><div class="dlg" role="dialog" aria-label="Apagar variante"><h3>Apagar “Com contrações”?</h3><p>As 16 frases desta variante saem do texto quando você salvar.</p><div class="row"><button class="btn btn-outline">Cancelar</button><button class="btn btn-del">Apagar variante</button></div></div></div></div>
+</div>
+<h2 class="sech" style="margin-top:40px">Passo 2 · traduções e notas (1.2c, a revisar)</h2>
+<div class="shot" style="width:100%"><span class="cap">Desktop</span>
+<div class="deskwrap"><div class="ds desk">
+  <nav class="side-nav">
+    <div class="brand"><span class="full">Texto em <em>Áudio</em></span><span class="mono-b">T<em>Á</em></span><button class="tog" title="Recolher menu" aria-label="Recolher menu" aria-expanded="true"><svg class="i"><use href="#i-panel"/></svg></button></div>
     <a title="Hoje"><svg class="i"><use href="#i-home"/></svg><span class="lbl">Hoje</span></a>
     <a class="on" title="Textos"><svg class="i"><use href="#i-book"/></svg><span class="lbl">Textos</span></a>
     <a title="Ouvir"><svg class="i"><use href="#i-head"/></svg><span class="lbl">Ouvir</span></a>
@@ -473,41 +556,13 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
         <span class="saved">rascunho salvo há 1 min</span>
       </div>
       <div class="wsteps">
-        <button class="wstep cur" data-step="1"><span class="n">1</span><span><b>Texto e frases</b><small>dados · divisão</small></span></button>
-        <button class="wstep" data-step="2"><span class="n">2</span><span><b>Traduções e notas</b><small>14/20 traduzidas</small></span></button>
+        <button class="wstep done" data-step="1"><span class="n">1</span><span><b>Texto e frases</b><small>dados · divisão</small></span></button>
+        <button class="wstep cur" data-step="2"><span class="n">2</span><span><b>Traduções e notas</b><small>14/20 traduzidas</small></span></button>
         <div class="wstep pend"><span class="n">3</span><span><b>Áudio e marcação</b><small>pendente</small></span></div>
       </div>
 
-      <!-- PASSO 1 -->
-      <div class="pane" data-pane="1">
-        <div class="fgrid">
-          <div><div class="lbl2">Título</div><input class="inp" value="Oliver Grant"></div>
-          <div><div class="lbl2">Fonte <small>opcional</small></div><input class="inp" value="exemplo.com/textos/001" style="font-family:var(--font-code);font-size:13px"></div>
-        </div>
-        <div class="f3" style="margin-top:14px">
-          <div><div class="lbl2">Idioma do texto</div><div class="sel">Inglês<svg class="i"><use href="#i-down"/></svg></div></div>
-          <div><div class="lbl2">Tradução para</div><div class="sel">Português<svg class="i"><use href="#i-down"/></svg></div></div>
-          <div><div class="lbl2">Tags</div><div class="chipsin"><span class="chip">curso-exemplo<svg class="i"><use href="#i-x"/></svg></span><span class="chip">iniciante<svg class="i"><use href="#i-x"/></svg></span><span class="ph">adicionar…</span></div></div>
-        </div>
-        <div style="margin-top:16px"><div class="lbl2">Variante <small>cada variante tem seu texto, áudio e frases</small></div>
-          <div class="varrow"><div class="variant"><span class="on">Sem contrações</span><span>Com contrações</span></div><button class="btn btn-ghost btn-sm"><svg class="i"><use href="#i-plus"/></svg>Variante</button></div>
-        </div>
-        <div class="split" style="margin-top:18px">
-          <div>
-            <div class="fhead"><b>Texto completo</b><span class="count">cole aqui · 92 palavras</span></div>
-            <textarea class="ta" id="fulltext">I am Oliver Grant. I am a man and I am 31 years old. I am British. I am from Wales, so I am Welsh. I am a nurse. I am short, thin and calm. My sister Emma is a girl: she is 12 years old. She is from Wales too. She is a student, and she is a swimmer. She is very brave. She is short, thin and funny. I am very fond of her! You are Italian. You are a teacher, right? You are very polite! I am happy to meet you.</textarea>
-            <p class="rule">Divisão automática por pontuação final (. ! ?). Vírgulas e dois-pontos geram sugestões, não cortes.</p>
-          </div>
-          <div>
-            <div class="fhead"><b>Frases detectadas</b><span class="count" id="fcount"></span></div>
-            <div class="flist" id="flist"></div>
-            <p class="rule">Passe o mouse numa frase para juntar com a anterior, dividir ou editar.</p>
-          </div>
-        </div>
-      </div>
-
       <!-- PASSO 2 -->
-      <div class="pane" data-pane="2" hidden>
+      <div class="pane" data-pane="2">
         <div class="tr2">
           <div class="aside">
             <div class="card prog2"><span class="note mono" style="font-size:11.5px">TRADUÇÕES</span><div class="big">14<span>/ 20 frases</span></div><div class="gbar"><i style="width:70%"></i></div><span class="note" style="font-size:12.5px">Faltam 6. Notas são opcionais.</span></div>
@@ -557,24 +612,83 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
   function ap(){const r=document.documentElement;if(m===0)r.removeAttribute('data-theme');else r.setAttribute('data-theme',m===1?'light':'dark');tb.textContent='Tema: '+modes[m];try{localStorage.setItem('ds-theme',m)}catch(e){}}
   tb.onclick=()=>{m=(m+1)%3;ap()};ap();
   // menu recolhível
-  const d=document.querySelector('.desk'),t=document.getElementById('navtog');
-  function set(c){d.classList.toggle('collapsed',c);t.setAttribute('aria-expanded',!c);t.title=c?'Expandir menu':'Recolher menu';t.setAttribute('aria-label',t.title);try{localStorage.setItem('nav-collapsed',c?'1':'0')}catch(e){}}
+  const desks=document.querySelectorAll('.desk');
+  function set(c){desks.forEach(d=>{d.classList.toggle('collapsed',c);const t=d.querySelector('.tog');t.setAttribute('aria-expanded',!c);t.title=c?'Expandir menu':'Recolher menu';t.setAttribute('aria-label',t.title)});try{localStorage.setItem('nav-collapsed',c?'1':'0')}catch(e){}}
   let c=false;try{c=localStorage.getItem('nav-collapsed')==='1'}catch(e){}
-  set(c);t.onclick=()=>set(!d.classList.contains('collapsed'));
+  set(c);desks.forEach(d=>d.querySelector('.tog').onclick=()=>set(!d.classList.contains('collapsed')));
 
   const S=[["I am Oliver Grant.","Eu sou Oliver Grant."],["I am a man","Eu sou um homem"],["and I am 31 years old.","e tenho 31 anos de idade.","Para falar de idade usamos o verbo TO BE: I + AM + idade + years old (opcional)."],["I am British.","Eu sou britânico."],["I am from Wales,","Eu sou do País de Gales,"],["so I am Welsh.","então eu sou galês."],["I am a nurse.","Eu sou enfermeiro."],["I am short, thin and calm.","Eu sou baixo, magro e calmo."],["My sister Emma is a girl:","Minha irmã Emma é uma garota:"],["she is 12 years old.","ela tem 12 anos de idade."],["She is from Wales too.","Ela é do País de Gales também."],["She is a student,","Ela é estudante,"],["and she is a swimmer.","e ela é nadadora."],["She is very brave.","Ela é muito corajosa."],["She is short, thin and funny.",""],["I am very fond of her!",""],["You are Italian.",""],["You are a teacher, right?",""],["You are very polite!",""],["I am happy to meet you.",""]];
   const esc=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 
-  // passo 1: lista de frases (8+9 começam juntas, com sugestão de divisão)
-  let items=S.map(s=>s[0]);items.splice(8,2,'My sister Emma is a girl: she is 12 years old.');let splitDone=false;
-  const fl=document.getElementById('flist'),fc=document.getElementById('fcount');
-  function draw1(){fl.innerHTML='';items.forEach((x,i)=>{const warn=!splitDone&&i===8;const el=document.createElement('div');el.className='fi'+(warn?' warn':'');
-    const txt=warn?esc(x).replace(':',':<span class="cut">|</span>'):esc(x);
-    el.innerHTML='<span class="n">'+String(i+1).padStart(2,'0')+'</span><div><p>'+txt+'</p>'+(warn?'<div class="hint">Frase longa: dividir em “:”? <button class="btn btn-sm" data-split>Dividir</button></div>':'')+'</div><div class="acts">'+(i>0?'<button class="ib" title="Juntar com a anterior"><svg class="i"><use href="#i-merge"/></svg></button>':'')+'<button class="ib" title="Dividir"><svg class="i"><use href="#i-scissors"/></svg></button><button class="ib" title="Editar"><svg class="i"><use href="#i-edit"/></svg></button></div>';
-    fl.appendChild(el)});
-    fc.innerHTML=items.length+' frases'+(splitDone?'':' · <em>1 sugestão</em>');
-    const w=fl.querySelector('.fi.warn');if(w)fl.scrollTop=w.offsetTop-fl.offsetTop-120;const b=fl.querySelector('[data-split]');if(b)b.onclick=()=>{items.splice(8,1,S[8][0],S[9][0]);splitDone=true;draw1()};}
-  draw1();
+  // ===== passo 1 (1.2): divisão e ajustes manuais
+  const ABBR=/(?:^|[\s("“])(?:Mr|Mrs|Ms|Dr|Prof|St|Jr|Sr|vs|etc|[A-Z])\.$/;
+  function cut(line){const out=[];let from=0;const re=/(?:[.!?…]+)["”’')\]]*(?=\s)/g;let k;
+    while((k=re.exec(line))){const end=k.index+k[0].length,head=line.slice(from,end),rest=line.slice(end).trim();
+      if(!rest||/^["“‘'(¿¡]*\p{Ll}/u.test(rest))continue;
+      if(/\.$/.test(head)&&ABBR.test(head))continue;
+      if(/\bNo\.$/.test(head)&&/^\d/.test(rest))continue;
+      if(/^\d+\.$/.test(head.trim()))continue;
+      out.push(head.trim());from=end}
+    const t=line.slice(from).trim();if(t)out.push(t);return out}
+  const divide=t=>t.split(/\n+/).map(x=>x.trim()).filter(Boolean).flatMap(l=>{const p=cut(l);return p.map((s,i)=>({t:s,par:i===p.length-1}))});
+  const join=f=>f.map(x=>x.t+(x.par?'\n\n':' ')).join('').trim();
+  const SAMPLE='I am Oliver Grant. I am a man and I am 31 years old. I am British. I am from Wales, so I am Welsh. I am a nurse. I am short, thin and calm.\n\nMy sister Emma is a girl: she is 12 years old. She is from Wales too. She is a student, and she is a swimmer. She is very brave. She is short, thin and funny. I am very fond of her!\n\nYou are Italian. You are a teacher, right? You are very polite! I am happy to meet you.';
+  const ic=n=>'<svg class="i"><use href="#i-'+n+'"/></svg>';
+  const norm=x=>x.trim().toLowerCase().replace(/^#+/,'').replace(/[^\p{L}\p{N}\s-]/gu,'').replace(/\s+/g,'-').slice(0,30);
+  function mount(root,init){
+    const s=Object.assign({title:'',src:'',tags:[],mine:['curso-exemplo','iniciante','família','casa'],v:[{name:'',mode:'text',text:'',f:[]}],cur:0,sel:-1,op:'',notes:'',st:'',saved:false,err:{},nv:false},init);
+    const V=()=>s.v[s.cur];
+    const $=q=>root.querySelector(q);
+    function dirty(){s.st='dirty';const e=$('.st');if(e){e.className='st dirty';e.textContent='Mudanças não salvas'}}
+    function frase(x,i){const on=s.sel===i;let b='';
+      if(on&&s.op==='cut'){const w=x.t.split(' ');b='<div class="cutw">'+w.map((y,j)=>esc(y)+(j<w.length-1?'<button data-at="'+(j+1)+'" aria-label="Dividir depois de '+esc(y)+'">|</button>':'')).join('')+'<div><button style="all:unset;cursor:pointer;font:600 13px/2 var(--font-ui);text-decoration:underline" data-op="">Cancelar</button></div></div>'}
+      else if(on&&s.op==='edit')b='<div class="ed"><textarea class="ta" aria-label="Frase '+(i+1)+'">'+esc(x.t)+'</textarea><div class="row"><button class="btn btn-outline btn-sm" data-ok>Aplicar</button><button class="btn btn-ghost btn-sm" data-op="">Cancelar</button></div></div>';
+      else if(on)b='<div class="a">'+(i?'<button class="btn btn-outline btn-sm" data-merge>'+ic('merge')+'Juntar com a anterior</button>':'')+(x.t.includes(' ')?'<button class="btn btn-outline btn-sm" data-op="cut">'+ic('scissors')+'Dividir</button>':'')+'<button class="btn btn-outline btn-sm" data-op="edit">'+ic('edit')+'Editar</button><button class="btn btn-outline btn-sm btn-danger" data-del>'+ic('x')+'Apagar</button></div>';
+      return '<div class="f2'+(on?' on':'')+(x.par&&i<V().f.length-1?' par':'')+'" data-i="'+i+'"><button class="line" aria-expanded="'+on+'"><span class="n">'+String(i+1).padStart(2,'0')+'</span><span>'+(on&&s.op?'<small class="count">'+(s.op==='cut'?'Onde a frase termina?':'Editar frase')+'</small>':esc(x.t))+'</span></button>'+b+'</div>'}
+    function draw(){const v=V(),multi=s.v.length>1;const keep=$('.p1')?$('.p1').scrollTop:0;
+      const langs=(x)=>['Inglês','Espanhol','Francês','Italiano','Alemão','Português'].map(l=>'<option'+(l===x?' selected':'')+'>'+l+'</option>').join('');
+      root.innerHTML='<div class="p1"><div class="wz-head"><div><div class="crumb" style="margin:0">'+ic('left')+'Textos</div><h1>'+(s.saved?'Editar texto':'Novo texto')+'</h1></div>'+(s.saved?'<span class="count">#021</span>':'')+'</div>'+
+      '<div class="fgrid"><div><div class="lbl2">Título</div><input class="inp'+(s.err.title?' bad':'')+'" data-f="title" aria-label="Título" value="'+esc(s.title)+'">'+(s.err.title?'<p class="err">Dê um título ao texto.</p>':'')+'</div><div><div class="lbl2">Fonte <small>opcional</small></div><input class="inp" data-f="src" aria-label="Fonte" placeholder="https://…" value="'+esc(s.src)+'"></div></div>'+
+      '<div class="f3" style="align-items:start"><div><div class="lbl2">Idioma do texto</div><select class="inp" aria-label="Idioma do texto">'+langs('Inglês')+'</select></div><div><div class="lbl2">Tradução para</div><select class="inp" aria-label="Tradução para">'+langs('Português')+'</select></div>'+
+      '<div><div class="lbl2">Tags <small>'+s.tags.length+'/10</small></div><div class="tagrow"><input class="inp" data-tag aria-label="Nova tag" placeholder="ex.: iniciante"><button class="btn btn-outline" data-addtag>Adicionar</button></div>'+
+      (s.tags.length?'<div class="chips">'+s.tags.map(t=>'<button class="tg" data-rm="'+t+'" aria-label="Remover tag '+t+'">#'+t+ic('x')+'</button>').join('')+'</div>':'')+
+      (s.mine.filter(t=>!s.tags.includes(t)).length?'<div class="chips"><small>já usadas:</small>'+s.mine.filter(t=>!s.tags.includes(t)).map(t=>'<button class="tg add" data-use="'+t+'">'+ic('plus')+t+'</button>').join('')+'</div>':'')+'</div></div>'+
+      '<div><div class="lbl2">Variante <small>opcional</small></div><div class="row">'+(multi?'<div class="vtabs">'+s.v.map((x,i)=>'<button aria-pressed="'+(i===s.cur)+'" data-v="'+i+'">'+esc(x.name)+'</button>').join('')+'</div>':'')+(s.v.length<4?'<button class="btn btn-ghost btn-sm" data-nv>'+ic('plus')+'Nova variante</button>':'')+(multi?'<button class="btn btn-ghost btn-sm" data-rv>'+ic('edit')+'Renomear</button><button class="btn btn-ghost btn-sm btn-danger" data-dv>'+ic('x')+'Apagar</button>':'')+'</div>'+
+      (s.nv?'<div class="box" style="margin-top:10px">'+(multi?'':'<div><div class="lbl2">Nome da variante atual</div><input class="inp" data-n0 value="Sem contrações"></div>')+'<div><div class="lbl2">Nome da nova variante</div><input class="inp" data-n1 value="'+(multi?'':'Com contrações')+'"></div><label class="chk"><input type="checkbox" data-cp checked> Começar com uma cópia das frases atuais</label><div class="row"><button class="btn btn-outline btn-sm" data-mk>Criar variante</button><button class="btn btn-ghost btn-sm" data-nv>Cancelar</button></div></div>':'')+'</div>'+
+      (v.mode==='text'?
+        '<div><div class="fhead"><b>Texto completo</b><span class="count">'+(v.text.trim()?v.text.trim().split(/\s+/).length:0)+' palavras</span></div><textarea class="ta'+(s.err.text?' bad':'')+'" data-text aria-label="Texto completo" placeholder="Cole o texto aqui…">'+esc(v.text)+'</textarea>'+(s.err.text?'<p class="err">Divida o texto em frases antes de salvar.</p>':'')+(v.f.length?'<p class="warnl">Dividir de novo refaz as frases a partir deste texto. Os ajustes feitos à mão se perdem.</p>':'<p class="rule">A divisão corta no ponto final, na exclamação, na interrogação e na quebra de linha. Depois você ajusta à mão.</p>')+'<div class="act"><button class="btn btn-outline" data-div>'+ic('scissors')+(v.f.length?'Dividir de novo':'Dividir em frases')+'</button>'+(v.f.length?'<button class="btn btn-ghost" data-back>Cancelar</button>':'')+'</div></div>':
+        '<div><div class="fhead" style="align-items:center"><b>Frases <span class="count" style="margin-left:6px">'+v.f.length+'</span></b><button class="btn btn-ghost btn-sm" data-full>'+ic('edit')+'Editar texto completo</button></div><div class="fl2">'+v.f.map(frase).join('')+'</div><p class="rule">Clique numa frase para juntar, dividir, editar ou apagar. A linha dupla marca o fim do parágrafo.</p></div>')+
+      '<div><div class="fhead"><b>Notas do texto</b><span class="count">opcional · aceita Markdown</span></div><textarea class="ta nt" data-f="notes" aria-label="Notas do texto" placeholder="Foco do texto, explicações, o que observar…">'+esc(s.notes)+'</textarea></div></div>'+
+      '<div class="foot1"><span class="st '+s.st+'" role="status">'+({dirty:'Mudanças não salvas',ok:'Salvo'}[s.st]||'Nada salvo ainda')+'</span><button class="btn btn-primary" data-save>Salvar</button></div>';
+      $('.p1').scrollTop=keep}
+    root.addEventListener('input',e=>{const t=e.target;if(t.dataset.f)s[t.dataset.f]=t.value;if('text'in t.dataset){V().text=t.value;root.querySelector('.ta[data-text]').previousElementSibling.querySelector('.count').textContent=(t.value.trim()?t.value.trim().split(/\s+/).length:0)+' palavras'}if(t.dataset.f||'text'in t.dataset)dirty()});
+    function addTag(x){const t=norm(x);if(t&&!s.tags.includes(t)&&s.tags.length<10){s.tags.push(t);s.st='dirty'}draw()}
+    root.addEventListener('keydown',e=>{if(e.key==='Enter'&&'tag'in e.target.dataset){e.preventDefault();addTag(e.target.value)}});
+    root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,v=V(),row=b.closest('.f2'),i=row?+row.dataset.i:-1;const ch=()=>{s.st='dirty';s.sel=-1;s.op='';draw()};
+      if('addtag'in d)return addTag($('[data-tag]').value);
+      if(d.use)return addTag(d.use);
+      if(d.rm){s.tags=s.tags.filter(t=>t!==d.rm);return ch()}
+      if('nv'in d){s.nv=!s.nv;return draw()}
+      if('mk'in d){const n1=$('[data-n1]').value.trim();if(!n1)return;if($('[data-n0]'))s.v[0].name=$('[data-n0]').value.trim()||'Principal';s.v.push($('[data-cp]').checked?{name:n1,mode:v.mode,text:v.text,f:v.f.map(x=>({...x}))}:{name:n1,mode:'text',text:'',f:[]});s.cur=s.v.length-1;s.nv=false;return ch()}
+      if(d.v){s.cur=+d.v;s.sel=-1;return draw()}
+      if('rv'in d){const n=prompt('Nome da variante',v.name);if(n){v.name=n;ch()}return}
+      if('dv'in d){if(confirm('Apagar “'+v.name+'”?')){s.v.splice(s.cur,1);s.cur=0;ch()}return}
+      if('div'in d){if(!v.text.trim())return;v.f=divide(v.text);v.mode='list';s.err={};return ch()}
+      if('back'in d){v.mode='list';return draw()}
+      if('full'in d){v.text=join(v.f);v.mode='text';return draw()}
+      if(b.classList.contains('line')){s.sel=s.sel===i?-1:i;s.op='';return draw()}
+      if('op'in d){s.op=d.op;return draw()}
+      if(d.at){const w=v.f[i].t.split(' ');v.f.splice(i,1,{t:w.slice(0,+d.at).join(' '),par:false},{t:w.slice(+d.at).join(' '),par:v.f[i].par});return ch()}
+      if('merge'in d){v.f.splice(i-1,2,{t:v.f[i-1].t+' '+v.f[i].t,par:v.f[i].par});return ch()}
+      if('del'in d){const x=v.f.splice(i,1)[0];if(x.par&&i)v.f[i-1].par=true;return ch()}
+      if('ok'in d){const t=row.querySelector('textarea').value.replace(/\s+/g,' ').trim();if(t)v.f[i].t=t;return ch()}
+      if('save'in d){s.err={title:!s.title.trim(),text:v.mode==='text'&&!!v.text.trim()&&!v.f.length};if(!s.err.title&&!s.err.text){s.saved=true;s.st='ok'}draw()}
+    });
+    draw()}
+  mount(document.getElementById('p1desk'),{title:'Oliver Grant',src:'https://exemplo.com/textos/001',tags:['curso-exemplo'],v:[{name:'',mode:'text',text:SAMPLE,f:[]}],st:'dirty'});
+  mount(document.getElementById('p1mob'),{v:[{name:'',mode:'text',text:SAMPLE,f:[]}],title:'Oliver Grant',st:'dirty'});
+  mount(document.getElementById('p1mob2'),{title:'Oliver Grant',saved:true,st:'ok',tags:['curso-exemplo','iniciante'],v:[{name:'Sem contrações',mode:'list',text:'',f:divide(SAMPLE)},{name:'Com contrações',mode:'list',text:'',f:divide(SAMPLE.replace(/I am/g,"I'm"))}],sel:1});
+  (()=>{const m=document.querySelector('#p1mob2 .p1'),t=m.querySelector('.fl2');m.scrollTop=t.getBoundingClientRect().top-m.getBoundingClientRect().top-110})();
 
   // passo 2: cartões de frase
   function card(i,openNote){const s=S[i];const miss=!s[1];const note=s[2];
@@ -584,12 +698,6 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
   const ml=document.getElementById('mlist');ml.innerHTML=[2,12,13,14,15].map(i=>card(i,true)).join('');
   document.addEventListener('click',e=>{const a=e.target.closest('.addnote');if(!a)return;const w=document.createElement('div');w.className='notebox';w.innerHTML='<b>Nota</b><textarea rows="2" placeholder="Explicação de estrutura ou uso…"></textarea>';a.replaceWith(w);w.querySelector('textarea').focus()});
 
-  // alternar passos
-  const steps=document.querySelectorAll('.wstep[data-step]'),panes=document.querySelectorAll('.pane'),nx=document.getElementById('bnextstep'),bk=document.getElementById('bback'),sp=document.getElementById('footspacer');
-  function go(n){steps.forEach(s=>{const k=+s.dataset.step;s.classList.toggle('cur',k===n);s.classList.toggle('done',k<n);s.querySelector('.n').innerHTML=k<n?'<svg class="i"><use href="#i-check"/></svg>':k});
-    panes.forEach(p=>p.hidden=+p.dataset.pane!==n);bk.hidden=n===1;sp.hidden=n!==1;
-    nx.innerHTML=(n===1?'Próximo: traduções':'Próximo: áudio e marcação')+'<svg class="i"><use href="#i-right"/></svg>';}
-  steps.forEach(s=>s.onclick=()=>go(+s.dataset.step));nx.onclick=()=>{if(!panes[1].hidden)return;go(2)};bk.onclick=()=>go(1);
 })();
 </script>
 </body>
