@@ -10,6 +10,7 @@ import { LeaveGuard } from './leave-guard';
 import { editorSourceQueryOptions } from './queries';
 import { editorSearch } from './schemas';
 import { TextEditor } from './text-editor';
+import type { UploadGuard } from './use-audio-uploads';
 import type { SavedOptions } from './use-text-editor';
 
 function Crumb() {
@@ -59,6 +60,8 @@ export function TextEditorPage() {
   }
   const { data } = useSuspenseQuery(editorSourceQueryOptions(textId));
   const dirty = useRef(false);
+  // Envio de áudio em andamento: quem manda é o editor, que guarda os envios acima dos passos.
+  const uploads = useRef<UploadGuard>({ busy: false, cancelAll: () => undefined });
   const trackDirty = useCallback((value: boolean) => {
     dirty.current = value;
   }, []);
@@ -101,7 +104,7 @@ export function TextEditorPage() {
 
   return (
     <>
-      <LeaveGuard dirty={dirty} textId={session.id} />
+      <LeaveGuard dirty={dirty} uploads={uploads} textId={session.id} />
       <TextEditor
         key={session.id}
         source={source}
@@ -112,6 +115,7 @@ export function TextEditorPage() {
         step={step}
         onStepChange={(next, options) => void goStep(next, options)}
         onDirtyChange={trackDirty}
+        uploadGuard={uploads}
       />
     </>
   );

@@ -43,25 +43,51 @@ export function checkAudioFile(file: { name: string; size: number }): AudioFileC
 // Onda do áudio: AUDIO_PEAKS_COUNT inteiros de 0 a 100, cada um o maior valor absoluto (entre todos os canais) da sua
 // fatia, relativo ao maior do arquivo. Silêncio dá tudo zero. Com menos amostras que pontos, cada ponto usa a amostra
 // mais próxima, em vez de sobrar zero.
-export function waveformPeaks(channels: readonly ArrayLike<number>[]): number[] {
-  const length = channels.reduce((longest, channel) => Math.max(longest, channel.length), 0);
-  const peaks = new Array<number>(AUDIO_PEAKS_COUNT).fill(0);
-  if (length === 0) return peaks;
-  const amplitude = (index: number) =>
-    channels.reduce((largest, channel) => {
-      const value = Math.abs(channel[index] ?? 0);
-      return Number.isFinite(value) ? Math.max(largest, value) : largest;
-    }, 0);
-  const raw = peaks.map((_, bucket) => {
+//
+// Em dois tempos para a tela calcular por partes sem travar: `bucketMaxima` dá o maior valor absoluto de cada ponto
+// pedido (qualquer faixa de pontos, em qualquer ordem) e `normalizePeaks` põe tudo na escala de 0 a 100.
+export function bucketMaxima(
+  channels: readonly ArrayLike<number>[],
+  fromBucket: number,
+  toBucket: number,
+  length = channels.reduce((longest, channel) => Math.max(longest, channel.length), 0),
+): number[] {
+  const out: number[] = [];
+  for (let bucket = fromBucket; bucket < toBucket; bucket++) {
+    if (length === 0) {
+      out.push(0);
+      continue;
+    }
     const start = Math.floor((bucket * length) / AUDIO_PEAKS_COUNT);
-    const end = Math.max(start + 1, Math.floor(((bucket + 1) * length) / AUDIO_PEAKS_COUNT));
+    const end = Math.min(Math.max(start + 1, Math.floor(((bucket + 1) * length) / AUDIO_PEAKS_COUNT)), length);
     let largest = 0;
-    for (let index = start; index < Math.min(end, length); index++) largest = Math.max(largest, amplitude(index));
-    return largest;
-  });
-  const top = Math.max(...raw);
-  if (top === 0) return peaks;
-  return raw.map((value) => Math.min(AUDIO_PEAK_MAX, Math.round((value / top) * AUDIO_PEAK_MAX)));
+    for (let index = start; index < end; index++) {
+      for (const channel of channels) {
+        const value = Math.abs(channel[index] ?? 0);
+        if (Number.isFinite(value) && value > largest) largest = value;
+      }
+    }
+    out.push(largest);
+  }
+  return out;
+}
+
+export function normalizePeaks(maxima: readonly number[]): number[] {
+  const top = maxima.reduce((largest, value) => Math.max(largest, value), 0);
+  if (top === 0) return maxima.map(() => 0);
+  return maxima.map((value) => Math.min(AUDIO_PEAK_MAX, Math.round((value / top) * AUDIO_PEAK_MAX)));
+}
+
+export function waveformPeaks(channels: readonly ArrayLike<number>[]): number[] {
+  return normalizePeaks(bucketMaxima(channels, 0, AUDIO_PEAKS_COUNT));
+}
+
+// O nome acima do limite é encurtado no meio do nome, mantendo a extensão (a tela não mostra erro por isso).
+export function limitFileName(fileName: string): string {
+  if (fileName.length <= AUDIO_FILE_NAME_MAX) return fileName;
+  const dot = fileName.lastIndexOf('.');
+  const extension = dot < 0 ? '' : fileName.slice(dot);
+  return fileName.slice(0, AUDIO_FILE_NAME_MAX - extension.length) + extension;
 }
 
 export function isValidPeaks(value: readonly number[]): boolean {

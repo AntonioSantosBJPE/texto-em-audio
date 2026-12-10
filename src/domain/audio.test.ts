@@ -4,10 +4,13 @@ import {
   AUDIO_FILE_NAME_MAX,
   AUDIO_MAX_BYTES,
   AUDIO_PEAKS_COUNT,
+  bucketMaxima,
   checkAudioFile,
   extensionForMime,
   isValidDurationMs,
   isValidPeaks,
+  limitFileName,
+  normalizePeaks,
   waveformPeaks,
 } from './audio';
 
@@ -141,5 +144,45 @@ describe('C-01: duração', () => {
     for (const bad of [0, -5, 1.5, AUDIO_DURATION_MAX_MS + 1, Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(isValidDurationMs(bad), String(bad)).toBe(false);
     }
+  });
+});
+
+describe('onda calculada por partes (a tela não trava)', () => {
+  const noise = (length: number, seed: number) => {
+    let state = seed;
+    return Float32Array.from({ length }, () => {
+      state = (state * 9301 + 49297) % 233280;
+      return state / 233280 - 0.5;
+    });
+  };
+
+  it.each([
+    [48_000, 1],
+    [999, 2],
+    [1000, 1],
+    [1234, 2],
+  ])('juntar fatias de pontos dá o mesmo resultado que a conta inteira (%i amostras, %i canais)', (length, count) => {
+    const channels = Array.from({ length: count }, (_, index) => noise(length, 7 + index));
+    const total = channels.reduce((longest, channel) => Math.max(longest, channel.length), 0);
+    const parts = [
+      ...bucketMaxima(channels, 0, 333, total),
+      ...bucketMaxima(channels, 333, 700, total),
+      ...bucketMaxima(channels, 700, AUDIO_PEAKS_COUNT, total),
+    ];
+    expect(normalizePeaks(parts)).toEqual(waveformPeaks(channels));
+  });
+});
+
+describe('C-01: nome longo encurtado pela tela', () => {
+  it('mantém o nome curto como está', () => {
+    expect(limitFileName('aula.mp3')).toBe('aula.mp3');
+    expect(limitFileName(`${'a'.repeat(251)}.mp3`)).toHaveLength(AUDIO_FILE_NAME_MAX);
+  });
+
+  it('encurta o nome acima do limite mantendo a extensão, e o resultado passa na checagem', () => {
+    const short = limitFileName(`${'a'.repeat(400)}.m4a`);
+    expect(short).toHaveLength(AUDIO_FILE_NAME_MAX);
+    expect(short.endsWith('.m4a')).toBe(true);
+    expect(checkAudioFile({ name: short, size: 10 }).ok).toBe(true);
   });
 });

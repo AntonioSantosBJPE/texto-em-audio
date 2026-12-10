@@ -1,7 +1,7 @@
 import { useStore } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type MutableRefObject, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { TextDocument } from '@/domain/texts';
 import { normalizeSourceUrl } from '@/domain/texts';
 import { LanguageSelect } from '@/shared/components/language-select';
@@ -15,6 +15,7 @@ import { type EditorSource, needsDivision, type Step } from './editor-model';
 import { FieldError, FieldLabel, TOUCH } from './form-parts';
 import { TagsSection } from './tags-section';
 import { TranslationStep } from './translation-step';
+import { type UploadGuard, useAudioUploads } from './use-audio-uploads';
 import { type SavedOptions, type SaveStatus, STATUS_LABELS, useTextEditor } from './use-text-editor';
 import { VariantsSection } from './variants-section';
 import { WizardSteps } from './wizard-steps';
@@ -39,6 +40,8 @@ export type TextEditorProps = {
   // "Concluir" com tudo gravado: a rota leva de volta à lista.
   onFinish?: () => void;
   onDirtyChange?: (dirty: boolean) => void;
+  // Há envio de áudio em andamento? A rota lê daqui ao sair do texto (como lê `dirty`).
+  uploadGuard?: MutableRefObject<UploadGuard>;
   // O passo vem da URL (a rota); sem ele, a tela guarda o passo sozinha.
   step?: Step;
   onStepChange?: (step: Step, options?: { replace?: boolean }) => void;
@@ -51,6 +54,7 @@ export function TextEditor({
   onSaved,
   onFinish,
   onDirtyChange,
+  uploadGuard,
   step,
   onStepChange,
 }: TextEditorProps) {
@@ -72,6 +76,17 @@ export function TextEditor({
   });
   const { form, meta, status, errors } = editor;
   const isNew = !meta.hasSaved && source.kind === 'new';
+  const uploads = useAudioUploads(editor.textId);
+  if (uploadGuard !== undefined) uploadGuard.current = { busy: uploads.busy, cancelAll: uploads.cancelAll };
+  // Apagar a variante da tela cancela o envio dela: o áudio não teria a que se ligar.
+  const variantIds = useStore(form.store, (state) =>
+    state.values.variants.flatMap((variant) => (variant.id === undefined ? [] : [variant.id])).join(','),
+  );
+  const { activeIds, cancel: cancelUpload } = uploads;
+  useEffect(() => {
+    const present = new Set(variantIds.split(','));
+    for (const id of activeIds()) if (!present.has(id)) cancelUpload(id);
+  }, [variantIds, activeIds, cancelUpload]);
   const audios = useQuery({ ...textAudiosQueryOptions(editor.textId), enabled: meta.hasSaved }).data;
   // Avançar pelo histórico para o passo 2 ou 3 com texto ainda não dividido segue a regra da barra: fica no passo 1.
   const undivided = requested !== 1 && form.state.values.variants.some(needsDivision);
@@ -328,7 +343,7 @@ export function TextEditor({
       </div>
 
       {current === 2 && <TranslationStep editor={editor} onStep={selectStep} />}
-      {current === 3 && <AudioStep editor={editor} audios={audios ?? []} />}
+      {current === 3 && <AudioStep editor={editor} audios={audios ?? []} uploads={uploads} />}
 
       <footer className="sticky bottom-0 z-10 mt-auto -mx-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-border bg-background px-4 py-3.5 desk:-mx-8 desk:px-8">
         <span
@@ -359,8 +374,10 @@ export function TextEditor({
           <Button
             key={current}
             id={`text-next-${current}`}
-            className={cn(TOUCH, 'max-desk:flex-1')}
-            disabled={meta.saving || meta.deleted}
+            className={cn(TOUCH, 'max-desk:flex-1 aria-disabled:pointer-events-none aria-disabled:opacity-50')}
+            // Durante o envio do áudio o botão fica desligado, mas com o foco: quem estava nele não o perde.
+            focusableWhenDisabled={current === 3}
+            disabled={meta.saving || meta.deleted || (current === 3 && uploads.busy)}
             onClick={(event) => {
               keepFocus(event);
               void (current === 3 ? finish() : goNext(current === 1 ? 2 : 3));

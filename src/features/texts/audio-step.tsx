@@ -1,8 +1,11 @@
 import { useStore } from '@tanstack/react-form';
+import { useEffect } from 'react';
 import type { TextAudio } from '@/domain/audio';
 import { formatDuration } from '@/shared/lib/format-duration';
 import { cn } from '@/shared/lib/utils';
+import { AudioPanel } from './audio-panel';
 import type { VariantState } from './editor-model';
+import type { AudioUploads } from './use-audio-uploads';
 import type { useTextEditor } from './use-text-editor';
 
 type Editor = ReturnType<typeof useTextEditor>;
@@ -62,8 +65,32 @@ function NotSaved() {
   );
 }
 
+// Soltar um arquivo fora da área não pode abrir o áudio no navegador e tirar a pessoa da tela.
+function useBlockStrayDrops() {
+  useEffect(() => {
+    const block = (event: DragEvent) => {
+      if (event.dataTransfer !== null && Array.from(event.dataTransfer.types).includes('Files')) event.preventDefault();
+    };
+    window.addEventListener('dragover', block);
+    window.addEventListener('drop', block);
+    return () => {
+      window.removeEventListener('dragover', block);
+      window.removeEventListener('drop', block);
+    };
+  }, []);
+}
+
 // O passo 3: o áudio de cada variante.
-export function AudioStep({ editor, audios }: { editor: Editor; audios: readonly TextAudio[] }) {
+export function AudioStep({
+  editor,
+  audios,
+  uploads,
+}: {
+  editor: Editor;
+  audios: readonly TextAudio[];
+  uploads: AudioUploads;
+}) {
+  useBlockStrayDrops();
   const variants = useStore(editor.form.store, (state) => state.values.variants);
   const variant = variants.find((item) => item.key === editor.currentKey) ?? variants[0];
   if (variant === undefined) return null;
@@ -77,7 +104,19 @@ export function AudioStep({ editor, audios }: { editor: Editor; audios: readonly
           onSelect={(key) => editor.setCurrentKey(key)}
         />
       )}
-      <div>{variant.id === undefined && <NotSaved />}</div>
+      {variant.id === undefined ? (
+        <NotSaved />
+      ) : (
+        <AudioPanel
+          key={variant.id}
+          audio={audios.find((audio) => audio.variantId === variant.id)}
+          entry={uploads.state[variant.id]}
+          multi={variants.length > 1}
+          onPick={(file) => variant.id !== undefined && uploads.start(variant.id, file)}
+          onCancel={() => variant.id !== undefined && uploads.cancel(variant.id)}
+          onRetry={() => variant.id !== undefined && uploads.retry(variant.id)}
+        />
+      )}
     </div>
   );
 }
