@@ -40,9 +40,9 @@ Cada fase termina com o verificador (Sonnet, contexto novo). A fase seguinte só
 | C-02 | `e2e/storage.e2e.ts`, bloco "URL de leitura" no Garage: GET 200, Range 206, tipo e cache assinados, MP3 tocando no Chromium, adulterar o tipo dá 403, vencida dá 400 | ok |
 | C-03 | `src/server/audio/playback.db.test.ts` (dono, pendente, sem áudio, 500/501) e `src/features/player/player.server.db.test.ts` (401, 500, entrada inválida) | ok |
 | C-04 | `src/shared/audio/player-engine.test.ts` (estados, ±5 s, laço, servidor vazio em `use-player.server.test.ts`, hooks em `use-player.dom.test.tsx`) | ok |
-| C-05 | `src/shared/audio/player-queue.test.ts` | ok |
-| C-06 | `src/shared/audio/player-engine.test.ts`, bloco C-06 (e2e da rede fica para a T09) | ok (unitário) |
-| C-07 | `src/shared/audio/player-engine.test.ts` e `player-queue.test.ts`, blocos C-07, confirmados por mutação | ok |
+| C-05 | `src/shared/audio/player-queue.test.ts` e `player-missing.test.ts` (fila grande: 2 consultas) | ok |
+| C-06 | `src/shared/audio/player-engine.test.ts`, bloco C-06, `player-abort.test.ts` e `player-missing.test.ts` (áudio que não existe mais); e2e da rede fica para a T09 | ok (unitário) |
+| C-07 | `player-engine.test.ts`, `player-queue.test.ts` e `player-forget.test.ts` (resposta a caminho de `forget`), confirmados por mutação | ok |
 | C-08 | `player-store.test.ts`, `player-persistence.test.ts`, `player-lifecycle.test.ts` | ok |
 | C-09 | `src/shared/audio/media-session.test.ts` | ok |
 | C-10 a C-19 | | pendente |

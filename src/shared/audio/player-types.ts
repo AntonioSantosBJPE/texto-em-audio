@@ -3,7 +3,9 @@ import type { PlayerStore } from './player-store';
 
 export type { PlayableAudio };
 
-export type PlayerStatus = 'empty' | 'loading' | 'playing' | 'paused' | 'failed';
+// `failed`: não tocou e dá para tentar de novo. `missing`: o áudio (ou todos os da fila) não existe mais; só `close()` ou
+// tocar outra coisa saem daí.
+export type PlayerStatus = 'empty' | 'loading' | 'playing' | 'paused' | 'failed' | 'missing';
 
 // O que a tela precisa saber de quem toca. Nunca leva a URL assinada.
 export type NowPlaying = Omit<PlayableAudio, 'url' | 'expiresAt'>;

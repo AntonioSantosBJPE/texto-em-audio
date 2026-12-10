@@ -63,6 +63,27 @@ describe('C-09: Media Session', () => {
     expect(session.playbackState).toBe('none');
   });
 
+  it('título e nome novos (refresh) chegam à tela bloqueada sem parar o áudio', async () => {
+    const ctx = setup();
+    const session = ctx.session as FakeMediaSession;
+    await start(ctx, [ID1]);
+    ctx.rig.catalog.set(ID1, audio(ID1, { title: 'Aula 1 revista', variantLabel: 'Rápida' }));
+    ctx.engine.refresh([ID1]);
+    await settle();
+    expect(session.metadata).toEqual({ kind: 'MediaMetadata', title: 'Aula 1 revista', artist: 'Rápida' });
+    expect(session.playbackState).toBe('playing');
+  });
+
+  it('áudio que não existe mais fica como pausado', async () => {
+    const ctx = setup();
+    const session = ctx.session as FakeMediaSession;
+    ctx.rig.catalog.delete(ID1);
+    ctx.engine.play([ID1]);
+    await settle();
+    expect(ctx.engine.getSnapshot().status).toBe('missing');
+    expect(session.playbackState).toBe('paused');
+  });
+
   it('informa duração e posição, e atualiza ao pular, pausar e trocar', async () => {
     const ctx = setup();
     const session = ctx.session as FakeMediaSession;

@@ -126,11 +126,11 @@ describe('C-05: fila', () => {
     expect(ctx.engine.getSnapshot().status).toBe('playing');
   });
 
-  it('todos sumidos: o player fica vazio', async () => {
+  it('todos sumidos ao tocar: o áudio não existe mais', async () => {
     const ctx = setup([]);
     ctx.engine.play([ID1, ID2, ID3]);
     await settle();
-    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'empty', queue: [], index: -1 });
+    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'missing', variantId: ID1, current: null });
     expect(ctx.el.playCalls).toBe(0);
     expect(ctx.el.src).toBe('');
   });

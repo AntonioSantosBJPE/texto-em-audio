@@ -43,15 +43,21 @@ export function bindMediaSession(
 
   const syncState = () => {
     const { status, current, queue } = engine.getSnapshot();
-    if ((current?.audioFileId ?? null) !== shownId) {
-      shownId = current?.audioFileId ?? null;
+    // Título e nome da variante podem mudar com o mesmo áudio tocando (texto salvo com título novo).
+    const shown = current ? `${current.audioFileId}\u0000${current.title}\u0000${current.variantLabel}` : null;
+    if (shown !== shownId) {
+      shownId = shown;
       attempt(() => {
         media.metadata = current ? createMetadata({ title: current.title, artist: current.variantLabel }) : null;
       });
     }
     attempt(() => {
       media.playbackState =
-        status === 'empty' ? 'none' : status === 'paused' || status === 'failed' ? 'paused' : 'playing';
+        status === 'empty'
+          ? 'none'
+          : status === 'paused' || status === 'failed' || status === 'missing'
+            ? 'paused'
+            : 'playing';
     });
     const hasQueue = queue.length > 1;
     if (hasQueue !== queued) {

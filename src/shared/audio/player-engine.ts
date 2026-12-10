@@ -27,6 +27,8 @@ export class PlayerEngine {
   private readonly timelineListeners = new Set<Listener>();
   private readonly cache = new Map<string, PlayableAudio>();
   private readonly inflight = new Map<string, Promise<PlayableAudio | null>>();
+  // Sobe quando o áudio de uma variante muda ou some: resposta que já estava a caminho deixa de valer para o cache.
+  private readonly versions = new Map<string, number>();
   private readonly unsubscribeVisibility: () => void;
 
   private state: PlayerState = EMPTY_PLAYER_STATE;
@@ -117,18 +119,20 @@ export class PlayerEngine {
     }
     this.queue = [...variantIds];
     this.index = startIndex;
-    this.loadAt(startIndex, 1, true, 0, false, () => this.closeInternal());
+    this.loadAt(startIndex, 1, true, 0, false, () => this.settleMissing(id, null));
   }
 
   resume(): void {
-    if (this.status === 'empty' || this.status === 'playing') return;
+    if (this.status === 'empty' || this.status === 'playing' || this.status === 'missing') return;
     if (this.status === 'failed') {
       this.retry();
       return;
     }
     if (this.status === 'loading' && this.wantsPlay) return;
     if (this.item === null) {
-      this.loadAt(this.index, 1, true, this.resumeAtMs, false, () => this.closeInternal());
+      const id = this.queue[this.index] ?? '';
+      const known = this.now;
+      this.loadAt(this.index, 1, true, this.resumeAtMs, false, () => this.settleMissing(id, known));
       return;
     }
     this.wantsPlay = true;
@@ -142,7 +146,7 @@ export class PlayerEngine {
   }
 
   pause(): void {
-    if (this.status === 'empty') return;
+    if (this.status === 'empty' || this.status === 'missing') return;
     this.wantsPlay = false;
     if (this.item === null) {
       // Ainda esperando a URL: o pedido deixa de valer.
@@ -214,7 +218,9 @@ export class PlayerEngine {
   // "Tentar de novo": busca uma URL nova e volta ao mesmo ponto. Uma falha depois dele é definitiva.
   retry(): void {
     if (this.status !== 'failed') return;
-    this.loadAt(this.index, 1, true, this.resumeAtMs, true, () => this.closeInternal());
+    const id = this.queue[this.index] ?? '';
+    const known = this.now;
+    this.loadAt(this.index, 1, true, this.resumeAtMs, true, () => this.settleMissing(id, known));
     this.renewedOnce = true;
   }
 
@@ -227,6 +233,40 @@ export class PlayerEngine {
   // O aparelho guarda a fila e o ponto ao pausar, pular, trocar e a cada 5 s; isto grava na hora (ao sair da página).
   flush(): void {
     this.persist();
+  }
+
+  // O áudio dessas variantes mudou ou foi apagado (trocar o áudio, apagar a variante, apagar o texto): esquece o que há em
+  // cache e o que já estava a caminho. Se a que toca é uma delas, para e fecha.
+  forget(variantIds: readonly string[]): void {
+    for (const id of variantIds) this.invalidate(id);
+    const current = this.queue[this.index];
+    if (this.status !== 'empty' && current !== undefined && variantIds.includes(current)) this.close();
+  }
+
+  // Título ou nome da variante mudaram: esquece o cache e, se a que toca é uma delas, busca de novo só para atualizar o
+  // que a tela mostra, sem mexer na reprodução. Falha da busca é ignorada.
+  refresh(variantIds: readonly string[]): void {
+    for (const id of variantIds) this.invalidate(id);
+    const id = this.queue[this.index];
+    const playing = this.item;
+    if (id === undefined || playing === null || !variantIds.includes(id)) return;
+    this.getItem(id, true).then(
+      (fresh) => {
+        const current = this.item;
+        if (fresh === null || current === null || current.variantId !== id) return;
+        if (current.title === fresh.title && current.variantLabel === fresh.variantLabel) return;
+        this.item = { ...current, title: fresh.title, variantLabel: fresh.variantLabel };
+        this.now = toNowPlaying(this.item);
+        this.commit();
+      },
+      () => undefined,
+    );
+  }
+
+  private invalidate(id: string): void {
+    this.cache.delete(id);
+    this.inflight.delete(id);
+    this.versions.set(id, (this.versions.get(id) ?? 0) + 1);
   }
 
   // Sessão -----------------------------------------------------------------------------------------------------------
@@ -266,7 +306,7 @@ export class PlayerEngine {
   }
 
   private persist(): void {
-    if (this.userId === null || this.status === 'empty' || this.index < 0) return;
+    if (this.userId === null || this.status === 'empty' || this.status === 'missing' || this.index < 0) return;
     this.deps.store.save({
       userId: this.userId,
       variantIds: [...this.queue],
@@ -295,15 +335,9 @@ export class PlayerEngine {
       const cached = this.validCached(id);
       if (cached) return Promise.resolve(cached);
     }
-    const epoch = this.epoch;
     const shared = fresh ? undefined : this.inflight.get(id);
     if (shared) return shared;
-    const request = this.deps.fetchPlayable([id]).then((items) => {
-      const found = items.find((entry) => entry.variantId === id) ?? null;
-      // Resposta de outro usuário (ou de antes de sair da conta) não entra no cache.
-      if (found && epoch === this.epoch) this.cache.set(id, found);
-      return found;
-    });
+    const request = this.fetchAndCache([id]).then((found) => found.get(id) ?? null);
     if (!fresh) {
       this.inflight.set(id, request);
       // Só tira a própria entrada: uma consulta mais nova do mesmo áudio (outro usuário) pode já ter ocupado o lugar.
@@ -313,6 +347,24 @@ export class PlayerEngine {
       request.then(forget, forget);
     }
     return request;
+  }
+
+  // Uma consulta; só entra no cache o que ainda vale: nem de outro usuário (ou de antes de sair da conta), nem de um áudio
+  // que mudou ou foi apagado enquanto a resposta vinha.
+  private fetchAndCache(ids: string[]): Promise<Map<string, PlayableAudio>> {
+    const epoch = this.epoch;
+    const versions = new Map(ids.map((id) => [id, this.versions.get(id) ?? 0]));
+    return this.deps.fetchPlayable(ids).then((items) => {
+      const found = new Map<string, PlayableAudio>();
+      for (const item of items) {
+        if (!versions.has(item.variantId)) continue;
+        found.set(item.variantId, item);
+        if (epoch === this.epoch && versions.get(item.variantId) === (this.versions.get(item.variantId) ?? 0)) {
+          this.cache.set(item.variantId, item);
+        }
+      }
+      return found;
+    });
   }
 
   private forgetUrls(): void {
@@ -365,9 +417,26 @@ export class PlayerEngine {
             this.attach(item, start, autoplay);
             return;
           }
-          this.queue = this.queue.filter((_, at) => at !== position);
+          // Este não existe mais. Em vez de perguntar um a um, consulta o resto da fila numa vez só e tira os que sumiram.
           start = 0;
-          tryAt(step === 1 ? position : position - 1, false);
+          const rest = step === 1 ? this.queue.slice(position + 1) : this.queue.slice(0, position);
+          const toAsk = [...new Set(rest.filter((other) => this.validCached(other) === null))];
+          const asked =
+            toAsk.length === 0 ? Promise.resolve(new Map<string, PlayableAudio>()) : this.fetchAndCache(toAsk);
+          asked.then(
+            (present) => {
+              if (generation !== this.generation) return;
+              const inRest = (at: number) => (step === 1 ? at > position : at < position);
+              const gone = (id: string) => this.validCached(id) === null && !present.has(id);
+              const keptBefore = this.queue.filter((id, at) => at < position && !(inRest(at) && gone(id))).length;
+              this.queue = this.queue.filter((id, at) => at !== position && !(inRest(at) && gone(id)));
+              tryAt(step === 1 ? position : keptBefore - 1, false);
+            },
+            () => {
+              if (generation !== this.generation) return;
+              this.fail(start);
+            },
+          );
         },
         () => {
           if (generation !== this.generation) return;
@@ -389,6 +458,32 @@ export class PlayerEngine {
     this.persist();
     this.notifyPosition();
     this.notifyTimeline();
+  }
+
+  // O áudio (ou todos os da fila) não existe mais: guarda o título que já se conhecia, solta o elemento e some do aparelho.
+  private settleMissing(variantId: string, known: NowPlaying | null): void {
+    this.generation++;
+    this.attempt++;
+    this.queue = [variantId];
+    this.index = 0;
+    this.item = null;
+    this.now = known;
+    this.ended = false;
+    this.wantsPlay = false;
+    this.pendingSeekMs = null;
+    this.resumeAtMs = 0;
+    this.metadataReady = false;
+    this.setStatus('missing');
+    this.releaseElement();
+    this.deps.store.clear();
+    this.notifyPosition();
+    this.notifyTimeline();
+  }
+
+  private releaseElement(): void {
+    this.element.pause();
+    this.element.removeAttribute('src');
+    this.element.load();
   }
 
   private attach(item: PlayableAudio, startMs: number, autoplay: boolean): void {
@@ -442,7 +537,14 @@ export class PlayerEngine {
   // Falha e renovação ------------------------------------------------------------------------------------------------
 
   private handleFailure(attempt: number): void {
-    if (attempt !== this.attempt || this.failedAttempt === attempt || this.status === 'empty') return;
+    if (
+      attempt !== this.attempt ||
+      this.failedAttempt === attempt ||
+      this.status === 'empty' ||
+      this.status === 'missing'
+    ) {
+      return;
+    }
     this.failedAttempt = attempt;
     const position = this.getPositionMs();
     const id = this.queue[this.index];
@@ -458,8 +560,14 @@ export class PlayerEngine {
     this.getItem(id, true).then(
       (item) => {
         if (generation !== this.generation || attempt !== this.attempt) return;
-        if (item) this.attach(item, position, resume);
-        else this.fail(position);
+        if (item) {
+          this.attach(item, position, resume);
+          return;
+        }
+        // O áudio foi apagado: segue para o próximo da fila; sem próximo, não existe mais.
+        const known = this.now;
+        this.queue = this.queue.filter((_, at) => at !== this.index);
+        this.loadAt(this.index, 1, resume, 0, false, () => this.settleMissing(id, known));
       },
       () => {
         if (generation !== this.generation || attempt !== this.attempt) return;
@@ -548,11 +656,9 @@ export class PlayerEngine {
     this.pendingSeekMs = null;
     this.resumeAtMs = 0;
     this.metadataReady = false;
-    // O estado vai a "vazio" antes de soltar o elemento: o erro de "sem fonte" que o navegador dispara é ignorado.
+    // O estado vai a "vazio" antes de soltar o elemento: qualquer evento tardio dele (erro, pausa) é ignorado.
     this.setStatus('empty');
-    this.element.pause();
-    this.element.removeAttribute('src');
-    this.element.load();
+    this.releaseElement();
     this.notifyPosition();
     this.notifyTimeline();
   }

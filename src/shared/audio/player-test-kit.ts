@@ -3,7 +3,7 @@ import { createPlayerStore, type StorageLike } from './player-store';
 import type { AudioElementLike, PlayableAudio, PlayerDeps } from './player-types';
 
 // Elemento falso fiel ao navegador no que o motor usa: `play()` devolve uma promessa que só resolve quando começa a
-// tocar e rejeita com AbortError se a fonte muda ou pausa; trocar a fonte pausa e zera; soltar a fonte dispara `error`;
+// tocar e rejeita com AbortError se a fonte muda ou pausa; trocar a fonte pausa e zera;
 // o fim dispara `pause` e depois `ended`. Os eventos que o navegador dispara sozinho o teste dispara por métodos.
 export class FakeAudioElement implements AudioElementLike {
   preload = '';
@@ -62,12 +62,10 @@ export class FakeAudioElement implements AudioElementLike {
     this.emit('pause');
   }
 
+  // No Chromium, `load()` sem fonte só dispara `emptied` (não `error`).
   load(): void {
     this.reload();
-    if (this.source === '') {
-      this.error = { code: 4 };
-      this.emit('error');
-    }
+    this.emit('emptied');
   }
 
   removeAttribute(name: string): void {

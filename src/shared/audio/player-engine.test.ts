@@ -166,13 +166,14 @@ describe('C-04: estados', () => {
     expect(engine.getSnapshot().status).toBe('playing');
   });
 
-  it('fechar vira vazio, solta a fonte e ignora o erro de "sem fonte" do navegador', async () => {
+  it('fechar vira vazio e solta a fonte; evento tardio do elemento não reabre nada', async () => {
     const { engine, el } = await playing();
     engine.close();
     expect(engine.getSnapshot()).toMatchObject({ status: 'empty', current: null, queue: [], index: -1 });
     expect(el.src).toBe('');
     expect(el.paused).toBe(true);
-    // `load()` sem fonte dispara `error`; não vira falha.
+    el.fail();
+    el.emit('playing');
     expect(engine.getSnapshot().status).toBe('empty');
   });
 
@@ -369,12 +370,13 @@ describe('C-06: falha, renovação e "Tentar de novo"', () => {
     expect(engine.getPositionMs()).toBe(4000);
   });
 
-  it('áudio que sumiu na renovação: falha', async () => {
+  it('áudio que sumiu na renovação: não existe mais, com o título que já se conhecia', async () => {
     const { engine, el, rig } = await playing();
     rig.catalog.delete('a');
     el.fail();
     await settle();
-    expect(engine.getSnapshot().status).toBe('failed');
+    expect(engine.getSnapshot()).toMatchObject({ status: 'missing', variantId: 'a' });
+    expect(engine.getSnapshot().current?.title).toBe('Título a');
   });
 
   it('erro do elemento e promessa do play() rejeitada juntos renovam uma vez só', async () => {
