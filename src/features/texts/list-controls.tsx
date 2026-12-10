@@ -120,7 +120,9 @@ export function PhaseFilter({
         onClick={() => onChange(null)}
         className={cn(CHIP, FOREGROUND_COLOR, phase === null && CHIP_ON)}
       >
-        Todos <b className={cn('font-mono text-[11.5px] font-semibold', phase === null && COUNT_ON)}>{total}</b>
+        <span className="inline-flex items-baseline gap-[7px]">
+          Todos <b className={cn('font-mono text-[11.5px] font-semibold', phase === null && COUNT_ON)}>{total}</b>
+        </span>
       </button>
       {PHASES.map((item) => {
         const on = phase === item;
@@ -133,8 +135,10 @@ export function PhaseFilter({
             className={cn(CHIP, PHASE_COLOR[item], on && CHIP_ON)}
           >
             <i aria-hidden className="size-[7px] rounded-full bg-[var(--c)]" />
-            {PHASE_INFO[item].label}{' '}
-            <b className={cn('font-mono text-[11.5px] font-semibold', on && COUNT_ON)}>{counts[item]}</b>
+            <span className="inline-flex items-baseline gap-[7px]">
+              {PHASE_INFO[item].label}{' '}
+              <b className={cn('font-mono text-[11.5px] font-semibold', on && COUNT_ON)}>{counts[item]}</b>
+            </span>
           </button>
         );
       })}
@@ -202,7 +206,7 @@ export function SortMenu({ order, onChange }: { order: ListFilters['order']; onC
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`Ordenar: ${ORDER_LABELS[order]}`}
-        className="flex cursor-pointer items-center gap-[5px] rounded-md text-[12.5px] font-semibold tracking-normal text-muted-foreground normal-case max-desk:min-h-11"
+        className="flex cursor-pointer items-center gap-[5px] rounded-md font-sans text-[12.5px] font-semibold tracking-normal text-muted-foreground normal-case max-desk:min-h-11"
       >
         <ArrowDownUp aria-hidden className="size-3.5" />
         {ORDER_LABELS[order]}
