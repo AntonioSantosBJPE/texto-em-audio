@@ -86,7 +86,27 @@ for (const theme of ['light', 'dark'] as const) {
     await page.goto(editUrl);
     await expect(page.getByRole('button', { name: /^03 Then she sits/ })).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
+
+    await page.getByRole('button', { name: /^03 Then she sits/ }).click();
+    await page.getByRole('button', { name: 'Dividir', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Dividir depois de Then' })).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
   });
+
+  for (const [path, heading] of [
+    ['/login', 'Texto em Áudio'],
+    ['/', 'Hoje'],
+    ['/ouvir', 'Ouvir'],
+    ['/ajustes', 'Ajustes'],
+  ] as const) {
+    test(`axe sem violações em ${path} (${theme})`, async ({ page, context, baseURL }) => {
+      await context.addCookies([{ name: 'theme', value: theme, url: baseURL ?? '' }]);
+      if (path !== '/login') await login(page);
+      await page.goto(path);
+      await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
+      expect(await axeViolations(page)).toEqual([]);
+    });
+  }
 }
 
 test.describe('celular (390 px)', () => {

@@ -28,7 +28,8 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 
 - **Aconteceu:** o happy-dom não mede contraste; no navegador, o texto do botão primário e o selo "Novo" ficam abaixo
   de 4,5:1, e a regra de contraste foi desligada no e2e.
-- **Mudar:** decidir os tokens com o dono e religar a regra (`e2e/support/axe.ts`).
+- **Mudar:** texto sobre fundo tingido mede contra o fundo já misturado, não contra o cartão. Resolvido com o dono em
+  2026-12-10 (`design/README.md`, Tokens); o axe do e2e cobra contraste em toda tela pronta.
 
 ### 2026-12-09 · 1.1 · E2E de "não perde a mudança" passava sem o código
 

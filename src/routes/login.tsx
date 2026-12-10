@@ -14,9 +14,9 @@ export const Route = createFileRoute('/login')({
 function LoginPage() {
   const { redirect: target } = Route.useSearch();
   return (
-    <div className="grid min-h-dvh place-items-center px-[26px]">
+    <main className="grid min-h-dvh place-items-center px-[26px]">
       {/* Navegação completa: a sessão nova vale desde a primeira resposta do servidor. */}
       <LoginForm redirect={target} onSuccess={(to) => window.location.assign(to)} />
-    </div>
+    </main>
   );
 }

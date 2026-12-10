@@ -12,7 +12,7 @@
 .ds{
   --background:#F4EFE4; --card:#FBF8F1; --foreground:#231E18;
   --muted:#EBE4D6; --muted-foreground:#6E6455; --border:#DCD3C2;
-  --primary:#D2562A; --primary-foreground:#FFF7EF; --ring:#D2562A;
+  --primary:#BE4312; --primary-foreground:#FFF7EF; --ring:#BE4312;
   --destructive:#B4362B;
   --highlight:rgba(240,190,70,.55); --highlight-soft:rgba(240,190,70,.20);
   --phase-novo:#736B5D; --phase-desvendar:#2A3FAF; --phase-praticar:#A3640B;
@@ -94,8 +94,8 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .t-mono{font:500 13px/1.4 var(--font-code)}
 
 /* ============ FASES ============ */
-.badge{--c:var(--phase-novo);display:inline-flex;align-items:center;gap:6px;font:600 12px/1 var(--font-ui);padding:5px 10px 5px 8px;border-radius:999px;color:var(--c);background:color-mix(in oklab,var(--c) 13%,transparent);white-space:nowrap}
-.badge::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.badge{--c:var(--phase-novo);display:inline-flex;align-items:center;gap:6px;font:600 12px/1 var(--font-ui);padding:5px 10px 5px 8px;border-radius:999px;color:color-mix(in oklab,var(--c) 70%,var(--foreground));background:color-mix(in oklab,var(--c) 13%,transparent);white-space:nowrap}
+.badge::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--c)}
 .p-novo{--c:var(--phase-novo)} .p-des{--c:var(--phase-desvendar)} .p-pra{--c:var(--phase-praticar)}
 .p-dom{--c:var(--phase-dominar)} .p-con{--c:var(--phase-concluido)}
 .stepper{display:flex;margin-top:6px}

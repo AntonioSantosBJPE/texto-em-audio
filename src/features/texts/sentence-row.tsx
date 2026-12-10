@@ -124,7 +124,7 @@ export const SentenceRow = memo(function SentenceRow({ item, index, paragraphBre
                   ref={position === 0 ? firstCut : undefined}
                   aria-label={`Dividir depois de ${word}`}
                   onClick={() => actions.cut(key, position)}
-                  className="mx-0.5 h-7 w-5 rounded-[5px] bg-primary/15 p-0 align-middle font-mono text-sm font-semibold text-primary hover:bg-primary hover:text-primary-foreground max-desk:h-11 max-desk:w-9"
+                  className="mx-0.5 h-7 w-5 rounded-[5px] bg-primary/15 p-0 align-middle font-mono text-sm font-semibold text-[color-mix(in_oklab,var(--primary)_70%,var(--foreground))] hover:bg-primary hover:text-primary-foreground max-desk:h-11 max-desk:w-9"
                 >
                   |
                 </button>
