@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { LANGUAGES } from '@/domain/settings';
 import { normalizeTag, TAGS_MAX } from '@/domain/tags';
+import { SEARCH_MAX } from '@/domain/text-search';
 import {
   NOTES_MAX,
   normalizeSourceUrl,
@@ -95,3 +96,5 @@ export type SaveTextInput = z.input<typeof saveTextInput>;
 export type SaveTextData = z.output<typeof saveTextInput>;
 
 export const textIdInput = z.strictObject({ id: z.string().max(100) });
+
+export const searchTextsInput = z.strictObject({ term: z.string().max(SEARCH_MAX) });

@@ -476,6 +476,31 @@ describe('textos (banco)', () => {
       ]);
     });
 
+    it('traz arquivado, incompleto e data de cadastro, sem frases no payload', async () => {
+      const complete = await save(me, draft({ title: 'Completo' }));
+      const incomplete = await save(
+        me,
+        draft({
+          title: 'Incompleto',
+          variants: [
+            { label: 'A', sentences: [{ original: 'x', endsParagraph: true }] },
+            { label: 'B', sentences: [] },
+          ],
+        }),
+      );
+      await getDb().update(textTable).set({ archivedAt: new Date() }).where(eq(textTable.id, complete.id));
+      const list = await listTexts(getDb(), me);
+      expect(list.map((t) => [t.title, t.incomplete, t.archived])).toEqual([
+        ['Incompleto', true, false],
+        ['Completo', false, true],
+      ]);
+      expect(list[0]).toMatchObject({ id: incomplete.id, sentenceCount: 1 });
+      expect(Date.parse(list[0]?.createdAt ?? '')).not.toBeNaN();
+      expect(Object.keys(list[0] ?? {}).sort()).toEqual(
+        ['archived', 'createdAt', 'id', 'incomplete', 'number', 'phase', 'sentenceCount', 'tags', 'title'].sort(),
+      );
+    });
+
     it('variante sem frases conta zero', async () => {
       await save(me, draft({ variants: [{ label: '', sentences: [] }] }));
       expect((await listTexts(getDb(), me)).map((t) => t.sentenceCount)).toEqual([0]);

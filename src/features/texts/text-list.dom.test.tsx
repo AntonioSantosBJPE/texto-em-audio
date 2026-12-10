@@ -22,7 +22,18 @@ const { TextEditorLoadError, TextList, TextListError, TextListSkeleton, countLab
 afterEach(cleanup);
 
 function summary(overrides: Partial<TextSummary> = {}): TextSummary {
-  return { id: newId(), number: 1, title: 'Oliver Grant', phase: 'new', tags: [], sentenceCount: 3, ...overrides };
+  return {
+    id: newId(),
+    number: 1,
+    title: 'Oliver Grant',
+    phase: 'new',
+    tags: [],
+    sentenceCount: 3,
+    incomplete: false,
+    archived: false,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  };
 }
 
 async function renderWith(Page: () => React.ReactNode, texts?: TextSummary[]) {

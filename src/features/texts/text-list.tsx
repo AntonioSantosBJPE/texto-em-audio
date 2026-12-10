@@ -76,7 +76,9 @@ function TextCard({ text }: { text: TextSummary }) {
 }
 
 export function TextList() {
-  const { data: texts } = useSuspenseQuery(textsQueryOptions());
+  const { data: all } = useSuspenseQuery(textsQueryOptions());
+  // Arquivados só na tela deles (lote seguinte).
+  const texts = all.filter((text) => !text.archived);
   const done = texts.filter((text) => text.phase === 'done').length;
 
   if (texts.length === 0) {

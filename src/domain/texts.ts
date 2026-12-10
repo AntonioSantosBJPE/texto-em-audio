@@ -98,4 +98,9 @@ export type TextSummary = {
   tags: string[];
   // Frases da primeira variante.
   sentenceCount: number;
+  // Alguma variante sem frase.
+  incomplete: boolean;
+  archived: boolean;
+  // ISO 8601.
+  createdAt: string;
 };

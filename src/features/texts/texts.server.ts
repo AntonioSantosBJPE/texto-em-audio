@@ -1,8 +1,14 @@
 import { createServerFn } from '@tanstack/react-start';
 import { authed } from '@/server/auth/middleware';
 import { db } from '@/server/db/client';
-import { listTexts, readNewTextData, readTextForEdit, saveText as saveTextRecord } from '@/server/texts/texts';
-import { saveTextInput, textIdInput } from './schemas';
+import {
+  listTexts,
+  readNewTextData,
+  readTextForEdit,
+  saveText as saveTextRecord,
+  searchTexts as searchTextRecords,
+} from '@/server/texts/texts';
+import { saveTextInput, searchTextsInput, textIdInput } from './schemas';
 
 export const getTexts = createServerFn({ method: 'GET' })
   .middleware([authed])
@@ -21,3 +27,8 @@ export const saveText = createServerFn({ method: 'POST' })
   .middleware([authed])
   .validator(saveTextInput)
   .handler(({ context, data }) => saveTextRecord(db, context.userId, data));
+
+export const searchTexts = createServerFn({ method: 'GET' })
+  .middleware([authed])
+  .validator(searchTextsInput)
+  .handler(({ context, data }) => searchTextRecords(db, context.userId, data.term));

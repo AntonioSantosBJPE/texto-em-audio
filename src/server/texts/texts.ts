@@ -1,5 +1,7 @@
-import { and, asc, count, desc, eq, inArray, notExists, notInArray, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, notExists, notInArray, type SQL, sql } from 'drizzle-orm';
 import { isLanguage, type Language } from '@/domain/settings';
+import { isIncomplete } from '@/domain/text-list';
+import { parseSearchTerm, type SearchTerm } from '@/domain/text-search';
 import {
   PHASES,
   type Phase,
@@ -11,6 +13,7 @@ import {
 import { newId } from '@/shared/lib/id';
 import type { Db } from '../db/client';
 import { sentence, tag, textTable, textTag, textVariant } from '../db/schema';
+import { normalizeSql } from '../db/schema/search-normalize';
 import { readSettings } from '../settings/settings';
 
 // O teste usa a conexão da transação; o app, o pool. Os dois têm a mesma interface de consulta.
@@ -113,6 +116,8 @@ export async function readTextForEdit(db: Executor, userId: string, id: string):
   return { status: 'found', text, userTags: await listUserTags(db, userId) };
 }
 
+// Todos os textos do usuário, arquivados inclusive (`archived`): a lista mostra os ativos e conta os arquivados, a
+// tela de arquivados mostra o resto. Sem frases no payload, só contagens.
 export async function listTexts(db: Executor, userId: string): Promise<TextSummary[]> {
   const rows = await db.select().from(textTable).where(eq(textTable.userId, userId)).orderBy(desc(textTable.number));
   if (rows.length === 0) return [];
@@ -128,30 +133,71 @@ export async function listTexts(db: Executor, userId: string): Promise<TextSumma
     .from(textVariant)
     .where(inArray(textVariant.textId, textIds))
     .orderBy(asc(textVariant.position));
-  const firstVariant = new Map<string, string>();
-  for (const variant of variantRows)
-    if (!firstVariant.has(variant.textId)) firstVariant.set(variant.textId, variant.id);
-  const counts =
-    firstVariant.size === 0
+  const countRows =
+    variantRows.length === 0
       ? []
       : await db
           .select({ variantId: sentence.variantId, total: count() })
           .from(sentence)
-          .where(inArray(sentence.variantId, [...firstVariant.values()]))
+          .where(
+            inArray(
+              sentence.variantId,
+              variantRows.map((variant) => variant.id),
+            ),
+          )
           .groupBy(sentence.variantId);
-  const totalByVariant = new Map(counts.map((row) => [row.variantId, row.total]));
+  const totalByVariant = new Map(countRows.map((row) => [row.variantId, row.total]));
+  const countsByText = new Map<string, number[]>();
+  for (const variant of variantRows) {
+    const counts = countsByText.get(variant.textId) ?? [];
+    counts.push(totalByVariant.get(variant.id) ?? 0);
+    countsByText.set(variant.textId, counts);
+  }
   return rows.map((row) => {
-    const variantId = firstVariant.get(row.id);
     if (!isPhase(row.phase)) throw new Error('Fase desconhecida em text');
+    const counts = countsByText.get(row.id) ?? [];
     return {
       id: row.id,
       number: row.number,
       title: row.title,
       phase: row.phase,
       tags: tagRows.filter((item) => item.textId === row.id).map((item) => item.name),
-      sentenceCount: variantId === undefined ? 0 : (totalByVariant.get(variantId) ?? 0),
+      // Frases da primeira variante.
+      sentenceCount: counts[0] ?? 0,
+      incomplete: isIncomplete(counts),
+      archived: row.archivedAt !== null,
+      createdAt: row.createdAt.toISOString(),
     };
   });
+}
+
+// Só os IDs dos textos ativos do usuário que casam com o termo; fase, tags e ordem ficam no navegador. O termo passa
+// pela mesma normalização das colunas (`normalizeSql`). `%`, `_` e `\` valem como texto. Cada ramo do UNION usa o
+// índice de trigramas de uma tabela; um OR entre tabelas os impediria. Termo de 1 ou 2 letras não usa o índice.
+export function searchQuery(userId: string, term: SearchTerm): SQL | null {
+  if (term.kind === 'empty') return null;
+  const byNumber = (value: number | null) =>
+    value === null
+      ? null
+      : sql`select t.id from ${textTable} t where t.user_id = ${userId} and t.archived_at is null and t.number = ${value}`;
+  if (term.kind === 'number') {
+    return byNumber(term.number);
+  }
+  const pattern = sql`'%' || ${normalizeSql(sql`${term.text.replace(/[\\%_]/g, '\\$&')}::text`)} || '%'`;
+  const branches = [
+    sql`select t.id from ${textTable} t where t.user_id = ${userId} and t.archived_at is null and t.title_search like ${pattern}`,
+    sql`select t.id from ${sentence} s join ${textVariant} v on v.id = s.variant_id join ${textTable} t on t.id = v.text_id
+      where s.original_search like ${pattern} and t.user_id = ${userId} and t.archived_at is null`,
+    byNumber(term.number),
+  ].filter((branch) => branch !== null);
+  return sql.join(branches, sql` union `);
+}
+
+export async function searchTexts(db: Executor, userId: string, raw: string): Promise<string[]> {
+  const query = searchQuery(userId, parseSearchTerm(raw));
+  if (query === null) return [];
+  const result = await db.execute<{ id: string }>(query);
+  return result.rows.map((row) => row.id);
 }
 
 // Compara o conteúdo, sem IDs: o reenvio de uma resposta perdida traz frases sem ID.
