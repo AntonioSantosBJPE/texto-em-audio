@@ -36,4 +36,6 @@ Verificação (Sonnet, contexto novo) e conformance (Haiku) ao final.
 
 ## Despachos
 
-- 2026-12-10: lote A (T01 a T03) ao implementador (Sonnet)
+- 2026-12-10: lote A (T01 a T03) ao implementador (Sonnet): entregue, sem desvios. Tempo da busca com 40 mil frases (mediana de 10): 1,1 ms em termo raro, 17,8 ms em
+  termo presente em todos os textos
+- 2026-12-10: lote B (T04 a T07) ao implementador (Sonnet)
