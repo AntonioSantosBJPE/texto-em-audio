@@ -42,4 +42,6 @@ Verificação (Sonnet, contexto novo) e conformance (Haiku) ao final.
 
 ## Despachos
 
-- 2026-12-10: lote A (T01 e T02) ao implementador (Sonnet)
+- 2026-12-10: lote A (T01 e T02) ao implementador (Sonnet): entregue; os dois commits viraram um, porque o da T01 sozinho
+  não passava no typecheck
+- 2026-12-10: lote B (T03 a T07) ao implementador (Sonnet)
