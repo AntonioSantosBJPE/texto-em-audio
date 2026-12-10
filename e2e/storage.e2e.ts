@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createS3Storage } from '../src/server/storage/s3-storage';
 import { E2E_ORIGIN } from './support/env';
 import { expect, test } from './support/fixtures';
@@ -106,4 +107,82 @@ test('o navegador envia da origem do app: o CORS do bucket deixa o PUT passar e 
     },
   });
   expect(other.status()).toBe(403);
+});
+
+// C-02: a URL de leitura assinada, com a data da janela, é aceita pelo Garage de verdade.
+test.describe('URL de leitura', () => {
+  const HOUR = 60 * 60 * 1000;
+  const FILE = Buffer.from(Array.from({ length: 1000 }, (_, index) => index % 251));
+
+  test('toca inteira e por trechos (Range), com tipo e cache assinados', async ({ request }) => {
+    const key = KEY();
+    const upload = await signed(key);
+    await request.put(upload.url, { data: FILE, headers: upload.headers });
+    const { url } = await storage().signRead({ key, contentType: 'audio/mpeg' });
+
+    const whole = await request.get(url);
+    expect(whole.status()).toBe(200);
+    expect(Buffer.from(await whole.body()).equals(FILE)).toBe(true);
+    expect(whole.headers()['content-type']).toBe('audio/mpeg');
+    expect(whole.headers()['cache-control']).toBe('private, max-age=21600');
+    expect(whole.headers()['accept-ranges']).toBe('bytes');
+
+    const part = await request.get(url, { headers: { Range: 'bytes=100-199' } });
+    expect(part.status()).toBe(206);
+    expect(part.headers()['content-range']).toBe('bytes 100-199/1000');
+    expect(Buffer.from(await part.body()).equals(FILE.subarray(100, 200))).toBe(true);
+    await storage().delete(key);
+  });
+
+  test('o navegador toca um MP3 de verdade pela URL e anda no tempo', async ({ page, request }) => {
+    const key = KEY();
+    const file = readFileSync(new URL('../seed/audio/exemplo-1.mp3', import.meta.url));
+    const upload = await storage().signUpload({ key, contentType: 'audio/mpeg', sizeBytes: file.length });
+    await request.put(upload.url, { data: file, headers: upload.headers });
+    const { url } = await storage().signRead({ key, contentType: 'audio/mpeg' });
+    await page.goto('/login');
+    const played = await page.evaluate(async (src) => {
+      const audio = new Audio(src);
+      audio.muted = true;
+      await audio.play();
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      return { duration: audio.duration, time: audio.currentTime, error: audio.error?.code ?? null };
+    }, url);
+    expect(played.error).toBeNull();
+    expect(played.duration).toBeGreaterThan(1);
+    expect(played.time).toBeGreaterThan(0.2);
+    await storage().delete(key);
+  });
+
+  test('a mesma URL sai nas duas chamadas e trocar o tipo assinado é recusado', async ({ request }) => {
+    const key = KEY();
+    const upload = await signed(key);
+    await request.put(upload.url, { data: BODY, headers: upload.headers });
+    const first = await storage().signRead({ key, contentType: 'audio/mpeg' });
+    const second = await storage().signRead({ key, contentType: 'audio/mpeg' });
+    expect(second.url).toBe(first.url);
+    const tampered = new URL(first.url);
+    tampered.searchParams.set('response-content-type', 'text/html');
+    expect((await request.get(tampered.toString())).status()).toBe(403);
+    await storage().delete(key);
+  });
+
+  test('a URL vencida é recusada, e a de uma janela anterior ainda dentro das 12 h vale', async ({ request }) => {
+    const key = KEY();
+    const upload = await signed(key);
+    await request.put(upload.url, { data: BODY, headers: upload.headers });
+    const config = e2eStorageConfig();
+    const ago = (ms: number) => createS3Storage(config, () => new Date(Date.now() - ms));
+    // Janela que começou há 19 h a 25 h: com 12 h de validade, já venceu.
+    const old = await ago(19 * HOUR).signRead({ key, contentType: 'audio/mpeg' });
+    expect(old.expiresAt.getTime()).toBeLessThan(Date.now());
+    const expired = await request.get(old.url);
+    expect(expired.status()).toBe(400);
+    expect(await expired.text()).toContain('Date is too old');
+    // Janela que começou há 5 h a 11 h: ainda vale.
+    const recent = await ago(5 * HOUR).signRead({ key, contentType: 'audio/mpeg' });
+    expect(recent.expiresAt.getTime()).toBeGreaterThan(Date.now());
+    expect((await request.get(recent.url)).status()).toBe(200);
+    await storage().delete(key);
+  });
 });

@@ -1,4 +1,10 @@
-import type { SignUploadInput, StorageAdapter, StoredObject } from './storage';
+import {
+  READ_URL_TTL_SECONDS,
+  readWindowStart,
+  type SignUploadInput,
+  type StorageAdapter,
+  type StoredObject,
+} from './storage';
 
 export type MemoryStorage = StorageAdapter & {
   objects: Map<string, StoredObject>;
@@ -13,7 +19,7 @@ export type MemoryStorage = StorageAdapter & {
 };
 
 // Storage em memória para os testes de banco (testing.md: mock só nas bordas).
-export function createMemoryStorage(): MemoryStorage {
+export function createMemoryStorage(now: () => Date = () => new Date()): MemoryStorage {
   const objects = new Map<string, StoredObject>();
   const signed = new Map<string, SignUploadInput>();
   const storage: MemoryStorage = {
@@ -24,6 +30,14 @@ export function createMemoryStorage(): MemoryStorage {
     failing: { head: false, sign: false },
     upload(key, object) {
       objects.set(key, object);
+    },
+    async signRead({ key, contentType }) {
+      if (storage.failing.sign) throw new Error('storage fora do ar');
+      const start = readWindowStart(now());
+      return {
+        url: `memory://read/${key}?type=${encodeURIComponent(contentType)}&window=${start.getTime()}`,
+        expiresAt: new Date(start.getTime() + READ_URL_TTL_SECONDS * 1000),
+      };
     },
     async signUpload(input) {
       if (storage.failing.sign) throw new Error('storage fora do ar');

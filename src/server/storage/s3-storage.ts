@@ -1,5 +1,6 @@
 import {
   DeleteObjectCommand,
+  GetObjectCommand,
   HeadObjectCommand,
   NotFound,
   PutObjectCommand,
@@ -7,7 +8,15 @@ import {
   type S3ClientConfig,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { type SignUploadInput, type StorageAdapter, UPLOAD_URL_TTL_SECONDS } from './storage';
+import {
+  READ_CACHE_CONTROL,
+  READ_URL_TTL_SECONDS,
+  readWindowStart,
+  type SignReadInput,
+  type SignUploadInput,
+  type StorageAdapter,
+  UPLOAD_URL_TTL_SECONDS,
+} from './storage';
 
 export type S3StorageConfig = {
   endpoint: string;
@@ -31,6 +40,20 @@ export function createS3Storage(config: S3StorageConfig, now: () => Date = () =>
   const Bucket = config.bucket;
 
   return {
+    async signRead({ key, contentType }: SignReadInput) {
+      const signingDate = readWindowStart(now());
+      const url = await getSignedUrl(
+        client,
+        new GetObjectCommand({
+          Bucket,
+          Key: key,
+          ResponseContentType: contentType,
+          ResponseCacheControl: READ_CACHE_CONTROL,
+        }),
+        { expiresIn: READ_URL_TTL_SECONDS, signingDate },
+      );
+      return { url, expiresAt: new Date(signingDate.getTime() + READ_URL_TTL_SECONDS * 1000) };
+    },
     async signUpload({ key, contentType, sizeBytes, expiresInSeconds = UPLOAD_URL_TTL_SECONDS }: SignUploadInput) {
       const url = await getSignedUrl(
         client,
