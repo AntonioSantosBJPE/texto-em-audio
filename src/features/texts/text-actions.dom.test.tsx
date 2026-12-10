@@ -136,6 +136,35 @@ describe('C-12: arquivar, desarquivar e apagar', () => {
     expect(screen.getByRole('link', { name: 'Ver arquivados (1)' })).toBeTruthy();
   });
 
+  it('arquivar com a resposta pendente e pedir de novo pelo menu envia uma vez só', async () => {
+    const pending = deferred<{ status: 'ok' }>();
+    server.archiveText.mockReturnValue(pending.promise);
+    await renderScreens(structuredClone(db));
+    const u = user();
+    await menuOf(u, 'Casa nova', 'Arquivar');
+    await menuOf(u, 'Casa nova', 'Arquivar');
+    expect(server.archiveText).toHaveBeenCalledTimes(1);
+    a().archived = true;
+    await act(async () => pending.resolve({ status: 'ok' }));
+    await waitFor(() => expect(titles()).toEqual(['Na estação', 'Zebra']));
+    expect(server.archiveText).toHaveBeenCalledTimes(1);
+  });
+
+  it('desarquivar com a resposta pendente e pedir de novo pelo menu envia uma vez só', async () => {
+    c().archived = true;
+    const pending = deferred<{ status: 'ok' }>();
+    server.unarchiveText.mockReturnValue(pending.promise);
+    await renderScreens(structuredClone(db), { url: '/textos/arquivados' });
+    const u = user();
+    await menuOf(u, 'Zebra', 'Desarquivar');
+    await menuOf(u, 'Zebra', 'Desarquivar');
+    expect(server.unarchiveText).toHaveBeenCalledTimes(1);
+    c().archived = false;
+    await act(async () => pending.resolve({ status: 'ok' }));
+    await waitFor(() => expect(screen.queryByRole('listitem')).toBeNull());
+    expect(server.unarchiveText).toHaveBeenCalledTimes(1);
+  });
+
   it('aviso de sucesso some em 3 s e um aviso novo substitui o anterior', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
