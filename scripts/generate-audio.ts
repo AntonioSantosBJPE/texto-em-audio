@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { waveformPeaks } from '../src/domain/audio';
 
 // Áudios fictícios do seed: um bloco de tom por frase, separados por silêncio, com durações conhecidas.
 // Os tempos do manifest vêm desta tabela (não de medição), e o teste os confere com o ffprobe.
@@ -25,8 +26,23 @@ export type Manifest = {
     files: string[];
     durationMs: number;
     blocks: { index: number; startMs: number; endMs: number }[];
+    // Onda do áudio (1.000 inteiros de 0 a 100), calculada da linha do tempo conhecida: sem decodificar o arquivo,
+    // que dependeria da versão do encoder. O seed grava estes pontos junto do áudio.
+    peaks: number[];
   }[];
 };
+
+// Tom em cada bloco e silêncio entre eles, amostra a amostra (a 44,1 kHz), como o ffmpeg monta o arquivo.
+function trackPeaks(track: Track, durationMs: number, blocks: { startMs: number; endMs: number }[]): number[] {
+  const samples = new Float32Array(Math.round((durationMs * SAMPLE_RATE) / 1000));
+  blocks.forEach((block, index) => {
+    const hz = track.toneHz + index * 40;
+    const from = Math.round((block.startMs * SAMPLE_RATE) / 1000);
+    const to = Math.min(samples.length, Math.round((block.endMs * SAMPLE_RATE) / 1000));
+    for (let i = from; i < to; i++) samples[i] = Math.sin((2 * Math.PI * hz * (i - from)) / SAMPLE_RATE);
+  });
+  return waveformPeaks([samples]);
+}
 
 export function buildManifest(): Manifest {
   return {
@@ -37,11 +53,13 @@ export function buildManifest(): Manifest {
         cursor += length + track.gapMs;
         return block;
       });
+      const durationMs = cursor - track.gapMs;
       return {
         id: track.id,
         files: FORMATS.map((format) => `${track.id}.${format.ext}`),
-        durationMs: cursor - track.gapMs,
+        durationMs,
         blocks,
+        peaks: trackPeaks(track, durationMs, blocks),
       };
     }),
   };

@@ -104,7 +104,7 @@ export const TextCard = memo(function TextCard({ text, actions }: { text: TextSu
         {text.tags.map((tag) => (
           <Badge key={tag}>{tag}</Badge>
         ))}
-        {text.incompleteReason === null && (
+        {text.incompleteReason !== 'sentences' && (
           <span className="font-mono text-[11px] font-medium text-muted-foreground desk:ml-auto desk:text-xs">
             {sentencesLabel(text.sentenceCount)}
           </span>
