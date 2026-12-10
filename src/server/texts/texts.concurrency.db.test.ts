@@ -8,7 +8,7 @@ import { newId } from '@/shared/lib/id';
 import type { Db } from '../db/client';
 import * as schema from '../db/schema';
 import { sentence, tag, textTable, user } from '../db/schema';
-import { listUserTags, readText, saveText } from './texts';
+import { deleteText, listUserTags, readText, saveText } from './texts';
 import { asInput, draft } from './texts.fixtures';
 
 // Conexões de verdade (a transação do `useTestDb` usa uma só e não enfileira nada): prova a trava do usuário e da
@@ -117,6 +117,32 @@ describe('textos (gravações simultâneas)', () => {
       expect([removed.status, added.status]).toEqual(['saved', 'saved']);
       expect(second?.tags).toEqual(['partilhada']);
       expect(tags).toEqual(['partilhada']);
+    }
+  });
+
+  it('C-06: apagar junto com salvar o mesmo texto não deixa sobra', async () => {
+    const all = await rounds(async (userId) => {
+      const first = await saveText(db, userId, draft({ tags: ['solta'] }));
+      if (first.status !== 'saved') throw new Error('criação falhou');
+      const [saved] = await Promise.all([
+        saveText(db, userId, asInput(first.text, { title: 'Novo', tags: ['solta', 'nova'] })),
+        deleteText(db, userId, first.text.id),
+      ]);
+      const remaining = await readText(db, userId, first.text.id);
+      const variants = await db
+        .select({ id: schema.textVariant.id })
+        .from(schema.textVariant)
+        .where(eq(schema.textVariant.textId, first.text.id));
+      const links = await db.select().from(schema.textTag).where(eq(schema.textTag.textId, first.text.id));
+      return { saved, remaining, variants: variants.length, links: links.length, tags: await listUserTags(db, userId) };
+    });
+    for (const { saved, remaining, variants, links, tags } of all) {
+      // Salvou e apagou depois (nada sobra), ou apagou e o salvamento viu "não encontrado".
+      expect(['saved', 'not-found']).toContain(saved.status);
+      expect(remaining).toBeNull();
+      expect(variants).toBe(0);
+      expect(links).toBe(0);
+      expect(tags).toEqual([]);
     }
   });
 });

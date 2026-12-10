@@ -286,6 +286,19 @@ async function writeVariantsAndSentences(db: Executor, textId: string, input: Te
   }
 }
 
+// Tag sem texto some. Roda sob a trava do usuário, então nenhum outro salvamento está ligando a tag agora.
+async function deleteUnusedTags(db: Executor, userId: string) {
+  await db
+    .delete(tag)
+    .where(
+      and(eq(tag.userId, userId), notExists(db.select({ one: sql`1` }).from(textTag).where(eq(textTag.tagId, tag.id)))),
+    );
+}
+
+async function lockUser(db: Executor, userId: string) {
+  await db.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`text-save:${userId}`}, 0))`);
+}
+
 async function writeTags(db: Executor, userId: string, textId: string, names: readonly string[]) {
   await db.delete(textTag).where(eq(textTag.textId, textId));
   if (names.length > 0) {
@@ -306,19 +319,14 @@ async function writeTags(db: Executor, userId: string, textId: string, names: re
       }),
     );
   }
-  // Tag sem texto some. Roda sob a trava do usuário, então nenhum outro salvamento está ligando a tag agora.
-  await db
-    .delete(tag)
-    .where(
-      and(eq(tag.userId, userId), notExists(db.select({ one: sql`1` }).from(textTag).where(eq(textTag.tagId, tag.id)))),
-    );
+  await deleteUnusedTags(db, userId);
 }
 
 // Grava o documento inteiro numa transação. A trava do usuário (advisory) ordena criações, números e tags; a linha
 // do texto é travada ao conferir a versão. Tudo ou nada: qualquer erro desfaz.
 export async function saveText(db: Executor, userId: string, input: TextInput): Promise<SaveTextResult> {
   return db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`text-save:${userId}`}, 0))`);
+    await lockUser(tx, userId);
     const [existing] = await tx
       .select()
       .from(textTable)
@@ -366,4 +374,37 @@ export async function saveText(db: Executor, userId: string, input: TextInput): 
     await writeTags(tx, userId, row.id, input.tags);
     return { status: 'saved', text: await loadDocument(tx, row) };
   });
+}
+
+export type ArchiveResult = { status: 'ok' } | { status: 'not-found' };
+
+// Arquivar e desarquivar não mexem na revisão nem em `updated_at` (não é edição do conteúdo) e repetir não muda
+// nada. Texto que não existe, que já foi apagado ou que é de outro usuário: `not-found`, o mesmo para os três.
+async function setArchived(db: Executor, userId: string, id: string, archived: boolean): Promise<ArchiveResult> {
+  if (!UUID.test(id)) return { status: 'not-found' };
+  const rows = await db
+    .update(textTable)
+    .set({
+      archivedAt: archived ? sql`coalesce(${textTable.archivedAt}, now())` : null,
+      updatedAt: sql`${textTable.updatedAt}`,
+    })
+    .where(and(eq(textTable.id, id), eq(textTable.userId, userId)))
+    .returning({ id: textTable.id });
+  return rows.length === 0 ? { status: 'not-found' } : { status: 'ok' };
+}
+
+export const archiveText = (db: Executor, userId: string, id: string) => setArchived(db, userId, id, true);
+export const unarchiveText = (db: Executor, userId: string, id: string) => setArchived(db, userId, id, false);
+
+// Remove o texto (variantes, frases e vínculos de tag saem em cascata) e as tags que ficaram sem texto. Mesma trava
+// do salvamento: um salvamento simultâneo termina antes ou depois, nunca no meio. Apagar o que já não existe é
+// sucesso, igual a apagar texto de outro usuário (nada revela se existe).
+export async function deleteText(db: Executor, userId: string, id: string): Promise<{ status: 'ok' }> {
+  if (!UUID.test(id)) return { status: 'ok' };
+  await db.transaction(async (tx) => {
+    await lockUser(tx, userId);
+    await tx.delete(textTable).where(and(eq(textTable.id, id), eq(textTable.userId, userId)));
+    await deleteUnusedTags(tx, userId);
+  });
+  return { status: 'ok' };
 }

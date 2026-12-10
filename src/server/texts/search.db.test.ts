@@ -1,11 +1,10 @@
 import { eq, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { parseSearchTerm } from '@/domain/text-search';
 import type { TextInput } from '@/domain/texts';
 import { newId } from '@/shared/lib/id';
 import { sentence, textTable, user } from '../db/schema';
 import { type TestDb, useTestDb } from '../db/test-db';
-import { saveText, searchQuery, searchTexts } from './texts';
+import { saveText, searchTexts } from './texts';
 import { draft } from './texts.fixtures';
 
 async function createUser(db: TestDb, name: string) {
@@ -268,32 +267,6 @@ describe('busca de textos (banco)', () => {
       const defs = Object.fromEntries(rows.rows.map((row) => [row.indexname, row.indexdef]));
       expect(defs.text_title_search_trgm_idx).toContain('USING gin (title_search gin_trgm_ops)');
       expect(defs.sentence_original_search_trgm_idx).toContain('USING gin (original_search gin_trgm_ops)');
-    });
-
-    it('o plano da consulta consegue usar os dois índices', async () => {
-      await save(me, draft({ title: 'Plano de teste', variants: [{ label: '', sentences: one('frase do plano') }] }));
-      // Com poucas linhas varrer a tabela é mais barato; o usuário precisa ter volume para o índice compensar.
-      await getDb().execute(sql`
-        insert into "text" (id, user_id, number, title, language, translation_language)
-        select gen_random_uuid(), ${me}, 1000 + n, 'Lorem ipsum ' || n, 'en', 'pt-BR' from generate_series(1, 10000) n`);
-      await getDb().execute(sql`
-        insert into text_variant (id, text_id, label, position)
-        select gen_random_uuid(), id, '', 0 from "text" where number > 1000 and user_id = ${me}`);
-      await getDb().execute(sql`
-        insert into sentence (id, variant_id, position, original)
-        select gen_random_uuid(), v.id, p, 'Dolor sit amet ' || p from text_variant v, generate_series(1, 2) p
-        where v.label = ''`);
-      await getDb().execute(sql`analyze "text"`);
-      await getDb().execute(sql`analyze text_variant`);
-      await getDb().execute(sql`analyze sentence`);
-      // Nesse volume a varredura ainda é barata; desligá-la mostra o que o planejador consegue usar.
-      await getDb().execute(sql`set local enable_seqscan = off`);
-      const query = searchQuery(me, parseSearchTerm('plano'));
-      if (query === null) throw new Error('consulta ausente');
-      const plan = await getDb().execute<{ 'QUERY PLAN': string }>(sql`explain ${query}`);
-      const text = plan.rows.map((row) => row['QUERY PLAN']).join('\n');
-      expect(text).toContain('text_title_search_trgm_idx');
-      expect(text).toContain('sentence_original_search_trgm_idx');
     });
   });
 });

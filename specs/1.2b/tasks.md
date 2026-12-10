@@ -5,11 +5,11 @@ Verificação (Sonnet, contexto novo) e conformance (Haiku) ao final.
 
 ## Lote A: regras e servidor
 
-- [ ] **T01** Regras em `src/domain`: incompleto, filtros, ordem e URL.
+- [x] **T01** Regras em `src/domain`: incompleto, filtros, ordem e URL.
   · feito quando: C-01 · prova: C-01
-- [ ] **T02** Migração (`archived_at`, colunas e índices da busca) e busca no servidor.
+- [x] **T02** Migração (`archived_at`, colunas e índices da busca) e busca no servidor.
   · feito quando: C-02 a C-04 · prova: C-02 a C-04
-- [ ] **T03** Arquivar, desarquivar e apagar no servidor.
+- [x] **T03** Arquivar, desarquivar e apagar no servidor.
   · feito quando: C-05 a C-07 · prova: C-05 a C-07
 
 ## Lote B: tela
