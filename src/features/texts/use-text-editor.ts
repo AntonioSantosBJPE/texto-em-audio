@@ -153,6 +153,8 @@ export function useTextEditor({ source, onSaved, step, onStepChange }: EditorOpt
     revision: source.kind === 'edit' ? source.text.revision : 0,
     number: source.kind === 'edit' ? source.text.number : null,
   });
+  // O idioma da tradução que o servidor tem (ou o de abertura, num texto novo): o aviso do passo 1 compara com ele.
+  const [savedTranslationLanguage, setSavedTranslationLanguage] = useState(initial.translationLanguage);
   const [errors, setErrors] = useState<EditorErrors>(EMPTY_ERRORS);
   const [currentKey, setCurrentKey] = useState(() => initial.variants[0]?.key ?? '');
   const [focusRequest, setFocusRequest] = useState<{ target: FocusTarget; n: number } | undefined>();
@@ -304,6 +306,7 @@ export function useTextEditor({ source, onSaved, step, onStepChange }: EditorOpt
         revision: response.text.revision,
         number: response.text.number,
       });
+      setSavedTranslationLanguage(response.text.translationLanguage);
       cacheSaved(response.text);
       onSavedRef.current?.(response.text, { next: options.next === true });
       return response.text;
@@ -324,6 +327,7 @@ export function useTextEditor({ source, onSaved, step, onStepChange }: EditorOpt
   function showServerText(text: TextDocument) {
     const values = valuesFromSource({ kind: 'edit', text });
     setDefaults(values);
+    setSavedTranslationLanguage(values.translationLanguage);
     form.reset(values);
     setCurrentKey(values.variants[0]?.key ?? '');
     setErrors(EMPTY_ERRORS);
@@ -379,6 +383,7 @@ export function useTextEditor({ source, onSaved, step, onStepChange }: EditorOpt
   return {
     form,
     textId,
+    savedTranslationLanguage,
     meta,
     status,
     errors,

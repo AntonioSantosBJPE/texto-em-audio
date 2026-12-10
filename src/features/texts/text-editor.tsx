@@ -262,7 +262,7 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange, st
                   {errors.translationLanguage !== undefined && (
                     <FieldError id="text-language-error">{errors.translationLanguage}</FieldError>
                   )}
-                  {hasTranslations && (
+                  {hasTranslations && translationLanguage !== editor.savedTranslationLanguage && (
                     <p className="mt-2 text-[12.5px] text-muted-foreground">
                       As traduções já escritas continuam como estão.
                     </p>

@@ -705,15 +705,34 @@ describe('C-12: passo 1 com traduções', () => {
     expect(full().value).toBe(PT);
   });
 
-  it('o aviso de idioma só aparece quando há tradução escrita', async () => {
+  it('o aviso de idioma só aparece com tradução escrita e idioma diferente do salvo', async () => {
     const u = user();
     renderEditor(edit(textWith()));
     const warning = () => screen.queryByText('As traduções já escritas continuam como estão.');
+    const pick = async (name: string) => {
+      await u.click(screen.getByRole('combobox', { name: 'Tradução para' }));
+      await u.click(await screen.findByRole('option', { name }));
+    };
+    // Sem tradução escrita, trocar o idioma não avisa.
+    await pick('Francês');
     expect(warning()).toBeNull();
+    await pick('Português');
     await u.click(stepButton(2));
     await u.type(tr(1), 'Oi');
     await u.click(stepButton(1));
+    // Com tradução, mas no idioma salvo: sem aviso (é o caso de abrir qualquer texto traduzido).
+    expect(warning()).toBeNull();
+    await pick('Francês');
     expect(warning()).not.toBeNull();
+    await pick('Português');
+    expect(warning()).toBeNull();
+    await pick('Francês');
+    expect(warning()).not.toBeNull();
+    // Salvar passa o idioma novo a ser o salvo.
+    await u.click(save());
+    calls[0]?.reply();
+    await waitFor(() => expect(status()).toBe('Salvo'));
+    expect(warning()).toBeNull();
   });
 });
 
