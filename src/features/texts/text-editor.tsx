@@ -292,18 +292,19 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange, st
         <span
           role="status"
           className={cn(
-            'flex items-center gap-[7px] max-desk:w-full font-mono text-xs font-medium text-muted-foreground before:size-[7px] before:rounded-full',
+            'flex items-center gap-[7px] font-mono text-xs font-medium text-muted-foreground before:size-[7px] before:rounded-full',
             STATUS_DOT[status],
             status === 'failed' && 'text-destructive',
+            current === 1 && 'max-desk:w-full',
           )}
         >
           {STATUS_LABELS[status]}
         </span>
-        <span className="flex gap-2 max-desk:w-full">
+        <span className={cn('flex gap-2', current === 1 && 'max-desk:w-full')}>
           <Button
             id="text-save"
             variant={current === 1 ? 'outline' : 'default'}
-            className={cn(TOUCH, current === 2 && 'max-desk:flex-1')}
+            className={TOUCH}
             disabled={meta.saving || meta.deleted}
             onClick={() => void editor.save()}
           >

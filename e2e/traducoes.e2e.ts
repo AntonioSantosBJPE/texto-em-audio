@@ -260,6 +260,24 @@ test.describe('C-16: celular (390 px)', () => {
   });
 });
 
+test.describe('rodapé no celular', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('passo 2: estado e "Salvar" na mesma linha; passo 1 empilha', async ({ page }) => {
+    await createLoggedIn(page, 'Rodapé');
+    const save = page.getByRole('button', { name: 'Salvar', exact: true });
+    const centerY = async (target: ReturnType<Page['locator']>) => {
+      const box = await target.boundingBox();
+      return box === null ? Number.NaN : box.y + box.height / 2;
+    };
+    // Passo 1: o estado fica numa linha e os botões na de baixo.
+    expect(await centerY(save)).toBeGreaterThan((await centerY(footerStatus(page))) + 20);
+    await stepButton(page, 2).click();
+    await expect(translation(page, 1)).toBeVisible();
+    expect(Math.abs((await centerY(save)) - (await centerY(footerStatus(page))))).toBeLessThan(4);
+  });
+});
+
 test('C-15: com 500 frases, a tecla chega à tela em menos de 100 ms (medido no build)', async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   const body = Array.from({ length: 500 }, (_, index) => `Frase número ${index + 1}.`).join(' ');
