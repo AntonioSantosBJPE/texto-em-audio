@@ -37,13 +37,13 @@ Verificação (Sonnet, contexto novo) e conformance (Haiku) ao final.
 | C-03 | `src/server/texts/search.db.test.ts` e `search.migration.db.test.ts` (lote A) | ok |
 | C-04 | `src/server/texts/search.plan.db.test.ts` (lote A); 40 mil frases: 1,1 ms em termo raro, 17,8 ms em termo comum | ok |
 | C-05 | `src/server/texts/archive.db.test.ts` (lote A) | ok |
-| C-06 | `src/server/texts/archive.db.test.ts` (lote A) | ok |
+| C-06 | `src/server/texts/archive.db.test.ts` (lote A) e `texts.concurrency.db.test.ts`: apagar e salvar com a mesma tag, com a trava do usuário segurada e a ordem forçada (cai sem `lockUser` em `deleteText`) | ok |
 | C-07 | `src/features/texts/texts.server.db.test.ts` e `archive.db.test.ts` (lote A) | ok |
 | C-08 | DOM: `src/routes/_authed/textos.dom.test.tsx` (uma consulta, resposta atrasada, esmaecido, falha e "Tentar de novo"). E2E: `e2e/lista-busca.e2e.ts` (rede atrasada com `page.route`). Mutação: chave da busca constante derruba o e2e da resposta atrasada e os dois DOM | ok |
 | C-09 | E2E `e2e/lista-busca.e2e.ts`: recarregar, voltar do texto, voltar e avançar sem esperar, menu "Textos" limpa. Mutação: sem sincronizar o campo com a URL derruba os testes de voltar/avançar e do menu | ok |
 | C-10 | `src/routes/_authed/textos.dom.test.tsx`: filtrar não refaz a lista, contagens das fases iguais | ok |
 | C-11 | `src/features/texts/text-actions.dom.test.tsx`: menus por mouse e teclado, foco depois de arquivar e apagar | ok |
-| C-12 | `src/features/texts/text-actions.dom.test.tsx`: sucesso, falha, já apagado, clique duplo, foco em "Cancelar" | ok |
+| C-12 | `src/features/texts/text-actions.dom.test.tsx`: sucesso, falha, já apagado, pedido repetido de arquivar e desarquivar com a resposta pendente (cai sem `busy`), clique duplo em apagar e em "Tentar de novo", foco em "Cancelar" | ok |
 | C-13 | `src/features/texts/text-list.dom.test.tsx`: nenhum resultado, todos arquivados, nenhum arquivado, primeiro uso | ok |
 | C-14 | DOM em `src/features/texts/conflict.dom.test.tsx`; e2e em `e2e/cadastro.e2e.ts` (apagar numa aba e salvar na outra; arquivar numa e salvar na outra) | ok |
 | C-15 | `e2e/lista-busca.e2e.ts`: axe em claro e escuro na lista, nos menus, no diálogo e nos arquivados; 390 px sem rolagem horizontal e com 44 px de toque | ok |
