@@ -1,9 +1,9 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Link, useLocation, useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import type { TextDocument } from '@/domain/texts';
-import { editTextId } from '@/shared/components/app-shell/nav-items';
+import { editTextId, resolvedPath } from '@/shared/components/app-shell/nav-items';
 import { newId } from '@/shared/lib/id';
 import type { EditorSource, Step } from './editor-model';
 import { LeaveGuard } from './leave-guard';
@@ -39,10 +39,12 @@ function NotFound() {
 // a instância é uma só: depois do primeiro Salvar a URL muda e o formulário continua o mesmo, com foco, rolagem e
 // o que foi digitado.
 export function TextEditorPage() {
-  // Do caminho e da busca da localização, que já é a nova enquanto o loader roda: os matches ainda seriam os de antes
-  // e a tela abriria como "novo" e remontaria quando a resposta chegasse, descartando o que foi digitado.
-  const textId = useLocation({ select: (location) => editTextId(location.pathname) });
-  const step: Step = useLocation({ select: (location) => (editorSearch.parse(location.search).passo === 2 ? 2 : 1) });
+  // Da localização já resolvida, não da pendente: enquanto o loader roda, a pendente é a nova e a tela abriria com o
+  // cache (texto velho) ou como "novo" e remontaria quando a resposta chegasse, descartando o que foi digitado.
+  const textId = useRouterState({ select: (state) => editTextId(resolvedPath(state)) });
+  const step: Step = useRouterState({
+    select: (state) => (editorSearch.parse((state.resolvedLocation ?? state.location).search).passo === 2 ? 2 : 1),
+  });
   const navigate = useNavigate();
   // ID do texto desta abertura: nasce aqui para "Novo texto" e vale até sair da tela (o UUID v7 é do navegador).
   const [session, setSession] = useState(() => ({ id: textId ?? newId(), from: textId }));

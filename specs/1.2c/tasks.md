@@ -49,8 +49,13 @@ Verificação (Sonnet, contexto novo) e conformance (Haiku) ao final.
 | C-14 | `translation-step.dom.test.tsx` (variantes, sem frases, tudo traduzido, foco nunca perdido) | ok |
 | C-15 | DOM: `translation-step.dom.test.tsx` (digitar numa frase não redesenha as outras; sem o `memo` da linha o teste cai). Build, 500 frases, tecla até a tela (2 quadros): `e2e/traducoes.e2e.ts`, 45 teclas por rodada; rodada 1: mediana 14,0 ms, pior 22,0 ms; rodada 2: mediana 10,3 ms, pior 25,4 ms (limite 100 ms) | ok |
 | C-16 | `e2e/traducoes.e2e.ts` (axe no passo 2, no aviso e no diálogo "Dividir de novo?", claro e escuro; 390 px sem rolagem horizontal e alvos de 44 px) e axe DOM do passo 2 | ok |
-| C-17 | `pnpm captures` do passo 1, passo 2 (com variantes, sem frases, tudo traduzido) e protótipo, 1280 e 390, claro e escuro, conferidas | ok |
-| C-18 | `pnpm gate:all` verde (gate 11,9 s) e `pnpm e2e` 81 de 81 | ok |
+| C-17 | `pnpm captures` refeitas depois da verificação (`captures/2026-12-10/`): passo 1 (Corner Bakery, Rainy Saturday), passo 2 (Rainy Saturday com variantes, Night Market sem frases, Corner Bakery tudo traduzido) e menu "⋯" aberto (`textos-A-es-do-texto-The-Corner-Bakery-*`), 1280 e 390, claro e escuro, conferidas com o protótipo | ok |
+| Verificação 1 | Digitado logo ao abrir o editor pela lista não é descartado. Causa: a casca montava o editor com a localização pendente (a nova) enquanto o loader rodava e lia o ID do texto dos matches do roteador, que ainda são os da tela anterior; a tela abria como \"novo\" (ID de sessão novo) e, quando o loader respondia, o ID virava o do texto, a chave do editor mudava e ele remontava com o servidor (e, com cache de visita anterior, mostraria texto velho). Agora casca e tela usam a localização já resolvida (`resolvedPath`), e o editor só monta depois do loader. `e2e/traducoes.e2e.ts` \"abrir pela lista com a resposta do servidor atrasada\" (nada abre antes do loader, o digitado depois fica, Voltar do navegador pergunta, \"Continuar editando\" mantém URL e texto, Voltar entre passos não pergunta); mutação (voltar à localização pendente): caiu. Revisão nova chegando com o editor montado: `cadastro.e2e.ts` (\"sem mudanças, termina na versão atual\", \"com mudanças não salvas, o digitado nunca é trocado sozinho\", \"reabrir mostra a versão do servidor sem piscar a antiga\") | ok |
+| Verificação 2 | `editor-model.test.ts` "marca sugerida nas operações nas frases" (juntar 7 combinações, corrigir, dividir); mutação (herdar a marca da primeira): 2 casos caíram | ok |
+| Verificação 3 | `translation-step.dom.test.tsx` "sugestão feita com o envio no ar…" (primeira chamada pendente); mutação (limpar todas as marcas): caiu | ok |
+| Verificação 4 e 5 | `editorSearch` (Zod, `schemas.ts`) usado pela rota e pela tela, com teste `?passo=` (6 casos; mutação: aceitar só o número, caiu); espera fixa do C-15 trocada por `waitForFunction` | ok |
+| Verificação 6 | `e2e/traducoes.e2e.ts` "rodapé no celular" (passo 2 na mesma linha, passo 1 empilha); mutação (empilhar sempre): caiu | ok |
+| C-18 | `pnpm gate:all` verde (gate 11,9 s) e `pnpm e2e` 83 de 83 | ok |
 
 ## Despachos
 

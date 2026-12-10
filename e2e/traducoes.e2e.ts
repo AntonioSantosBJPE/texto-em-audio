@@ -323,8 +323,8 @@ test('C-15: com 500 frases, a tecla chega à tela em menos de 100 ms (medido no 
   expect(worst).toBeLessThan(100);
 });
 
-test.describe('abrir pela lista e digitar enquanto a resposta do servidor não chegou', () => {
-  // Segura as chamadas ao servidor até `release()`; o editor já abre com o texto que estava no cache.
+test.describe('abrir pela lista com a resposta do servidor atrasada', () => {
+  // Segura as chamadas ao servidor até `release()`.
   async function hold(page: Page) {
     let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => {
@@ -337,28 +337,21 @@ test.describe('abrir pela lista e digitar enquanto a resposta do servidor não c
     return release;
   }
 
-  // O texto fica no cache do navegador (a lista é aberta por navegação interna, sem recarregar).
-  async function openFromListWithCache(page: Page, name: string) {
-    const id = await createLoggedIn(page, name);
+  test('nada aparece antes do loader; o digitado depois fica e o Voltar do navegador pergunta antes de sair', async ({
+    page,
+  }) => {
+    // O texto fica no cache do navegador: a lista é aberta por navegação interna, sem recarregar.
+    await createLoggedIn(page, 'Abertura');
     await page.getByRole('link', { name: 'Textos', exact: true }).first().click();
-    await expect(page.getByRole('link', { name })).toBeVisible();
-    return id;
-  }
+    await expect(page.getByRole('link', { name: 'Abertura' })).toBeVisible();
 
-  async function saveInOtherTab(page: Page, id: string, newTitle: string) {
-    const other = await openSecondTab(page, `/textos/${id}/editar`);
-    await title(other).fill(newTitle);
-    await other.getByRole('button', { name: 'Salvar', exact: true }).click();
-    await expect(footerStatus(other)).toHaveText('Salvo');
-    await other.close();
-  }
-
-  test('o digitado fica quando a resposta chega, e o Voltar do navegador pergunta antes de sair', async ({ page }) => {
-    await openFromListWithCache(page, 'Abertura');
     const release = await hold(page);
     await page.getByRole('link', { name: 'Abertura' }).click();
-    await title(page).fill('Abertura digitada');
+    // Com a resposta pendente a tela não abre (nem com o texto do cache, nem como "novo"),.
+    await expect(page.getByRole('textbox', { name: 'Título' })).toHaveCount(0);
     release();
+    await expect(title(page)).toHaveValue('Abertura');
+    await title(page).fill('Abertura digitada');
     await page.waitForLoadState('networkidle');
     await expect(title(page)).toHaveValue('Abertura digitada');
     await expect(footerStatus(page)).toHaveText('Mudanças não salvas');
@@ -382,32 +375,5 @@ test.describe('abrir pela lista e digitar enquanto a resposta do servidor não c
     await dialog.getByRole('button', { name: 'Continuar editando' }).click();
     await expect(page).toHaveURL(EDIT_URL);
     await expect(title(page)).toHaveValue('Abertura digitada');
-  });
-
-  test('com versão nova do servidor e a tela alterada, o digitado fica e o conflito aparece ao salvar', async ({
-    page,
-  }) => {
-    const id = await openFromListWithCache(page, 'Versão nova');
-    await saveInOtherTab(page, id, 'Da outra aba');
-    const release = await hold(page);
-    await page.getByRole('link', { name: 'Versão nova' }).click();
-    await title(page).fill('Meu título');
-    release();
-    await page.waitForLoadState('networkidle');
-    await expect(title(page)).toHaveValue('Meu título');
-    await page.getByRole('button', { name: 'Salvar', exact: true }).click();
-    await expect(page.getByRole('alert').filter({ hasText: 'Este texto foi salvo em outra aba.' })).toBeVisible();
-    await expect(title(page)).toHaveValue('Meu título');
-  });
-
-  test('com versão nova do servidor e a tela sem mudanças, mostra a versão nova', async ({ page }) => {
-    const id = await openFromListWithCache(page, 'Sem mudanças');
-    await saveInOtherTab(page, id, 'Versão da outra aba');
-    const release = await hold(page);
-    await page.getByRole('link', { name: 'Sem mudanças' }).click();
-    await expect(title(page)).toBeVisible();
-    release();
-    await expect(title(page)).toHaveValue('Versão da outra aba');
-    await expect(footerStatus(page)).toHaveText('Salvo');
   });
 });
