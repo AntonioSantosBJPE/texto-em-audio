@@ -64,7 +64,7 @@ export const SentenceRow = memo(function SentenceRow({ item, index, paragraphBre
         aria-expanded={open}
         onClick={() => actions.toggle(key)}
         className={cn(
-          'grid w-full grid-cols-[28px_1fr] items-baseline gap-2 px-3.5 py-[11px] text-left font-read text-[16.5px] leading-[1.45] hover:bg-muted/45',
+          'grid w-full grid-cols-[28px_minmax(0,1fr)] items-baseline [overflow-wrap:anywhere] gap-2 px-3.5 py-[11px] text-left font-read text-[16.5px] leading-[1.45] hover:bg-muted/45',
           open && 'bg-muted/60',
         )}
       >
@@ -113,7 +113,7 @@ export const SentenceRow = memo(function SentenceRow({ item, index, paragraphBre
       )}
 
       {op === 'cut' && (
-        <div className="px-3.5 pb-3 font-read text-[17px] leading-[2.1] desk:pl-[50px]">
+        <div className="px-3.5 pb-3 font-read text-[17px] leading-[2.1] [overflow-wrap:anywhere] desk:pl-[50px]">
           {words.map((word, position) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: a posição identifica a palavra (pode repetir)
             <span key={position}>
@@ -132,7 +132,7 @@ export const SentenceRow = memo(function SentenceRow({ item, index, paragraphBre
             </span>
           ))}
           <div>
-            <Button variant="ghost" size="sm" className={ACTION} onClick={() => actions.close(key)}>
+            <Button variant="ghost" size="sm" className={cn(ACTION, 'font-sans')} onClick={() => actions.close(key)}>
               Cancelar
             </Button>
           </div>

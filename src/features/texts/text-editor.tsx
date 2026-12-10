@@ -40,7 +40,7 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange }: 
   }, [meta.dirty, onDirtyChange]);
 
   return (
-    <div className="grid content-start gap-[18px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-[18px]">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           {crumb}
@@ -71,7 +71,7 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange }: 
         </div>
       )}
 
-      <div className="grid gap-3.5 desk:grid-cols-[1.5fr_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 desk:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <form.Field name="title">
           {(field) => (
             <div>
@@ -122,7 +122,7 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange }: 
         </form.Field>
       </div>
 
-      <div className="grid items-start gap-3.5 desk:grid-cols-[1fr_1fr_1.3fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3.5 desk:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)]">
         <form.Subscribe selector={(state) => [state.values.language, state.values.translationLanguage] as const}>
           {([language, translationLanguage]) => (
             <>

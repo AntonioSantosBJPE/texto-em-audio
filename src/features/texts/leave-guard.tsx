@@ -1,5 +1,5 @@
 import { useBlocker } from '@tanstack/react-router';
-import type { MutableRefObject } from 'react';
+import { type MutableRefObject, useRef } from 'react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,16 +30,17 @@ export function LeaveGuard({ dirty, textId }: Props) {
     enableBeforeUnload: () => dirty.current,
     withResolver: true,
   });
+  const keepEditing = useRef<HTMLButtonElement>(null);
   return (
     <AlertDialog open={blocker.status === 'blocked'} onOpenChange={(open) => !open && blocker.reset?.()}>
-      <AlertDialogContent>
+      <AlertDialogContent initialFocus={keepEditing}>
         <AlertDialogTitle>Sair sem salvar?</AlertDialogTitle>
         <AlertDialogDescription>As mudanças deste texto serão perdidas.</AlertDialogDescription>
         <AlertDialogFooter>
           <AlertDialogAction variant="outline" className={TOUCH} onClick={() => blocker.proceed?.()}>
             Sair sem salvar
           </AlertDialogAction>
-          <AlertDialogCancel variant="default" className={TOUCH}>
+          <AlertDialogCancel ref={keepEditing} variant="default" className={TOUCH}>
             Continuar editando
           </AlertDialogCancel>
         </AlertDialogFooter>

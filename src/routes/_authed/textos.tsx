@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, useLocation } from '@tanstack/react-router';
+import { createFileRoute, Outlet, useLocation, useRouterState } from '@tanstack/react-router';
 import { TextEditorPage } from '@/features/texts/text-editor-page';
 import { isCadastroPath } from '@/shared/components/app-shell/nav-items';
 
@@ -10,5 +10,7 @@ export const Route = createFileRoute('/_authed/textos')({
 
 function TextosLayout() {
   const cadastro = useLocation({ select: (location) => isCadastroPath(location.pathname) });
-  return cadastro ? <TextEditorPage /> : <Outlet />;
+  // Se o loader do cadastro falhou, o filho mostra o próprio erro (errorComponent) em vez da tela.
+  const failed = useRouterState({ select: (state) => state.matches.some((match) => match.status === 'error') });
+  return cadastro && !failed ? <TextEditorPage /> : <Outlet />;
 }

@@ -26,6 +26,7 @@
   --phase-concluido: #5e1b30;
   --shadow: 0 1px 0 rgba(35, 30, 24, 0.04), 0 8px 20px -14px rgba(35, 30, 24, 0.35);
   --radius: 10px;
+  --scrim: rgba(20, 16, 12, 0.45);
   color-scheme: light;
 }
 
@@ -48,6 +49,7 @@
   --phase-dominar: #39d68c;
   --phase-concluido: #e6c0ce;
   --shadow: 0 1px 0 rgba(0, 0, 0, 0.25), 0 10px 24px -14px rgba(0, 0, 0, 0.7);
+  --scrim: rgba(20, 16, 12, 0.45);
   color-scheme: dark;
 }
 
@@ -70,6 +72,7 @@
   --color-border: var(--border);
   --color-input: var(--border);
   --color-ring: var(--ring);
+  --color-scrim: var(--scrim);
   --color-highlight: var(--highlight);
   --color-highlight-soft: var(--highlight-soft);
   --color-phase-novo: var(--phase-novo);

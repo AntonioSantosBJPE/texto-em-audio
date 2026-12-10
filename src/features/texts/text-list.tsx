@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { Link, useRouter } from '@tanstack/react-router';
 import { BookOpen, Plus } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { TextSummary } from '@/domain/texts';
 import { cn } from '@/shared/lib/utils';
 import { Badge } from '@/shared/ui/badge';
@@ -49,7 +50,7 @@ function TextCard({ text }: { text: TextSummary }) {
       <span className="pt-[3px] font-mono text-xs font-semibold text-muted-foreground desk:pt-[5px] desk:text-[15px]">
         {String(text.number).padStart(3, '0')}
       </span>
-      <h2 className="m-0 font-read text-[17px] leading-[1.2] font-medium desk:pt-[3px] desk:text-[19px] desk:leading-[1.25]">
+      <h2 className="m-0 min-w-0 font-read [overflow-wrap:anywhere] text-[17px] leading-[1.2] font-medium desk:pt-[3px] desk:text-[19px] desk:leading-[1.25]">
         <Link
           to="/textos/$textId/editar"
           params={{ textId: text.id }}
@@ -61,7 +62,7 @@ function TextCard({ text }: { text: TextSummary }) {
       <div className="desk:pt-[7px]">
         <PhaseBars filled={phase.filled} />
       </div>
-      <div className="col-start-2 flex flex-wrap items-center gap-1.5 desk:col-[2/4]">
+      <div className="col-start-2 flex min-w-0 flex-wrap items-center gap-1.5 desk:col-[2/4]">
         <Badge variant={phase.variant}>{phase.label}</Badge>
         {text.tags.map((tag) => (
           <Badge key={tag}>{tag}</Badge>
@@ -103,7 +104,7 @@ export function TextList() {
         </div>
         <NewTextLink />
       </div>
-      <ul className="grid gap-2 desk:grid-cols-2 desk:gap-2.5">
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-2 desk:grid-cols-[repeat(2,minmax(0,1fr))] desk:gap-2.5">
         {texts.map((text) => (
           <TextCard key={text.id} text={text} />
         ))}
@@ -117,7 +118,7 @@ export function TextListSkeleton() {
     <div className="grid gap-[18px]" aria-busy="true">
       <h1 className="t-page">Textos</h1>
       <div role="status" aria-label="Carregando os textos" className="grid gap-2">
-        {[0, 1, 2].map((key) => (
+        {[0, 1].map((key) => (
           <div
             key={key}
             className="grid h-[78px] content-center gap-2.5 rounded-[14px] border border-border bg-card p-4"
@@ -131,15 +132,15 @@ export function TextListSkeleton() {
   );
 }
 
-export function TextListError({ onRetry }: { onRetry: () => void }) {
+function LoadFailure({ heading, onRetry, children }: { heading: string; onRetry: () => void; children?: ReactNode }) {
   return (
     <div className="grid gap-[18px]">
-      <h1 className="t-page">Textos</h1>
+      {children}
       <div
         role="alert"
         className="grid justify-items-center gap-2 rounded-[14px] border-[1.5px] border-dashed border-border p-[22px] text-center"
       >
-        <b className="font-read text-lg font-medium">Não foi possível carregar os textos</b>
+        <b className="font-read text-lg font-medium">{heading}</b>
         <p className="text-[13px] text-muted-foreground">Confira a conexão e tente de novo.</p>
         <Button variant="outline" size="sm" className="max-desk:h-11" onClick={onRetry}>
           Tentar de novo
@@ -147,4 +148,22 @@ export function TextListError({ onRetry }: { onRetry: () => void }) {
       </div>
     </div>
   );
+}
+
+export function TextListError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <LoadFailure heading="Não foi possível carregar os textos" onRetry={onRetry}>
+      <h1 className="t-page">Textos</h1>
+    </LoadFailure>
+  );
+}
+
+// Falha ao abrir o cadastro (novo ou editar): mesma tela de "Não carregou" da lista.
+export function TextEditorLoadError({ onRetry }: { onRetry: () => void }) {
+  return <LoadFailure heading="Não foi possível carregar o texto" onRetry={onRetry} />;
+}
+
+export function TextEditorRouteError() {
+  const router = useRouter();
+  return <TextEditorLoadError onRetry={() => void router.invalidate()} />;
 }

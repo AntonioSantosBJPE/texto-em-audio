@@ -236,6 +236,8 @@ describe('C-14: variantes', () => {
     const dialog = screen.getByRole('alertdialog');
     expect(within(dialog).getByText('Apagar “Rápida”?')).toBeTruthy();
     expect(within(dialog).getByText('As 2 frases desta variante saem do texto quando você salvar.')).toBeTruthy();
+    // O foco inicial é o botão seguro: um Enter logo ao abrir não pode apagar.
+    await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Cancelar' })));
     await u.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(tabs()).toEqual(['Lenta', 'Rápida']);

@@ -40,8 +40,8 @@ Conformance (Haiku) nas fases B e C.
 |---|---|---|
 | C-01 a C-04 | `pnpm test:unit` (154 testes) | verde |
 | C-05 a C-10 | `pnpm test:db` (128 testes) | verde |
-| C-11 a C-16 | `pnpm test:dom` (139 testes) | verde |
-| C-17 a C-20 | `pnpm e2e` (38 testes: duas abas, saída sem salvar, lista, erro com "Tentar de novo", SSR sem nova busca, texto não encontrado) e `pnpm test:dom` | verde |
+| C-11 a C-16 | `pnpm test:dom` (140 testes) | verde |
+| C-17 a C-20 | `pnpm e2e` (49 testes: duas abas, saída sem salvar, lista, erro com "Tentar de novo", SSR sem nova busca, texto não encontrado) e `pnpm test:dom` | verde |
 | C-19 | `e2e/fluxo.e2e.ts`: fluxo completo sobre o build, idiomas de Ajustes, console sem erro de CSP | verde |
 | C-21 | `e2e/fluxo.e2e.ts`: axe no navegador (lista, cadastro e edição, claro e escuro) e sem rolagem horizontal em 390 px | verde, com contraste fora do axe (ver Limites aceitos) |
 | C-22 | `pnpm captures /textos /textos/novo "/textos/{texto:A Rainy Saturday}/editar"`, 1280/390, claro/escuro, comparadas com os protótipos | conferido; imagens em `captures/2026-12-10/` |

@@ -15,7 +15,9 @@ import { axeViolations } from '@/shared/lib/test/axe';
 import { textKeys } from './queries';
 
 vi.mock('./texts.server', () => ({ saveText: vi.fn(), getText: vi.fn(), getNewTextData: vi.fn(), getTexts: vi.fn() }));
-const { TextList, TextListError, TextListSkeleton, countLabel, sentencesLabel } = await import('./text-list');
+const { TextEditorLoadError, TextList, TextListError, TextListSkeleton, countLabel, sentencesLabel } = await import(
+  './text-list'
+);
 
 afterEach(cleanup);
 
@@ -106,7 +108,17 @@ describe('C-20: lista de textos', () => {
   it('carregando: esqueleto com título e estado acessível', async () => {
     await renderWith(TextListSkeleton);
     expect(screen.getByRole('heading', { level: 1, name: 'Textos' })).toBeTruthy();
-    expect(screen.getByRole('status', { name: 'Carregando os textos' })).toBeTruthy();
+    // Dois cartões, como no protótipo.
+    expect(screen.getByRole('status', { name: 'Carregando os textos' }).children).toHaveLength(2);
+  });
+
+  it('falha ao abrir o cadastro: mensagem em português e "Tentar de novo" chama a nova tentativa', async () => {
+    const retry = vi.fn();
+    await renderWith(() => <TextEditorLoadError onRetry={retry} />);
+    expect(screen.getByRole('alert').textContent).toContain('Não foi possível carregar o texto');
+    expect(screen.getByRole('alert').textContent).toContain('Confira a conexão e tente de novo.');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(retry).toHaveBeenCalledOnce();
   });
 
   it('sem violações de acessibilidade (axe) com textos, vazio e erro', async () => {

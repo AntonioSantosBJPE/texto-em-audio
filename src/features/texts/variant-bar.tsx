@@ -160,6 +160,7 @@ export function VariantBar({ editor }: { editor: Editor }) {
   const { form, errors, currentKey } = editor;
   const variants = useStore(form.store, (state) => state.values.variants);
   const [dialog, setDialog] = useState<Dialogs>(null);
+  const cancelDelete = useRef<HTMLButtonElement>(null);
   // Para onde o foco volta ao fechar um diálogo: por padrão ao botão que o abriu, mas criar e apagar mudam a aba.
   const returnTo = useRef<string | null>(null);
   const current = variants.find((variant) => variant.key === currentKey) ?? variants[0];
@@ -203,7 +204,7 @@ export function VariantBar({ editor }: { editor: Editor }) {
       <FieldLabel hint="opcional">Variante</FieldLabel>
       <div className="flex flex-wrap items-center gap-2">
         {multi && (
-          <fieldset className="m-0 inline-flex max-w-full overflow-auto rounded-[10px] border-0 bg-muted p-[3px]">
+          <fieldset className="m-0 inline-flex max-w-full min-w-0 overflow-auto rounded-[10px] border-0 bg-muted p-[3px]">
             <legend className="sr-only">Variantes</legend>
             {variants.map((variant) => (
               <button
@@ -284,15 +285,17 @@ export function VariantBar({ editor }: { editor: Editor }) {
         </DialogContent>
       </Dialog>
       <AlertDialog open={dialog === 'delete'} onOpenChange={(open) => !open && close()}>
-        <AlertDialogContent finalFocus={finalFocus}>
-          <AlertDialogTitle>Apagar “{current.label}”?</AlertDialogTitle>
+        <AlertDialogContent finalFocus={finalFocus} initialFocus={cancelDelete}>
+          <AlertDialogTitle className="[overflow-wrap:anywhere]">Apagar “{current.label}”?</AlertDialogTitle>
           <AlertDialogDescription>
             {current.sentences.length === 1
               ? 'A frase desta variante sai do texto quando você salvar.'
               : `As ${current.sentences.length} frases desta variante saem do texto quando você salvar.`}
           </AlertDialogDescription>
           <AlertDialogFooter>
-            <AlertDialogCancel className={TOUCH}>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel ref={cancelDelete} className={TOUCH}>
+              Cancelar
+            </AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               className={cn(TOUCH, 'bg-destructive text-card hover:bg-destructive/90')}

@@ -17,7 +17,7 @@ export function VariantsSection({ editor }: { editor: Editor }) {
   const variant = variants.find((item) => item.key === editor.currentKey) ?? variants[0];
   if (variant === undefined) return null;
   return (
-    <div className="grid gap-3.5">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5">
       <VariantBar editor={editor} />
       <VariantBody key={variant.key} editor={editor} variant={variant} errors={editor.errors.variants[variant.key]} />
     </div>

@@ -110,3 +110,53 @@ test('texto inexistente: "Texto não encontrado" com link para Textos', async ({
   await expect(page).toHaveURL(/\/textos$/);
   await expect(page.getByRole('heading', { name: 'Textos', level: 1 })).toBeVisible();
 });
+
+test('voltar à lista mostra o texto que outra aba criou depois (a lista nunca vem só do cache)', async ({ page }) => {
+  await login(page);
+  await createText(page, 'Texto antigo', 'Hello there.');
+  await page.getByRole('link', { name: 'Textos', exact: true }).first().click();
+  await expect(page.getByRole('link', { name: 'Texto antigo' })).toBeVisible();
+
+  const other = await page.context().newPage();
+  await other.goto('/textos/novo');
+  await other.getByRole('textbox', { name: 'Título' }).fill('Texto da outra aba');
+  await other.getByRole('button', { name: 'Salvar' }).click();
+  await expect(other.getByRole('status')).toHaveText('Salvo');
+  await other.close();
+
+  await page.getByRole('link', { name: 'Ajustes', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/ajustes$/);
+  await page.getByRole('link', { name: 'Textos', exact: true }).first().click();
+  await expect(page.getByRole('link', { name: 'Texto da outra aba' })).toBeVisible();
+  await expect(page.getByText('2 textos', { exact: true })).toBeVisible();
+});
+
+for (const [name, open, heading] of [
+  ['a edição', (page: Page) => page.getByRole('link', { name: 'Texto que abre' }).click(), 'Editar texto'],
+  ['o texto novo', (page: Page) => page.getByRole('link', { name: 'Novo texto' }).click(), 'Novo texto'],
+] as const) {
+  test(`falha de rede ao abrir ${name}: mensagem em português e "Tentar de novo" carrega`, async ({
+    page,
+    consoleGuard,
+  }) => {
+    consoleGuard.allow(/Failed to load resource|ERR_FAILED|Failed to fetch/);
+    await login(page);
+    await createText(page, 'Texto que abre', 'Hello there.');
+    await page.getByRole('link', { name: 'Textos', exact: true }).first().click();
+    await expect(page.getByRole('link', { name: 'Texto que abre' })).toBeVisible();
+
+    // A primeira chamada da navegação é a da sessão; as seguintes, os dados da tela, falham.
+    let calls = 0;
+    await page.route('**/_serverFn/**', (route) => {
+      calls += 1;
+      return calls === 1 ? route.continue() : route.abort('failed');
+    });
+    await open(page);
+    await expect(page.getByText('Não foi possível carregar o texto', { exact: true })).toBeVisible();
+    await expect(page.getByText('Confira a conexão e tente de novo.')).toBeVisible();
+    await expect(page.getByText('Something went wrong!')).toHaveCount(0);
+    await page.unroute('**/_serverFn/**');
+    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
+  });
+}
