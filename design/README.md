@@ -116,6 +116,8 @@ Referência visual: `design-system.html`.
   conta +1 escuta no respectivo texto.
 - Ajustes salvam automaticamente (sem botão Salvar): o aviso de salvo some em 3 s;
   o de falha fica, com "Tentar de novo".
+- Textos: filtros e busca ficam na URL; os números das fases são sempre totais. Arquivar e apagar avisam no rodapé da
+  tela: sucesso some em 3 s, falha fica com "Tentar de novo".
 
 ### Telas desenhadas (rascunho v0.1)
 - `telas/hoje-praticar.html` — Hoje e Praticar.
