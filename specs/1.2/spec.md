@@ -125,3 +125,10 @@ Uma lista simples em Textos mostra o que foi cadastrado e abre cada texto para e
 - Se o navegador travar ou fechar à força, perde-se o que não foi salvo.
 - "7 a.m. Monday" corta em "a.m."; junto à mão.
 - "Salvar a minha" substitui o texto inteiro, sem mesclar com o da outra aba.
+- Se a resposta de um Salvar se perder depois de gravar e eu mudar algo antes de salvar de novo, aparece o aviso de
+  outra aba, embora a gravação tenha sido minha. Nada se perde; "Salvar a minha" resolve.
+- Sessão expirada ao salvar aparece como "Não foi possível salvar". O que digitei fica na tela; entro de novo em outra
+  aba e salvo.
+- Letra maiúscula sozinha antes do ponto conta como inicial, menos "I": "Plan B. Then" não corta; divido à mão.
+- `textarea`, `dialog`, `alert-dialog` e `checkbox` de `shared/ui` foram escritos sobre o Base UI, no padrão do shadcn,
+  porque a saída do CLI alterava o `package.json`.

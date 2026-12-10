@@ -51,3 +51,5 @@ Conformance (Haiku) nas fases B e C.
 - 2026-12-10: fase A (T01 a T03) ao implementador (Sonnet)
 - 2026-12-10: verificação da fase A (Sonnet): 1 bloqueio (teste de C-08 por campo) e 1 correção (aspas « »)
 - 2026-12-10: correções da fase A e fase B (T04 a T07) ao implementador (Sonnet)
+- 2026-12-10: verificação (Sonnet) e conformance (Haiku) da fase B: sem bloqueio; correções de visual e de cache
+- 2026-12-10: correções da fase B e fase C (T08 e T09) ao implementador (Sonnet)
