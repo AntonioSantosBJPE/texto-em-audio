@@ -36,7 +36,13 @@ describe('lista de textos', () => {
       tags: ['iniciante'],
       sentenceCount: 1,
     });
-    const second = summary({ number: 3, title: 'A Rainy Saturday', phase: 'done', sentenceCount: 0, incomplete: true });
+    const second = summary({
+      number: 3,
+      title: 'A Rainy Saturday',
+      phase: 'done',
+      sentenceCount: 0,
+      incompleteReason: 'sentences',
+    });
     await renderWith(TextList, [first, second]);
     const links = screen.getAllByRole('link').filter((link) => link.getAttribute('href')?.endsWith('/editar'));
     expect(links.map((link) => link.textContent)).toEqual(['The Lost Key', 'A Rainy Saturday']);
@@ -51,6 +57,20 @@ describe('lista de textos', () => {
     expect(card2?.textContent).toContain('Incompleto · faltam frases');
     expect(card2?.textContent).not.toContain('sem frases');
     expect(card1?.textContent).not.toContain('Incompleto');
+  });
+
+  it('o cartão diz o motivo do incompleto: faltam frases ou falta áudio, e só quando falta', async () => {
+    const noSentences = summary({ title: 'Sem frases', sentenceCount: 0, incompleteReason: 'sentences' });
+    const noAudio = summary({ title: 'Sem áudio', sentenceCount: 4, incompleteReason: 'audio' });
+    const complete = summary({ title: 'Completo', sentenceCount: 4 });
+    await renderWith(TextList, [noSentences, noAudio, complete]);
+    const [first, second, third] = screen.getAllByRole('listitem');
+    expect(first?.textContent).toContain('Incompleto · faltam frases');
+    expect(first?.textContent).not.toContain('falta áudio');
+    expect(second?.textContent).toContain('Incompleto · falta áudio');
+    expect(second?.textContent).not.toContain('faltam frases');
+    expect(second?.textContent).toContain('4 frases');
+    expect(third?.textContent).not.toContain('Incompleto');
   });
 
   it('cada cartão tem um link com o título como nome, para a edição do texto', async () => {

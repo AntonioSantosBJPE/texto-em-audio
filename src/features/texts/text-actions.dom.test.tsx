@@ -71,6 +71,7 @@ describe('C-11: menu "⋯"', () => {
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
       'Editar',
       'Traduções e notas',
+      'Áudio',
       'Arquivar',
       'Apagar',
     ]);
@@ -94,6 +95,21 @@ describe('C-11: menu "⋯"', () => {
     expect(archived.router.state.location.search).toEqual({ passo: 2 });
   });
 
+  it('"Áudio" abre o passo 3 do texto, na lista e nos arquivados', async () => {
+    const { router } = await renderScreens(structuredClone(db));
+    await menuOf(user(), 'Na estação', 'Áudio');
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/textos/${b().id}/editar`));
+    expect(router.state.location.search).toEqual({ passo: 3 });
+    cleanup();
+    db.forEach((text) => {
+      text.archived = true;
+    });
+    const archived = await renderScreens(structuredClone(db), { url: '/textos/arquivados' });
+    await menuOf(user(), 'Na estação', 'Áudio');
+    await waitFor(() => expect(archived.router.state.location.pathname).toBe(`/textos/${b().id}/editar`));
+    expect(archived.router.state.location.search).toEqual({ passo: 3 });
+  });
+
   it('teclado: Enter abre, setas escolhem, Enter arquiva; Esc fecha e devolve o foco ao botão', async () => {
     await renderScreens(structuredClone(db));
     const u = user();
@@ -108,6 +124,8 @@ describe('C-11: menu "⋯"', () => {
     await screen.findByRole('menu');
     await u.keyboard('{ArrowDown}');
     expect(document.activeElement?.textContent).toBe('Traduções e notas');
+    await u.keyboard('{ArrowDown}');
+    expect(document.activeElement?.textContent).toBe('Áudio');
     await u.keyboard('{ArrowDown}');
     expect(document.activeElement?.textContent).toBe('Arquivar');
     await u.keyboard('{Enter}');
@@ -136,6 +154,7 @@ describe('C-11: menu "⋯"', () => {
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
       'Editar',
       'Traduções e notas',
+      'Áudio',
       'Desarquivar',
       'Apagar',
     ]);
@@ -271,7 +290,7 @@ describe('C-12: arquivar, desarquivar e apagar', () => {
     await renderScreens(structuredClone(db), { url: '/textos/arquivados' });
     await menuOf(u, 'Na estação', 'Apagar');
     const archived = await screen.findByRole('alertdialog');
-    expect(archived.textContent).toContain('O texto, as frases e as notas somem de vez.');
+    expect(archived.textContent).toContain('O texto, as frases, as notas e o áudio somem de vez.');
     expect(archived.textContent).not.toContain('arquive');
   });
 

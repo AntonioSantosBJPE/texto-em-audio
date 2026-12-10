@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { authed } from '@/server/auth/middleware';
 import { db } from '@/server/db/client';
+import { storage } from '@/server/storage';
 import {
   archiveText as archiveTextRecord,
   deleteText as deleteTextRecord,
@@ -29,7 +30,7 @@ export const getText = createServerFn({ method: 'GET' })
 export const saveText = createServerFn({ method: 'POST' })
   .middleware([authed])
   .validator(saveTextInput)
-  .handler(({ context, data }) => saveTextRecord(db, context.userId, data));
+  .handler(({ context, data }) => saveTextRecord(db, context.userId, data, storage));
 
 export const searchTexts = createServerFn({ method: 'GET' })
   .middleware([authed])
@@ -49,4 +50,4 @@ export const unarchiveText = createServerFn({ method: 'POST' })
 export const deleteText = createServerFn({ method: 'POST' })
   .middleware([authed])
   .validator(textIdInput)
-  .handler(({ context, data }) => deleteTextRecord(db, context.userId, data.id));
+  .handler(({ context, data }) => deleteTextRecord(db, context.userId, data.id, storage));

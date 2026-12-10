@@ -12,6 +12,7 @@ import type { SaveTextInput } from './schemas';
 
 // Borda: a rede (server functions).
 vi.mock('./texts.server', () => ({ saveText: vi.fn(), getText: vi.fn(), getNewTextData: vi.fn(), getTexts: vi.fn() }));
+vi.mock('./audio.server', () => ({ getTextAudios: vi.fn(async () => []) }));
 const server = await import('./texts.server');
 const { TextEditor } = await import('./text-editor');
 
@@ -153,7 +154,7 @@ describe('rodapé: estados', () => {
     expect(screen.getByText('#005')).toBeTruthy();
     expect(onSaved).toHaveBeenCalledWith(
       expect.objectContaining({ id: NEW_SOURCE.kind === 'new' ? NEW_SOURCE.id : '' }),
-      { next: false },
+      { next: null, finish: false, clean: true },
     );
     expect(
       queryClient.getQueryData<{ text: TextDocument }>(textKeys.detail(onSaved.mock.calls[0]?.[0].id))?.text.number,

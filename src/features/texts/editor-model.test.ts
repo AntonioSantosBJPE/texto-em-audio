@@ -294,7 +294,10 @@ describe('?passo= da edição', () => {
   it.each([
     [{ passo: 2 }, { passo: 2 }],
     [{ passo: '2' }, { passo: 2 }],
-    [{ passo: 3 }, {}],
+    [{ passo: 3 }, { passo: 3 }],
+    [{ passo: '3' }, { passo: 3 }],
+    [{ passo: 4 }, {}],
+    [{ passo: 1 }, {}],
     [{ passo: 'abc' }, {}],
     [{ passo: '' }, {}],
     [{}, {}],

@@ -90,7 +90,7 @@ i18n, RLS/multi-tenant, prova de plano de consulta, camadas por módulo de API.
   `phase` (`new` | `unraveling` | `practicing` | `mastering` | `done`), `notes` (markdown), `archived_at`.
 - `tag`: `id`, `user_id`, `name`. `text_tag`: `text_id`, `tag_id`.
 - `text_variant`: `id`, `text_id`, `label`, `position`, `audio_file_id`, `full_translation`.
-- `audio_file`: `id`, `user_id`, `storage_key`, `mime_type`, `size_bytes`, `duration_ms`,
+- `audio_file`: `id`, `user_id`, `storage_key`, `file_name`, `mime_type`, `size_bytes`, `duration_ms`,
   `status` (`pending` | `ready`), `peaks` (cerca de 1.000 pontos da onda).
 - `sentence`: `id`, `variant_id`, `position`, `original`, `translation`, `note`,
   `start_ms`, `end_ms`, `ends_paragraph`, `audio_file_id` (opcional, futuro: áudio por frase).
@@ -130,9 +130,10 @@ i18n, RLS/multi-tenant, prova de plano de consulta, camadas por módulo de API.
 1. O app cria `audio_file` com `status = pending` e devolve uma URL assinada de envio.
 2. O navegador envia direto ao storage (com progresso), lê a duração e calcula
    a forma de onda (~1.000 pontos).
-3. O navegador confirma; o servidor confere tamanho e tipo no storage e marca `ready`.
+3. O navegador confirma; o servidor confere tamanho e tipo no storage, marca `ready` e liga o áudio à variante.
 
-- Pendentes há mais de 24 h são apagados quando um novo upload começa.
+- Trocar o áudio, apagar a variante ou apagar o texto remove o arquivo depois do commit.
+- Pendentes há mais de 24 h e prontos sem variante são apagados quando um novo upload começa.
 
 ### Reprodução
 
@@ -195,7 +196,8 @@ Cada tipo de estado tem um lugar só.
 ### Cadastro em etapas
 
 - Cada etapa grava no servidor pelo botão Salvar; "Próximo" salva e avança.
-  A etapa 1 cria o texto, as seguintes o editam.
+  A etapa 1 cria o texto, as seguintes o editam. Exceção: o áudio é gravado quando o envio termina, fora do
+  documento e sem mudar a `revision`.
 - As etapas de texto e de tradução editam o mesmo documento aberto: trocar entre elas não salva nem pergunta.
   Sair do texto com mudanças não salvas pede confirmação.
 - Cada salvamento envia o documento inteiro, com uma só `revision`.

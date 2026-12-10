@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AUDIO_PEAK_MAX, AUDIO_PEAKS_COUNT } from '@/domain/audio';
 import { LANGUAGES } from '@/domain/settings';
 import { normalizeTag, TAGS_MAX } from '@/domain/tags';
 import { SEARCH_MAX } from '@/domain/text-search';
@@ -117,11 +118,27 @@ export const textIdInput = z.strictObject({ id: z.string().max(100) });
 
 export const searchTextsInput = z.strictObject({ term: z.string().max(SEARCH_MAX) });
 
-// `?passo=2` abre o passo das traduções; qualquer outro valor é ignorado e abre o passo 1.
+// `?passo=2` abre o passo das traduções e `?passo=3` o do áudio; qualquer outro valor é ignorado e abre o passo 1.
 export const editorSearch = z.object({
   passo: z
-    .union([z.literal(2), z.literal('2')])
-    .transform((): 2 => 2)
+    .union([z.literal(2), z.literal('2'), z.literal(3), z.literal('3')])
+    .transform((value): 2 | 3 => (Number(value) === 3 ? 3 : 2))
     .optional()
     .catch(undefined),
 });
+
+// O servidor confere de novo os limites que o navegador já conferiu (arquivo, duração e onda).
+export const startAudioUploadInput = z.strictObject({
+  variantId: z.uuid(),
+  fileName: z.string().min(1).max(1000),
+  sizeBytes: z.number().int(),
+});
+
+export const confirmAudioUploadInput = z.strictObject({
+  audioFileId: z.uuid(),
+  variantId: z.uuid(),
+  durationMs: z.number().int(),
+  peaks: z.array(z.number().int().min(0).max(AUDIO_PEAK_MAX)).length(AUDIO_PEAKS_COUNT),
+});
+
+export const textAudiosInput = z.strictObject({ textId: z.uuid() });

@@ -9,6 +9,7 @@ import type { SaveTextInput } from './schemas';
 
 // Borda: a rede. E um contador na linha da frase, para provar o que não se redesenha.
 vi.mock('./texts.server', () => ({ saveText: vi.fn(), getText: vi.fn(), getNewTextData: vi.fn(), getTexts: vi.fn() }));
+vi.mock('./audio.server', () => ({ getTextAudios: vi.fn(async () => []) }));
 // Cada desenho de uma linha chama cn uma vez: contar aqui prova o que o memo da linha poupa.
 const renders = vi.hoisted(() => ({ rows: 0 }));
 vi.mock('@/shared/lib/utils', async (importOriginal) => {

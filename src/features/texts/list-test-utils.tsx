@@ -23,7 +23,7 @@ export function summary(overrides: Partial<TextSummary> = {}): TextSummary {
     phase: 'new',
     tags: [],
     sentenceCount: 3,
-    incomplete: false,
+    incompleteReason: null,
     archived: false,
     createdAt: '2026-01-01T00:00:00.000Z',
     ...overrides,

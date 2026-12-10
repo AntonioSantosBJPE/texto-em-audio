@@ -126,11 +126,14 @@ function mergeTags(known: readonly string[], used: readonly string[]): string[] 
   return [...new Set([...known, ...used])].sort((a, b) => a.localeCompare(b));
 }
 
-export type SaveOptions = { next?: boolean };
+export type SaveOptions = { next?: Step; finish?: boolean };
+
+// O que o Salvar diz a quem o pediu: para onde "Próximo" leva, se era "Concluir" e se nada mudou na tela durante a espera.
+export type SavedOptions = { next: Step | null; finish: boolean; clean: boolean };
 
 type EditorOptions = {
   source: EditorSource;
-  onSaved?: (text: TextDocument, options: { next: boolean }) => void;
+  onSaved?: (text: TextDocument, options: SavedOptions) => void;
   // O passo aberto e o pedido para trocar: o Salvar leva a pessoa ao passo do campo com erro.
   step: Step;
   onStepChange: (step: Step) => void;
@@ -261,6 +264,8 @@ export function useTextEditor({ source, onSaved, step, onStepChange }: EditorOpt
     );
     void queryClient.invalidateQueries({ queryKey: textKeys.list() });
     void queryClient.invalidateQueries({ queryKey: textKeys.searches() });
+    // Variante apagada leva o áudio junto: a consulta de áudios se refaz.
+    void queryClient.invalidateQueries({ queryKey: textKeys.audios(text.id) });
   }
 
   // Devolve o texto gravado, ou `null` quando nada foi gravado (erro, conflito, apagado ou envio em andamento).
@@ -300,15 +305,16 @@ export function useTextEditor({ source, onSaved, step, onStepChange }: EditorOpt
         'variants',
         clearSuggestions(applyServerIds(form.state.values, withTag, response.text).variants, withTag.variants),
       );
+      const clean = edits.current === startEdits;
       dispatch({
         type: 'saved',
-        clean: edits.current === startEdits,
+        clean,
         revision: response.text.revision,
         number: response.text.number,
       });
       setSavedTranslationLanguage(response.text.translationLanguage);
       cacheSaved(response.text);
-      onSavedRef.current?.(response.text, { next: options.next === true });
+      onSavedRef.current?.(response.text, { next: options.next ?? null, finish: options.finish === true, clean });
       return response.text;
     } catch {
       dispatch({ type: 'failed' });
@@ -362,8 +368,10 @@ export function useTextEditor({ source, onSaved, step, onStepChange }: EditorOpt
       showServerText(result.text);
       queryClient.setQueryData(textKeys.detail(textId), result);
       void queryClient.invalidateQueries({ queryKey: textKeys.list() });
+      void queryClient.invalidateQueries({ queryKey: textKeys.audios(textId) });
       // No passo 2 a pessoa fica onde está: o foco vai para o passo, não para o título (que levaria ao passo 1).
-      if (stepRef.current === 2) requestAnimationFrame(() => document.getElementById('wizard-step-2')?.focus());
+      if (stepRef.current !== 1)
+        requestAnimationFrame(() => document.getElementById(`wizard-step-${stepRef.current}`)?.focus());
       else requestFocus({ field: 'title' });
     } catch {
       dispatch({ type: 'failed' });

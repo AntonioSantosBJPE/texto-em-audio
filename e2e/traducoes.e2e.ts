@@ -100,7 +100,7 @@ test.describe('C-08: ?passo=2', () => {
     await page.reload();
     await expect(stepButton(page, 2)).toHaveAttribute('aria-current', 'step');
     await expect(translation(page, 1)).toBeVisible();
-    for (const invalid of ['3', 'abc', '']) {
+    for (const invalid of ['1', '4', 'abc', '']) {
       // biome-ignore lint/performance/noAwaitInLoops: navegações em série na mesma página
       await page.goto(`/textos/${id}/editar?passo=${invalid}`);
       await expect(stepButton(page, 1)).toHaveAttribute('aria-current', 'step');
@@ -284,7 +284,9 @@ test.describe('C-16: celular (390 px)', () => {
 test.describe('rodapé no celular', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('passo 2: estado e "Salvar" na mesma linha; passo 1 empilha', async ({ page }) => {
+  test('nos passos 1 e 2 o estado fica numa linha e os dois botões na de baixo (protótipo da 1.3)', async ({
+    page,
+  }) => {
     await createLoggedIn(page, 'Rodapé');
     const save = page.getByRole('button', { name: 'Salvar', exact: true });
     const centerY = async (target: ReturnType<Page['locator']>) => {
@@ -295,7 +297,9 @@ test.describe('rodapé no celular', () => {
     expect(await centerY(save)).toBeGreaterThan((await centerY(footerStatus(page))) + 20);
     await stepButton(page, 2).click();
     await expect(translation(page, 1)).toBeVisible();
-    expect(Math.abs((await centerY(save)) - (await centerY(footerStatus(page))))).toBeLessThan(4);
+    expect(await centerY(save)).toBeGreaterThan((await centerY(footerStatus(page))) + 20);
+    const next = page.getByRole('button', { name: /Próximo: áudio/ });
+    expect(Math.abs((await centerY(save)) - (await centerY(next)))).toBeLessThan(4);
   });
 });
 
@@ -454,7 +458,8 @@ test.describe('foco quando o botão se desliga (Chromium de verdade, por teclado
       release = resolve;
     });
     await page.route('**/_serverFn/**', async (route) => {
-      calls += 1;
+      // Só os salvamentos (POST): depois do Salvar, a consulta de áudios do texto é refeita (GET).
+      if (route.request().method() === 'POST') calls += 1;
       await gate;
       await route.continue();
     });

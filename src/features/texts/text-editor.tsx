@@ -1,6 +1,7 @@
 import { useStore } from '@tanstack/react-form';
+import { useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type MutableRefObject, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { TextDocument } from '@/domain/texts';
 import { normalizeSourceUrl } from '@/domain/texts';
 import { LanguageSelect } from '@/shared/components/language-select';
@@ -8,11 +9,14 @@ import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
+import { textAudiosQueryOptions } from './audio-queries';
+import { AudioStep } from './audio-step';
 import { type EditorSource, needsDivision, type Step } from './editor-model';
 import { FieldError, FieldLabel, TOUCH } from './form-parts';
 import { TagsSection } from './tags-section';
 import { TranslationStep } from './translation-step';
-import { type SaveStatus, STATUS_LABELS, useTextEditor } from './use-text-editor';
+import { type UploadGuard, useAudioUploads } from './use-audio-uploads';
+import { type SavedOptions, type SaveStatus, STATUS_LABELS, useTextEditor } from './use-text-editor';
 import { VariantsSection } from './variants-section';
 import { WizardSteps } from './wizard-steps';
 
@@ -30,14 +34,30 @@ export type TextEditorProps = {
   userTags: readonly string[];
   // Link de volta para Textos: é da rota (uma feature não importa o roteador na tela).
   crumb: ReactNode;
-  onSaved?: (text: TextDocument, options: { next: boolean }) => void;
+  // `next`: o passo para onde "Próximo" leva depois de gravar; `finish`: "Concluir" gravou e a pessoa volta à lista;
+  // `clean`: nada mudou na tela enquanto a resposta não chegava.
+  onSaved?: (text: TextDocument, options: SavedOptions) => void;
+  // "Concluir" com tudo gravado: a rota leva de volta à lista.
+  onFinish?: () => void;
   onDirtyChange?: (dirty: boolean) => void;
+  // Há envio de áudio em andamento? A rota lê daqui ao sair do texto (como lê `dirty`).
+  uploadGuard?: MutableRefObject<UploadGuard>;
   // O passo vem da URL (a rota); sem ele, a tela guarda o passo sozinha.
   step?: Step;
   onStepChange?: (step: Step, options?: { replace?: boolean }) => void;
 };
 
-export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange, step, onStepChange }: TextEditorProps) {
+export function TextEditor({
+  source,
+  userTags,
+  crumb,
+  onSaved,
+  onFinish,
+  onDirtyChange,
+  uploadGuard,
+  step,
+  onStepChange,
+}: TextEditorProps) {
   const [localStep, setLocalStep] = useState<Step>(1);
   const requested = step ?? localStep;
   const changeStep = (next: Step, options?: { replace?: boolean }) => {
@@ -50,14 +70,27 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange, st
     onStepChange: changeStep,
     onSaved: (text, options) => {
       onSaved?.(text, options);
-      if (options.next && onStepChange === undefined) setLocalStep(2);
+      if (options.finish && options.clean) onFinish?.();
+      if (options.next !== null && onStepChange === undefined) setLocalStep(options.next);
     },
   });
   const { form, meta, status, errors } = editor;
   const isNew = !meta.hasSaved && source.kind === 'new';
-  // Avançar pelo histórico para o passo 2 com texto ainda não dividido segue a regra da barra: fica no passo 1.
-  const undivided = requested === 2 && form.state.values.variants.some(needsDivision);
-  const current: Step = requested === 2 && (!meta.hasSaved || undivided) ? 1 : requested;
+  const uploads = useAudioUploads(editor.textId);
+  if (uploadGuard !== undefined) uploadGuard.current = { busy: uploads.busy, cancelAll: uploads.cancelAll };
+  // Apagar a variante da tela cancela o envio dela: o áudio não teria a que se ligar.
+  const variantIds = useStore(form.store, (state) =>
+    state.values.variants.flatMap((variant) => (variant.id === undefined ? [] : [variant.id])).join(','),
+  );
+  const { activeIds, cancel: cancelUpload } = uploads;
+  useEffect(() => {
+    const present = new Set(variantIds.split(','));
+    for (const id of activeIds()) if (!present.has(id)) cancelUpload(id);
+  }, [variantIds, activeIds, cancelUpload]);
+  const audios = useQuery({ ...textAudiosQueryOptions(editor.textId), enabled: meta.hasSaved }).data;
+  // Avançar pelo histórico para o passo 2 ou 3 com texto ainda não dividido segue a regra da barra: fica no passo 1.
+  const undivided = requested !== 1 && form.state.values.variants.some(needsDivision);
+  const current: Step = requested !== 1 && (!meta.hasSaved || undivided) ? 1 : requested;
   // O passo que vale de verdade (não o pedido): o foco só troca de passo quando precisa.
   editor.stepRef.current = current;
 
@@ -65,10 +98,10 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange, st
     onDirtyChange?.(meta.dirty);
   }, [meta.dirty, onDirtyChange]);
 
-  // Pedido de passo 2 que não vale (histórico): volta ao 1 e mostra o porquê.
+  // Pedido de passo 2 ou 3 que não vale (histórico): volta ao 1 e mostra o porquê.
   // biome-ignore lint/correctness/useExhaustiveDependencies: só reage ao passo pedido
   useEffect(() => {
-    if (requested === 2 && current === 1) {
+    if (requested !== 1 && current === 1) {
       changeStep(1, { replace: true });
       if (undivided) editor.checkDivided();
     }
@@ -101,17 +134,26 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange, st
 
   function selectStep(next: Step) {
     if (next === current) return;
-    if (next === 2 && (!meta.hasSaved || !editor.checkDivided())) return;
+    if (next !== 1 && (!meta.hasSaved || !editor.checkDivided())) return;
     changeStep(next);
   }
 
-  async function goNext() {
+  async function goNext(target: 2 | 3) {
     // Sem mudanças só avança; com elas, salva e avança só se gravou.
     if (meta.hasSaved && !meta.dirty) {
-      selectStep(2);
+      selectStep(target);
       return;
     }
-    await editor.save({ next: true });
+    await editor.save({ next: target });
+  }
+
+  // "Concluir" salva o que faltar e volta à lista; sem mudanças, só volta.
+  async function finish() {
+    if (meta.hasSaved && !meta.dirty) {
+      onFinish?.();
+      return;
+    }
+    await editor.save({ finish: true });
   }
 
   return (
@@ -119,7 +161,7 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange, st
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           {crumb}
-          {current === 2 ? (
+          {current !== 1 ? (
             <StepTitle editor={editor} />
           ) : (
             <h1 className="t-display mt-1 max-desk:text-[28px]">{isNew ? 'Novo texto' : 'Editar texto'}</h1>
@@ -161,10 +203,10 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange, st
         </div>
       )}
 
-      <WizardSteps editor={editor} step={current} saved={meta.hasSaved} onSelect={selectStep} />
+      <WizardSteps editor={editor} step={current} saved={meta.hasSaved} audios={audios} onSelect={selectStep} />
 
       {/* O passo 1 fica montado (só escondido): os campos guardam o que foi digitado enquanto se está no passo 2. */}
-      <div className={cn('grid grid-cols-[minmax(0,1fr)] content-start gap-[18px]', current === 2 && 'hidden')}>
+      <div className={cn('grid grid-cols-[minmax(0,1fr)] content-start gap-[18px]', current !== 1 && 'hidden')}>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 desk:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           <form.Field name="title">
             {(field) => (
@@ -274,7 +316,7 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange, st
           <TagsSection editor={editor} userTags={userTags} />
         </div>
 
-        {current === 1 && <VariantsSection editor={editor} />}
+        {current === 1 && <VariantsSection editor={editor} audios={audios ?? []} />}
 
         <form.Field name="notes">
           {(field) => (
@@ -301,6 +343,7 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange, st
       </div>
 
       {current === 2 && <TranslationStep editor={editor} onStep={selectStep} />}
+      {current === 3 && <AudioStep editor={editor} audios={audios ?? []} uploads={uploads} />}
 
       <footer className="sticky bottom-0 z-10 mt-auto -mx-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-border bg-background px-4 py-3.5 desk:-mx-8 desk:px-8">
         <span
@@ -309,15 +352,15 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange, st
             'flex items-center gap-[7px] font-mono text-xs font-medium text-muted-foreground before:size-[7px] before:rounded-full',
             STATUS_DOT[status],
             status === 'failed' && 'text-destructive',
-            current === 1 && 'max-desk:w-full',
+            'max-desk:w-full',
           )}
         >
           {STATUS_LABELS[status]}
         </span>
-        <span className={cn('flex gap-2', current === 1 && 'max-desk:w-full')}>
+        <span className="flex gap-2 max-desk:w-full">
           <Button
             id="text-save"
-            variant={current === 1 ? 'outline' : 'default'}
+            variant="outline"
             className={TOUCH}
             disabled={meta.saving || meta.deleted}
             onClick={(event) => {
@@ -327,27 +370,29 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange, st
           >
             Salvar
           </Button>
-          {current === 1 && (
-            <Button
-              id="text-next"
-              className={cn(TOUCH, 'max-desk:flex-1')}
-              disabled={meta.saving || meta.deleted}
-              onClick={(event) => {
-                keepFocus(event);
-                void goNext();
-              }}
-            >
-              Próximo: traduções
-              <ChevronRight aria-hidden />
-            </Button>
-          )}
+          {/* Um botão por passo: ao trocar de passo o anterior sai da tela e o foco vai para a barra. */}
+          <Button
+            key={current}
+            id={`text-next-${current}`}
+            className={cn(TOUCH, 'max-desk:flex-1 aria-disabled:pointer-events-none aria-disabled:opacity-50')}
+            // Durante o envio do áudio o botão fica desligado, mas com o foco: quem estava nele não o perde.
+            focusableWhenDisabled={current === 3}
+            disabled={meta.saving || meta.deleted || (current === 3 && uploads.busy)}
+            onClick={(event) => {
+              keepFocus(event);
+              void (current === 3 ? finish() : goNext(current === 1 ? 2 : 3));
+            }}
+          >
+            {current === 3 ? 'Concluir' : current === 1 ? 'Próximo: traduções' : 'Próximo: áudio'}
+            {current !== 3 && <ChevronRight aria-hidden />}
+          </Button>
         </span>
       </footer>
     </div>
   );
 }
 
-// O título do texto, no passo 2 (o título é editado no passo 1).
+// O título do texto, nos passos 2 e 3 (o título é editado no passo 1).
 function StepTitle({ editor }: { editor: ReturnType<typeof useTextEditor> }) {
   const title = useStore(editor.form.store, (state) => state.values.title);
   return <h1 className="t-display mt-1 [overflow-wrap:anywhere] max-desk:text-[28px]">{title}</h1>;

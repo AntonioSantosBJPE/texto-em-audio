@@ -25,6 +25,7 @@ vi.mock('@/shared/lib/utils', async (importOriginal) => {
 });
 // Borda: a rede.
 vi.mock('./texts.server', () => ({ saveText: vi.fn(), getText: vi.fn(), getNewTextData: vi.fn(), getTexts: vi.fn() }));
+vi.mock('./audio.server', () => ({ getTextAudios: vi.fn(async () => []) }));
 const server = await import('./texts.server');
 const { TextEditor } = await import('./text-editor');
 const send = vi.mocked(server.saveText);
@@ -60,7 +61,7 @@ function Harness({ source, initial = 1 }: { source: EditorSource; initial?: Step
       crumb={<span>Textos</span>}
       step={step}
       onSaved={(_, options) => {
-        if (options.next) setStep(2);
+        if (options.next !== null) setStep(options.next);
       }}
       onStepChange={(next) => {
         stepChanges.push(next);
