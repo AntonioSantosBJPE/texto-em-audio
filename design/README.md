@@ -56,6 +56,8 @@ Referência visual: `design-system.html`.
 - **Literata:** textos de estudo e títulos editoriais (leitura 20px / 1.8).
 - **Instrument Sans:** interface.
 - **JetBrains Mono:** tempos, contadores, números e rótulos.
+- **Título das telas do menu** (Hoje, Textos, Ouvir, Ajustes e, depois, Cards,
+  Palavras e Progresso): Literata 40px no desktop e 32px no celular (`t-page`).
 
 ### Componentes-assinatura
 - **Player com marca-texto:** a frase atual é preenchida conforme o áudio avança;
