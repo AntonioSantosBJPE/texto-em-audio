@@ -92,8 +92,20 @@ export const TranslationRow = memo(function TranslationRow({
           placeholder="Tradução…"
           aria-label={`Tradução da frase ${index + 1}`}
           aria-invalid={translationError !== undefined}
-          aria-describedby={translationError === undefined ? undefined : `translation-${key}-error`}
-          className={cn(AREA, item.translation.trim() === '' && 'border-dashed border-muted-foreground')}
+          aria-describedby={
+            [
+              translationError === undefined ? '' : `translation-${key}-error`,
+              item.suggested === true ? `suggested-${key}` : '',
+            ]
+              .filter(Boolean)
+              .join(' ') || undefined
+          }
+          className={cn(
+            AREA,
+            item.translation.trim() === '' && 'border-dashed border-muted-foreground',
+            item.suggested === true &&
+              'border-[color-mix(in_oklab,var(--phase-praticar)_45%,var(--border))] bg-highlight-soft',
+          )}
           value={item.translation}
           onChange={(event) => {
             const value = event.target.value;
@@ -105,6 +117,14 @@ export const TranslationRow = memo(function TranslationRow({
             actions.move(key, event.shiftKey ? -1 : 1);
           }}
         />
+        {item.suggested === true && (
+          <span
+            id={`suggested-${key}`}
+            className="mt-1.5 block font-mono text-[11px] font-medium text-[color-mix(in_oklab,var(--phase-praticar)_70%,var(--foreground))]"
+          >
+            sugerida · confira
+          </span>
+        )}
         {translationError !== undefined && (
           <FieldError id={`translation-${key}-error`} className="mt-2">
             {translationError}

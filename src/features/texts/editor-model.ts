@@ -27,6 +27,8 @@ export type SentenceItem = {
   endsParagraph: boolean;
   translation: string;
   note: string;
+  // Preenchida por "Distribuir" e ainda não conferida: some ao editar a frase ou ao salvar.
+  suggested?: boolean | undefined;
 };
 
 export type VariantState = {
@@ -385,6 +387,18 @@ export function validate(values: EditorValues, base: { id: string; revision: num
   if (focus !== undefined) return { ok: false, errors, focus };
   if (!parsed.success) return { ok: false, errors, focus: { field: 'title' } };
   return { ok: true, input: toInput(values, base) };
+}
+
+// Salvar confirma as sugestões: as marcas somem (e só somem se o salvamento deu certo).
+export function clearSuggestions(variants: VariantState[]): VariantState[] {
+  return variants.map((variant) =>
+    variant.sentences.some((item) => item.suggested === true)
+      ? {
+          ...variant,
+          sentences: variant.sentences.map((item) => (item.suggested === true ? { ...item, suggested: false } : item)),
+        }
+      : variant,
+  );
 }
 
 // A resposta do servidor traz os IDs de variantes e frases na ordem em que foram enviadas. Aplica-os na tela

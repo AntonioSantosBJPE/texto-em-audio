@@ -131,7 +131,7 @@ const stepButton = (n: 1 | 2) =>
   screen.getByRole('button', { name: n === 1 ? /^Texto e frases/ : /^Traduções e notas/ });
 const save = () => screen.getByRole('button', { name: 'Salvar' });
 const next = () => screen.getByRole('button', { name: /Próximo: traduções/ });
-const status = () => screen.getByRole('status').textContent;
+const status = () => document.querySelector('footer [role=status]')?.textContent;
 const onStep2 = () => stepButton(2).getAttribute('aria-current') === 'step';
 
 beforeEach(() => {
@@ -467,6 +467,155 @@ describe('C-14: contagens e estados', () => {
     renderEditor(edit(text), 2);
     expect(screen.getByText('Tudo traduzido')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Próxima sem tradução' })).toBeNull();
+  });
+});
+
+const PT = 'Eu sou Oliver. Eu sou enfermeira.\n\nEla é Emma. Ela é estudante.';
+const distributeButton = () => screen.getByRole('button', { name: 'Distribuir nas frases vazias' });
+const marks = () => screen.queryAllByText('sugerida · confira');
+const notice = () => screen.queryAllByRole('status').find((el) => el.closest('footer') === null);
+
+async function distributed(text = textWith({ fullTranslation: PT })) {
+  const u = user();
+  renderEditor(edit(text), 2);
+  await u.click(distributeButton());
+  return u;
+}
+
+describe('C-11: distribuir, editar uma sugerida, desfazer e salvar', () => {
+  it('preenche as frases vazias, marca como sugeridas e avisa', async () => {
+    await distributed();
+    expect([1, 2, 3, 4].map((n) => tr(n).value)).toEqual([
+      'Eu sou Oliver.',
+      'Eu sou enfermeira.',
+      'Ela é Emma.',
+      'Ela é estudante.',
+    ]);
+    expect(marks()).toHaveLength(4);
+    expect(notice()?.textContent).toContain('4 frases preenchidas. Revise antes de salvar.');
+    expect(status()).toBe('Mudanças não salvas');
+    expect(stepButton(2).textContent).toContain('4/4 traduzidas');
+  });
+
+  it('só preenche frase vazia; a já traduzida fica e ocupa o lugar no alinhamento', async () => {
+    const text = textWith({ fullTranslation: PT });
+    sentenceOf(text, 0, 1).translation = 'minha';
+    await distributed(text);
+    expect(tr(2).value).toBe('minha');
+    expect(tr(3).value).toBe('Ela é Emma.');
+    expect(marks()).toHaveLength(3);
+    expect(notice()?.textContent).toContain('3 frases preenchidas');
+  });
+
+  it('editar uma sugerida tira só a marca dela; Desfazer esvazia só as que ainda estão marcadas', async () => {
+    const u = await distributed();
+    await u.type(tr(2), '!');
+    expect(marks()).toHaveLength(3);
+    await u.click(screen.getByRole('button', { name: 'Desfazer' }));
+    expect([1, 2, 3, 4].map((n) => tr(n).value)).toEqual(['', 'Eu sou enfermeira.!', '', '']);
+    expect(marks()).toHaveLength(0);
+    expect(notice()).toBeUndefined();
+    // O botão que tinha o foco sumiu: o foco volta a "Distribuir".
+    expect(document.activeElement).toBe(distributeButton());
+  });
+
+  it('salvar tira as marcas e o aviso; se falhar, as marcas ficam', async () => {
+    const u = await distributed();
+    await u.click(save());
+    calls[0]?.fail();
+    await waitFor(() => expect(status()).toBe('Não foi possível salvar'));
+    expect(marks()).toHaveLength(4);
+    expect(notice()).toBeDefined();
+    await u.click(save());
+    calls[1]?.reply();
+    await waitFor(() => expect(status()).toBe('Salvo'));
+    expect(marks()).toHaveLength(0);
+    expect(notice()).toBeUndefined();
+    expect(calls[1]?.input.variants[0]?.sentences.map((item) => item.translation)).toEqual([
+      'Eu sou Oliver.',
+      'Eu sou enfermeira.',
+      'Ela é Emma.',
+      'Ela é estudante.',
+    ]);
+  });
+
+  it('parágrafo que não bate fica de fora e é dito; os outros são preenchidos', async () => {
+    await distributed(textWith({ fullTranslation: 'Um. Dois. Três.\n\nEla é Emma. Ela é estudante.' }));
+    expect(tr(1).value).toBe('');
+    expect(tr(3).value).toBe('Ela é Emma.');
+    expect(notice()?.textContent).toContain('2 frases preenchidas. Revise antes de salvar.');
+    expect(notice()?.textContent).toContain('Parágrafo 1 ficou de fora: tem 2 frases no texto e 3 na tradução.');
+  });
+
+  it('lista até 3 parágrafos de fora e resume o resto', async () => {
+    const sentences = Array.from({ length: 10 }, (_, index) => ({
+      id: newId(),
+      original: `S${index + 1}.`,
+      endsParagraph: index % 2 === 1,
+      translation: '',
+      note: '',
+    }));
+    const lines = Array.from({ length: 5 }, (_, index) => `T${index + 1}.`).join('\n');
+    await distributed(textWith({ sentences, fullTranslation: lines }));
+    const text = notice()?.textContent ?? '';
+    expect(text).toContain('Nada foi preenchido.');
+    expect(text).toContain('Parágrafo 3 ficou de fora');
+    expect(text).not.toContain('Parágrafo 4 ficou de fora');
+    expect(text).toContain('e mais 2 parágrafos');
+    expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull();
+  });
+
+  it('não deu para distribuir: não preenche nada e diz os números', async () => {
+    await distributed(textWith({ fullTranslation: 'Só uma. E outra. E mais uma.' }));
+    expect(marks()).toHaveLength(0);
+    expect([1, 2, 3, 4].every((n) => tr(n).value === '')).toBe(true);
+    expect(notice()?.textContent).toContain('Nada foi preenchido. O texto tem 4 frases e a tradução tem 3.');
+    expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull();
+  });
+
+  it('trocar de variante fecha o aviso e mantém as marcas', async () => {
+    const text = textWith({ fullTranslation: PT });
+    text.variants[0] = { ...variantOf(text, 0), label: 'A' };
+    text.variants.push({
+      id: newId(),
+      label: 'B',
+      fullTranslation: '',
+      sentences: [{ id: newId(), original: 'Only one.', endsParagraph: true, translation: '', note: '' }],
+    });
+    const u = await distributed(text);
+    await u.click(screen.getByRole('button', { name: /^B\s*\d/ }));
+    expect(notice()).toBeUndefined();
+    await u.click(screen.getByRole('button', { name: /^A\s*\d/ }));
+    expect(notice()).toBeUndefined();
+    expect(marks()).toHaveLength(4);
+  });
+
+  it('trocar de passo mantém as marcas', async () => {
+    const u = await distributed();
+    await u.click(stepButton(1));
+    await u.click(stepButton(2));
+    expect(marks()).toHaveLength(4);
+    expect(notice()).toBeUndefined();
+  });
+
+  it('fica desligado sem tradução completa ou com tudo traduzido, e diz por quê', () => {
+    renderEditor(edit(textWith()), 2);
+    expect((distributeButton() as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(full(), { target: { value: PT } });
+    expect((distributeButton() as HTMLButtonElement).disabled).toBe(false);
+    cleanup();
+    const done = textWith({ fullTranslation: PT });
+    for (const item of variantOf(done, 0).sentences) item.translation = 'ok';
+    renderEditor(edit(done), 2);
+    expect((distributeButton() as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText('Todas as frases já têm tradução.')).toBeTruthy();
+  });
+
+  it('o aviso passa no axe', async () => {
+    const { container } = renderEditor(edit(textWith({ fullTranslation: PT })), 2);
+    await user().click(distributeButton());
+    expect(notice()).toBeDefined();
+    expect(await axeViolations(container)).toEqual([]);
   });
 });
 

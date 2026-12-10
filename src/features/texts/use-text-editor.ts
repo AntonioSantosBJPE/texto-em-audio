@@ -5,6 +5,7 @@ import { normalizeTag } from '@/domain/tags';
 import type { TextDocument } from '@/domain/texts';
 import {
   applyServerIds,
+  clearSuggestions,
   type EditorErrors,
   type EditorSource,
   type FocusTarget,
@@ -293,7 +294,10 @@ export function useTextEditor({ source, onSaved, step, onStepChange }: EditorOpt
         dispatch({ type: 'failed' });
         return null;
       }
-      form.setFieldValue('variants', applyServerIds(form.state.values, withTag, response.text).variants);
+      form.setFieldValue(
+        'variants',
+        clearSuggestions(applyServerIds(form.state.values, withTag, response.text).variants),
+      );
       dispatch({
         type: 'saved',
         clean: edits.current === startEdits,

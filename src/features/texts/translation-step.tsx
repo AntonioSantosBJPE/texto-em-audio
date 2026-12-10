@@ -1,5 +1,7 @@
 import { useStore } from '@tanstack/react-form';
-import { useMemo, useRef, useState } from 'react';
+import { Wand } from 'lucide-react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type Distribution, distributeTranslation } from '@/domain/sentences';
 import { useStableCallback } from '@/shared/lib/use-stable-callback';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
@@ -82,9 +84,75 @@ type FullProps = {
   error: string | undefined;
   lang: string;
   onChange: (value: string) => void;
+  onDistribute: () => void;
+  notice: ReactNode;
 };
 
-function FullTranslation({ variant, error, lang, onChange }: FullProps) {
+const SKIPPED_SHOWN = 3;
+
+// O aviso depois de distribuir: o que foi preenchido, o que ficou de fora e como desfazer.
+function DistributeNotice({ distribution, onUndo }: { distribution: Distribution; onUndo: () => void }) {
+  const { fills, result } = distribution;
+  if (result.kind === 'none') {
+    return (
+      <Notice>
+        <span>
+          <b>Nada foi preenchido.</b> O texto tem {plural(result.sentences, 'frase', 'frases')} e a tradução tem{' '}
+          {result.translated}.
+        </span>
+        <span>Ponha uma frase por linha na tradução completa, na mesma ordem, e tente de novo.</span>
+      </Notice>
+    );
+  }
+  const skipped = result.kind === 'paragraphs' ? result.skipped : [];
+  const hidden = skipped.length - SKIPPED_SHOWN;
+  return (
+    <Notice>
+      <span>
+        {fills.length > 0 ? (
+          `${plural(fills.length, 'frase preenchida', 'frases preenchidas')}. Revise antes de salvar.`
+        ) : (
+          <b>Nada foi preenchido.</b>
+        )}
+      </span>
+      {skipped.slice(0, SKIPPED_SHOWN).map((item) => (
+        <span key={item.paragraph}>
+          <b>Parágrafo {item.paragraph}</b> ficou de fora: tem {plural(item.sentences, 'frase', 'frases')} no texto e{' '}
+          {item.translated} na tradução.
+        </span>
+      ))}
+      {hidden > 0 && <span>e mais {plural(hidden, 'parágrafo', 'parágrafos')}</span>}
+      {fills.length > 0 && (
+        <div className="flex gap-1.5">
+          <Button variant="outline" size="sm" className="max-desk:min-h-11" onClick={onUndo}>
+            Desfazer
+          </Button>
+        </div>
+      )}
+    </Notice>
+  );
+}
+
+function Notice({ children }: { children: ReactNode }) {
+  return (
+    <div
+      role="status"
+      className="mt-2.5 grid gap-2 rounded-xl border border-border bg-card px-3 py-2.5 text-[13.5px] leading-[1.45]"
+    >
+      {children}
+    </div>
+  );
+}
+
+function FullTranslation({ variant, error, lang, onChange, onDistribute, notice }: FullProps) {
+  const total = variant.sentences.length;
+  const canDistribute = variant.fullTranslation.trim() !== '' && countTranslated(variant.sentences) < total;
+  const hint =
+    total === 0
+      ? 'Divida o texto em frases no passo 1 para distribuir.'
+      : countTranslated(variant.sentences) === total
+        ? 'Todas as frases já têm tradução.'
+        : 'Separa a tradução completa em frases e preenche só as que estão vazias. Você revisa antes de salvar.';
   const [open, setOpen] = useState(false);
   // No celular o bloco fica recolhido; com erro nele, abre para o foco chegar.
   const shown = open || error !== undefined;
@@ -120,6 +188,19 @@ function FullTranslation({ variant, error, lang, onChange }: FullProps) {
           onChange={(event) => onChange(event.target.value)}
         />
         {error !== undefined && <FieldError id="full-translation-error">{error}</FieldError>}
+        <Button
+          id="distribute"
+          variant="outline"
+          size="sm"
+          className="mt-2 w-full max-desk:min-h-11"
+          disabled={!canDistribute}
+          onClick={onDistribute}
+        >
+          <Wand aria-hidden />
+          Distribuir nas frases vazias
+        </Button>
+        <p className="mt-2 text-[12.5px] text-muted-foreground">{hint}</p>
+        {notice}
       </div>
     </div>
   );
@@ -134,14 +215,21 @@ export function TranslationStep({ editor, onStep }: { editor: Editor; onStep: (s
   const sentences = variant?.sentences;
   // A última frase em que a pessoa esteve: "Próxima sem tradução" segue dali.
   const last = useRef(-1);
+  const [refocusDistribute, setRefocusDistribute] = useState(0);
+  useEffect(() => {
+    if (refocusDistribute > 0) document.getElementById('distribute')?.focus();
+  }, [refocusDistribute]);
+  // O aviso é da variante em que se distribuiu: trocar de variante o fecha (as marcas ficam).
+  const [distribution, setDistribution] = useState<{ variantKey: string; value: Distribution } | null>(null);
   const latest = useRef(sentences);
   latest.current = sentences;
 
-  const update = useStableCallback((key: string, change: Partial<Pick<SentenceItem, 'translation' | 'note'>>) =>
-    editor.updateVariant(variantKey, (current) => ({
-      ...current,
-      sentences: current.sentences.map((item) => (item.key === key ? { ...item, ...change } : item)),
-    })),
+  const update = useStableCallback(
+    (key: string, change: Partial<Pick<SentenceItem, 'translation' | 'note' | 'suggested'>>) =>
+      editor.updateVariant(variantKey, (current) => ({
+        ...current,
+        sentences: current.sentences.map((item) => (item.key === key ? { ...item, ...change } : item)),
+      })),
   );
   const focusAt = (index: number) => {
     const item = latest.current?.[index];
@@ -157,7 +245,7 @@ export function TranslationStep({ editor, onStep }: { editor: Editor; onStep: (s
   const actions = useMemo<TranslationActions>(
     () => ({
       setTranslation: (key, value) => {
-        update(key, { translation: value });
+        update(key, { translation: value, suggested: false });
         clearError(variantKey, key, 'translation');
       },
       setNote: (key, value) => {
@@ -173,6 +261,38 @@ export function TranslationStep({ editor, onStep }: { editor: Editor; onStep: (s
   );
 
   if (variant === undefined || sentences === undefined) return null;
+
+  function distribute() {
+    if (variant === undefined) return;
+    const result = distributeTranslation(variant.sentences, variant.fullTranslation);
+    setDistribution({ variantKey: variant.key, value: result });
+    if (result.fills.length === 0) return;
+    const texts = new Map(result.fills.map((fill) => [fill.index, fill.text]));
+    editor.updateVariant(variant.key, (current) => ({
+      ...current,
+      sentences: current.sentences.map((item, index) => {
+        const text = texts.get(index);
+        return text === undefined ? item : { ...item, translation: text, suggested: true };
+      }),
+    }));
+  }
+
+  // "Desfazer" esvazia só as frases que ainda estão marcadas; o botão some, então o foco volta a "Distribuir".
+  function undo() {
+    editor.updateVariant(variantKey, (current) => ({
+      ...current,
+      sentences: current.sentences.map((item) =>
+        item.suggested === true ? { ...item, translation: '', suggested: false } : item,
+      ),
+    }));
+    setDistribution(null);
+    setRefocusDistribute((count) => count + 1);
+  }
+
+  // Depois de salvar (ou de editar todas as sugeridas) o aviso de revisão não faz mais sentido.
+  const pending = sentences.some((item) => item.suggested === true);
+  const shown = distribution?.variantKey === variantKey ? distribution.value : null;
+  const showNotice = shown !== null && (shown.fills.length === 0 || pending);
   const errors = editor.errors.variants[variantKey];
   const multi = variants.length > 1;
 
@@ -184,6 +304,7 @@ export function TranslationStep({ editor, onStep }: { editor: Editor; onStep: (s
           currentKey={variantKey}
           onSelect={(key) => {
             last.current = -1;
+            setDistribution(null);
             editor.setCurrentKey(key);
           }}
         />
@@ -207,6 +328,8 @@ export function TranslationStep({ editor, onStep }: { editor: Editor; onStep: (s
               editor.updateVariant(variantKey, (current) => ({ ...current, fullTranslation: value }));
               editor.clearVariantError(variantKey, 'fullTranslation');
             }}
+            onDistribute={distribute}
+            notice={showNotice && shown !== null ? <DistributeNotice distribution={shown} onUndo={undo} /> : null}
           />
         </aside>
         {sentences.length === 0 ? (
