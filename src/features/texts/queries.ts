@@ -11,7 +11,8 @@ export const textKeys = {
   detail: (id: string) => [...textKeys.all, 'detail', id] as const,
 };
 
-export const textsQueryOptions = () => queryOptions({ queryKey: textKeys.list(), queryFn: () => getTexts() });
+export const textsQueryOptions = () =>
+  queryOptions({ queryKey: textKeys.list(), queryFn: () => getTexts(), retry: false });
 
 export const newTextDataQueryOptions = () =>
   queryOptions({ queryKey: textKeys.newData(), queryFn: () => getNewTextData() });

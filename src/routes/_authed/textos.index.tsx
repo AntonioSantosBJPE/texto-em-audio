@@ -1,17 +1,17 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
-import { buttonVariants } from '@/shared/ui/button';
+import { createFileRoute, useRouter } from '@tanstack/react-router';
+import { textsQueryOptions } from '@/features/texts/queries';
+import { TextList, TextListError, TextListSkeleton } from '@/features/texts/text-list';
 
 export const Route = createFileRoute('/_authed/textos/')({
-  component: TextosPage,
+  // Sempre a lista atual: outro cadastro ou outra aba pode ter mudado depois do cache.
+  loader: ({ context }) => context.queryClient.fetchQuery({ ...textsQueryOptions(), staleTime: 0 }),
+  gcTime: 0,
+  component: TextList,
+  pendingComponent: TextListSkeleton,
+  errorComponent: ListError,
 });
 
-function TextosPage() {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="t-page">Textos</h1>
-      <Link to="/textos/novo" className={buttonVariants()}>
-        Novo texto
-      </Link>
-    </div>
-  );
+function ListError() {
+  const router = useRouter();
+  return <TextListError onRetry={() => void router.invalidate()} />;
 }
