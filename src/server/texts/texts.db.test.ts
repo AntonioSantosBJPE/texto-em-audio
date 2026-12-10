@@ -284,6 +284,70 @@ describe('textos (banco)', () => {
       expect(await getDb().select().from(sentence)).toHaveLength(3);
     });
 
+    describe('versão antiga com conteúdo quase igual', () => {
+      const variantsOf = (doc: TextDocument) => asInput(doc).variants;
+      const changes: [string, (doc: TextDocument) => Partial<TextInput>][] = [
+        ['sourceUrl', () => ({ sourceUrl: 'https://exemplo.com/outra' })],
+        ['language', () => ({ language: 'es' })],
+        ['translationLanguage', () => ({ translationLanguage: 'fr' })],
+        ['notes', () => ({ notes: 'outra nota' })],
+        ['tags', () => ({ tags: ['a', 'c'] })],
+        ['tags (ordem)', () => ({ tags: ['b', 'a'] })],
+        [
+          'endsParagraph',
+          (doc) => ({
+            variants: variantsOf(doc).map((v) => ({
+              ...v,
+              sentences: v.sentences.map((s, i) => (i === 0 ? { ...s, endsParagraph: !s.endsParagraph } : s)),
+            })),
+          }),
+        ],
+        ['label da variante', (doc) => ({ variants: variantsOf(doc).map((v) => ({ ...v, label: 'Outra' })) })],
+        [
+          'texto da frase',
+          (doc) => ({
+            variants: variantsOf(doc).map((v) => ({
+              ...v,
+              sentences: v.sentences.map((s, i) => (i === 1 ? { ...s, original: 'Changed.' } : s)),
+            })),
+          }),
+        ],
+        [
+          'ordem das frases',
+          (doc) => ({ variants: variantsOf(doc).map((v) => ({ ...v, sentences: [...v.sentences].reverse() })) }),
+        ],
+      ];
+
+      it.each(changes)('só %s diferente é recusada e nada muda', async (_name, change) => {
+        const first = await save(
+          me,
+          draft({
+            sourceUrl: 'https://exemplo.com/a',
+            notes: 'nota',
+            tags: ['a', 'b'],
+            variants: [
+              {
+                label: 'V',
+                sentences: [
+                  { original: 'One.', endsParagraph: false },
+                  { original: 'Two.', endsParagraph: true },
+                  { original: 'Three.', endsParagraph: true },
+                ],
+              },
+            ],
+          }),
+        );
+        const stale = asInput(first, { revision: 0, ...change(first) });
+        expect(await saveText(getDb(), me, stale)).toEqual({ status: 'conflict', currentRevision: 1 });
+        expect(await readText(getDb(), me, first.id)).toEqual(first);
+      });
+
+      it('o mesmo conteúdo com versão antiga responde como salvo (controle)', async () => {
+        const first = await save(me, draft({ tags: ['a', 'b'] }));
+        expect(await saveText(getDb(), me, asInput(first, { revision: 0 }))).toEqual({ status: 'saved', text: first });
+      });
+    });
+
     it('texto que não existe com versão acima de 0 responde não encontrado', async () => {
       expect(await saveText(getDb(), me, draft({ revision: 3 }))).toEqual({ status: 'not-found' });
       expect(await getDb().select().from(textTable)).toEqual([]);

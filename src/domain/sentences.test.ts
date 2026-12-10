@@ -56,6 +56,21 @@ describe('C-01: divisão em frases', () => {
     expect(texts('(It was late.) Nobody cared.')).toEqual(['(It was late.)', 'Nobody cared.']);
   });
 
+  it('aspas francesas: o espaço antes de » fica na frase, mesmo não separável', () => {
+    expect(texts('Il a dit : « Non. » Puis il est parti.')).toEqual(['Il a dit : « Non. »', 'Puis il est parti.']);
+    expect(texts('Il a dit : «\u00a0Non.\u00a0» Puis il est parti.')).toEqual([
+      'Il a dit : « Non. »',
+      'Puis il est parti.',
+    ]);
+    expect(texts('Il a dit : « Non.» Puis il est parti.')).toEqual(['Il a dit : « Non.»', 'Puis il est parti.']);
+    expect(texts('Il a dit : « Non. Puis il est parti. »')).toEqual(['Il a dit : « Non.', 'Puis il est parti. »']);
+  });
+
+  it('aspas francesas: dividir, montar e dividir de novo dá as mesmas frases', () => {
+    const first = divideText('Il a dit : « Non. » Puis il est parti. « Oui ? » Fin.\nAutre ligne.');
+    expect(divideText(joinSentences(first))).toEqual(first);
+  });
+
   it('?! e reticências', () => {
     expect(texts('Really?! Yes. Well... I think so. Well... maybe not.')).toEqual([
       'Really?!',

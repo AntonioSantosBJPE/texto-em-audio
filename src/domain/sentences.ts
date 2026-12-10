@@ -6,7 +6,8 @@ export type SentenceDraft = {
   endsParagraph: boolean;
 };
 
-const TERMINATOR = /[.!?…]+["”’')\]]*(?=\s)/gu;
+// Em francês o espaço (às vezes não separável) antes de » é normal: "« Non. » Puis" corta depois do ».
+const TERMINATOR = /[.!?…]+(?:\s*»)?["”’')\]»]*(?=\s|$)/gu;
 const STARTS_LOWERCASE = /^["“‘'(¿¡]*\p{Ll}/u;
 const ABBREVIATIONS = new Set(['Mr', 'Mrs', 'Ms', 'Dr', 'Prof', 'St', 'Jr', 'Sr', 'vs', 'etc']);
 const LAST_WORD_BEFORE_DOT = /(?:^|[\s("“‘'¿¡])(\p{L}+)\.$/u;
