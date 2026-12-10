@@ -30,7 +30,7 @@ Conformance (Haiku) nas fases B e C.
   · feito quando: C-20 · prova: C-20
 - [x] **T09** E2E do fluxo completo, axe, capturas e ajustes visuais.
   · feito quando: C-19, C-21 a C-23 · prova: C-19, C-21 a C-23
-- [ ] **T10** Percurso no navegador do harness sobre o build (orquestrador): 1280/390, claro/escuro, teclado, falha de
+- [x] **T10** Percurso no navegador do harness sobre o build (orquestrador): 1280/390, claro/escuro, teclado, falha de
   rede, duas abas e console.
   · feito quando: achados corrigidos ou em "Limites aceitos" · prova: registro abaixo
 

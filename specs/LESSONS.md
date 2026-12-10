@@ -12,6 +12,18 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 
 ## Lições
 
+### 2026-12-10 · 1.2 · Tela presa num texto velho ao voltar e avançar rápido
+
+- **Aconteceu:** o editor fica montado para não perder o foco no primeiro Salvar, e por isso não lia a versão nova que
+  o loader trazia. O implementador contornou a espera no teste em vez de relatar como defeito.
+- **Mudar:** teste que precisa de espera extra para passar é sinal de defeito; reproduzir antes de contornar.
+
+### 2026-12-10 · 1.2 · Contraste dos tokens só apareceu no axe do navegador
+
+- **Aconteceu:** o happy-dom não mede contraste; no navegador, o texto do botão primário e o selo "Novo" ficam abaixo
+  de 4,5:1, e a regra de contraste foi desligada no e2e.
+- **Mudar:** decidir os tokens com o dono e religar a regra (`e2e/support/axe.ts`).
+
 ### 2026-12-09 · 1.1 · E2E de "não perde a mudança" passava sem o código
 
 - **Aconteceu:** sem o envio ao sair da tela, o timer da fila gravava depois e o teste continuava verde.
