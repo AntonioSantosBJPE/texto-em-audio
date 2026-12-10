@@ -232,7 +232,7 @@ for (const theme of ['light', 'dark'] as const) {
 test.describe('C-16: celular (390 px)', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('passo 2: sem rolagem horizontal e com toque de 44 px', async ({ page }) => {
+  test('passo 2: sem rolagem horizontal e com toque de 44 px (botões e campos de texto)', async ({ page }) => {
     await createLoggedIn(page, 'Texto no celular', 'One. Two.\nThree. Four.');
     await stepButton(page, 2).click();
     await expect(translation(page, 1)).toBeVisible();
@@ -243,7 +243,12 @@ test.describe('C-16: celular (390 px)', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
     await translation(page, 1).fill('');
+    await page.getByRole('button', { name: 'Adicionar nota' }).first().click();
     const targets = {
+      'Tradução vazia': translation(page, 1),
+      'Tradução com texto': translation(page, 2),
+      'Tradução completa (campo)': page.getByRole('textbox', { name: 'Tradução completa' }),
+      Nota: page.getByRole('textbox', { name: 'Nota da frase 1' }),
       Salvar: page.getByRole('button', { name: 'Salvar', exact: true }),
       'Passo 1': stepButton(page, 1),
       'Passo 2': stepButton(page, 2),

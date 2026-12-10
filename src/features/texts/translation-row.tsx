@@ -36,7 +36,7 @@ function grow(element: HTMLTextAreaElement | null) {
 }
 
 const AREA =
-  'min-h-10 resize-none overflow-hidden rounded-[9px] bg-background px-[11px] py-2 text-[15.5px] leading-[1.45] [field-sizing:content]';
+  'min-h-10 max-desk:min-h-11 resize-none overflow-hidden rounded-[9px] bg-background px-[11px] py-2 text-[15.5px] leading-[1.45] [field-sizing:content]';
 
 // Uma frase do passo 2. Memoizada: digitar numa frase não redesenha as outras.
 export const TranslationRow = memo(function TranslationRow({
@@ -142,7 +142,7 @@ export const TranslationRow = memo(function TranslationRow({
               aria-label={`Nota da frase ${index + 1}`}
               aria-invalid={noteError !== undefined}
               aria-describedby={noteError === undefined ? undefined : `note-${key}-error`}
-              className="min-h-10 rounded-none border-0 bg-transparent px-0 pt-0.5 pb-0 font-sans text-sm leading-[1.45] [field-sizing:content] focus-visible:outline-0"
+              className="min-h-10 max-desk:min-h-11 rounded-none border-0 bg-transparent px-0 pt-0.5 pb-0 font-sans text-sm leading-[1.45] [field-sizing:content] focus-visible:outline-0"
               value={item.note}
               onChange={(event) => actions.setNote(key, event.target.value)}
               onBlur={() => {
