@@ -190,6 +190,89 @@ test('reabrir um texto para editar mostra a versão atual do servidor, não a do
   await other.close();
 });
 
+// Abre o texto pela lista (histórico: lista, edição), com a outra aba salvando depois.
+async function openFromList(page: Page, title: string) {
+  await page.getByRole('link', { name: 'Textos', exact: true }).first().click();
+  await page.getByRole('link', { name: title, exact: true }).click();
+  await expect(page).toHaveURL(EDIT_URL);
+  await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue(title);
+}
+
+// Atrasa as server functions (leitura) para que a ida à lista ainda esteja pendente quando se volta.
+async function slowServerFns(page: Page, ms: number) {
+  await page.route('**/_serverFn/**', async (route) => {
+    if (route.request().method() === 'GET') await new Promise((resolve) => setTimeout(resolve, ms));
+    return route.continue();
+  });
+}
+
+test.describe('voltar e avançar rápido', () => {
+  for (const [gap, delay] of [
+    [0, 400],
+    [30, 1500],
+    [30, 400],
+  ] as const) {
+    test(`sem mudanças, termina na versão atual do servidor (intervalo ${gap} ms, atraso ${delay} ms)`, async ({
+      page,
+    }) => {
+      const id = await createText(page, 'AAA');
+      await openFromList(page, 'AAA');
+      const other = await openSecondTab(page, id);
+      await saveInOtherTab(other, 'AAA novo');
+
+      await slowServerFns(page, delay);
+      await page.goBack();
+      await page.waitForTimeout(gap);
+      await page.goForward();
+      await expect(page).toHaveURL(EDIT_URL);
+      await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue('AAA novo', { timeout: 10_000 });
+      await expect(page.getByRole('status')).toHaveText('Salvo');
+      await other.close();
+    });
+  }
+
+  test('com mudanças não salvas, o digitado nunca é trocado sozinho', async ({ page }) => {
+    const id = await createText(page, 'AAA');
+    await openFromList(page, 'AAA');
+    const other = await openSecondTab(page, id);
+    await saveInOtherTab(other, 'AAA novo');
+
+    await page.getByRole('textbox', { name: 'Título' }).fill('AAA digitado');
+    await slowServerFns(page, 400);
+    await page.goBack();
+    await page.waitForTimeout(30);
+    await page.goForward();
+    // O aviso de saída pode surgir pela ida à lista; escolher ficar mantém a tela como está.
+    const dialog = page.getByRole('alertdialog', { name: 'Sair sem salvar?' });
+    if (await dialog.isVisible()) await dialog.getByRole('button', { name: 'Continuar editando' }).click();
+    await page.waitForTimeout(2000);
+    await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue('AAA digitado');
+    await expect(page.getByRole('status')).toHaveText('Mudanças não salvas');
+    // A tela segue numa versão velha: salvar vira o aviso de outra aba, sem sobrescrever.
+    await page.unroute('**/_serverFn/**');
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Este texto foi salvo em outra aba.' })).toBeVisible();
+    await other.reload();
+    await expect(other.getByRole('textbox', { name: 'Título' })).toHaveValue('AAA novo');
+    await other.close();
+  });
+
+  test('numa versão velha, salvar mostra o aviso de outra aba e não sobrescreve', async ({ page }) => {
+    const id = await createText(page, 'AAA');
+    await openFromList(page, 'AAA');
+    const other = await openSecondTab(page, id);
+    await saveInOtherTab(other, 'AAA novo');
+
+    // Digita, e só depois a outra aba salva: a tela fica com a revisão velha e mudanças não salvas.
+    await page.getByRole('textbox', { name: 'Título' }).fill('AAA da primeira');
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Este texto foi salvo em outra aba.' })).toBeVisible();
+    await other.reload();
+    await expect(other.getByRole('textbox', { name: 'Título' })).toHaveValue('AAA novo');
+    await other.close();
+  });
+});
+
 test.describe('C-18: sair com mudanças', () => {
   test('pergunta; "Continuar editando" mantém tudo; "Sair sem salvar" sai', async ({ page }) => {
     await openNew(page);
@@ -198,6 +281,8 @@ test.describe('C-18: sair com mudanças', () => {
     const dialog = page.getByRole('alertdialog', { name: 'Sair sem salvar?' });
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText('As mudanças deste texto serão perdidas.');
+    // O foco inicial é "Continuar editando": um Enter logo ao abrir não descarta nada.
+    await expect(dialog.getByRole('button', { name: 'Continuar editando' })).toBeFocused();
     await dialog.getByRole('button', { name: 'Continuar editando' }).click();
     await expect(dialog).toBeHidden();
     await expect(page).toHaveURL(/\/textos\/novo$/);

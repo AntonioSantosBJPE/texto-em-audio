@@ -240,6 +240,29 @@ export function useTextEditor({ source, onSaved }: { source: EditorSource; onSav
     if (meta.conflict !== null) void save(meta.conflict);
   }
 
+  // Troca o que está na tela pelo texto do servidor.
+  function showServerText(text: TextDocument) {
+    const values = valuesFromSource({ kind: 'edit', text });
+    setDefaults(values);
+    form.reset(values);
+    setCurrentKey(values.variants[0]?.key ?? '');
+    setErrors(EMPTY_ERRORS);
+    // Conta como mudança do servidor, não da pessoa, mas invalida um envio que ainda esteja no ar.
+    edits.current += 1;
+    dispatch({ type: 'loaded', revision: text.revision, number: text.number });
+  }
+
+  // Voltar e avançar rápido cancela a saída da tela e o editor segue montado, mas o loader traz uma revisão mais
+  // nova (outra aba salvou). Sem mudanças não salvas a tela acompanha o servidor; com elas, o digitado fica e o
+  // próximo Salvar cai no aviso de outra aba, pela revisão velha.
+  const serverText = source.kind === 'edit' ? source.text : undefined;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: só reage a uma revisão nova do servidor ou ao fim do envio/edição
+  useEffect(() => {
+    if (serverText === undefined || serverText.revision <= meta.revision) return;
+    if (meta.dirty || meta.saving || inFlight.current) return;
+    showServerText(serverText);
+  }, [serverText, meta.revision, meta.dirty, meta.saving]);
+
   // "Carregar a versão salva": descarta o que está na tela e mostra o que o servidor tem.
   async function loadSaved() {
     try {
@@ -248,14 +271,7 @@ export function useTextEditor({ source, onSaved }: { source: EditorSource; onSav
         dispatch({ type: 'failed' });
         return;
       }
-      const values = valuesFromSource({ kind: 'edit', text: result.text });
-      setDefaults(values);
-      form.reset(values);
-      setCurrentKey(values.variants[0]?.key ?? '');
-      setErrors(EMPTY_ERRORS);
-      // Conta como mudança do servidor, não da pessoa, mas invalida um envio que ainda esteja no ar.
-      edits.current += 1;
-      dispatch({ type: 'loaded', revision: result.text.revision, number: result.text.number });
+      showServerText(result.text);
       queryClient.setQueryData(textKeys.detail(textId), result);
       void queryClient.invalidateQueries({ queryKey: textKeys.list() });
       requestFocus({ field: 'title' });
