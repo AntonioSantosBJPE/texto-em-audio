@@ -48,6 +48,13 @@ function ActionsMenu({ text, actions }: { text: TextSummary; actions: CardAction
         <DropdownMenuItem onClick={() => void navigate({ to: '/textos/$textId/editar', params: { textId: text.id } })}>
           Editar
         </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() =>
+            void navigate({ to: '/textos/$textId/editar', params: { textId: text.id }, search: { passo: 2 } })
+          }
+        >
+          Traduções e notas
+        </DropdownMenuItem>
         {text.archived ? (
           <DropdownMenuItem onClick={() => actions.unarchive(text)}>Desarquivar</DropdownMenuItem>
         ) : (

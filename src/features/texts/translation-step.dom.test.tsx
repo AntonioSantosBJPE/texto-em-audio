@@ -619,6 +619,87 @@ describe('C-11: distribuir, editar uma sugerida, desfazer e salvar', () => {
   });
 });
 
+describe('C-12: passo 1 com traduções', () => {
+  const withExtras = () => {
+    const text = textWith({ fullTranslation: PT });
+    sentenceOf(text, 0, 0).translation = 'Eu sou Oliver.';
+    sentenceOf(text, 0, 1).translation = 'Eu sou enfermeira.';
+    sentenceOf(text, 0, 3).note = 'uma nota';
+    return text;
+  };
+  const openFull = (u: ReturnType<typeof user>) =>
+    u.click(screen.getByRole('button', { name: 'Editar texto completo' }));
+  const divideAgain = () => screen.getByRole('button', { name: 'Dividir de novo' });
+
+  it('"Dividir de novo" confirma com a quantidade de frases que perdem tradução ou nota', async () => {
+    const u = user();
+    renderEditor(edit(withExtras()));
+    await openFull(u);
+    await u.click(divideAgain());
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog.textContent).toContain(
+      'As frases serão refeitas, e as traduções e notas de 3 frases serão perdidas. A tradução completa continua.',
+    );
+    await u.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    await u.click(stepButton(2));
+    expect(tr(1).value).toBe('Eu sou Oliver.');
+    await u.click(stepButton(1));
+    await u.click(divideAgain());
+    await u.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Dividir de novo' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await u.click(save());
+    const sent = calls[0]?.input.variants[0];
+    expect(sent?.sentences.map((item) => [item.translation, item.note])).toEqual([
+      ['', ''],
+      ['', ''],
+      ['', ''],
+      ['', ''],
+    ]);
+    expect(sent?.fullTranslation).toBe(PT);
+  });
+
+  it('sem tradução nem nota não pergunta', async () => {
+    const u = user();
+    renderEditor(edit(textWith({ fullTranslation: PT })));
+    await openFull(u);
+    await u.click(divideAgain());
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Editar texto completo' })).toBeTruthy();
+  });
+
+  it('a variante por cópia leva traduções, notas e tradução completa; mudar uma não altera a outra', async () => {
+    const u = user();
+    renderEditor(edit(withExtras()));
+    await u.click(document.getElementById('variant-new') as HTMLElement);
+    const dialog = await screen.findByRole('dialog');
+    await u.type(within(dialog).getByRole('textbox', { name: 'Nome da variante atual' }), 'A');
+    await u.type(within(dialog).getByRole('textbox', { name: 'Nome da nova variante' }), 'B');
+    await u.click(within(dialog).getByRole('button', { name: 'Criar variante' }));
+    await u.click(stepButton(2));
+    expect([1, 2, 3, 4].map((n) => tr(n).value)).toEqual(['Eu sou Oliver.', 'Eu sou enfermeira.', '', '']);
+    expect(noteField(4).value).toBe('uma nota');
+    expect(full().value).toBe(PT);
+    await u.type(tr(1), ' (B)');
+    await u.type(noteField(4), ' (B)');
+    await u.type(full(), ' (B)');
+    await u.click(screen.getByRole('button', { name: /^A\s*\d/ }));
+    expect(tr(1).value).toBe('Eu sou Oliver.');
+    expect(noteField(4).value).toBe('uma nota');
+    expect(full().value).toBe(PT);
+  });
+
+  it('o aviso de idioma só aparece quando há tradução escrita', async () => {
+    const u = user();
+    renderEditor(edit(textWith()));
+    const warning = () => screen.queryByText('As traduções já escritas continuam como estão.');
+    expect(warning()).toBeNull();
+    await u.click(stepButton(2));
+    await u.type(tr(1), 'Oi');
+    await u.click(stepButton(1));
+    expect(warning()).not.toBeNull();
+  });
+});
+
 describe('C-15: 500 frases', () => {
   it('digitar numa frase não redesenha as outras', async () => {
     const sentences = Array.from({ length: 500 }, (_, index) => ({

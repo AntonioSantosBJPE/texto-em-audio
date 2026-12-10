@@ -152,7 +152,7 @@ describe('C-14: variantes', () => {
     const dialog = await openNew(u);
     await u.type(within(dialog).getByRole('textbox', { name: 'Nome da variante atual' }), 'A');
     await u.type(within(dialog).getByRole('textbox', { name: 'Nome da nova variante' }), 'B');
-    await u.click(within(dialog).getByRole('checkbox', { name: 'Começar com uma cópia das frases atuais' }));
+    await u.click(within(dialog).getByRole('checkbox', { name: 'Começar com uma cópia das frases e traduções' }));
     await u.click(within(dialog).getByRole('button', { name: 'Criar variante' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(pressedTab()).toBe('B');
@@ -235,7 +235,11 @@ describe('C-14: variantes', () => {
     await u.click(screen.getByRole('button', { name: 'Apagar' }));
     const dialog = screen.getByRole('alertdialog');
     expect(within(dialog).getByText('Apagar “Rápida”?')).toBeTruthy();
-    expect(within(dialog).getByText('As 2 frases desta variante saem do texto quando você salvar.')).toBeTruthy();
+    expect(
+      within(dialog).getByText(
+        'As 2 frases desta variante, com as traduções e as notas, saem do texto quando você salvar.',
+      ),
+    ).toBeTruthy();
     // O foco inicial é o botão seguro: um Enter logo ao abrir não pode apagar.
     await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Cancelar' })));
     await u.click(within(dialog).getByRole('button', { name: 'Cancelar' }));

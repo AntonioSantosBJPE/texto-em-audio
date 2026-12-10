@@ -68,9 +68,30 @@ describe('C-11: menu "⋯"', () => {
     const u = user();
     await u.click(screen.getByRole('button', { name: 'Ações do texto Na estação' }));
     expect(router.state.location.pathname).toBe('/textos');
-    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Editar', 'Arquivar', 'Apagar']);
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Editar',
+      'Traduções e notas',
+      'Arquivar',
+      'Apagar',
+    ]);
     await u.click(screen.getByRole('menuitem', { name: 'Editar' }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`/textos/${b().id}/editar`));
+    expect(router.state.location.search).toEqual({});
+  });
+
+  it('"Traduções e notas" abre o passo 2 do texto, na lista e nos arquivados', async () => {
+    const { router } = await renderScreens(structuredClone(db));
+    await menuOf(user(), 'Na estação', 'Traduções e notas');
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/textos/${b().id}/editar`));
+    expect(router.state.location.search).toEqual({ passo: 2 });
+    cleanup();
+    db.forEach((text) => {
+      text.archived = true;
+    });
+    const archived = await renderScreens(structuredClone(db), { url: '/textos/arquivados' });
+    await menuOf(user(), 'Na estação', 'Traduções e notas');
+    await waitFor(() => expect(archived.router.state.location.pathname).toBe(`/textos/${b().id}/editar`));
+    expect(archived.router.state.location.search).toEqual({ passo: 2 });
   });
 
   it('teclado: Enter abre, setas escolhem, Enter arquiva; Esc fecha e devolve o foco ao botão', async () => {
@@ -85,6 +106,8 @@ describe('C-11: menu "⋯"', () => {
     expect(document.activeElement).toBe(trigger);
     await u.keyboard('{Enter}');
     await screen.findByRole('menu');
+    await u.keyboard('{ArrowDown}');
+    expect(document.activeElement?.textContent).toBe('Traduções e notas');
     await u.keyboard('{ArrowDown}');
     expect(document.activeElement?.textContent).toBe('Arquivar');
     await u.keyboard('{Enter}');
@@ -112,6 +135,7 @@ describe('C-11: menu "⋯"', () => {
     await u.click(screen.getByRole('button', { name: 'Ações do texto Casa nova' }));
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
       'Editar',
+      'Traduções e notas',
       'Desarquivar',
       'Apagar',
     ]);

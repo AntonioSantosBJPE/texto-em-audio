@@ -203,8 +203,20 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange, st
         </div>
 
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3.5 desk:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)]">
-          <form.Subscribe selector={(state) => [state.values.language, state.values.translationLanguage] as const}>
-            {([language, translationLanguage]) => (
+          <form.Subscribe
+            selector={(state) =>
+              [
+                state.values.language,
+                state.values.translationLanguage,
+                state.values.variants.some(
+                  (variant) =>
+                    variant.fullTranslation.trim() !== '' ||
+                    variant.sentences.some((item) => item.translation.trim() !== ''),
+                ),
+              ] as const
+            }
+          >
+            {([language, translationLanguage, hasTranslations]) => (
               <>
                 <div>
                   <FieldLabel>Idioma do texto</FieldLabel>
@@ -235,6 +247,11 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange, st
                   />
                   {errors.translationLanguage !== undefined && (
                     <FieldError id="text-language-error">{errors.translationLanguage}</FieldError>
+                  )}
+                  {hasTranslations && (
+                    <p className="mt-2 text-[12.5px] text-muted-foreground">
+                      As traduções já escritas continuam como estão.
+                    </p>
                   )}
                 </div>
               </>
