@@ -104,8 +104,8 @@ Referência visual: `design-system.html`.
 ### Regras
 - A fase é o **status** do texto; os 3 modos ficam sempre acessíveis.
 - Mudar de fase abre uma **gaveta de autoavaliação** (60% / 80% / 95%).
-- Cadastro: divisão automática só na pontuação final; vírgula e dois-pontos
-  geram **sugestão** de divisão. Botão **"Distribuir nas frases vazias"**
+- Cadastro: divisão automática só na pontuação final e na quebra de linha;
+  vírgula e dois-pontos, à mão. Salva pelo botão **Salvar**. Botão **"Distribuir nas frases vazias"**
   preenche traduções por frase a partir da tradução completa.
 - Marcação: começa em 0.75×; a última frase fecha sozinha no fim do áudio;
   ajustar o fim de uma frase move o início da seguinte.

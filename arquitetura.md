@@ -9,7 +9,7 @@ O código é escrito por agentes: o que pode ser verificado por script vira gate
 
 - Um app só (TanStack Start), sem monorepo. Um worker futuro em Python (WhisperX) fica em `worker/`, com Dockerfile próprio.
 - Node 24, pnpm, TypeScript 7, Biome 2 (lint e formatação), Vitest. Versões exatas no `package.json`.
-- Código, pastas, banco e rotas em inglês; interface, documentos e commits em português.
+- Código, pastas e banco em inglês; interface, URLs, documentos e commits em português.
 - Interface só em português, sem i18n.
 
 ### Pastas
@@ -82,7 +82,8 @@ i18n, RLS/multi-tenant, prova de plano de consulta, camadas por módulo de API.
   `mark_offset_ms` (padrão 150), `timezone` (padrão `America/Recife`).
   As colunas entram na entrega que as usa: idiomas e meta na 1.1, `mark_offset_ms` na 1.5,
   `default_playback_rate` na 1.7, `timezone` na 1.9, limites de cards na 2.1.
-- `text`: `id`, `user_id`, `title`, `source_url`, `language`, `translation_language`,
+- `text`: `id`, `user_id`, `number` (sequencial por usuário, dado na criação, não muda),
+  `revision` (sobe a cada salvamento; o servidor recusa salvar sobre uma versão mais nova), `title`, `source_url`, `language`, `translation_language`,
   `phase` (`new` | `unraveling` | `practicing` | `mastering` | `done`), `notes` (markdown), `archived_at`.
 - `tag`: `id`, `user_id`, `name`. `text_tag`: `text_id`, `tag_id`.
 - `text_variant`: `id`, `text_id`, `label`, `position`, `audio_file_id`, `full_translation`.
@@ -190,8 +191,9 @@ Cada tipo de estado tem um lugar só.
 
 ### Cadastro em etapas
 
-- Cada etapa grava no servidor: a etapa 1 cria o texto, as seguintes o editam.
-- Texto sem áudio ou sem marcação aparece como "incompleto", com "continuar cadastro".
+- Cada etapa grava no servidor pelo botão Salvar; sair com mudanças não salvas pede confirmação.
+  A etapa 1 cria o texto, as seguintes o editam.
+- Texto sem frases, sem áudio ou sem marcação aparece como "incompleto"; a falta de tradução não conta.
 
 ## 5. Registro de eventos
 
@@ -331,7 +333,7 @@ Cada tipo de estado tem um lugar só.
 - Em cada PR: `gate:all`, e2e (Postgres e Garage como serviços), gitleaks, `pnpm audit`.
 - No merge para `main`: as mesmas checagens, imagem no GHCR (tag do commit + `latest`)
   e webhook do Coolify.
-- Repositório privado no GitHub, criado quando a primeira entrega for para PR.
+- Repositório público no GitHub.
 
 ### Ambientes e rollback
 

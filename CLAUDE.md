@@ -1,7 +1,7 @@
 # Texto em Áudio
 
 App de estudo de idiomas por texto e áudio (TanStack Start, Node 24, pnpm, TypeScript 7, Biome, Vitest).
-Código, pastas e rotas em inglês; interface, documentos e commits em português.
+Código e pastas em inglês; interface, URLs, documentos e commits em português.
 
 ## Onde está cada coisa
 
