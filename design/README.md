@@ -85,7 +85,8 @@ Referência visual: `design-system.html`.
   Cards (fase 2) e Progresso (fase 3) entram depois.
 - Tela inicial: **Hoje**.
 - **Mini-player persistente** acima da barra inferior enquanto houver áudio
-  tocando (playlist ou Dominar); a navegação não interrompe o áudio.
+  tocando (playlist ou Dominar); a navegação não interrompe o áudio. No computador, fica no pé do
+  menu lateral; com o menu recolhido, só tocar e pausar. No cadastro do celular, acima do Salvar.
 - Telas de estudo (Desvendar, Praticar, Dominar) **escondem a navegação** (foco);
   troca de modo pelo seletor no topo.
 

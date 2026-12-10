@@ -40,4 +40,4 @@ Cada fase termina com o verificador (Sonnet, contexto novo). A fase seguinte só
 
 ## Despachos
 
-- (vazio)
+- 2026-12-10: dono aprovou protótipo, spec, plano, fila só no motor, trecho na 1.5 e mini-player no pé do menu.
