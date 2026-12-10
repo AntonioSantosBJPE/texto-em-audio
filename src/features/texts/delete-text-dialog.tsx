@@ -70,7 +70,7 @@ export function DeleteTextDialog({
       >
         <AlertDialogTitle>Apagar “{current?.title}”?</AlertDialogTitle>
         <AlertDialogDescription>
-          O texto, as frases e as notas somem de vez.
+          O texto, as frases, as notas e o áudio somem de vez.
           {current?.archived === true ? '' : ' Para só tirar da lista, arquive.'}
         </AlertDialogDescription>
         {failed && (

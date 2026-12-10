@@ -238,7 +238,7 @@ describe('C-14: variantes', () => {
     expect(within(dialog).getByText('Apagar “Rápida”?')).toBeTruthy();
     expect(
       within(dialog).getByText(
-        'As 2 frases desta variante, com as traduções e as notas, saem do texto quando você salvar.',
+        'As 2 frases desta variante, com as traduções, as notas e o áudio, saem do texto quando você salvar.',
       ),
     ).toBeTruthy();
     // O foco inicial é o botão seguro: um Enter logo ao abrir não pode apagar.

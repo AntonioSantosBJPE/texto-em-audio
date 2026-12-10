@@ -60,6 +60,13 @@ function ActionsMenu({ text, actions }: { text: TextSummary; actions: CardAction
         >
           Traduções e notas
         </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() =>
+            void navigate({ to: '/textos/$textId/editar', params: { textId: text.id }, search: { passo: 3 } })
+          }
+        >
+          Áudio
+        </DropdownMenuItem>
         {text.archived ? (
           <DropdownMenuItem onClick={() => actions.unarchive(text)}>Desarquivar</DropdownMenuItem>
         ) : (
