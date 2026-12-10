@@ -1,0 +1,122 @@
+import { randomUUID } from 'node:crypto';
+import { eq } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { migrate } from 'drizzle-orm/node-postgres/migrator';
+import { Pool } from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { newId } from '@/shared/lib/id';
+import type { Db } from '../db/client';
+import * as schema from '../db/schema';
+import { sentence, tag, textTable, user } from '../db/schema';
+import { listUserTags, readText, saveText } from './texts';
+import { asInput, draft } from './texts.fixtures';
+
+// Conexões de verdade (a transação do `useTestDb` usa uma só e não enfileira nada): prova a trava do usuário e da
+// linha do texto. Banco próprio desta suíte, criado e apagado aqui, como em settings.concurrency.db.test.ts.
+const DB_NAME = `app_test_texts_${randomUUID().replaceAll('-', '')}`;
+
+function withDatabase(url: string, database: string) {
+  const parsed = new URL(url);
+  parsed.pathname = `/${database}`;
+  return parsed.toString();
+}
+
+describe('textos (gravações simultâneas)', () => {
+  let pool: Pool;
+  let db: Db;
+
+  beforeAll(async () => {
+    const base = process.env.TEST_DATABASE_URL ?? '';
+    const admin = new Pool({ connectionString: withDatabase(base, 'postgres'), max: 1 });
+    try {
+      await admin.query(`create database ${DB_NAME}`);
+    } finally {
+      await admin.end();
+    }
+    pool = new Pool({ connectionString: withDatabase(base, DB_NAME), max: 10 });
+    db = drizzle(pool, { schema, casing: 'snake_case' });
+    await migrate(db, { migrationsFolder: 'src/server/db/migrations' });
+  });
+  afterAll(async () => {
+    await pool.end();
+    const admin = new Pool({ connectionString: withDatabase(process.env.TEST_DATABASE_URL ?? '', 'postgres'), max: 1 });
+    try {
+      await admin.query(`drop database if exists ${DB_NAME} with (force)`);
+    } finally {
+      await admin.end();
+    }
+  });
+
+  async function freshUser() {
+    const id = newId();
+    await db.insert(user).values({ id, name: 'corrida', email: `corrida-${id}@exemplo.com` });
+    return id;
+  }
+
+  // A janela da corrida é curta: repete com várias contas ao mesmo tempo.
+  const ROUNDS = 12;
+  const rounds = <T>(run: (userId: string) => Promise<T>) =>
+    Promise.all(Array.from({ length: ROUNDS }, async () => run(await freshUser())));
+
+  it('C-07: criações simultâneas do mesmo usuário recebem números diferentes e seguidos', async () => {
+    const all = await rounds(async (userId) => {
+      const results = await Promise.all(Array.from({ length: 4 }, () => saveText(db, userId, draft())));
+      return results.map((result) => (result.status === 'saved' ? result.text.number : -1)).sort();
+    });
+    for (const numbers of all) expect(numbers).toEqual([1, 2, 3, 4]);
+  });
+
+  it('C-07: a mesma criação enviada duas vezes ao mesmo tempo gera um texto só', async () => {
+    const all = await rounds(async (userId) => {
+      const input = draft({ tags: ['igual'] });
+      const results = await Promise.all([saveText(db, userId, input), saveText(db, userId, input)]);
+      const texts = await db.select().from(textTable).where(eq(textTable.userId, userId));
+      const sentences = await db.select({ id: sentence.id }).from(sentence);
+      return { results, texts, sentences: sentences.length };
+    });
+    for (const { results, texts } of all) {
+      expect(results.map((result) => result.status)).toEqual(['saved', 'saved']);
+      expect(texts).toHaveLength(1);
+      expect(texts[0]).toMatchObject({ number: 1, revision: 1 });
+    }
+  });
+
+  it('C-08: dois salvamentos da mesma versão: um grava, o outro é recusado', async () => {
+    const all = await rounds(async (userId) => {
+      const first = await saveText(db, userId, draft());
+      if (first.status !== 'saved') throw new Error('criação falhou');
+      const results = await Promise.all([
+        saveText(db, userId, asInput(first.text, { title: 'A' })),
+        saveText(db, userId, asInput(first.text, { title: 'B' })),
+      ]);
+      const stored = await readText(db, userId, first.text.id);
+      return { results, stored };
+    });
+    for (const { results, stored } of all) {
+      expect(results.map((result) => result.status).sort()).toEqual(['conflict', 'saved']);
+      const winner = results.find((result) => result.status === 'saved');
+      expect(winner?.status === 'saved' ? winner.text.title : undefined).toBe(stored?.title);
+      expect(stored?.revision).toBe(2);
+    }
+  });
+
+  it('C-10: tirar a tag de um texto enquanto outro a usa não perde o vínculo do outro', async () => {
+    const all = await rounds(async (userId) => {
+      const first = await saveText(db, userId, draft({ tags: ['partilhada'] }));
+      if (first.status !== 'saved') throw new Error('criação falhou');
+      const [removed, added] = await Promise.all([
+        saveText(db, userId, asInput(first.text, { tags: [] })),
+        saveText(db, userId, draft({ tags: ['partilhada'] })),
+      ]);
+      const second = added.status === 'saved' ? await readText(db, userId, added.text.id) : null;
+      const tagRows = await db.select().from(tag).where(eq(tag.userId, userId));
+      return { removed, added, second, tags: await listUserTags(db, userId), tagRows: tagRows.length };
+    });
+    for (const { removed, added, second, tags, tagRows } of all) {
+      expect(tagRows).toBe(1);
+      expect([removed.status, added.status]).toEqual(['saved', 'saved']);
+      expect(second?.tags).toEqual(['partilhada']);
+      expect(tags).toEqual(['partilhada']);
+    }
+  });
+});

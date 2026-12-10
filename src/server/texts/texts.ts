@@ -1,0 +1,299 @@
+import { and, asc, count, desc, eq, inArray, notExists, notInArray, sql } from 'drizzle-orm';
+import { isLanguage } from '@/domain/settings';
+import {
+  PHASES,
+  type Phase,
+  type TextDocument,
+  type TextInput,
+  type TextSummary,
+  type VariantDocument,
+} from '@/domain/texts';
+import { newId } from '@/shared/lib/id';
+import type { Db } from '../db/client';
+import { sentence, tag, textTable, textTag, textVariant } from '../db/schema';
+
+// O teste usa a conexão da transação; o app, o pool. Os dois têm a mesma interface de consulta.
+type Executor = Pick<Db, 'select' | 'insert' | 'update' | 'delete' | 'execute' | 'transaction'>;
+
+export type SaveTextResult =
+  | { status: 'saved'; text: TextDocument }
+  | { status: 'conflict'; currentRevision: number }
+  | { status: 'not-found' };
+
+type TextRow = typeof textTable.$inferSelect;
+
+const isPhase = (value: string): value is Phase => PHASES.some((phase) => phase === value);
+
+async function loadDocument(db: Executor, row: TextRow): Promise<TextDocument> {
+  if (!isLanguage(row.language) || !isLanguage(row.translationLanguage) || !isPhase(row.phase)) {
+    throw new Error('Idioma ou fase desconhecidos em text');
+  }
+  const variants = await db
+    .select()
+    .from(textVariant)
+    .where(eq(textVariant.textId, row.id))
+    .orderBy(asc(textVariant.position));
+  const sentences =
+    variants.length === 0
+      ? []
+      : await db
+          .select()
+          .from(sentence)
+          .where(
+            inArray(
+              sentence.variantId,
+              variants.map((variant) => variant.id),
+            ),
+          )
+          .orderBy(asc(sentence.position));
+  const tags = await db
+    .select({ name: tag.name })
+    .from(textTag)
+    .innerJoin(tag, eq(tag.id, textTag.tagId))
+    .where(eq(textTag.textId, row.id))
+    .orderBy(asc(textTag.position));
+  return {
+    id: row.id,
+    number: row.number,
+    revision: row.revision,
+    title: row.title,
+    sourceUrl: row.sourceUrl,
+    language: row.language,
+    translationLanguage: row.translationLanguage,
+    phase: row.phase,
+    notes: row.notes,
+    tags: tags.map((item) => item.name),
+    variants: variants.map(
+      (variant): VariantDocument => ({
+        id: variant.id,
+        label: variant.label,
+        sentences: sentences
+          .filter((item) => item.variantId === variant.id)
+          .map((item) => ({ id: item.id, original: item.original, endsParagraph: item.endsParagraph })),
+      }),
+    ),
+  };
+}
+
+// Texto que não existe e texto de outro usuário são o mesmo resultado: `null`.
+export async function readText(db: Executor, userId: string, id: string): Promise<TextDocument | null> {
+  const [row] = await db
+    .select()
+    .from(textTable)
+    .where(and(eq(textTable.id, id), eq(textTable.userId, userId)));
+  return row ? loadDocument(db, row) : null;
+}
+
+export async function listUserTags(db: Executor, userId: string): Promise<string[]> {
+  const rows = await db.select({ name: tag.name }).from(tag).where(eq(tag.userId, userId)).orderBy(asc(tag.name));
+  return rows.map((row) => row.name);
+}
+
+export async function listTexts(db: Executor, userId: string): Promise<TextSummary[]> {
+  const rows = await db.select().from(textTable).where(eq(textTable.userId, userId)).orderBy(desc(textTable.number));
+  if (rows.length === 0) return [];
+  const textIds = rows.map((row) => row.id);
+  const tagRows = await db
+    .select({ textId: textTag.textId, name: tag.name })
+    .from(textTag)
+    .innerJoin(tag, eq(tag.id, textTag.tagId))
+    .where(inArray(textTag.textId, textIds))
+    .orderBy(asc(textTag.position));
+  const variantRows = await db
+    .select({ id: textVariant.id, textId: textVariant.textId })
+    .from(textVariant)
+    .where(inArray(textVariant.textId, textIds))
+    .orderBy(asc(textVariant.position));
+  const firstVariant = new Map<string, string>();
+  for (const variant of variantRows)
+    if (!firstVariant.has(variant.textId)) firstVariant.set(variant.textId, variant.id);
+  const counts =
+    firstVariant.size === 0
+      ? []
+      : await db
+          .select({ variantId: sentence.variantId, total: count() })
+          .from(sentence)
+          .where(inArray(sentence.variantId, [...firstVariant.values()]))
+          .groupBy(sentence.variantId);
+  const totalByVariant = new Map(counts.map((row) => [row.variantId, row.total]));
+  return rows.map((row) => {
+    const variantId = firstVariant.get(row.id);
+    if (!isPhase(row.phase)) throw new Error('Fase desconhecida em text');
+    return {
+      id: row.id,
+      number: row.number,
+      title: row.title,
+      phase: row.phase,
+      tags: tagRows.filter((item) => item.textId === row.id).map((item) => item.name),
+      sentenceCount: variantId === undefined ? 0 : (totalByVariant.get(variantId) ?? 0),
+    };
+  });
+}
+
+// Compara o conteúdo, sem IDs: o reenvio de uma resposta perdida traz frases sem ID.
+function sameContent(current: TextDocument, input: TextInput): boolean {
+  return (
+    current.title === input.title &&
+    current.sourceUrl === input.sourceUrl &&
+    current.language === input.language &&
+    current.translationLanguage === input.translationLanguage &&
+    current.notes === input.notes &&
+    JSON.stringify(current.tags) === JSON.stringify(input.tags) &&
+    JSON.stringify(current.variants.map((v) => [v.label, v.sentences.map((s) => [s.original, s.endsParagraph])])) ===
+      JSON.stringify(input.variants.map((v) => [v.label, v.sentences.map((s) => [s.original, s.endsParagraph])]))
+  );
+}
+
+async function writeVariantsAndSentences(db: Executor, textId: string, input: TextInput) {
+  const existingVariants = await db
+    .select({ id: textVariant.id })
+    .from(textVariant)
+    .where(eq(textVariant.textId, textId));
+  const ownedVariants = new Set(existingVariants.map((row) => row.id));
+  const sentenceOwner = new Map<string, string>();
+  if (ownedVariants.size > 0) {
+    const owned = await db
+      .select({ id: sentence.id, variantId: sentence.variantId })
+      .from(sentence)
+      .where(inArray(sentence.variantId, [...ownedVariants]));
+    for (const row of owned) sentenceOwner.set(row.id, row.variantId);
+  }
+
+  // ID que não é da variante (ou do texto) do usuário vale como novo, sem dizer se existe em outro lugar.
+  const usedVariants = new Set<string>();
+  const usedSentences = new Set<string>();
+  const variantRows: (typeof textVariant.$inferInsert)[] = [];
+  const sentenceRows: (typeof sentence.$inferInsert)[] = [];
+  input.variants.forEach((variant, variantPosition) => {
+    const keepVariant = variant.id !== undefined && ownedVariants.has(variant.id) && !usedVariants.has(variant.id);
+    const variantId = keepVariant && variant.id !== undefined ? variant.id : newId();
+    usedVariants.add(variantId);
+    variantRows.push({ id: variantId, textId, label: variant.label, position: variantPosition });
+    variant.sentences.forEach((item, position) => {
+      const keep = item.id !== undefined && sentenceOwner.get(item.id) === variantId && !usedSentences.has(item.id);
+      const sentenceId = keep && item.id !== undefined ? item.id : newId();
+      usedSentences.add(sentenceId);
+      sentenceRows.push({
+        id: sentenceId,
+        variantId,
+        position,
+        original: item.original,
+        endsParagraph: item.endsParagraph,
+      });
+    });
+  });
+
+  const keptVariantIds = variantRows.map((row) => row.id ?? '');
+  await db
+    .insert(textVariant)
+    .values(variantRows)
+    .onConflictDoUpdate({
+      target: textVariant.id,
+      set: { label: sql.raw('excluded.label'), position: sql.raw('excluded.position'), updatedAt: new Date() },
+    });
+  await db.delete(textVariant).where(and(eq(textVariant.textId, textId), notInArray(textVariant.id, keptVariantIds)));
+  const keptSentenceIds = sentenceRows.map((row) => row.id ?? '');
+  await db
+    .delete(sentence)
+    .where(
+      keptSentenceIds.length === 0
+        ? inArray(sentence.variantId, keptVariantIds)
+        : and(inArray(sentence.variantId, keptVariantIds), notInArray(sentence.id, keptSentenceIds)),
+    );
+  if (sentenceRows.length > 0) {
+    await db
+      .insert(sentence)
+      .values(sentenceRows)
+      .onConflictDoUpdate({
+        target: sentence.id,
+        set: {
+          position: sql.raw('excluded.position'),
+          original: sql.raw('excluded.original'),
+          endsParagraph: sql.raw('excluded.ends_paragraph'),
+          updatedAt: new Date(),
+        },
+      });
+  }
+}
+
+async function writeTags(db: Executor, userId: string, textId: string, names: readonly string[]) {
+  await db.delete(textTag).where(eq(textTag.textId, textId));
+  if (names.length > 0) {
+    await db
+      .insert(tag)
+      .values(names.map((name) => ({ id: newId(), userId, name })))
+      .onConflictDoNothing({ target: [tag.userId, tag.name] });
+    const rows = await db
+      .select({ id: tag.id, name: tag.name })
+      .from(tag)
+      .where(and(eq(tag.userId, userId), inArray(tag.name, [...names])));
+    const idByName = new Map(rows.map((row) => [row.name, row.id]));
+    await db.insert(textTag).values(
+      names.map((name, position) => {
+        const tagId = idByName.get(name);
+        if (tagId === undefined) throw new Error('tag sumiu durante a transação');
+        return { textId, tagId, position };
+      }),
+    );
+  }
+  // Tag sem texto some. Roda sob a trava do usuário, então nenhum outro salvamento está ligando a tag agora.
+  await db
+    .delete(tag)
+    .where(
+      and(eq(tag.userId, userId), notExists(db.select({ one: sql`1` }).from(textTag).where(eq(textTag.tagId, tag.id)))),
+    );
+}
+
+// Grava o documento inteiro numa transação. A trava do usuário (advisory) ordena criações, números e tags; a linha
+// do texto é travada ao conferir a versão. Tudo ou nada: qualquer erro desfaz.
+export async function saveText(db: Executor, userId: string, input: TextInput): Promise<SaveTextResult> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`text-save:${userId}`}, 0))`);
+    const [existing] = await tx
+      .select()
+      .from(textTable)
+      .where(and(eq(textTable.id, input.id), eq(textTable.userId, userId)))
+      .for('update');
+
+    const fields = {
+      title: input.title,
+      sourceUrl: input.sourceUrl,
+      language: input.language,
+      translationLanguage: input.translationLanguage,
+      notes: input.notes,
+    };
+    let row: TextRow;
+    if (!existing) {
+      if (input.revision !== 0) return { status: 'not-found' };
+      const [next] = await tx
+        .select({ value: sql<number>`coalesce(max(${textTable.number}), 0) + 1` })
+        .from(textTable)
+        .where(eq(textTable.userId, userId));
+      const [created] = await tx
+        .insert(textTable)
+        .values({ id: input.id, userId, number: next?.value ?? 1, ...fields })
+        .onConflictDoNothing({ target: textTable.id })
+        .returning();
+      // O ID já existe e é de outro usuário: responde como inexistente.
+      if (!created) return { status: 'not-found' };
+      row = created;
+    } else if (existing.revision !== input.revision) {
+      const current = await loadDocument(tx, existing);
+      return sameContent(current, input)
+        ? { status: 'saved', text: current }
+        : { status: 'conflict', currentRevision: existing.revision };
+    } else {
+      const [updated] = await tx
+        .update(textTable)
+        .set({ ...fields, revision: existing.revision + 1 })
+        .where(eq(textTable.id, existing.id))
+        .returning();
+      if (!updated) throw new Error('text sumiu durante a transação');
+      row = updated;
+    }
+
+    await writeVariantsAndSentences(tx, row.id, input);
+    await writeTags(tx, userId, row.id, input.tags);
+    return { status: 'saved', text: await loadDocument(tx, row) };
+  });
+}

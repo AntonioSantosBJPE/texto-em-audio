@@ -71,3 +71,31 @@ export function variantLabelProblems(labels: readonly string[]): VariantLabelPro
   });
   return problems;
 }
+
+export type SentenceDocument = { id: string; original: string; endsParagraph: boolean };
+export type VariantDocument = { id: string; label: string; sentences: SentenceDocument[] };
+
+// O texto como está gravado: o que o servidor devolve ao ler e ao salvar.
+export type TextDocument = {
+  id: string;
+  number: number;
+  revision: number;
+  title: string;
+  sourceUrl: string | null;
+  language: Language;
+  translationLanguage: Language;
+  phase: Phase;
+  notes: string;
+  tags: string[];
+  variants: VariantDocument[];
+};
+
+export type TextSummary = {
+  id: string;
+  number: number;
+  title: string;
+  phase: Phase;
+  tags: string[];
+  // Frases da primeira variante.
+  sentenceCount: number;
+};
