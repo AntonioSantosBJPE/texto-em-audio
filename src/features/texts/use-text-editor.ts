@@ -141,13 +141,21 @@ export function useTextEditor({ source, onSaved }: { source: EditorSource; onSav
     }));
   }
 
-  function updateVariants(update: (variants: VariantState[]) => VariantState[]) {
+  // `silent`: mudança de modo da tela que não altera o conteúdo.
+  function updateVariants(update: (variants: VariantState[]) => VariantState[], options?: { silent?: boolean }) {
     form.setFieldValue('variants', update(form.state.values.variants));
-    markEdited();
+    if (options?.silent !== true) markEdited();
   }
 
-  function updateVariant(variantKey: string, update: (variant: VariantState) => VariantState) {
-    updateVariants((variants) => variants.map((variant) => (variant.key === variantKey ? update(variant) : variant)));
+  function updateVariant(
+    variantKey: string,
+    update: (variant: VariantState) => VariantState,
+    options?: { silent?: boolean },
+  ) {
+    updateVariants(
+      (variants) => variants.map((variant) => (variant.key === variantKey ? update(variant) : variant)),
+      options,
+    );
   }
 
   function cacheSaved(text: TextDocument) {
