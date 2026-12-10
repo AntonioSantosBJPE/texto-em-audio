@@ -5,14 +5,14 @@ Cada fase termina com o verificador (Sonnet, contexto novo). A fase seguinte só
 
 ## Fase 1: endereço e motor
 
-- [ ] **T01** Assinatura de leitura no `StorageAdapter`, com janela de 6 h e relógio injetado. Começa provando no Garage a data
+- [x] **T01** Assinatura de leitura no `StorageAdapter`, com janela de 6 h e relógio injetado. Começa provando no Garage a data
   de assinatura escolhida, `Range`, tipo e cache assinados; se a data não funcionar, parar e relatar.
   · feito quando: C-01, C-02 · prova: C-01, C-02
-- [ ] **T02** Consulta dos áudios para tocar, com dono e limite.
+- [x] **T02** Consulta dos áudios para tocar, com dono e limite.
   · feito quando: C-03 · prova: C-03
-- [ ] **T03** Motor com um áudio: estados, laço, posição, falha, renovação, corridas e hooks.
+- [x] **T03** Motor com um áudio: estados, laço, posição, falha, renovação, corridas e hooks.
   · feito quando: C-04, C-06 e C-07 no unitário · prova: C-04, C-06, C-07
-- [ ] **T04** Fila, dados guardados no aparelho e Media Session.
+- [x] **T04** Fila, dados guardados no aparelho e Media Session.
   · feito quando: C-05, C-08, C-09 · prova: C-05, C-08, C-09
 - [ ] **T05** Verificação da fase 1.
 
@@ -36,7 +36,16 @@ Cada fase termina com o verificador (Sonnet, contexto novo). A fase seguinte só
 
 | Critério | Prova | Estado |
 |---|---|---|
-| C-01 a C-19 | | pendente |
+| C-01 | `src/server/storage/s3-storage.test.ts` (4 testes, relógio fixo, mutação da data de assinatura derruba 2) | ok |
+| C-02 | `e2e/storage.e2e.ts`, bloco "URL de leitura" no Garage: GET 200, Range 206, tipo e cache assinados, MP3 tocando no Chromium, adulterar o tipo dá 403, vencida dá 400 | ok |
+| C-03 | `src/server/audio/playback.db.test.ts` (dono, pendente, sem áudio, 500/501) e `src/features/player/player.server.db.test.ts` (401, 500, entrada inválida) | ok |
+| C-04 | `src/shared/audio/player-engine.test.ts` (estados, ±5 s, laço, servidor vazio em `use-player.server.test.ts`, hooks em `use-player.dom.test.tsx`) | ok |
+| C-05 | `src/shared/audio/player-queue.test.ts` | ok |
+| C-06 | `src/shared/audio/player-engine.test.ts`, bloco C-06 (e2e da rede fica para a T09) | ok (unitário) |
+| C-07 | `src/shared/audio/player-engine.test.ts` e `player-queue.test.ts`, blocos C-07, confirmados por mutação | ok |
+| C-08 | `player-store.test.ts`, `player-persistence.test.ts`, `player-lifecycle.test.ts` | ok |
+| C-09 | `src/shared/audio/media-session.test.ts` | ok |
+| C-10 a C-19 | | pendente |
 
 ## Despachos
 

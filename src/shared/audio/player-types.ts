@@ -1,4 +1,5 @@
 import type { PlayableAudio } from '@/domain/audio';
+import type { PlayerStore } from './player-store';
 
 export type { PlayableAudio };
 
@@ -51,6 +52,7 @@ export interface AudioElementLike {
 export type PlayerDeps = {
   element: AudioElementLike;
   fetchPlayable: FetchPlayable;
+  store: PlayerStore;
   now: () => number;
   raf: (callback: () => void) => unknown;
   cancelRaf: (handle: unknown) => void;
@@ -60,5 +62,8 @@ export type PlayerDeps = {
 };
 
 export const SKIP_MS = 5000;
+// "Anterior" com mais que isto tocado volta ao começo em vez de ir ao áudio anterior.
+export const PREVIOUS_RESTARTS_AFTER_MS = 3000;
+export const SAVE_EVERY_MS = 5000;
 // URL com menos que isto de validade já não é reaproveitada.
 export const URL_MIN_VALIDITY_MS = 5 * 60 * 1000;

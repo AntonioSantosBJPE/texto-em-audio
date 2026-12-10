@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import { createPlayerStore, type StorageLike } from './player-store';
 import type { AudioElementLike, PlayableAudio, PlayerDeps } from './player-types';
 
 // Elemento falso fiel ao navegador no que o motor usa: `play()` devolve uma promessa que só resolve quando começa a
@@ -122,6 +123,32 @@ export class FakeAudioElement implements AudioElementLike {
   }
 }
 
+// localStorage falso; `blocked` imita o aparelho que lança só de ler ou gravar.
+export class FakeStorage implements StorageLike {
+  readonly data = new Map<string, string>();
+  blocked = false;
+  writes = 0;
+
+  getItem(key: string): string | null {
+    if (this.blocked) throw new DOMException('bloqueado', 'SecurityError');
+    return this.data.get(key) ?? null;
+  }
+
+  setItem(key: string, value: string): void {
+    if (this.blocked) throw new DOMException('bloqueado', 'SecurityError');
+    this.writes++;
+    this.data.set(key, value);
+  }
+
+  removeItem(key: string): void {
+    if (this.blocked) throw new DOMException('bloqueado', 'SecurityError');
+    this.data.delete(key);
+  }
+}
+
+// IDs de variante válidos (o que o aparelho guarda é conferido como UUID).
+export const variantId = (n: number) => `019f0000-0000-7000-8000-${String(n).padStart(12, '0')}`;
+
 export function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (error: unknown) => void;
@@ -157,12 +184,13 @@ export type Rig = ReturnType<typeof createRig>;
 // `catalog` tem; `hold()` deixa a próxima resposta pendente até o teste liberar.
 export function createRig(catalog: PlayableAudio[] = []) {
   const element = new FakeAudioElement();
+  const storage = new FakeStorage();
   const state = { now: NOW, visible: true, nextFrame: 1 };
   const frames = new Map<number, () => void>();
   const visibilityListeners = new Set<() => void>();
   const intervals = new Map<number, { callback: () => void; ms: number }>();
-  const held: ReturnType<typeof deferred<PlayableAudio[]>>[] = [];
-  let holdNext = 0;
+  // Cada `hold()` cria a resposta pendente da próxima consulta; as consultas as pegam na ordem.
+  const holds: ReturnType<typeof deferred<PlayableAudio[]>>[] = [];
   let failNext = 0;
   const entries = new Map(catalog.map((item) => [item.variantId, item]));
 
@@ -172,18 +200,15 @@ export function createRig(catalog: PlayableAudio[] = []) {
       failNext--;
       throw new Error('sem rede');
     }
-    if (holdNext > 0) {
-      holdNext--;
-      const pending = deferred<PlayableAudio[]>();
-      held.push(pending);
-      return pending.promise;
-    }
+    const pending = holds.shift();
+    if (pending) return pending.promise;
     return answer();
   });
 
   const deps: PlayerDeps = {
     element,
     fetchPlayable,
+    store: createPlayerStore(storage),
     now: () => state.now,
     raf: (callback) => {
       const handle = state.nextFrame++;
@@ -214,6 +239,7 @@ export function createRig(catalog: PlayableAudio[] = []) {
 
   return {
     element,
+    storage,
     deps,
     fetchPlayable,
     catalog: entries,
@@ -239,14 +265,11 @@ export function createRig(catalog: PlayableAudio[] = []) {
     },
     // A próxima consulta fica pendente; devolve o que libera a resposta.
     hold: () => {
-      holdNext++;
+      const pending = deferred<PlayableAudio[]>();
+      holds.push(pending);
       return {
-        release: (items?: PlayableAudio[]) => {
-          const pending = held.shift();
-          if (!pending) throw new Error('nenhuma consulta pendente');
-          pending.resolve(items ?? []);
-        },
-        reject: () => held.shift()?.reject(new Error('sem rede')),
+        release: (items: PlayableAudio[] = []) => pending.resolve(items),
+        reject: () => pending.reject(new Error('sem rede')),
       };
     },
     failNextFetch: () => {

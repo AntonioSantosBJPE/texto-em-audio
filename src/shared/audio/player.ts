@@ -1,4 +1,6 @@
+import { bindMediaSession, type MediaSessionLike } from './media-session';
 import { PlayerEngine } from './player-engine';
+import { browserStorage, createPlayerStore } from './player-store';
 import type { FetchPlayable, PlayerDeps } from './player-types';
 
 let configured: { fetchPlayable: FetchPlayable; overrides: Partial<PlayerDeps> } | null = null;
@@ -9,10 +11,29 @@ export function configurePlayer(fetchPlayable: FetchPlayable, overrides: Partial
   configured = { fetchPlayable, overrides };
 }
 
+// Grava o ponto quando a página some (guia em segundo plano, fechar, navegar para fora).
+export function bindPageLifecycle(
+  engine: PlayerEngine,
+  page: Pick<EventTarget, 'addEventListener' | 'removeEventListener'>,
+  isHidden: () => boolean,
+): () => void {
+  const onHide = () => engine.flush();
+  const onVisibility = () => {
+    if (isHidden()) engine.flush();
+  };
+  page.addEventListener('pagehide', onHide);
+  page.addEventListener('visibilitychange', onVisibility);
+  return () => {
+    page.removeEventListener('pagehide', onHide);
+    page.removeEventListener('visibilitychange', onVisibility);
+  };
+}
+
 function createBrowserPlayer({ fetchPlayable, overrides }: NonNullable<typeof configured>): PlayerEngine {
-  return new PlayerEngine({
+  const engine = new PlayerEngine({
     element: new Audio(),
     fetchPlayable,
+    store: createPlayerStore(browserStorage()),
     now: () => Date.now(),
     raf: (callback) => requestAnimationFrame(callback),
     cancelRaf: (handle) => cancelAnimationFrame(handle as number),
@@ -29,6 +50,13 @@ function createBrowserPlayer({ fetchPlayable, overrides }: NonNullable<typeof co
     },
     ...overrides,
   });
+  bindPageLifecycle(engine, window, () => document.visibilityState === 'hidden');
+  const mediaSession =
+    'mediaSession' in navigator && typeof MediaMetadata !== 'undefined'
+      ? (navigator.mediaSession as unknown as MediaSessionLike)
+      : null;
+  bindMediaSession(engine, mediaSession, (init) => new MediaMetadata(init));
+  return engine;
 }
 
 // O motor é do navegador: no servidor, estado de módulo seria compartilhado entre usuários e não há elemento de áudio.

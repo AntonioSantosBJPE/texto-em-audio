@@ -6,6 +6,8 @@ import {
   type PlayerDeps,
   type PlayerState,
   type PlayerStatus,
+  PREVIOUS_RESTARTS_AFTER_MS,
+  SAVE_EVERY_MS,
   SKIP_MS,
   URL_MIN_VALIDITY_MS,
 } from './player-types';
@@ -49,6 +51,7 @@ export class PlayerEngine {
   private resumeAtMs = 0;
   private userId: string | null = null;
   private rafHandle: unknown = null;
+  private saveHandle: unknown = null;
 
   constructor(deps: PlayerDeps) {
     this.deps = deps;
@@ -114,7 +117,7 @@ export class PlayerEngine {
     }
     this.queue = [...variantIds];
     this.index = startIndex;
-    this.loadAt(startIndex, true, 0, false, () => this.closeInternal());
+    this.loadAt(startIndex, 1, true, 0, false, () => this.closeInternal());
   }
 
   resume(): void {
@@ -125,7 +128,7 @@ export class PlayerEngine {
     }
     if (this.status === 'loading' && this.wantsPlay) return;
     if (this.item === null) {
-      this.loadAt(this.index, true, this.resumeAtMs, false, () => this.closeInternal());
+      this.loadAt(this.index, 1, true, this.resumeAtMs, false, () => this.closeInternal());
       return;
     }
     this.wantsPlay = true;
@@ -149,6 +152,7 @@ export class PlayerEngine {
     }
     this.element.pause();
     this.setStatus('paused');
+    this.persist();
     this.notifyTimeline();
   }
 
@@ -163,6 +167,7 @@ export class PlayerEngine {
     if (this.ended && target < this.item.durationMs) this.ended = false;
     this.writePosition(target);
     this.commit();
+    this.persist();
     this.notifyPosition();
     this.notifyTimeline();
   }
@@ -179,37 +184,95 @@ export class PlayerEngine {
     this.skipBy(-SKIP_MS);
   }
 
+  // Próximo da fila; os que não existem mais são pulados. Sem próximo, não faz nada.
+  next(): void {
+    const previous = this.item;
+    if (previous === null || this.index + 1 >= this.queue.length) return;
+    this.loadAt(this.index + 1, 1, true, 0, false, () => this.settleAtEnd(previous, this.now, false));
+  }
+
+  // Depois de 3 s tocados, volta ao começo; antes, vai ao áudio anterior (e no primeiro, ao começo).
+  previous(): void {
+    const previous = this.item;
+    if (previous === null) return;
+    if (this.getPositionMs() >= PREVIOUS_RESTARTS_AFTER_MS || this.index === 0) {
+      this.seekTo(0);
+      return;
+    }
+    const now = this.now;
+    this.loadAt(this.index - 1, -1, true, 0, false, () => {
+      // Todos os anteriores sumiram: o atual passa a ser o primeiro.
+      this.item = previous;
+      this.now = now;
+      this.index = 0;
+      this.setStatus('paused');
+      this.seekTo(0);
+      this.resume();
+    });
+  }
+
   // "Tentar de novo": busca uma URL nova e volta ao mesmo ponto. Uma falha depois dele é definitiva.
   retry(): void {
     if (this.status !== 'failed') return;
-    this.loadAt(this.index, true, this.resumeAtMs, true, () => this.closeInternal());
+    this.loadAt(this.index, 1, true, this.resumeAtMs, true, () => this.closeInternal());
     this.renewedOnce = true;
   }
 
   // O "x": para e fecha.
   close(): void {
     this.closeInternal();
+    this.deps.store.clear();
+  }
+
+  // O aparelho guarda a fila e o ponto ao pausar, pular, trocar e a cada 5 s; isto grava na hora (ao sair da página).
+  flush(): void {
+    this.persist();
   }
 
   // Sessão -----------------------------------------------------------------------------------------------------------
 
-  // Entrar com outra conta para o áudio. O cache e as consultas em voo eram da conta anterior.
+  // Diz quem está na sessão. Outra conta que não a anterior para o áudio e apaga o guardado; com o player vazio, volta
+  // pausado ao ponto que o aparelho guardou para este usuário.
   signIn(userId: string): void {
     if (this.userId !== null && this.userId !== userId) this.signOut();
     this.userId = userId;
+    if (this.status === 'empty') this.restore(userId);
   }
 
-  // Sair da conta: para, fecha e esquece as URLs.
+  // Sair da conta: para, fecha, apaga o guardado e esquece as URLs.
   signOut(): void {
     this.closeInternal();
+    this.deps.store.clear();
     this.forgetUrls();
     this.userId = null;
   }
 
-  // Sessão vencida: para e fecha, mas o usuário continua sendo o mesmo.
+  // Sessão vencida: para e fecha, mas o guardado fica para o mesmo usuário voltar ao ponto.
   sessionExpired(): void {
+    this.persist();
     this.closeInternal();
     this.forgetUrls();
+  }
+
+  private restore(userId: string): void {
+    const saved = this.deps.store.load(userId);
+    if (saved === null) return;
+    this.queue = saved.variantIds;
+    this.index = saved.index;
+    this.loadAt(saved.index, 1, false, saved.positionMs, false, () => {
+      this.closeInternal();
+      this.deps.store.clear();
+    });
+  }
+
+  private persist(): void {
+    if (this.userId === null || this.status === 'empty' || this.index < 0) return;
+    this.deps.store.save({
+      userId: this.userId,
+      variantIds: [...this.queue],
+      index: this.index,
+      positionMs: this.ended ? 0 : this.getPositionMs(),
+    });
   }
 
   // Remove os ouvintes do elemento (testes e hot reload).
@@ -261,40 +324,71 @@ export class PlayerEngine {
   // Carregamento -----------------------------------------------------------------------------------------------------
 
   // Põe `queue[index]` no elemento. Com a URL em mãos é síncrono (o gesto do toque ainda vale); senão espera a consulta,
-  // e só o último pedido vale.
-  private loadAt(index: number, autoplay: boolean, startMs: number, fresh: boolean, onNone: () => void): void {
+  // e só o último pedido vale. Um áudio que não existe mais sai da fila e a busca segue em `step` (1 adiante, -1 atrás);
+  // sem nenhum que sirva, `onNone`.
+  private loadAt(
+    index: number,
+    step: 1 | -1,
+    autoplay: boolean,
+    startMs: number,
+    fresh: boolean,
+    onNone: () => void,
+  ): void {
     const generation = ++this.generation;
     this.wantsPlay = autoplay;
     this.ended = false;
     this.renewedOnce = false;
-    const id = this.queue[index];
-    if (id === undefined) {
-      onNone();
-      return;
-    }
-    const cached = fresh ? null : this.validCached(id);
-    if (cached) {
-      this.index = index;
-      this.attach(cached, startMs, autoplay);
-      return;
-    }
-    this.index = index;
-    this.item = null;
-    this.now = null;
-    this.resumeAtMs = startMs;
-    this.setStatus('loading');
-    this.element.pause();
-    this.getItem(id, fresh).then(
-      (item) => {
-        if (generation !== this.generation) return;
-        if (item) this.attach(item, startMs, autoplay);
-        else onNone();
-      },
-      () => {
-        if (generation !== this.generation) return;
-        this.fail(startMs);
-      },
-    );
+    // O ponto guardado é do primeiro áudio; se ele sumiu, o próximo começa do início.
+    let start = startMs;
+    const tryAt = (position: number, useFresh: boolean) => {
+      const id = this.queue[position];
+      if (id === undefined) {
+        onNone();
+        return;
+      }
+      const cached = useFresh ? null : this.validCached(id);
+      if (cached) {
+        this.index = position;
+        this.attach(cached, start, autoplay);
+        return;
+      }
+      this.index = position;
+      this.item = null;
+      this.now = null;
+      this.resumeAtMs = start;
+      this.setStatus('loading');
+      this.element.pause();
+      this.getItem(id, useFresh).then(
+        (item) => {
+          if (generation !== this.generation) return;
+          if (item) {
+            this.attach(item, start, autoplay);
+            return;
+          }
+          this.queue = this.queue.filter((_, at) => at !== position);
+          start = 0;
+          tryAt(step === 1 ? position : position - 1, false);
+        },
+        () => {
+          if (generation !== this.generation) return;
+          this.fail(start);
+        },
+      );
+    };
+    tryAt(index, fresh);
+  }
+
+  // Acabou a fila (ou o que sobrou dela): fica no último áudio, pausado.
+  private settleAtEnd(item: PlayableAudio, now: NowPlaying | null, ended: boolean): void {
+    this.item = item;
+    this.now = now;
+    this.index = this.queue.length - 1;
+    this.ended = ended;
+    this.wantsPlay = false;
+    this.setStatus('paused');
+    this.persist();
+    this.notifyPosition();
+    this.notifyTimeline();
   }
 
   private attach(item: PlayableAudio, startMs: number, autoplay: boolean): void {
@@ -314,8 +408,12 @@ export class PlayerEngine {
     } else {
       this.setStatus('paused');
     }
+    this.persist();
     this.notifyPosition();
     this.notifyTimeline();
+    // A URL da próxima já em mãos, para a passagem não esperar a rede.
+    const nextId = this.queue[this.index + 1];
+    if (nextId !== undefined) this.prepare(nextId);
   }
 
   private invokePlay(): void {
@@ -375,6 +473,7 @@ export class PlayerEngine {
     this.wantsPlay = false;
     this.setStatus('failed');
     this.element.pause();
+    this.persist();
     this.notifyPosition();
     this.notifyTimeline();
   }
@@ -398,16 +497,20 @@ export class PlayerEngine {
     if (this.status !== 'playing' || this.element.ended) return;
     this.wantsPlay = false;
     this.setStatus('paused');
+    this.persist();
     this.notifyTimeline();
   }
 
   private onEnded(): void {
-    if (this.status === 'empty' || this.item === null) return;
-    this.wantsPlay = false;
-    this.ended = true;
-    this.setStatus('paused');
-    this.notifyPosition();
-    this.notifyTimeline();
+    const finished = this.item;
+    if (this.status === 'empty' || finished === null) return;
+    const now = this.now;
+    // Segue para o próximo que exista; no fim da fila, para.
+    if (this.index + 1 < this.queue.length) {
+      this.loadAt(this.index + 1, 1, true, 0, false, () => this.settleAtEnd(finished, now, true));
+    } else {
+      this.settleAtEnd(finished, now, true);
+    }
   }
 
   private onError(): void {
@@ -498,6 +601,13 @@ export class PlayerEngine {
     } else if (!shouldRun && this.rafHandle !== null) {
       this.deps.cancelRaf(this.rafHandle);
       this.rafHandle = null;
+    }
+    // Gravar o ponto não depende de a página estar visível: o áudio segue tocando com a tela apagada.
+    if (this.status === 'playing' && this.saveHandle === null) {
+      this.saveHandle = this.deps.timers.setInterval(() => this.persist(), SAVE_EVERY_MS);
+    } else if (this.status !== 'playing' && this.saveHandle !== null) {
+      this.deps.timers.clearInterval(this.saveHandle);
+      this.saveHandle = null;
     }
   }
 
