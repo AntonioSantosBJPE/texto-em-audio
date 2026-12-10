@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { checkAudioFile, limitFileName, type TextAudio } from '@/domain/audio';
+import { getPlayer } from '@/shared/audio/player';
 import { formatWholeMb } from '@/shared/lib/format-size';
 import { confirmAudioUpload, startAudioUpload } from './audio.server';
 import { type AudioReading, readAudio } from './audio-reader';
@@ -61,6 +62,8 @@ export function useAudioUploads(textId: string) {
 
   const ready = useCallback(
     (variantId: string, audio: TextAudio) => {
+      // A troca está confirmada no servidor: o áudio antigo some e, se tocava, para. Falha antes daqui não chega.
+      getPlayer()?.forget([variantId]);
       queryClient.setQueryData<TextAudio[]>(textKeys.audios(textId), (current) => [
         ...(current ?? []).filter((item) => item.variantId !== variantId),
         audio,

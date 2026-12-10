@@ -3,6 +3,7 @@ import { authClient } from '@/features/auth/auth-client';
 import { waitForLeavingSaves } from '@/features/settings/pending-saves';
 import { settingsQueryOptions } from '@/features/settings/queries';
 import { SettingsPage } from '@/features/settings/settings-page';
+import { getPlayer } from '@/shared/audio/player';
 
 export const Route = createFileRoute('/_authed/ajustes')({
   // Quem volta logo depois de mudar um ajuste espera o envio que saiu com a tela.
@@ -18,6 +19,7 @@ export const Route = createFileRoute('/_authed/ajustes')({
 
 async function signOut() {
   await authClient.signOut();
+  getPlayer()?.signOut();
   window.location.assign('/login');
 }
 

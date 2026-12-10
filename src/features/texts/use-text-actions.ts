@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef } from 'react';
 import type { TextSummary } from '@/domain/texts';
+import { getPlayer } from '@/shared/audio/player';
 import type { Notice } from '@/shared/components/notice-region';
 import { textKeys } from './queries';
 import { archiveText, deleteText, unarchiveText } from './texts.server';
@@ -40,6 +41,7 @@ export function useTextActions({ show, onLeave }: { show: Show; onLeave: (id: st
 
   const forget = useCallback(
     (id: string) => {
+      getPlayer()?.forgetText(id);
       onLeaveRef.current(id);
       queryClient.setQueryData<TextSummary[]>(textKeys.list(), (list) => list?.filter((text) => text.id !== id));
       dropFromSearches(id);

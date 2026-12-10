@@ -153,3 +153,27 @@ describe('refresh: título ou nome da variante mudaram', () => {
     expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'empty', current: null });
   });
 });
+
+describe('forgetText: o texto foi apagado', () => {
+  it('para e fecha se a que toca é do texto, e some do guardado', async () => {
+    const ctx = setup();
+    await playing(ctx, [ID1, ID2]);
+    ctx.engine.forgetText(`texto-${ID1}`);
+    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'empty', queue: [], current: null });
+    expect(ctx.rig.storage.data.get(PLAYER_STORAGE_KEY)).toBeUndefined();
+  });
+
+  it('se a que toca é de outro texto, nada muda; e o cache do texto apagado é descartado', async () => {
+    const ctx = setup();
+    ctx.engine.prepare(ID2);
+    await settle();
+    await playing(ctx, [ID1]);
+    const before = ctx.engine.getSnapshot();
+    ctx.engine.forgetText(`texto-${ID2}`);
+    expect(ctx.engine.getSnapshot()).toBe(before);
+    expect(ctx.el.paused).toBe(false);
+    ctx.engine.play([ID2]);
+    await settle();
+    expect(ctx.rig.fetchPlayable).toHaveBeenCalledTimes(3);
+  });
+});

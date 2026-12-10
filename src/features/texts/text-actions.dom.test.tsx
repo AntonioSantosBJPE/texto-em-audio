@@ -2,6 +2,8 @@ import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TextSummary } from '@/domain/texts';
+import { configurePlayer, getPlayer, resetPlayer } from '@/shared/audio/player';
+import { audio, createRig, settle, variantId } from '@/shared/audio/player-test-kit';
 import { axeViolations } from '@/shared/lib/test/axe';
 import { deferred } from '@/shared/lib/test/deferred';
 
@@ -49,6 +51,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  resetPlayer();
   vi.useRealTimers();
 });
 
@@ -344,5 +347,57 @@ describe('C-12: arquivar, desarquivar e apagar', () => {
     const archived = await renderScreens(structuredClone(db), { url: '/textos/arquivados' });
     expect(await axeViolations(archived.container)).toEqual([]);
     expect(container).toBeTruthy();
+  });
+});
+
+describe('C-13: apagar o texto que está tocando', () => {
+  async function playingText(title: string) {
+    const target = db.find((text) => text.title === title) as TextSummary;
+    const id = variantId(1);
+    const rig = createRig([audio(id, { textId: target.id })]);
+    configurePlayer(rig.fetchPlayable, { ...rig.deps });
+    await act(async () => {
+      getPlayer()?.play([id]);
+      await settle();
+      rig.element.loaded();
+      rig.element.startPlayback();
+      await settle();
+    });
+    expect(getPlayer()?.getSnapshot().status).toBe('playing');
+  }
+  const confirmDelete = async (title: string) => {
+    const u = user();
+    await menuOf(u, title, 'Apagar');
+    const dialog = await screen.findByRole('alertdialog');
+    await u.click(within(dialog).getByRole('button', { name: 'Apagar texto' }));
+    return dialog;
+  };
+
+  it('o áudio para só quando o servidor confirma a exclusão', async () => {
+    const pending = deferred<{ status: 'ok' }>();
+    server.deleteText.mockImplementation(() => pending.promise);
+    await playingText('Casa nova');
+    await renderScreens(structuredClone(db));
+    await confirmDelete('Casa nova');
+    expect(getPlayer()?.getSnapshot().status).toBe('playing');
+    await act(async () => pending.resolve({ status: 'ok' }));
+    await waitFor(() => expect(getPlayer()?.getSnapshot().status).toBe('empty'));
+  });
+
+  it('se a exclusão falha, o áudio continua tocando', async () => {
+    server.deleteText.mockRejectedValueOnce(new Error('rede'));
+    await playingText('Zebra');
+    await renderScreens(structuredClone(db));
+    const dialog = await confirmDelete('Zebra');
+    await within(dialog).findByRole('alert');
+    expect(getPlayer()?.getSnapshot().status).toBe('playing');
+  });
+
+  it('apagar outro texto não interrompe', async () => {
+    await playingText('Casa nova');
+    await renderScreens(structuredClone(db));
+    await confirmDelete('Zebra');
+    await waitFor(() => expect(titles()).not.toContain('Zebra'));
+    expect(getPlayer()?.getSnapshot().status).toBe('playing');
   });
 });

@@ -1,9 +1,10 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
 import { createIsomorphicFn } from '@tanstack/react-start';
 import { getCookie } from '@tanstack/react-start/server';
+import { useEffect } from 'react';
 import { getSessionUser } from '@/features/auth/session.server';
 import { getPlayableAudios } from '@/features/player/player.server';
-import { configurePlayer } from '@/shared/audio/player';
+import { configurePlayer, getPlayer } from '@/shared/audio/player';
 import { AppShell } from '@/shared/components/app-shell/app-shell';
 import { AppError } from '@/shared/components/load-failure';
 import { parseSidebar, readSidebarCookie } from '@/shared/lib/sidebar';
@@ -20,7 +21,11 @@ const readCollapsed = createIsomorphicFn()
 export const Route = createFileRoute('/_authed')({
   beforeLoad: async ({ location }) => {
     const user = await getSessionUser();
-    if (!user) throw redirect({ to: '/login', search: { redirect: location.pathname + location.searchStr } });
+    if (!user) {
+      // Sessão vencida (a tela não recarrega): o áudio para, e o ponto guardado fica para a mesma conta voltar a ele.
+      getPlayer()?.sessionExpired();
+      throw redirect({ to: '/login', search: { redirect: location.pathname + location.searchStr } });
+    }
     return { user, sidebarCollapsed: readCollapsed() };
   },
   component: AuthedLayout,
@@ -28,7 +33,11 @@ export const Route = createFileRoute('/_authed')({
 });
 
 function AuthedLayout() {
-  const { sidebarCollapsed } = Route.useRouteContext();
+  const { user, sidebarCollapsed } = Route.useRouteContext();
+  // Conta nova (ou outra aba trocou de conta) para o áudio; a mesma conta volta pausada no ponto guardado.
+  useEffect(() => {
+    getPlayer()?.signIn(user.id);
+  }, [user.id]);
   return (
     <AppShell initialCollapsed={sidebarCollapsed}>
       <Outlet />

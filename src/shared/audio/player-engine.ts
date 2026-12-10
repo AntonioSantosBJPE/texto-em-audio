@@ -243,6 +243,13 @@ export class PlayerEngine {
     if (this.status !== 'empty' && current !== undefined && variantIds.includes(current)) this.close();
   }
 
+  // O texto foi apagado: o servidor leva todas as variantes e os áudios dele. Quem sabe de que texto é cada URL guardada é
+  // o próprio cache; a fila só tem IDs de variante, então só o que está tocando (ou carregado) pode ser reconhecido.
+  forgetText(textId: string): void {
+    for (const [id, cached] of [...this.cache]) if (cached.textId === textId) this.invalidate(id);
+    if (this.status !== 'empty' && this.now?.textId === textId) this.close();
+  }
+
   // Título ou nome da variante mudaram: esquece o cache e, se a que toca é uma delas, busca de novo só para atualizar o
   // que a tela mostra, sem mexer na reprodução. Falha da busca é ignorada.
   refresh(variantIds: readonly string[]): void {
