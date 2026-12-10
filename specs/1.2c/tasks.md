@@ -59,7 +59,7 @@ Verificação (Sonnet, contexto novo) e conformance (Haiku) ao final.
 | Percurso 2 | Campos de tradução e nota com 44 px no celular; o e2e do C-16 mede também os campos (mutação: tirar o mínimo, 3 campos caíram) | ok |
 | Percurso 3 | Aviso de idioma só com tradução escrita e idioma diferente do salvo: `translation-step.dom.test.tsx` (trocar, voltar ao original, salvar); mutações: sem a comparação, sem atualizar o salvo: caíram | ok |
 | Percurso 4 | Rodapé no pé da janela com pouco conteúdo, 1280 e 390, passos 1 e 2, sem rolagem: e2e \"rodapé no pé da janela\" (mutação: tirar `mt-auto`, caiu); capturas refeitas (`textos-texto-The-Night-Market-editar-passo-2-*` entre outras) | ok |
-| C-18 | `pnpm gate:all` verde (gate 11,9 s) e `pnpm e2e` 90 de 90 | ok |
+| C-18 | `pnpm gate:all` verde (gate 11,9 s) e `pnpm e2e` 91 de 91; no CI, a primeira rodada caiu por cor em transição (lição registrada) e foi corrigida | ok |
 
 ## Despachos
 
