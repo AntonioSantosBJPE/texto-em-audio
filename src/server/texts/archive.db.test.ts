@@ -67,10 +67,15 @@ describe('arquivar, desarquivar e apagar (banco)', () => {
 
     it('não mexe no conteúdo nem na data de alteração', async () => {
       const text = await save(me, draft({ title: 'Mesmo', tags: ['a'] }));
+      // A transação do teste congela o relógio: sem uma data antiga gravada antes, `now()` não se distinguiria dela.
+      const old = new Date('2020-01-01T00:00:00.000Z');
+      await getDb().update(textTable).set({ updatedAt: old }).where(eq(textTable.id, text.id));
       const before = (await getDb().select().from(textTable).where(eq(textTable.id, text.id)))[0];
       await archiveText(getDb(), me, text.id);
+      await unarchiveText(getDb(), me, text.id);
       const after = (await getDb().select().from(textTable).where(eq(textTable.id, text.id)))[0];
-      expect(after).toMatchObject({ title: 'Mesmo', revision: before?.revision, updatedAt: before?.updatedAt });
+      expect(after).toMatchObject({ title: 'Mesmo', revision: before?.revision });
+      expect(after?.updatedAt).toEqual(old);
       expect((await readText(getDb(), me, text.id))?.tags).toEqual(['a']);
     });
 
