@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TextDocument } from '@/domain/texts';
@@ -91,6 +91,20 @@ describe('C-15: Salvar recusa o que está incompleto', () => {
     expect(send).not.toHaveBeenCalled();
     expect((await screen.findByRole('alert')).textContent).toBe('Divida o texto em frases antes de salvar.');
     await waitFor(() => expect(document.activeElement).toBe(fullText()));
+  });
+
+  it('o limite de notas e de título só aparece como erro quando estoura; sem a frase fixa de limite', async () => {
+    renderEditor();
+    expect(screen.queryByText(/caracteres no máximo/)).toBeNull();
+    fireEvent.change(title(), { target: { value: 'T'.repeat(121) } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Notas do texto' }), {
+      target: { value: 'n'.repeat(20_001) },
+    });
+    await user().click(saveButton());
+    expect(send).not.toHaveBeenCalled();
+    const messages = (await screen.findAllByRole('alert')).map((alert) => alert.textContent);
+    expect(messages).toContain('O título aceita até 120 caracteres.');
+    expect(messages).toContain('As notas aceitam até 20 mil caracteres.');
   });
 
   it('só título (variante sem frases) pode ser salvo', async () => {

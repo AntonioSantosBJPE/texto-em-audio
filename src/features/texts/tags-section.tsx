@@ -68,8 +68,6 @@ export function TagsSection({ editor, userTags }: { editor: Editor; userTags: re
           }}
           onKeyDown={(event) => {
             if (event.key !== 'Enter') return;
-            // Enter na tag só adiciona a tag.
-            event.preventDefault();
             add(draft);
           }}
         />

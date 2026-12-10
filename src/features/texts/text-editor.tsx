@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect } from 'react';
 import type { TextDocument } from '@/domain/texts';
-import { NOTES_MAX, normalizeSourceUrl } from '@/domain/texts';
+import { normalizeSourceUrl } from '@/domain/texts';
 import { LanguageSelect } from '@/shared/components/language-select';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
@@ -160,9 +160,8 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange }: 
             </>
           )}
         </form.Subscribe>
+        <TagsSection editor={editor} userTags={userTags} />
       </div>
-
-      <TagsSection editor={editor} userTags={userTags} />
 
       <VariantsSection editor={editor} />
 
@@ -184,9 +183,6 @@ export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange }: 
                 editor.markEdited('notes');
               }}
             />
-            <p className="mt-1 text-right font-mono text-[11.5px] text-muted-foreground">
-              {NOTES_MAX} caracteres no máximo
-            </p>
             {errors.notes !== undefined && <FieldError id="text-notes-error">{errors.notes}</FieldError>}
           </div>
         )}

@@ -163,6 +163,32 @@ test.describe('C-17: duas abas', () => {
   });
 });
 
+test('reabrir um texto para editar mostra a versão atual do servidor, não a do cache, sem piscar a antiga', async ({
+  page,
+}) => {
+  const id = await createText(page, 'Título antigo');
+  const other = await openSecondTab(page, id);
+  await saveInOtherTab(other, 'Título novo da outra aba');
+
+  // Sai para a lista e volta pelo histórico (navegação do cliente, com o cache da primeira aba).
+  await page.getByRole('link', { name: 'Textos', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/textos$/);
+  // Registra todo valor que o campo de título tiver na tela depois da volta.
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    (window as unknown as { __titles: string[] }).__titles = seen;
+    new MutationObserver(() => {
+      const input = document.getElementById('text-title') as HTMLInputElement | null;
+      if (input) seen.push(input.value);
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await page.goBack();
+  await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue('Título novo da outra aba');
+  const seen = await page.evaluate(() => (window as unknown as { __titles: string[] }).__titles);
+  expect(seen).not.toContain('Título antigo');
+  await other.close();
+});
+
 test.describe('C-18: sair com mudanças', () => {
   test('pergunta; "Continuar editando" mantém tudo; "Sair sem salvar" sai', async ({ page }) => {
     await openNew(page);

@@ -293,7 +293,11 @@ export function VariantBar({ editor }: { editor: Editor }) {
           </AlertDialogDescription>
           <AlertDialogFooter>
             <AlertDialogCancel className={TOUCH}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" className={TOUCH} onClick={remove}>
+            <AlertDialogAction
+              variant="destructive"
+              className={cn(TOUCH, 'bg-destructive text-card hover:bg-destructive/90')}
+              onClick={remove}
+            >
               Apagar variante
             </AlertDialogAction>
           </AlertDialogFooter>
