@@ -8,6 +8,7 @@ import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
 import type { EditorSource } from './editor-model';
 import { FieldError, FieldLabel, TOUCH } from './form-parts';
+import { TagsSection } from './tags-section';
 import { type SaveStatus, STATUS_LABELS, useTextEditor } from './use-text-editor';
 import { VariantsSection } from './variants-section';
 
@@ -29,7 +30,7 @@ export type TextEditorProps = {
   onDirtyChange?: (dirty: boolean) => void;
 };
 
-export function TextEditor({ source, userTags: _userTags, crumb, onSaved, onDirtyChange }: TextEditorProps) {
+export function TextEditor({ source, userTags, crumb, onSaved, onDirtyChange }: TextEditorProps) {
   const editor = useTextEditor({ source, ...(onSaved === undefined ? {} : { onSaved }) });
   const { form, meta, status, errors } = editor;
   const isNew = !meta.hasSaved && source.kind === 'new';
@@ -142,6 +143,8 @@ export function TextEditor({ source, userTags: _userTags, crumb, onSaved, onDirt
           )}
         </form.Subscribe>
       </div>
+
+      <TagsSection editor={editor} userTags={userTags} />
 
       <VariantsSection editor={editor} />
 

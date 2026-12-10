@@ -8,6 +8,7 @@ import { divideVariant, type EditorErrors, type SentenceItem, type VariantState,
 import { FieldError, FieldLabel, TOUCH } from './form-parts';
 import { SentenceList } from './sentence-list';
 import type { useTextEditor } from './use-text-editor';
+import { VariantBar } from './variant-bar';
 
 type Editor = ReturnType<typeof useTextEditor>;
 
@@ -15,7 +16,12 @@ export function VariantsSection({ editor }: { editor: Editor }) {
   const variants = useStore(editor.form.store, (state) => state.values.variants);
   const variant = variants.find((item) => item.key === editor.currentKey) ?? variants[0];
   if (variant === undefined) return null;
-  return <VariantBody editor={editor} variant={variant} errors={editor.errors.variants[variant.key]} />;
+  return (
+    <div className="grid gap-3.5">
+      <VariantBar editor={editor} />
+      <VariantBody key={variant.key} editor={editor} variant={variant} errors={editor.errors.variants[variant.key]} />
+    </div>
+  );
 }
 
 function focusLater(id: string) {

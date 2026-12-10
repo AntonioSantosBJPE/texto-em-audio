@@ -141,6 +141,67 @@ export function removeAt(items: SentenceItem[], index: number): SentenceChange {
   return { sentences, focusKey: (sentences[index] ?? sentences[index - 1])?.key };
 }
 
+// ---- Variantes ----
+
+export type NewVariantInput = {
+  // Nome da variante que já existe: só pedido quando ela é a única e ainda não tem nome.
+  currentLabel?: string | undefined;
+  label: string;
+  copy: boolean;
+};
+
+// A mensagem quando o nome não serve: vazio, ou igual (sem contar maiúsculas) ao de outra variante.
+export function labelProblem(label: string, others: readonly string[]): string | undefined {
+  const clean = label.trim();
+  if (clean === '') return 'Dê um nome à variante.';
+  if (others.some((other) => other.trim().toLowerCase() === clean.toLowerCase())) {
+    return 'Já existe uma variante com esse nome.';
+  }
+  return undefined;
+}
+
+// A cópia leva só o conteúdo: variante e frases novas, sem ID, com chaves novas.
+function cloneVariant(source: VariantState, label: string): VariantState {
+  return {
+    key: newId(),
+    label,
+    mode: source.mode,
+    text: source.text,
+    sentences: source.sentences.map((item) => ({
+      key: newId(),
+      original: item.original,
+      endsParagraph: item.endsParagraph,
+    })),
+  };
+}
+
+export function addVariant(
+  variants: VariantState[],
+  fromKey: string,
+  input: NewVariantInput,
+): { variants: VariantState[]; newKey: string } {
+  const source = variants.find((variant) => variant.key === fromKey) ?? variants[0];
+  const renamed =
+    input.currentLabel === undefined
+      ? variants
+      : variants.map((variant) =>
+          variant.key === source?.key ? { ...variant, label: input.currentLabel ?? '' } : variant,
+        );
+  const created = input.copy && source !== undefined ? cloneVariant(source, input.label) : emptyVariant(input.label);
+  return { variants: [...renamed, created], newKey: created.key };
+}
+
+// Sai a variante; a tela passa para a vizinha (a anterior, ou a primeira se era a primeira).
+export function removeVariant(
+  variants: VariantState[],
+  key: string,
+): { variants: VariantState[]; focusKey: string | undefined } {
+  const index = variants.findIndex((variant) => variant.key === key);
+  if (index === -1 || variants.length < 2) return { variants, focusKey: variants[0]?.key };
+  const next = variants.filter((variant) => variant.key !== key);
+  return { variants: next, focusKey: (next[index - 1] ?? next[0])?.key };
+}
+
 // ---- Validação e envio ----
 
 export type VariantErrors = { label?: string; text?: string; sentences?: string };
