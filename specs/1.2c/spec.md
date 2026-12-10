@@ -33,7 +33,7 @@ tradução completa nas frases vazias.
 - **"Dividir de novo"** perde as traduções e notas das frases e mantém a tradução completa. Pede confirmação, com a
   quantidade, só quando há tradução ou nota na variante.
 - **Variante por cópia** leva traduções, notas e tradução completa.
-- **Trocar o idioma da tradução** não apaga nada; a linha de aviso só aparece se houver tradução.
+- **Trocar o idioma da tradução** não apaga nada; a linha de aviso só aparece enquanto o idioma for outro e houver tradução.
 
 ### Passos
 

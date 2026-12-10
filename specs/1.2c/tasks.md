@@ -26,7 +26,7 @@ Verificação (Sonnet, contexto novo) e conformance (Haiku) ao final.
 
 ## Fechamento
 
-- [ ] **T08** Verificador, conformance e percurso no navegador do harness sobre o build (orquestrador).
+- [x] **T08** Verificador, conformance e percurso no navegador do harness sobre o build (orquestrador).
   · feito quando: achados corrigidos ou em "Limites aceitos" · prova: registro abaixo
 
 ## Checagens
@@ -55,10 +55,22 @@ Verificação (Sonnet, contexto novo) e conformance (Haiku) ao final.
 | Verificação 3 | `translation-step.dom.test.tsx` "sugestão feita com o envio no ar…" (primeira chamada pendente); mutação (limpar todas as marcas): caiu | ok |
 | Verificação 4 e 5 | `editorSearch` (Zod, `schemas.ts`) usado pela rota e pela tela, com teste `?passo=` (6 casos; mutação: aceitar só o número, caiu); espera fixa do C-15 trocada por `waitForFunction` | ok |
 | Verificação 6 | `e2e/traducoes.e2e.ts` "rodapé no celular" (passo 2 na mesma linha, passo 1 empilha); mutação (empilhar sempre): caiu | ok |
-| C-18 | `pnpm gate:all` verde (gate 11,9 s) e `pnpm e2e` 83 de 83 | ok |
+| Percurso 1 | Foco: `e2e/traducoes.e2e.ts` \"foco quando o botão se desliga\" (Chromium, por teclado): Distribuir leva a Desfazer e Desfazer a Distribuir; Salvar nos dois passos e Próximo mantêm o foco com sucesso e falha; foco movido no envio não é puxado de volta; clique duplo gera um envio. Mutações: não focar Desfazer, não restaurar o foco do envio, restaurar sempre, não refocar Distribuir: todas caíram | ok |
+| Percurso 2 | Campos de tradução e nota com 44 px no celular; o e2e do C-16 mede também os campos (mutação: tirar o mínimo, 3 campos caíram) | ok |
+| Percurso 3 | Aviso de idioma só com tradução escrita e idioma diferente do salvo: `translation-step.dom.test.tsx` (trocar, voltar ao original, salvar); mutações: sem a comparação, sem atualizar o salvo: caíram | ok |
+| Percurso 4 | Rodapé no pé da janela com pouco conteúdo, 1280 e 390, passos 1 e 2, sem rolagem: e2e \"rodapé no pé da janela\" (mutação: tirar `mt-auto`, caiu); capturas refeitas (`textos-texto-The-Night-Market-editar-passo-2-*` entre outras) | ok |
+| C-18 | `pnpm gate:all` verde (gate 11,9 s) e `pnpm e2e` 90 de 90 | ok |
 
 ## Despachos
 
 - 2026-12-10: lote A (T01 e T02) ao implementador (Sonnet): entregue; os dois commits viraram um, porque o da T01 sozinho
   não passava no typecheck
 - 2026-12-10: lote B (T03 a T07) ao implementador (Sonnet)
+- 2026-12-10: verificação (Sonnet) e conformance (Haiku) da 1.2c; achados corrigidos no lote de correções (texto digitado
+  descartado ao abrir pela lista, marca "sugerida" ao juntar, marcas durante o envio, `?passo=` com Zod, espera fixa do
+  e2e, rodapé do passo 2 no celular, Voltar com mudanças, capturas)
+- 2026-12-10: percurso do orquestrador no navegador do T3 Code sobre o build (login, menu "⋯", distribuir, falha de rede
+  com o servidor parado, Voltar com mudanças, juntar e ver no passo 2, voltar e avançar entre passos, nota, 1280 escuro e
+  390); achados: foco perdido ao desligar o botão, campo de tradução com 40 px no celular, aviso de idioma sempre
+  visível, rodapé no meio da tela com pouco conteúdo
+- 2026-12-10: lote de correções do percurso (implementador, Sonnet): foco, campos de 44 px, aviso de idioma e rodapé
