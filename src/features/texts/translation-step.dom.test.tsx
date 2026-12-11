@@ -30,7 +30,9 @@ const server = await import('./texts.server');
 const { TextEditor } = await import('./text-editor');
 const send = vi.mocked(server.saveText);
 
-type Reply = { status: 'saved'; text: TextDocument } | { status: 'conflict'; currentRevision: number };
+type Reply =
+  | { status: 'saved'; text: TextDocument; timingsDiscarded: string[] }
+  | { status: 'conflict'; currentRevision: number };
 type Call = { input: SaveTextInput; reply: (reply?: Reply) => void; fail: () => void };
 let calls: Call[];
 let setStepOutside: (step: Step) => void;
@@ -43,7 +45,7 @@ function stubSend() {
         const input = data as SaveTextInput;
         calls.push({
           input,
-          reply: (reply) => resolve(reply ?? { status: 'saved', text: echoSaved(input) }),
+          reply: (reply) => resolve(reply ?? { status: 'saved', text: echoSaved(input), timingsDiscarded: [] }),
           fail: () => reject(new Error('rede')),
         });
       }),
@@ -94,6 +96,7 @@ function textWith(overrides: Partial<TextDocument['variants'][number]> = {}, ext
       {
         id: newId(),
         label: '',
+        audioFileId: null,
         fullTranslation: '',
         sentences: SENTENCES.map(([original, endsParagraph]) => ({
           id: newId(),
@@ -101,6 +104,8 @@ function textWith(overrides: Partial<TextDocument['variants'][number]> = {}, ext
           endsParagraph,
           translation: '',
           note: '',
+          startMs: null,
+          endMs: null,
         })),
         ...overrides,
       },
@@ -172,7 +177,18 @@ describe('C-06: os dois passos são um documento só', () => {
       id: newId(),
       label: 'B',
       fullTranslation: '',
-      sentences: [{ id: newId(), original: 'Only one.', endsParagraph: true, translation: '', note: '' }],
+      audioFileId: null,
+      sentences: [
+        {
+          id: newId(),
+          original: 'Only one.',
+          endsParagraph: true,
+          translation: '',
+          note: '',
+          startMs: null,
+          endMs: null,
+        },
+      ],
     };
     renderEditor(edit({ ...text, variants: [{ ...variantOf(text, 0), label: 'A' }, second] }));
     await u.click(screen.getByRole('button', { name: 'B' }));
@@ -298,7 +314,19 @@ describe('C-09: Salvar com erro no outro passo leva ao campo certo', () => {
     const u = user();
     renderEditor(
       edit(
-        textWith({ sentences: [{ id: newId(), original: 'One.', endsParagraph: true, translation: '', note: 'n' }] }),
+        textWith({
+          sentences: [
+            {
+              id: newId(),
+              original: 'One.',
+              endsParagraph: true,
+              translation: '',
+              note: 'n',
+              startMs: null,
+              endMs: null,
+            },
+          ],
+        }),
       ),
       2,
     );
@@ -322,7 +350,18 @@ describe('C-09: Salvar com erro no outro passo leva ao campo certo', () => {
       id: newId(),
       label: 'B',
       fullTranslation: '',
-      sentences: [{ id: newId(), original: 'Only one.', endsParagraph: true, translation: '', note: '' }],
+      audioFileId: null,
+      sentences: [
+        {
+          id: newId(),
+          original: 'Only one.',
+          endsParagraph: true,
+          translation: '',
+          note: '',
+          startMs: null,
+          endMs: null,
+        },
+      ],
     };
     renderEditor(edit({ ...text, variants: [{ ...variantOf(text, 0), label: 'A' }, second] }), 2);
     await u.click(screen.getByRole('button', { name: /^B\s*\d/ }));
@@ -438,8 +477,19 @@ describe('C-14: contagens e estados', () => {
     text.variants.push({
       id: newId(),
       label: 'B',
+      audioFileId: null,
       fullTranslation: '',
-      sentences: [{ id: newId(), original: 'Only one.', endsParagraph: true, translation: 'Só.', note: '' }],
+      sentences: [
+        {
+          id: newId(),
+          original: 'Only one.',
+          endsParagraph: true,
+          translation: 'Só.',
+          note: '',
+          startMs: null,
+          endMs: null,
+        },
+      ],
     });
     renderEditor(edit(text), 2);
     expect(stepButton(2).textContent).toContain('2/5 traduzidas');
@@ -572,6 +622,8 @@ describe('C-11: distribuir, editar uma sugerida, desfazer e salvar', () => {
       endsParagraph: index % 2 === 1,
       translation: '',
       note: '',
+      startMs: null,
+      endMs: null,
     }));
     const lines = Array.from({ length: 5 }, (_, index) => `T${index + 1}.`).join('\n');
     await distributed(textWith({ sentences, fullTranslation: lines }));
@@ -597,8 +649,19 @@ describe('C-11: distribuir, editar uma sugerida, desfazer e salvar', () => {
     text.variants.push({
       id: newId(),
       label: 'B',
+      audioFileId: null,
       fullTranslation: '',
-      sentences: [{ id: newId(), original: 'Only one.', endsParagraph: true, translation: '', note: '' }],
+      sentences: [
+        {
+          id: newId(),
+          original: 'Only one.',
+          endsParagraph: true,
+          translation: '',
+          note: '',
+          startMs: null,
+          endMs: null,
+        },
+      ],
     });
     const u = await distributed(text);
     await u.click(screen.getByRole('button', { name: /^B\s*\d/ }));
@@ -745,6 +808,8 @@ describe('C-15: 500 frases', () => {
       endsParagraph: index % 5 === 4,
       translation: '',
       note: '',
+      startMs: null,
+      endMs: null,
     }));
     renderEditor(edit(textWith({ sentences })), 2);
     const field = tr(250);

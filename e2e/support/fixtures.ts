@@ -39,9 +39,12 @@ export const test = base.extend<{ consoleGuard: ConsoleGuard }>({
     await use(page);
   },
   // O limite de tentativas de login é por IP (5 em 5 min): cada teste chega de um IP próprio.
-  extraHTTPHeaders: async ({ browserName: _browser }, use) => {
+  // O trabalhador entra na conta: um teste que falha reinicia o trabalhador (e o contador), e sem isso o IP se repetiria.
+  extraHTTPHeaders: async ({ browserName: _browser }, use, testInfo) => {
     const n = nextIp++;
-    await use({ 'x-forwarded-for': `10.9.${Math.floor(n / 250)}.${(n % 250) + 1}` });
+    await use({
+      'x-forwarded-for': `10.${9 + Math.floor(testInfo.workerIndex / 250)}.${testInfo.workerIndex % 250}.${(n % 250) + 1}`,
+    });
   },
   consoleGuard: [
     async ({ page }, use) => {

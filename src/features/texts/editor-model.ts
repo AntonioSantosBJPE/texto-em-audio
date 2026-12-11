@@ -1,3 +1,4 @@
+import { isMarked, type Timed } from '@/domain/marking';
 import {
   divideText,
   editSentence,
@@ -27,6 +28,9 @@ export type SentenceItem = {
   endsParagraph: boolean;
   translation: string;
   note: string;
+  // Tempos no áudio (spec 1.5), os dois ou nenhum.
+  startMs: number | null;
+  endMs: number | null;
   // Preenchida por "Distribuir" e ainda não conferida: some ao editar a frase ou ao salvar.
   suggested?: boolean | undefined;
 };
@@ -36,6 +40,10 @@ export type VariantState = {
   id?: string | undefined;
   label: string;
   fullTranslation: string;
+  // O áudio a que os tempos das frases pertencem (o que a variante tinha quando a tela abriu ou salvou pela última vez).
+  audioFileId: string | null;
+  // O servidor descartou os tempos no último Salvar porque eram de outro áudio; a tela avisa e limpa a marca.
+  timingsDiscarded?: boolean | undefined;
   // `text`: colando ou editando o texto completo; `list`: ajustando as frases.
   mode: 'text' | 'list';
   text: string;
@@ -62,6 +70,7 @@ export const emptyVariant = (label = ''): VariantState => ({
   key: newId(),
   label,
   fullTranslation: '',
+  audioFileId: null,
   mode: 'text',
   text: '',
   sentences: [],
@@ -94,6 +103,7 @@ export function valuesFromSource(source: EditorSource): EditorValues {
       id: variant.id,
       label: variant.label,
       fullTranslation: variant.fullTranslation,
+      audioFileId: variant.audioFileId,
       mode: variant.sentences.length > 0 ? 'list' : 'text',
       text: '',
       sentences: variant.sentences.map((item) => ({ key: newId(), ...item })),
@@ -152,8 +162,16 @@ export function cutAt(items: SentenceItem[], index: number, afterWord: number): 
   }
   const next: SentenceItem[] = [
     ...items.slice(0, index),
-    { ...item, original: head.original, endsParagraph: head.endsParagraph },
-    { key: newId(), original: tail.original, endsParagraph: tail.endsParagraph, translation: '', note: '' },
+    { ...item, original: head.original, endsParagraph: head.endsParagraph, startMs: null, endMs: null },
+    {
+      key: newId(),
+      original: tail.original,
+      endsParagraph: tail.endsParagraph,
+      translation: '',
+      note: '',
+      startMs: null,
+      endMs: null,
+    },
     ...items.slice(index + 1),
   ];
   return { sentences: next, focusKey: item.key };
@@ -188,12 +206,13 @@ export function labelProblem(label: string, others: readonly string[]): string |
   return undefined;
 }
 
-// A cópia leva só o conteúdo: variante e frases novas, sem ID, com chaves novas.
+// A cópia leva só o conteúdo: variante e frases novas, sem ID, com chaves novas. Os tempos não vão, como o áudio.
 function cloneVariant(source: VariantState, label: string): VariantState {
   return {
     key: newId(),
     label,
     fullTranslation: source.fullTranslation,
+    audioFileId: null,
     mode: source.mode,
     text: source.text,
     sentences: source.sentences.map((item) => ({
@@ -202,6 +221,8 @@ function cloneVariant(source: VariantState, label: string): VariantState {
       endsParagraph: item.endsParagraph,
       translation: item.translation,
       note: item.note,
+      startMs: null,
+      endMs: null,
     })),
   };
 }
@@ -269,9 +290,27 @@ export const isTranslated = (item: { translation: string }) => item.translation.
 
 export const countTranslated = (sentences: readonly { translation: string }[]) => sentences.filter(isTranslated).length;
 
-// Frases com tradução ou nota: o que "Dividir de novo" perderia.
-export const countWithExtras = (sentences: readonly { translation: string; note: string }[]) =>
-  sentences.filter((item) => item.translation.trim() !== '' || item.note.trim() !== '').length;
+// Frases com tradução, nota ou marcação: o que "Dividir de novo" perderia. `marked`: alguma delas tem tempo.
+export function lostByDividing(sentences: readonly (Timed & { translation: string; note: string })[]) {
+  const lost = sentences.filter((item) => item.translation.trim() !== '' || item.note.trim() !== '' || isMarked(item));
+  return { count: lost.length, marked: lost.some(isMarked) };
+}
+
+// O áudio da variante foi trocado nesta aba e a confirmação já valeu no servidor: os tempos dela sumiram lá, e aqui o
+// mesmo. Só muda os tempos e o áudio de origem; o resto do que está na tela fica como estava.
+export function withAudioReplaced(variants: VariantState[], variantId: string, audioFileId: string): VariantState[] {
+  return variants.map((variant) =>
+    variant.id === variantId
+      ? {
+          ...variant,
+          audioFileId,
+          sentences: variant.sentences.some((item) => item.startMs !== null || item.endMs !== null)
+            ? variant.sentences.map((item) => ({ ...item, startMs: null, endMs: null }))
+            : variant.sentences,
+        }
+      : variant,
+  );
+}
 
 // A próxima frase sem tradução depois de `after` (volta ao começo no fim da lista); -1 se todas têm.
 export function nextUntranslated(sentences: readonly { translation: string }[], after: number): number {
@@ -299,6 +338,7 @@ export function toInput(values: EditorValues, base: { id: string; revision: numb
     tags: values.tags,
     variants: values.variants.map((variant) => ({
       ...(variant.id === undefined ? {} : { id: variant.id }),
+      audioFileId: variant.audioFileId,
       label: variant.label,
       fullTranslation: variant.fullTranslation,
       sentences: variant.sentences.map((item) => ({
@@ -307,6 +347,8 @@ export function toInput(values: EditorValues, base: { id: string; revision: numb
         endsParagraph: item.endsParagraph,
         translation: item.translation,
         note: item.note,
+        startMs: item.startMs,
+        endMs: item.endMs,
       })),
     })),
   };
@@ -422,13 +464,28 @@ export function clearSuggestions(variants: VariantState[], sent: readonly Varian
 
 // A resposta do servidor traz os IDs de variantes e frases na ordem em que foram enviadas. Aplica-os na tela
 // de agora casando pela chave local, sem tocar no resto: o que foi digitado durante o envio fica como está.
-export function applyServerIds(current: EditorValues, sent: EditorValues, saved: TextDocument): EditorValues {
+// `discarded` são as variantes (pelo ID gravado) cujos tempos o servidor não guardou por serem de outro áudio: os
+// tempos enviados saem da tela e a variante guarda o aviso, junto do áudio atual que o servidor informou.
+export function applyServerIds(
+  current: EditorValues,
+  sent: EditorValues,
+  saved: TextDocument,
+  discarded: readonly string[] = [],
+): EditorValues {
   const variantIds = new Map<string, string>();
+  const audioIds = new Map<string, string | null>();
   const sentenceIds = new Map<string, string>();
+  const droppedKeys = new Set<string>();
+  const droppedVariants = new Set<string>();
   sent.variants.forEach((variant, index) => {
     const document = saved.variants[index];
     if (document === undefined) return;
     variantIds.set(variant.key, document.id);
+    audioIds.set(variant.key, document.audioFileId);
+    if (discarded.includes(document.id)) {
+      droppedVariants.add(variant.key);
+      for (const item of variant.sentences) droppedKeys.add(item.key);
+    }
     variant.sentences.forEach((item, position) => {
       const savedSentence = document.sentences[position];
       if (savedSentence !== undefined) sentenceIds.set(item.key, savedSentence.id);
@@ -439,7 +496,13 @@ export function applyServerIds(current: EditorValues, sent: EditorValues, saved:
     variants: current.variants.map((variant) => ({
       ...variant,
       id: variantIds.get(variant.key) ?? variant.id,
-      sentences: variant.sentences.map((item) => ({ ...item, id: sentenceIds.get(item.key) ?? item.id })),
+      audioFileId: audioIds.has(variant.key) ? (audioIds.get(variant.key) ?? null) : variant.audioFileId,
+      ...(droppedVariants.has(variant.key) ? { timingsDiscarded: true } : {}),
+      sentences: variant.sentences.map((item) => ({
+        ...item,
+        id: sentenceIds.get(item.key) ?? item.id,
+        ...(droppedKeys.has(item.key) ? { startMs: null, endMs: null } : {}),
+      })),
     })),
   };
 }

@@ -3,6 +3,15 @@ import { type DragEvent, type ReactNode, useEffect, useRef, useState } from 'rea
 import type { VariantAudio } from '@/domain/audio';
 import { formatSize } from '@/shared/lib/format-size';
 import { cn } from '@/shared/lib/utils';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+} from '@/shared/ui/alert-dialog';
 import { Button } from '@/shared/ui/button';
 import { FileHead } from './file-head';
 import { TOUCH } from './form-parts';
@@ -31,12 +40,23 @@ export type AudioPanelProps = {
   entry: VariantUpload | undefined;
   // Texto "um áudio por variante" quando o texto tem mais de uma variante.
   multi: boolean;
+  // Frases da variante com tempo: trocar o áudio as apaga, então a troca pergunta antes.
+  markedCount?: number;
   onPick: (file: File) => void;
   onCancel: () => void;
   onRetry: () => void;
 };
 
-export function AudioPanel({ variantId, audio, entry, multi, onPick, onCancel, onRetry }: AudioPanelProps) {
+export function AudioPanel({
+  variantId,
+  audio,
+  entry,
+  multi,
+  markedCount = 0,
+  onPick,
+  onCancel,
+  onRetry,
+}: AudioPanelProps) {
   const upload = entry?.upload;
   const kind: Kind =
     upload === undefined ? (audio === undefined ? 'drop' : 'ready') : upload.phase === 'failed' ? 'failed' : 'working';
@@ -55,7 +75,17 @@ export function AudioPanel({ variantId, audio, entry, multi, onPick, onCancel, o
     }
   }, [kind]);
 
-  const pick = () => input.current?.click();
+  // Trocar um áudio que tem marcação pergunta antes (a escolha do arquivo ou o arquivo solto ficam esperando).
+  const [asking, setAsking] = useState<{ file: File | null } | null>(null);
+  const choose = () => input.current?.click();
+  const pick = () => {
+    if (kind === 'ready' && markedCount > 0) setAsking({ file: null });
+    else choose();
+  };
+  const pickDropped = (file: File) => {
+    if (kind === 'ready' && markedCount > 0) setAsking({ file });
+    else onPick(file);
+  };
   const zone = {
     onDragEnter: (event: DragEvent) => {
       if (!hasFiles(event)) return;
@@ -76,7 +106,7 @@ export function AudioPanel({ variantId, audio, entry, multi, onPick, onCancel, o
       setOver(false);
       // Mais de um arquivo: usa o primeiro.
       const file = event.dataTransfer.files[0];
-      if (file !== undefined) onPick(file);
+      if (file !== undefined) pickDropped(file);
     },
   };
 
@@ -230,6 +260,31 @@ export function AudioPanel({ variantId, audio, entry, multi, onPick, onCancel, o
         }}
       />
       {body}
+      <AlertDialog open={asking !== null} onOpenChange={(open) => !open && setAsking(null)}>
+        <AlertDialogContent>
+          <AlertDialogTitle>Trocar o áudio?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {markedCount === 1
+              ? 'A marcação de 1 frase é deste áudio e some quando o novo terminar de enviar.'
+              : `As marcações de ${markedCount} frases são deste áudio e somem quando o novo terminar de enviar.`}
+          </AlertDialogDescription>
+          <AlertDialogFooter>
+            <AlertDialogCancel className={TOUCH}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              className={cn(TOUCH, 'bg-destructive text-card hover:bg-destructive/90')}
+              onClick={() => {
+                const file = asking?.file ?? null;
+                setAsking(null);
+                if (file === null) choose();
+                else onPick(file);
+              }}
+            >
+              Escolher arquivo
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <p className="mt-2.5 text-[12.5px] text-muted-foreground">O áudio é salvo sozinho quando o envio termina.</p>
     </div>
   );

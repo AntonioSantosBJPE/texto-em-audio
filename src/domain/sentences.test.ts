@@ -95,10 +95,10 @@ describe('C-01: divisão em frases', () => {
 
   it('toda quebra de linha encerra a frase e o parágrafo', () => {
     expect(divideText('One two\nThree four. Five\r\n\r\nSix')).toEqual([
-      { original: 'One two', endsParagraph: true, translation: '', note: '' },
-      { original: 'Three four.', endsParagraph: false, translation: '', note: '' },
-      { original: 'Five', endsParagraph: true, translation: '', note: '' },
-      { original: 'Six', endsParagraph: true, translation: '', note: '' },
+      { original: 'One two', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
+      { original: 'Three four.', endsParagraph: false, translation: '', note: '', startMs: null, endMs: null },
+      { original: 'Five', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
+      { original: 'Six', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
     ]);
   });
 
@@ -109,7 +109,14 @@ describe('C-01: divisão em frases', () => {
 
   it('espaços repetidos viram um só e frases novas não têm ID', () => {
     const [sentence] = divideText('  Hello    there.  ');
-    expect(sentence).toEqual({ original: 'Hello there.', endsParagraph: true, translation: '', note: '' });
+    expect(sentence).toEqual({
+      original: 'Hello there.',
+      endsParagraph: true,
+      translation: '',
+      note: '',
+      startMs: null,
+      endMs: null,
+    });
     expect('id' in (sentence ?? {})).toBe(false);
   });
 });
@@ -131,9 +138,9 @@ describe('C-02: texto completo', () => {
 
   it('texto montado tem linha em branco só entre parágrafos', () => {
     const joined = joinSentences([
-      { original: 'A b.', endsParagraph: false, translation: '', note: '' },
-      { original: 'C d.', endsParagraph: true, translation: '', note: '' },
-      { original: 'E f.', endsParagraph: true, translation: '', note: '' },
+      { original: 'A b.', endsParagraph: false, translation: '', note: '', startMs: null, endMs: null },
+      { original: 'C d.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
+      { original: 'E f.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
     ]);
     expect(joined).toBe('A b. C d.\n\nE f.');
   });
@@ -141,16 +148,32 @@ describe('C-02: texto completo', () => {
 
 describe('C-03: operações nas frases', () => {
   const base: SentenceDraft[] = [
-    { id: 'a', original: 'One two three.', endsParagraph: false, translation: '', note: '' },
-    { id: 'b', original: 'Four five.', endsParagraph: true, translation: '', note: '' },
-    { id: 'c', original: 'Six seven.', endsParagraph: true, translation: '', note: '' },
+    {
+      id: 'a',
+      original: 'One two three.',
+      endsParagraph: false,
+      translation: '',
+      note: '',
+      startMs: null,
+      endMs: null,
+    },
+    { id: 'b', original: 'Four five.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
+    { id: 'c', original: 'Six seven.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
   ];
 
   it('juntar mantém o ID da primeira e o fim de parágrafo da segunda', () => {
     const result = mergeWithPrevious(base, 1);
     expect(result).toEqual([
-      { id: 'a', original: 'One two three. Four five.', endsParagraph: true, translation: '', note: '' },
-      { id: 'c', original: 'Six seven.', endsParagraph: true, translation: '', note: '' },
+      {
+        id: 'a',
+        original: 'One two three. Four five.',
+        endsParagraph: true,
+        translation: '',
+        note: '',
+        startMs: null,
+        endMs: null,
+      },
+      { id: 'c', original: 'Six seven.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
     ]);
   });
 
@@ -163,8 +186,8 @@ describe('C-03: operações nas frases', () => {
     const result = splitSentence(base, 1, 'Four'.length);
     expect(result).toEqual([
       base[0],
-      { id: 'b', original: 'Four', endsParagraph: false, translation: '', note: '' },
-      { original: 'five.', endsParagraph: true, translation: '', note: '' },
+      { id: 'b', original: 'Four', endsParagraph: false, translation: '', note: '', startMs: null, endMs: null },
+      { original: 'five.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
       base[2],
     ]);
     expect('id' in (result[2] ?? {})).toBe(false);
@@ -183,22 +206,32 @@ describe('C-03: operações nas frases', () => {
       endsParagraph: true,
       translation: '',
       note: '',
+      startMs: null,
+      endMs: null,
     });
     expect(editSentence(base, 1, '   ')).toEqual(base);
   });
 
   it('apagar a última do parágrafo passa o fim para a anterior', () => {
     expect(removeSentence(base, 1)).toEqual([
-      { id: 'a', original: 'One two three.', endsParagraph: true, translation: '', note: '' },
-      { id: 'c', original: 'Six seven.', endsParagraph: true, translation: '', note: '' },
+      {
+        id: 'a',
+        original: 'One two three.',
+        endsParagraph: true,
+        translation: '',
+        note: '',
+        startMs: null,
+        endMs: null,
+      },
+      { id: 'c', original: 'Six seven.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
     ]);
   });
 
   it('apagar do meio do parágrafo não mexe nos outros', () => {
     const three: SentenceDraft[] = [
-      { id: 'a', original: 'A.', endsParagraph: false, translation: '', note: '' },
-      { id: 'b', original: 'B.', endsParagraph: false, translation: '', note: '' },
-      { id: 'c', original: 'C.', endsParagraph: true, translation: '', note: '' },
+      { id: 'a', original: 'A.', endsParagraph: false, translation: '', note: '', startMs: null, endMs: null },
+      { id: 'b', original: 'B.', endsParagraph: false, translation: '', note: '', startMs: null, endMs: null },
+      { id: 'c', original: 'C.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
     ];
     expect(removeSentence(three, 1)).toEqual([three[0], three[2]]);
   });
@@ -224,6 +257,8 @@ describe('C-01: tradução e nota nos ajustes', () => {
     endsParagraph,
     translation,
     note,
+    startMs: null,
+    endMs: null,
   });
 
   it('corrigir o original mantém tradução e nota', () => {
@@ -349,5 +384,114 @@ describe('C-02: distribuir a tradução completa', () => {
   it('usa a mesma divisão da 1.2 (Mr. não corta)', () => {
     const { fills } = distributeTranslation(variant([2]), 'Sr. Silva saiu. Mr. Smith ficou.');
     expect(texts(fills)).toEqual(['Sr. Silva saiu.', 'Mr. Smith ficou.']);
+  });
+});
+
+describe('C-02: tempos nas operações', () => {
+  const timed = (id: string, startMs: number | null, endMs: number | null, extra: Partial<SentenceDraft> = {}) =>
+    ({
+      id,
+      original: `Frase ${id} com palavras.`,
+      endsParagraph: false,
+      translation: `tr ${id}`,
+      note: `nota ${id}`,
+      startMs,
+      endMs,
+      ...extra,
+    }) satisfies SentenceDraft;
+  const times = (list: readonly SentenceDraft[]) => list.map((s) => [s.id, s.startMs, s.endMs]);
+  const all = () => [timed('a', 500, 1000), timed('b', 1000, 2000), timed('c', 2000, 3000)];
+
+  it('corrigir a frase mantém os tempos, a tradução e a nota', () => {
+    const result = editSentence(all(), 1, 'Texto novo.');
+    expect(result[1]).toMatchObject({
+      original: 'Texto novo.',
+      startMs: 1000,
+      endMs: 2000,
+      translation: 'tr b',
+      note: 'nota b',
+    });
+    expect(times(result)).toEqual(times(all()));
+  });
+
+  it('juntar duas marcadas vai do início da primeira ao fim da segunda (no meio)', () => {
+    expect(times(mergeWithPrevious(all(), 1))).toEqual([
+      ['a', 500, 2000],
+      ['c', 2000, 3000],
+    ]);
+  });
+
+  it('juntar na primeira e na última frase', () => {
+    expect(times(mergeWithPrevious(all(), 2))).toEqual([
+      ['a', 500, 1000],
+      ['b', 1000, 3000],
+    ]);
+    expect(times(mergeWithPrevious([timed('a', 0, 400), timed('b', 400, 900)], 1))).toEqual([['a', 0, 900]]);
+  });
+
+  it('juntar com uma delas sem tempo deixa a frase unida sem tempo', () => {
+    expect(times(mergeWithPrevious([timed('a', 0, 1000), timed('b', null, null), timed('c', 2000, 3000)], 1))).toEqual([
+      ['a', null, null],
+      ['c', 2000, 3000],
+    ]);
+    expect(times(mergeWithPrevious([timed('a', null, null), timed('b', 0, 1000)], 1))).toEqual([['a', null, null]]);
+  });
+
+  it('juntar não muda os tempos das outras frases', () => {
+    const merged = mergeWithPrevious(all(), 1);
+    expect(times(merged.slice(1))).toEqual([['c', 2000, 3000]]);
+  });
+
+  it('dividir deixa as duas partes sem tempo e não mexe nas outras', () => {
+    const result = splitSentence(all(), 1, 8);
+    expect(times(result)).toEqual([
+      ['a', 500, 1000],
+      ['b', null, null],
+      [undefined, null, null],
+      ['c', 2000, 3000],
+    ]);
+  });
+
+  it('dividir a primeira e a última frase', () => {
+    expect(times(splitSentence(all(), 0, 8))).toEqual([
+      ['a', null, null],
+      [undefined, null, null],
+      ['b', 1000, 2000],
+      ['c', 2000, 3000],
+    ]);
+    expect(times(splitSentence(all(), 2, 8)).slice(2)).toEqual([
+      ['c', null, null],
+      [undefined, null, null],
+    ]);
+  });
+
+  it('dividir uma frase sem tempo e corte inválido não inventam tempo', () => {
+    expect(times(splitSentence([timed('a', null, null)], 0, 8))).toEqual([
+      ['a', null, null],
+      [undefined, null, null],
+    ]);
+    expect(times(splitSentence(all(), 0, 0))).toEqual(times(all()));
+  });
+
+  it('apagar leva o tempo junto e as vizinhas não mudam (primeira, meio e última)', () => {
+    expect(times(removeSentence(all(), 0))).toEqual([
+      ['b', 1000, 2000],
+      ['c', 2000, 3000],
+    ]);
+    expect(times(removeSentence(all(), 1))).toEqual([
+      ['a', 500, 1000],
+      ['c', 2000, 3000],
+    ]);
+    expect(times(removeSentence(all(), 2))).toEqual([
+      ['a', 500, 1000],
+      ['b', 1000, 2000],
+    ]);
+  });
+
+  it('dividir o texto de novo dá frases sem tempo', () => {
+    expect(divideText('One. Two.').map((s) => [s.startMs, s.endMs])).toEqual([
+      [null, null],
+      [null, null],
+    ]);
   });
 });

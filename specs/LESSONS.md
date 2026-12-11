@@ -12,6 +12,23 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 
 ## Lições
 
+### 2026-12-11 · 1.5 · A correção da verificação criou um bloqueio novo
+
+- **Aconteceu:** para tirar um lampejo de poucos quadros, o passo 3 passou a ficar escondido até a consulta de áudios responder. Com a
+  consulta falhando, a tela ficava vazia para sempre. Gate e e2e estavam verdes; só a reverificação do commit achou.
+- **Mudar:** toda correção de verificação é reverificada. Tela que se esconde enquanto espera um dado tem teste com o dado falhando e
+  com o dado demorando.
+
+### 2026-12-11 · 1.5 · Mutação com `git checkout` apagou trabalho não commitado
+
+- **Aconteceu:** o implementador desfez uma mutação com `git checkout -- <arquivo>` e perdeu as correções do mesmo arquivo.
+- **Mudar:** commit antes de mutar, ou cópia do arquivo fora do repositório.
+
+### 2026-12-11 · 1.5 · Mutação que sobrevive mostra o efeito que ninguém afirmou
+
+- **Aconteceu:** desfazer tocando, sair só com o Salvar feito e o relógio no zero funcionavam, mas nenhum teste caía sem eles.
+- **Mudar:** o teste afirma cada efeito que a spec descreve, não só o principal. Mesma família das lições da 1.3 e da 1.4.
+
 ### 2026-12-11 · 1.4 · Comportamento certo sem teste que o segurasse
 
 - **Aconteceu:** a troca de conta em outra aba funcionava, mas o teste só simulava o dado guardado. O implementador relatou a falta

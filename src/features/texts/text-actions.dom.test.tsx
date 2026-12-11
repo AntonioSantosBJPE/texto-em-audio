@@ -74,7 +74,7 @@ describe('C-11: menu "⋯"', () => {
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
       'Editar',
       'Traduções e notas',
-      'Áudio',
+      'Áudio e marcação',
       'Arquivar',
       'Apagar',
     ]);
@@ -98,9 +98,9 @@ describe('C-11: menu "⋯"', () => {
     expect(archived.router.state.location.search).toEqual({ passo: 2 });
   });
 
-  it('"Áudio" abre o passo 3 do texto, na lista e nos arquivados', async () => {
+  it('"Áudio e marcação" abre o passo 3 do texto, na lista e nos arquivados', async () => {
     const { router } = await renderScreens(structuredClone(db));
-    await menuOf(user(), 'Na estação', 'Áudio');
+    await menuOf(user(), 'Na estação', 'Áudio e marcação');
     await waitFor(() => expect(router.state.location.pathname).toBe(`/textos/${b().id}/editar`));
     expect(router.state.location.search).toEqual({ passo: 3 });
     cleanup();
@@ -108,7 +108,7 @@ describe('C-11: menu "⋯"', () => {
       text.archived = true;
     });
     const archived = await renderScreens(structuredClone(db), { url: '/textos/arquivados' });
-    await menuOf(user(), 'Na estação', 'Áudio');
+    await menuOf(user(), 'Na estação', 'Áudio e marcação');
     await waitFor(() => expect(archived.router.state.location.pathname).toBe(`/textos/${b().id}/editar`));
     expect(archived.router.state.location.search).toEqual({ passo: 3 });
   });
@@ -128,7 +128,7 @@ describe('C-11: menu "⋯"', () => {
     await u.keyboard('{ArrowDown}');
     expect(document.activeElement?.textContent).toBe('Traduções e notas');
     await u.keyboard('{ArrowDown}');
-    expect(document.activeElement?.textContent).toBe('Áudio');
+    expect(document.activeElement?.textContent).toBe('Áudio e marcação');
     await u.keyboard('{ArrowDown}');
     expect(document.activeElement?.textContent).toBe('Arquivar');
     await u.keyboard('{Enter}');
@@ -157,7 +157,7 @@ describe('C-11: menu "⋯"', () => {
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
       'Editar',
       'Traduções e notas',
-      'Áudio',
+      'Áudio e marcação',
       'Desarquivar',
       'Apagar',
     ]);

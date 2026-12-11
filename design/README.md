@@ -125,8 +125,8 @@ Referência visual: `design-system.html`.
 - `telas/hoje-praticar.html` — Hoje e Praticar.
 - `telas/detalhe-texto.html` — Detalhe do texto e autoavaliação.
 - `telas/textos-login-ajustes.html` — Textos, Login e Ajustes.
-- `telas/cadastro.html` — Novo texto, passos 1, 2 e 3 (envio do áudio).
-- `telas/marcacao.html` — Passo 3: marcação de tempos.
+- `telas/cadastro.html` — Novo texto: passos 1 e 2 e envio do áudio do passo 3.
+- `telas/marcacao.html` — Passo 3: ouvir, marcar e ajustar os tempos.
 - `telas/desvendar-dominar.html` — Desvendar e Dominar.
 - `telas/ouvir.html` — Montar a fila, tocando e mini-player.
 

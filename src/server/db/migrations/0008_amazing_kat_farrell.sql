@@ -1,0 +1,2 @@
+ALTER TABLE "user_settings" ADD COLUMN "mark_offset_ms" integer DEFAULT 150 NOT NULL;--> statement-breakpoint
+ALTER TABLE "user_settings" ADD CONSTRAINT "user_settings_mark_offset_check" CHECK ("user_settings"."mark_offset_ms" between 0 and 500 and "user_settings"."mark_offset_ms" % 25 = 0);

@@ -110,13 +110,19 @@ describe('arquivar, desarquivar e apagar (banco)', () => {
           variants: [
             {
               label: 'A',
+              audioFileId: null,
               fullTranslation: '',
-              sentences: [{ original: 'a1', endsParagraph: true, translation: '', note: '' }],
+              sentences: [
+                { original: 'a1', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
+              ],
             },
             {
               label: 'B',
+              audioFileId: null,
               fullTranslation: '',
-              sentences: [{ original: 'b1', endsParagraph: true, translation: '', note: '' }],
+              sentences: [
+                { original: 'b1', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
+              ],
             },
           ],
         }),

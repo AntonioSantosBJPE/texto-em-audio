@@ -1,24 +1,29 @@
 import { useStore } from '@tanstack/react-form';
 import { useEffect } from 'react';
 import type { TextAudio } from '@/domain/audio';
+import { markedCount } from '@/domain/marking';
 import { formatDuration } from '@/shared/lib/format-duration';
 import { cn } from '@/shared/lib/utils';
 import { AudioPanel } from './audio-panel';
 import type { VariantState } from './editor-model';
+import { MarkingBlock } from './marking-block';
 import type { AudioUploads } from './use-audio-uploads';
 import type { useTextEditor } from './use-text-editor';
 
 type Editor = ReturnType<typeof useTextEditor>;
 
-// O que a aba da variante diz do áudio dela.
+// O que a aba da variante diz do áudio dela: as frases marcadas quando há áudio e frases, senão a duração.
 function tabCaption(variant: VariantState, audio: TextAudio | undefined, uploading: boolean): string {
   if (variant.id === undefined) return 'nova';
   if (uploading) return 'enviando';
-  return audio === undefined ? 'sem áudio' : formatDuration(audio.durationMs);
+  if (audio === undefined) return 'sem áudio';
+  return variant.sentences.length > 0
+    ? `${markedCount(variant.sentences)}/${variant.sentences.length}`
+    : formatDuration(audio.durationMs);
 }
 
 // Envio em andamento (a falha não conta: ela tem o cartão dela).
-const isUploading = (entry: AudioUploads['state'][string] | undefined) =>
+export const isUploading = (entry: AudioUploads['state'][string] | undefined) =>
   entry?.upload !== undefined && entry.upload.phase !== 'failed';
 
 function VariantTabs({
@@ -93,15 +98,21 @@ export function AudioStep({
   editor,
   audios,
   uploads,
+  onStartMarking,
+  onGoToText,
 }: {
   editor: Editor;
   audios: readonly TextAudio[];
   uploads: AudioUploads;
+  onStartMarking: () => void;
+  onGoToText: () => void;
 }) {
   useBlockStrayDrops();
   const variants = useStore(editor.form.store, (state) => state.values.variants);
+  const language = useStore(editor.form.store, (state) => state.values.language);
   const variant = variants.find((item) => item.key === editor.currentKey) ?? variants[0];
   if (variant === undefined) return null;
+  const audio = audios.find((item) => item.variantId === variant.id);
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-[18px]">
       {variants.length > 1 && (
@@ -116,16 +127,30 @@ export function AudioStep({
       {variant.id === undefined ? (
         <NotSaved />
       ) : (
-        <AudioPanel
-          key={variant.id}
-          variantId={variant.id}
-          audio={audios.find((audio) => audio.variantId === variant.id)}
-          entry={uploads.state[variant.id]}
-          multi={variants.length > 1}
-          onPick={(file) => variant.id !== undefined && uploads.start(variant.id, file)}
-          onCancel={() => variant.id !== undefined && uploads.cancel(variant.id)}
-          onRetry={() => variant.id !== undefined && uploads.retry(variant.id)}
-        />
+        <>
+          <AudioPanel
+            key={variant.id}
+            variantId={variant.id}
+            audio={audio}
+            entry={uploads.state[variant.id]}
+            multi={variants.length > 1}
+            markedCount={markedCount(variant.sentences)}
+            onPick={(file) => variant.id !== undefined && uploads.start(variant.id, file)}
+            onCancel={() => variant.id !== undefined && uploads.cancel(variant.id)}
+            onRetry={() => variant.id !== undefined && uploads.retry(variant.id)}
+          />
+          {audio !== undefined && (
+            <MarkingBlock
+              editor={editor}
+              variant={variant}
+              audio={audio}
+              language={language}
+              uploading={isUploading(uploads.state[variant.id])}
+              onStart={onStartMarking}
+              onGoToText={onGoToText}
+            />
+          )}
+        </>
       )}
     </div>
   );

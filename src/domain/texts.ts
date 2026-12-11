@@ -19,6 +19,8 @@ export type Phase = (typeof PHASES)[number];
 
 export type VariantDraft = {
   id?: string | undefined;
+  // O áudio a que os tempos das frases pertencem; o servidor confere com o atual da variante (spec 1.5, "Salvar").
+  audioFileId: string | null;
   label: string;
   fullTranslation: string;
   sentences: SentenceDraft[];
@@ -93,8 +95,17 @@ export type SentenceDocument = {
   endsParagraph: boolean;
   translation: string;
   note: string;
+  startMs: number | null;
+  endMs: number | null;
 };
-export type VariantDocument = { id: string; label: string; fullTranslation: string; sentences: SentenceDocument[] };
+export type VariantDocument = {
+  id: string;
+  label: string;
+  fullTranslation: string;
+  // O áudio atual da variante, a que os tempos pertencem.
+  audioFileId: string | null;
+  sentences: SentenceDocument[];
+};
 
 // O texto como está gravado: o que o servidor devolve ao ler e ao salvar.
 export type TextDocument = {
@@ -119,7 +130,7 @@ export type TextSummary = {
   tags: string[];
   // Frases da primeira variante.
   sentenceCount: number;
-  // O primeiro que falta: frases, depois áudio (ver `incompleteReason`); null quando está completo.
+  // O primeiro que falta: frases, áudio, depois marcação (ver `incompleteReason`); null quando está completo.
   incompleteReason: IncompleteReason | null;
   archived: boolean;
   // ISO 8601.

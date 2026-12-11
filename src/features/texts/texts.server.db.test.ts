@@ -54,24 +54,33 @@ const valid = (): Json => ({
     {
       label: '',
       fullTranslation: '',
-      sentences: [{ original: 'One.', endsParagraph: true, translation: '', note: '' }],
+      audioFileId: null,
+      sentences: [{ original: 'One.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null }],
     },
   ],
 });
 const withChange = (change: Json): Json => ({ ...valid(), ...change });
 const variants = (count: number): Json[] =>
-  Array.from({ length: count }, (_, index) => ({ label: `V${index}`, fullTranslation: '', sentences: [] }));
+  Array.from({ length: count }, (_, index) => ({
+    audioFileId: null,
+    label: `V${index}`,
+    fullTranslation: '',
+    sentences: [],
+  }));
 const oneSentence = (change: Json): Json => ({
   variants: [
     {
       label: '',
       fullTranslation: '',
-      sentences: [{ original: 'One.', endsParagraph: true, translation: '', note: '', ...change }],
+      audioFileId: null,
+      sentences: [
+        { original: 'One.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null, ...change },
+      ],
     },
   ],
 });
 const withFull = (fullTranslation: string): Json => ({
-  variants: [{ label: '', fullTranslation, sentences: [] }],
+  variants: [{ audioFileId: null, label: '', fullTranslation, sentences: [] }],
 });
 
 describe('server functions de textos', () => {
@@ -131,7 +140,17 @@ describe('server functions de textos', () => {
             {
               label: '',
               fullTranslation: '',
-              sentences: [{ original: 'a'.repeat(20_001), endsParagraph: true, translation: '', note: '' }],
+              audioFileId: null,
+              sentences: [
+                {
+                  original: 'a'.repeat(20_001),
+                  endsParagraph: true,
+                  translation: '',
+                  note: '',
+                  startMs: null,
+                  endMs: null,
+                },
+              ],
             },
           ],
         }),
@@ -143,11 +162,14 @@ describe('server functions de textos', () => {
             {
               label: '',
               fullTranslation: '',
+              audioFileId: null,
               sentences: Array.from({ length: 501 }, () => ({
                 original: 'a.',
                 endsParagraph: false,
                 translation: '',
                 note: '',
+                startMs: null,
+                endMs: null,
               })),
             },
           ],
@@ -160,7 +182,10 @@ describe('server functions de textos', () => {
             {
               label: '',
               fullTranslation: '',
-              sentences: [{ original: ' ', endsParagraph: true, translation: '', note: '' }],
+              audioFileId: null,
+              sentences: [
+                { original: ' ', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
+              ],
             },
           ],
         }),
@@ -176,8 +201,8 @@ describe('server functions de textos', () => {
         'nomes de variante repetidos',
         withChange({
           variants: [
-            { label: 'A', fullTranslation: '', sentences: [] },
-            { label: 'a', fullTranslation: '', sentences: [] },
+            { audioFileId: null, label: 'A', fullTranslation: '', sentences: [] },
+            { audioFileId: null, label: 'a', fullTranslation: '', sentences: [] },
           ],
         }),
       ],
@@ -185,8 +210,8 @@ describe('server functions de textos', () => {
         'variante sem nome entre duas',
         withChange({
           variants: [
-            { label: 'A', fullTranslation: '', sentences: [] },
-            { label: ' ', fullTranslation: '', sentences: [] },
+            { audioFileId: null, label: 'A', fullTranslation: '', sentences: [] },
+            { audioFileId: null, label: ' ', fullTranslation: '', sentences: [] },
           ],
         }),
       ],
@@ -207,7 +232,14 @@ describe('server functions de textos', () => {
       [
         'frase sem os campos novos (app antigo)',
         withChange({
-          variants: [{ label: '', fullTranslation: '', sentences: [{ original: 'One.', endsParagraph: true }] }],
+          variants: [
+            {
+              audioFileId: null,
+              label: '',
+              fullTranslation: '',
+              sentences: [{ original: 'One.', endsParagraph: true }],
+            },
+          ],
         }),
       ],
       ['variante sem a tradução completa (app antigo)', withChange({ variants: [{ label: '', sentences: [] }] })],

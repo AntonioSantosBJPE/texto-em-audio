@@ -37,7 +37,8 @@ describe('C-03: consulta dos áudios para tocar (banco)', () => {
         variants: labels.map((label) => ({
           label,
           fullTranslation: '',
-          sentences: [{ original: 'One.', endsParagraph: true, translation: '', note: '' }],
+          audioFileId: null,
+          sentences: [{ original: 'One.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null }],
         })),
       }),
       storage,

@@ -32,17 +32,31 @@ export function bindMediaSession(
   const setHandler = (action: string, handler: ActionHandler) => attempt(() => media.setActionHandler(action, handler));
   setHandler('play', () => engine.resume());
   setHandler('pause', () => engine.pause());
-  setHandler('seekbackward', () => engine.skipBack());
-  setHandler('seekforward', () => engine.skipForward());
-  setHandler('seekto', (details) => {
-    if (typeof details.seekTime === 'number') engine.seekTo(details.seekTime * 1000);
-  });
+  // Marcando, pular de ponto e de faixa tiraria a marcação do lugar: a tela bloqueada só oferece tocar e pausar.
+  const setSeekHandlers = (marking: boolean) => {
+    setHandler('seekbackward', marking ? null : () => engine.skipBack());
+    setHandler('seekforward', marking ? null : () => engine.skipForward());
+    setHandler(
+      'seekto',
+      marking
+        ? null
+        : (details) => {
+            if (typeof details.seekTime === 'number') engine.seekTo(details.seekTime * 1000);
+          },
+    );
+  };
+  let seekMarking = false;
+  setSeekHandlers(false);
 
   let shownId: string | null = null;
   let queued = false;
 
   const syncState = () => {
-    const { status, current, queue } = engine.getSnapshot();
+    const { status, current, queue, marking } = engine.getSnapshot();
+    if (marking !== seekMarking) {
+      seekMarking = marking;
+      setSeekHandlers(marking);
+    }
     // Título e nome da variante podem mudar com o mesmo áudio tocando (texto salvo com título novo).
     const shown = current ? `${current.audioFileId}\u0000${current.title}\u0000${current.variantLabel}` : null;
     if (shown !== shownId) {
@@ -73,7 +87,11 @@ export function bindMediaSession(
     if (!current || !media.setPositionState) return;
     const position = Math.min(engine.getPositionMs(), current.durationMs);
     attempt(() =>
-      media.setPositionState?.({ duration: current.durationMs / 1000, position: position / 1000, playbackRate: 1 }),
+      media.setPositionState?.({
+        duration: current.durationMs / 1000,
+        position: position / 1000,
+        playbackRate: engine.getRate(),
+      }),
     );
   };
 

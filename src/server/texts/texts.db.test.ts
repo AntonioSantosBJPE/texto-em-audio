@@ -55,15 +55,19 @@ describe('textos (banco)', () => {
         variants: [
           {
             label: 'B',
+            audioFileId: null,
             fullTranslation: '',
-            sentences: [{ original: 'B1.', endsParagraph: true, translation: '', note: '' }],
+            sentences: [
+              { original: 'B1.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
+            ],
           },
           {
             label: 'A',
+            audioFileId: null,
             fullTranslation: '',
             sentences: [
-              { original: 'A1.', endsParagraph: false, translation: '', note: '' },
-              { original: 'A2.', endsParagraph: true, translation: '', note: '' },
+              { original: 'A1.', endsParagraph: false, translation: '', note: '', startMs: null, endMs: null },
+              { original: 'A2.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
             ],
           },
         ],
@@ -89,11 +93,28 @@ describe('textos (banco)', () => {
             {
               id: first.variants[0]?.id,
               label: '',
+              audioFileId: null,
               fullTranslation: '',
               sentences: [
-                { id: one?.id, original: 'One, corrected.', endsParagraph: false, translation: '', note: '' },
-                { original: 'Brand new.', endsParagraph: false, translation: '', note: '' },
-                { id: three?.id, original: three?.original ?? '', endsParagraph: true, translation: '', note: '' },
+                {
+                  id: one?.id,
+                  original: 'One, corrected.',
+                  endsParagraph: false,
+                  translation: '',
+                  note: '',
+                  startMs: null,
+                  endMs: null,
+                },
+                { original: 'Brand new.', endsParagraph: false, translation: '', note: '', startMs: null, endMs: null },
+                {
+                  id: three?.id,
+                  original: three?.original ?? '',
+                  endsParagraph: true,
+                  translation: '',
+                  note: '',
+                  startMs: null,
+                  endMs: null,
+                },
               ],
             },
           ],
@@ -117,15 +138,19 @@ describe('textos (banco)', () => {
           variants: [
             {
               label: 'A',
+              audioFileId: null,
               fullTranslation: '',
-              sentences: [{ original: 'A1.', endsParagraph: true, translation: '', note: '' }],
+              sentences: [
+                { original: 'A1.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
+              ],
             },
             {
               label: 'B',
+              audioFileId: null,
               fullTranslation: '',
               sentences: [
-                { original: 'B1.', endsParagraph: false, translation: '', note: '' },
-                { original: 'B2.', endsParagraph: true, translation: '', note: '' },
+                { original: 'B1.', endsParagraph: false, translation: '', note: '', startMs: null, endMs: null },
+                { original: 'B2.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
               ],
             },
           ],
@@ -136,8 +161,14 @@ describe('textos (banco)', () => {
         me,
         asInput(first, {
           variants: [
-            { id: b?.id, label: 'B', fullTranslation: '', sentences: [...(b?.sentences ?? [])].reverse() },
-            { id: a?.id, label: 'A', fullTranslation: '', sentences: a?.sentences ?? [] },
+            {
+              id: b?.id,
+              label: 'B',
+              audioFileId: null,
+              fullTranslation: '',
+              sentences: [...(b?.sentences ?? [])].reverse(),
+            },
+            { id: a?.id, label: 'A', audioFileId: null, fullTranslation: '', sentences: a?.sentences ?? [] },
           ],
         }),
       );
@@ -153,20 +184,30 @@ describe('textos (banco)', () => {
           variants: [
             {
               label: 'A',
+              audioFileId: null,
               fullTranslation: '',
-              sentences: [{ original: 'A1.', endsParagraph: true, translation: '', note: '' }],
+              sentences: [
+                { original: 'A1.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
+              ],
             },
             {
               label: 'B',
+              audioFileId: null,
               fullTranslation: '',
-              sentences: [{ original: 'B1.', endsParagraph: true, translation: '', note: '' }],
+              sentences: [
+                { original: 'B1.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
+              ],
             },
           ],
         }),
       );
       const second = await save(
         me,
-        asInput(first, { variants: [asInput(first).variants[1] ?? { label: '', fullTranslation: '', sentences: [] }] }),
+        asInput(first, {
+          variants: [
+            asInput(first).variants[1] ?? { audioFileId: null, label: '', fullTranslation: '', sentences: [] },
+          ],
+        }),
       );
       expect(second.variants.map((v) => v.label)).toEqual(['B']);
       expect(await getDb().select().from(textVariant)).toHaveLength(1);
@@ -180,13 +221,19 @@ describe('textos (banco)', () => {
           variants: [
             {
               label: 'A',
+              audioFileId: null,
               fullTranslation: '',
-              sentences: [{ original: 'A1.', endsParagraph: true, translation: '', note: '' }],
+              sentences: [
+                { original: 'A1.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
+              ],
             },
             {
               label: 'B',
+              audioFileId: null,
               fullTranslation: '',
-              sentences: [{ original: 'B1.', endsParagraph: true, translation: '', note: '' }],
+              sentences: [
+                { original: 'B1.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
+              ],
             },
           ],
         }),
@@ -200,19 +247,63 @@ describe('textos (banco)', () => {
             {
               id: first.variants[0]?.id,
               label: 'A',
+              audioFileId: null,
               fullTranslation: '',
               sentences: [
-                { id: a1?.id, original: 'A1.', endsParagraph: false, translation: '', note: '' },
-                { id: a1?.id, original: 'A1 de novo.', endsParagraph: false, translation: '', note: '' },
-                { id: b1?.id, original: 'Roubada de B.', endsParagraph: false, translation: '', note: '' },
-                { id: newId(), original: 'Inventada.', endsParagraph: true, translation: '', note: '' },
+                {
+                  id: a1?.id,
+                  original: 'A1.',
+                  endsParagraph: false,
+                  translation: '',
+                  note: '',
+                  startMs: null,
+                  endMs: null,
+                },
+                {
+                  id: a1?.id,
+                  original: 'A1 de novo.',
+                  endsParagraph: false,
+                  translation: '',
+                  note: '',
+                  startMs: null,
+                  endMs: null,
+                },
+                {
+                  id: b1?.id,
+                  original: 'Roubada de B.',
+                  endsParagraph: false,
+                  translation: '',
+                  note: '',
+                  startMs: null,
+                  endMs: null,
+                },
+                {
+                  id: newId(),
+                  original: 'Inventada.',
+                  endsParagraph: true,
+                  translation: '',
+                  note: '',
+                  startMs: null,
+                  endMs: null,
+                },
               ],
             },
             {
               id: first.variants[1]?.id,
               label: 'B',
+              audioFileId: null,
               fullTranslation: '',
-              sentences: [{ id: b1?.id, original: 'B1.', endsParagraph: true, translation: '', note: '' }],
+              sentences: [
+                {
+                  id: b1?.id,
+                  original: 'B1.',
+                  endsParagraph: true,
+                  translation: '',
+                  note: '',
+                  startMs: null,
+                  endMs: null,
+                },
+              ],
             },
           ],
         }),
@@ -233,7 +324,12 @@ describe('textos (banco)', () => {
         asInput(first, {
           variants: [
             ...asInput(first).variants,
-            { label: 'Cópia', fullTranslation: '', sentences: (source?.sentences ?? []).map((s) => ({ ...s })) },
+            {
+              label: 'Cópia',
+              audioFileId: null,
+              fullTranslation: '',
+              sentences: (source?.sentences ?? []).map((s) => ({ ...s })),
+            },
           ],
         }),
       );
@@ -272,11 +368,12 @@ describe('textos (banco)', () => {
         variants: [
           {
             label: '',
+            audioFileId: null,
             fullTranslation: '',
             sentences: [
-              { original: 'X.', endsParagraph: true, translation: '', note: '' },
-              { original: 'Y.', endsParagraph: true, translation: '', note: '' },
-              { original: 'Z.', endsParagraph: true, translation: '', note: '' },
+              { original: 'X.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
+              { original: 'Y.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
+              { original: 'Z.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
             ],
           },
         ],
@@ -294,11 +391,19 @@ describe('textos (banco)', () => {
         variants: [
           {
             label: 'V',
+            audioFileId: null,
             fullTranslation: 'Um. Dois.\n\nTrês.',
             sentences: [
-              { original: 'One.', endsParagraph: false, translation: 'Um.', note: 'primeira\nnota' },
-              { original: 'Two.', endsParagraph: true, translation: '', note: '' },
-              { original: 'Three.', endsParagraph: true, translation: 'Três.', note: '' },
+              {
+                original: 'One.',
+                endsParagraph: false,
+                translation: 'Um.',
+                note: 'primeira\nnota',
+                startMs: null,
+                endMs: null,
+              },
+              { original: 'Two.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
+              { original: 'Three.', endsParagraph: true, translation: 'Três.', note: '', startMs: null, endMs: null },
             ],
           },
         ],
@@ -375,7 +480,11 @@ describe('textos (banco)', () => {
         variants: input.variants.map((v) => ({ ...v, fullTranslation: 'Outra.' })),
       };
       expect(await saveText(getDb(), me, stale)).toEqual({ status: 'conflict', currentRevision: 1 });
-      expect(await saveText(getDb(), me, { ...input, revision: 0 })).toEqual({ status: 'saved', text: first });
+      expect(await saveText(getDb(), me, { ...input, revision: 0 })).toEqual({
+        status: 'saved',
+        text: first,
+        timingsDiscarded: [],
+      });
     });
   });
 
@@ -401,7 +510,7 @@ describe('textos (banco)', () => {
       const input = draft({ tags: ['a'] });
       const first = await save(me, input);
       const again = await saveText(getDb(), me, input); // reenvio da mesma criação (revisão 0, frases sem ID)
-      expect(again).toEqual({ status: 'saved', text: first });
+      expect(again).toEqual({ status: 'saved', text: first, timingsDiscarded: [] });
       expect(await getDb().select().from(textTable)).toHaveLength(1);
       expect(await getDb().select().from(sentence)).toHaveLength(3);
     });
@@ -465,11 +574,12 @@ describe('textos (banco)', () => {
             variants: [
               {
                 label: 'V',
+                audioFileId: null,
                 fullTranslation: '',
                 sentences: [
-                  { original: 'One.', endsParagraph: false, translation: '', note: '' },
-                  { original: 'Two.', endsParagraph: true, translation: '', note: '' },
-                  { original: 'Three.', endsParagraph: true, translation: '', note: '' },
+                  { original: 'One.', endsParagraph: false, translation: '', note: '', startMs: null, endMs: null },
+                  { original: 'Two.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
+                  { original: 'Three.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
                 ],
               },
             ],
@@ -482,7 +592,11 @@ describe('textos (banco)', () => {
 
       it('o mesmo conteúdo com versão antiga responde como salvo (controle)', async () => {
         const first = await save(me, draft({ tags: ['a', 'b'] }));
-        expect(await saveText(getDb(), me, asInput(first, { revision: 0 }))).toEqual({ status: 'saved', text: first });
+        expect(await saveText(getDb(), me, asInput(first, { revision: 0 }))).toEqual({
+          status: 'saved',
+          text: first,
+          timingsDiscarded: [],
+        });
       });
     });
 
@@ -519,6 +633,7 @@ describe('textos (banco)', () => {
             {
               id: foreignVariant?.id,
               label: 'minha',
+              audioFileId: null,
               fullTranslation: '',
               sentences: (foreignVariant?.sentences ?? []).map((s) => ({ ...s, original: `minha ${s.original}` })),
             },
@@ -590,15 +705,19 @@ describe('textos (banco)', () => {
           variants: [
             {
               label: 'A',
+              audioFileId: null,
               fullTranslation: '',
-              sentences: [{ original: 'A1.', endsParagraph: true, translation: '', note: '' }],
+              sentences: [
+                { original: 'A1.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
+              ],
             },
             {
               label: 'B',
+              audioFileId: null,
               fullTranslation: '',
               sentences: [
-                { original: 'B1.', endsParagraph: false, translation: '', note: '' },
-                { original: 'B2.', endsParagraph: true, translation: '', note: '' },
+                { original: 'B1.', endsParagraph: false, translation: '', note: '', startMs: null, endMs: null },
+                { original: 'B2.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
               ],
             },
           ],
@@ -629,10 +748,13 @@ describe('textos (banco)', () => {
           variants: [
             {
               label: 'A',
+              audioFileId: null,
               fullTranslation: '',
-              sentences: [{ original: 'x', endsParagraph: true, translation: '', note: '' }],
+              sentences: [
+                { original: 'x', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
+              ],
             },
-            { label: 'B', fullTranslation: '', sentences: [] },
+            { label: 'B', audioFileId: null, fullTranslation: '', sentences: [] },
           ],
         }),
       );
@@ -651,7 +773,7 @@ describe('textos (banco)', () => {
     });
 
     it('variante sem frases conta zero', async () => {
-      await save(me, draft({ variants: [{ label: '', fullTranslation: '', sentences: [] }] }));
+      await save(me, draft({ variants: [{ label: '', audioFileId: null, fullTranslation: '', sentences: [] }] }));
       expect((await listTexts(getDb(), me)).map((t) => t.sentenceCount)).toEqual([0]);
     });
   });
@@ -661,6 +783,7 @@ describe('textos (banco)', () => {
         language: 'en',
         translationLanguage: 'pt-BR',
         userTags: [],
+        markOffsetMs: 150,
       });
       await getDb()
         .insert(userSettings)
@@ -671,6 +794,7 @@ describe('textos (banco)', () => {
         language: 'fr',
         translationLanguage: 'de',
         userTags: ['a', 'b'],
+        markOffsetMs: 150,
       });
     });
 
@@ -681,7 +805,10 @@ describe('textos (banco)', () => {
         status: 'found',
         text: mine,
         userTags: ['x', 'y'],
+        markOffsetMs: 150,
       });
+      await getDb().insert(userSettings).values({ userId: me, markOffsetMs: 275 });
+      expect(await readTextForEdit(getDb(), me, mine.id)).toMatchObject({ markOffsetMs: 275 });
       expect(await readTextForEdit(getDb(), other, mine.id)).toEqual({ status: 'not-found' });
       expect(await readTextForEdit(getDb(), me, newId())).toEqual({ status: 'not-found' });
       expect(await readTextForEdit(getDb(), me, 'nao-e-uuid')).toEqual({ status: 'not-found' });

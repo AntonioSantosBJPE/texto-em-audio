@@ -45,7 +45,7 @@ beforeEach(() => {
   sent = [];
   send.mockImplementation(async ({ data }) => {
     sent.push(data as SaveTextInput);
-    return { status: 'saved', text: echoSaved(data as SaveTextInput) };
+    return { status: 'saved', text: echoSaved(data as SaveTextInput), timingsDiscarded: [] };
   });
 });
 afterEach(() => {
@@ -275,14 +275,36 @@ describe('C-14: variantes', () => {
           {
             id: newId(),
             label: 'Um',
+            audioFileId: null,
             fullTranslation: '',
-            sentences: [{ id: newId(), original: 'One.', endsParagraph: true, translation: '', note: '' }],
+            sentences: [
+              {
+                id: newId(),
+                original: 'One.',
+                endsParagraph: true,
+                translation: '',
+                note: '',
+                startMs: null,
+                endMs: null,
+              },
+            ],
           },
           {
             id: newId(),
             label: ' ',
+            audioFileId: null,
             fullTranslation: '',
-            sentences: [{ id: newId(), original: 'Two.', endsParagraph: true, translation: '', note: '' }],
+            sentences: [
+              {
+                id: newId(),
+                original: 'Two.',
+                endsParagraph: true,
+                translation: '',
+                note: '',
+                startMs: null,
+                endMs: null,
+              },
+            ],
           },
         ],
       }),

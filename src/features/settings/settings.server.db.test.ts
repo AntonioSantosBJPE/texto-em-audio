@@ -55,6 +55,8 @@ describe('server functions de ajustes', () => {
   it('com sessão e entrada válida, passam pelo middleware e pela validação', async () => {
     expect((await execute(getSettings)).error).toBeUndefined();
     expect((await execute(updateSettings, { defaultTextLanguage: 'es' })).error).toBeUndefined();
+    expect((await execute(updateSettings, { markOffsetMs: 0 })).error).toBeUndefined();
+    expect((await execute(updateSettings, { markOffsetMs: 500 })).error).toBeUndefined();
   });
 
   describe('C-02: entrada inválida é recusada antes de gravar', () => {
@@ -64,6 +66,10 @@ describe('server functions de ajustes', () => {
       ['meta 7', { dailyGoalMinutes: 7 }],
       ['meta 185', { dailyGoalMinutes: 185 }],
       ['meta fracionária', { dailyGoalMinutes: 32.5 }],
+      ['desconto negativo', { markOffsetMs: -25 }],
+      ['desconto 525', { markOffsetMs: 525 }],
+      ['desconto fora do passo de 25', { markOffsetMs: 110 }],
+      ['desconto fracionário', { markOffsetMs: 150.5 }],
       ['patch vazio', {}],
       ['campo desconhecido (userId do cliente)', { dailyGoalMinutes: 30, userId: 'outro' }],
       ['sem corpo', undefined],

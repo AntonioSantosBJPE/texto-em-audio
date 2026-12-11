@@ -192,3 +192,57 @@ describe('C-09: Media Session', () => {
     expect(writes).not.toHaveBeenCalled();
   });
 });
+
+describe('C-09: Media Session na sessão de marcação', () => {
+  async function inSession(rate: number) {
+    const ctx = setup();
+    const session = ctx.session as FakeMediaSession;
+    await start(ctx, [ID1, ID2]);
+    ctx.engine.enterMarking(ID1, rate);
+    ctx.el.loaded();
+    return { ...ctx, session };
+  }
+
+  it('informa a velocidade e volta a 1 ao sair', async () => {
+    const { engine, el, session } = await inSession(0.75);
+    engine.playFrom(3000);
+    el.startPlayback();
+    expect(session.positions.at(-1)).toMatchObject({ playbackRate: 0.75, position: 3 });
+    engine.setMarkingRate(1);
+    expect(session.positions.at(-1)?.playbackRate).toBe(1);
+    engine.setMarkingRate(0.75);
+    expect(session.positions.at(-1)?.playbackRate).toBe(0.75);
+    engine.exitMarking();
+    expect(session.positions.at(-1)?.playbackRate).toBe(1);
+  });
+
+  it('pausar e tocar funcionam; ±5 s, ir para um ponto e próxima/anterior não são oferecidos, e voltam ao sair', async () => {
+    const { engine, el, session } = await inSession(0.75);
+    for (const action of ['seekbackward', 'seekforward', 'seekto', 'nexttrack', 'previoustrack']) {
+      expect(session.has(action)).toBe(false);
+    }
+    expect(session.has('play') && session.has('pause')).toBe(true);
+    engine.playFrom(3000);
+    el.startPlayback();
+    el.advance(1);
+    session.call('pause');
+    expect(engine.getSnapshot().status).toBe('paused');
+    expect(engine.getPositionMs()).toBe(4000);
+    session.call('play');
+    el.startPlayback();
+    expect(engine.getSnapshot().status).toBe('playing');
+    expect(engine.getPositionMs()).toBe(4000);
+    engine.exitMarking();
+    for (const action of ['seekbackward', 'seekforward', 'seekto']) expect(session.has(action)).toBe(true);
+  });
+
+  it('depois da sessão a fila é de um e não oferece próxima; tocar uma fila de dois oferece', async () => {
+    const { engine, session } = await inSession(1);
+    expect(session.has('nexttrack')).toBe(false);
+    engine.exitMarking();
+    // A sessão deixou uma fila de um: não há para onde ir.
+    expect(session.has('nexttrack')).toBe(false);
+    engine.play([ID1, ID2]);
+    expect(session.has('nexttrack')).toBe(true);
+  });
+});

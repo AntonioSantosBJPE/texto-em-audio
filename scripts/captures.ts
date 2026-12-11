@@ -26,6 +26,9 @@ type Target = {
   // player seguir tocando) e `+~sem-audio` impede o navegador de baixar o áudio (estado de falha). Outros: `+~lento` atrasa
   // as server functions em 6 s (carregando); `+~fim` leva a onda ao fim; `+~apagar-audio` tira o áudio das variantes no
   // banco; `+~guardado` e `+~fila` põem no aparelho a fila de 1 ou 3 variantes e recarregam (o player volta pausado).
+  // Marcação (1.5): `+~marcadas:1,2,4` grava no banco os tempos dessas frases (a partir de 1; as outras ficam sem) e reabre a
+  // página; `+~espaco:1500` aperta o espaço e espera esse tempo (em ms); `+~linha:2` abre o ajuste fino da 2ª frase da lista.
+  // Um passo de link ou botão que só existe em alguns tamanhos leva `?` na frente: `+?/Ajustes`, `+?Voltar`.
   steps?: string[];
 };
 
@@ -112,6 +115,54 @@ async function seedPlayback(): Promise<{ userId: string; variantIds: string[] }>
 // O que `~apagar-audio` tirou do banco, devolvido ao fim da captura para as seguintes terem áudio.
 const restores: { id: string; audio_file_id: string }[] = [];
 
+// Os tempos que `~marcadas` trocou, devolvidos ao fim da captura.
+const timingRestores: { id: string; start_ms: number | null; end_ms: number | null }[] = [];
+
+async function restoreTimings() {
+  if (timingRestores.length === 0) return;
+  const client = new Client({ connectionString: withDatabase(testDatabaseUrl(), E2E_DB_NAME) });
+  await client.connect();
+  try {
+    for (const row of timingRestores.splice(0)) {
+      // biome-ignore lint/performance/noAwaitInLoops: poucas linhas, em sequência
+      await client.query('update sentence set start_ms = $1, end_ms = $2 where id = $3', [
+        row.start_ms,
+        row.end_ms,
+        row.id,
+      ]);
+    }
+  } finally {
+    await client.end();
+  }
+}
+
+// Marca no banco as frases pedidas (1,2,4 = a primeira, a segunda e a quarta), cada uma com 1,2 s, e as outras sem tempo.
+async function markSentences(textId: string, which: number[]) {
+  const client = new Client({ connectionString: withDatabase(testDatabaseUrl(), E2E_DB_NAME) });
+  await client.connect();
+  try {
+    const rows = (
+      await client.query(
+        `select s.id, s.start_ms, s.end_ms from sentence s join text_variant v on v.id = s.variant_id
+         where v.text_id = $1 and v.audio_file_id is not null order by v.position, s.position`,
+        [textId],
+      )
+    ).rows;
+    for (const [index, row] of rows.entries()) {
+      timingRestores.push({ id: row.id, start_ms: row.start_ms, end_ms: row.end_ms });
+      const on = which.includes(index + 1);
+      // biome-ignore lint/performance/noAwaitInLoops: poucas linhas, em sequência
+      await client.query('update sentence set start_ms = $1, end_ms = $2 where id = $3', [
+        on ? index * 1200 : null,
+        on ? (index + 1) * 1200 : null,
+        row.id,
+      ]);
+    }
+  } finally {
+    await client.end();
+  }
+}
+
 async function restoreAudio() {
   if (restores.length === 0) return;
   const client = new Client({ connectionString: withDatabase(testDatabaseUrl(), E2E_DB_NAME) });
@@ -126,7 +177,7 @@ async function restoreAudio() {
   }
 }
 
-async function runStep(page: Page, step: string) {
+async function runStep(page: Page, step: string, location: string) {
   if (step === '~lento') {
     await page.route(
       (url) => url.pathname.startsWith('/_serverFn/'),
@@ -177,10 +228,32 @@ async function runStep(page: Page, step: string) {
     );
     return;
   }
+  if (step.startsWith('~marcadas:')) {
+    const textId = /\/textos\/([0-9a-f-]{36})/.exec(page.url())?.[1] ?? '';
+    await markSentences(textId, step.slice('~marcadas:'.length).split(',').map(Number));
+    await page.goto(location);
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(1200);
+    return;
+  }
+  if (step.startsWith('~espaco')) {
+    await page.locator('#mark-main').focus();
+    await page.waitForTimeout(400);
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(Number(step.split(':')[1] ?? 1500));
+    return;
+  }
+  if (step.startsWith('~linha:')) {
+    const row = page.locator('[data-row]').nth(Number(step.slice('~linha:'.length)) - 1);
+    await row.getByRole('button').first().click();
+    await page.waitForTimeout(600);
+    return;
+  }
   // `?Nome`: o botão só existe em alguns tamanhos (o menu recolhível, só no computador); onde falta, o passo é pulado.
   const optional = step.startsWith('?');
-  const link = step.startsWith('/');
-  const name = link || optional ? step.slice(1) : step;
+  const rest = optional ? step.slice(1) : step;
+  const link = rest.startsWith('/');
+  const name = link ? rest.slice(1) : rest;
   const target = page.getByRole(link ? 'link' : 'button', { name, exact: true }).first();
   if (optional && (await target.count()) === 0) return;
   await target.click();
@@ -222,7 +295,7 @@ async function capture(browser: Browser, targets: Target[], outDir: string): Pro
           }
           for (const step of target.steps ?? []) {
             // biome-ignore lint/performance/noAwaitInLoops: os passos são em ordem
-            await runStep(page, step);
+            await runStep(page, step, page.url());
           }
           const file = join(outDir, `${target.name}-${viewport.width}-${theme}.png`);
           if (target.selector === undefined) await page.screenshot({ path: file, fullPage: true });
@@ -230,6 +303,7 @@ async function capture(browser: Browser, targets: Target[], outDir: string): Pro
           files.push(file);
           await page.close();
           await restoreAudio();
+          await restoreTimings();
         }
       } finally {
         await context.close();

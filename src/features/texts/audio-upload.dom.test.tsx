@@ -38,7 +38,7 @@ let reads: Pending<File, { durationMs: number; peaks: number[] }>[];
 let starts: Pending<{ variantId: string; fileName: string; sizeBytes: number }, StartReply>[];
 let confirms: Pending<{ audioFileId: string; variantId: string; durationMs: number; peaks: number[] }, ConfirmReply>[];
 let puts: Put[];
-let saves: Pending<SaveTextInput, { status: 'saved'; text: TextDocument }>[];
+let saves: Pending<SaveTextInput, { status: 'saved'; text: TextDocument; timingsDiscarded: string[] }>[];
 let serverAudios: TextAudio[];
 let abortablePut: boolean;
 let queryClient: QueryClient;
@@ -95,8 +95,8 @@ function twoVariants(): TextDocument {
   return savedText({
     title: 'Oliver Grant',
     variants: [
-      { id: A, label: 'Sem contrações', fullTranslation: '', sentences: [] },
-      { id: B, label: 'Com contrações', fullTranslation: '', sentences: [] },
+      { id: A, label: 'Sem contrações', audioFileId: null, fullTranslation: '', sentences: [] },
+      { id: B, label: 'Com contrações', audioFileId: null, fullTranslation: '', sentences: [] },
     ],
   });
 }
@@ -299,7 +299,7 @@ describe('C-09: estados do passo 3', () => {
     await act(async () => confirms[0]?.reply({ status: 'ready', audio: done } as ConfirmReply));
     expect(await screen.findByText('0:36 · 1,2 MB')).toBeTruthy();
     expect(button('Trocar')).toBeTruthy();
-    expect(stepButton(3).textContent).toContain('enviado');
+    expect(stepButton(3).textContent).toContain('0/2 marcadas');
     expect(queryClient.getQueryState(['texts', 'list'])).toBeUndefined();
   });
 
@@ -392,7 +392,7 @@ describe('consultas depois do envio e do Salvar', () => {
     const before = listAudios.mock.calls.length;
     await u.type(screen.getByRole('textbox', { name: 'Título' }), '!');
     await u.click(screen.getByRole('button', { name: 'Salvar' }));
-    await act(async () => saves[0]?.reply({ status: 'saved', text: echoSaved(saves[0].input) }));
+    await act(async () => saves[0]?.reply({ status: 'saved', text: echoSaved(saves[0].input), timingsDiscarded: [] }));
     await waitFor(() => expect(listAudios.mock.calls.length).toBeGreaterThan(before));
   });
 });
@@ -563,7 +563,7 @@ describe('C-11: o envio continua e termina na variante certa', () => {
     await toSending(mp3('b.mp3'));
     await u.click(screen.getByRole('button', { name: 'Salvar' }));
     expect(saves).toHaveLength(1);
-    await act(async () => saves[0]?.reply({ status: 'saved', text: echoSaved(saves[0].input) }));
+    await act(async () => saves[0]?.reply({ status: 'saved', text: echoSaved(saves[0].input), timingsDiscarded: [] }));
     await waitFor(() => expect(document.querySelector('footer [role=status]')?.textContent).toBe('Salvo'));
     act(() => puts[0]?.ok());
     await waitFor(() => expect(confirms).toHaveLength(1));
@@ -657,8 +657,8 @@ describe('apagar variante com e sem áudio', () => {
     const text = savedText({
       title: 'Oliver Grant',
       variants: [
-        { id: A, label: 'Sem contrações', fullTranslation: '', sentences: [] },
-        { id: B, label: 'Com contrações', fullTranslation: '', sentences: [] },
+        { id: A, label: 'Sem contrações', audioFileId: null, fullTranslation: '', sentences: [] },
+        { id: B, label: 'Com contrações', audioFileId: null, fullTranslation: '', sentences: [] },
       ],
     });
     serverAudios = withAudio ? [audioFor(B)] : [];

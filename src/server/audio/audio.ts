@@ -9,7 +9,7 @@ import {
   type VariantAudio,
 } from '@/domain/audio';
 import { newId } from '@/shared/lib/id';
-import { audioFile, textTable, textVariant } from '../db/schema';
+import { audioFile, sentence, textTable, textVariant } from '../db/schema';
 import type { StorageAdapter } from '../storage/storage';
 import { lockUser } from '../texts/lock';
 import type { Executor } from '../texts/texts';
@@ -208,6 +208,8 @@ export async function confirmUpload(
     if (!updated) throw new Error('audio_file sumiu durante a transação');
     const previousId = await linkedVariantAudioId(tx, input.variantId);
     await tx.update(textVariant).set({ audioFileId: updated.id }).where(eq(textVariant.id, input.variantId));
+    // Os tempos eram do áudio anterior. Só chega aqui um áudio que de fato entra: repetir a confirmação sai antes.
+    await tx.update(sentence).set({ startMs: null, endMs: null }).where(eq(sentence.variantId, input.variantId));
     if (previousId !== null && previousId !== updated.id) {
       released = await tx
         .select({ id: audioFile.id, storageKey: audioFile.storageKey })

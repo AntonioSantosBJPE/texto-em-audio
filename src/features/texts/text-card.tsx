@@ -14,6 +14,7 @@ export const cardActionsId = (id: string) => `text-actions-${id}`;
 const INCOMPLETE_LABEL = {
   sentences: 'Incompleto · faltam frases',
   audio: 'Incompleto · falta áudio',
+  marking: 'Incompleto · falta marcação',
 } as const;
 
 export function sentencesLabel(count: number): string {
@@ -65,7 +66,7 @@ function ActionsMenu({ text, actions }: { text: TextSummary; actions: CardAction
             void navigate({ to: '/textos/$textId/editar', params: { textId: text.id }, search: { passo: 3 } })
           }
         >
-          Áudio
+          Áudio e marcação
         </DropdownMenuItem>
         {text.archived ? (
           <DropdownMenuItem onClick={() => actions.unarchive(text)}>Desarquivar</DropdownMenuItem>

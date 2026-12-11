@@ -6,5 +6,5 @@ import { usePlayerState } from './use-player';
 export function useMobileMiniVisible(): boolean {
   const state = usePlayerState();
   const cardShown = useCardShown(state.variantId);
-  return state.status !== 'empty' && !cardShown;
+  return state.status !== 'empty' && !state.marking && !cardShown;
 }

@@ -1,20 +1,31 @@
-import { index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { check, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { user } from './auth';
 
 // Sem linha, valem os padrões do domínio; a linha nasce no primeiro salvamento.
-export const userSettings = pgTable('user_settings', {
-  userId: uuid('user_id')
-    .primaryKey()
-    .references(() => user.id, { onDelete: 'cascade' }),
-  defaultTextLanguage: text('default_text_language').notNull().default('en'),
-  defaultTranslationLanguage: text('default_translation_language').notNull().default('pt-BR'),
-  dailyGoalMinutes: integer('daily_goal_minutes').notNull().default(20),
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true })
-    .defaultNow()
-    .$onUpdate(() => /* @__PURE__ */ new Date())
-    .notNull(),
-});
+export const userSettings = pgTable(
+  'user_settings',
+  {
+    userId: uuid('user_id')
+      .primaryKey()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    defaultTextLanguage: text('default_text_language').notNull().default('en'),
+    defaultTranslationLanguage: text('default_translation_language').notNull().default('pt-BR'),
+    dailyGoalMinutes: integer('daily_goal_minutes').notNull().default(20),
+    markOffsetMs: integer('mark_offset_ms').notNull().default(150),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    check(
+      'user_settings_mark_offset_check',
+      sql`${table.markOffsetMs} between 0 and 500 and ${table.markOffsetMs} % 25 = 0`,
+    ),
+  ],
+);
 
 // Evento imutável: cada dia é julgado pela meta que valia no fim dele (arquitetura §2).
 export const dailyGoalChange = pgTable(

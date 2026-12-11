@@ -1,6 +1,7 @@
 import { useForm } from '@tanstack/react-form';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useReducer, useRef, useState } from 'react';
+import { MARK_OFFSET_DEFAULT } from '@/domain/settings';
 import { normalizeTag } from '@/domain/tags';
 import type { TextDocument } from '@/domain/texts';
 import { getPlayer } from '@/shared/audio/player';
@@ -20,6 +21,7 @@ import {
   type VariantState,
   validate,
   valuesFromSource,
+  withAudioReplaced,
   withPendingTag,
 } from './editor-model';
 import { textKeys, textQueryOptions } from './queries';
@@ -170,6 +172,8 @@ export function useTextEditor({ source, onSaved, step, onStepChange }: EditorOpt
   // enquanto a resposta não chegava.
   const edits = useRef(0);
   const inFlight = useRef(false);
+  // Áudios trocados (confirmados) enquanto um Salvar estava no ar: a resposta dele traz o áudio de antes da troca.
+  const replacedWhileSaving = useRef(new Map<string, string>());
   const onSavedRef = useRef(onSaved);
   onSavedRef.current = onSaved;
   const stepRef = useRef(step);
@@ -268,11 +272,13 @@ export function useTextEditor({ source, onSaved, step, onStepChange }: EditorOpt
 
   function cacheSaved(text: TextDocument) {
     syncPlayer(text);
-    const found = { status: 'found' as const, text };
-    const previous = queryClient.getQueryData<{ userTags?: string[] }>(textKeys.detail(text.id));
+    const previous = queryClient.getQueryData<{ userTags?: string[]; markOffsetMs?: number }>(textKeys.detail(text.id));
+    const fresh = queryClient.getQueryData<{ markOffsetMs?: number }>(textKeys.newData());
     queryClient.setQueryData(textKeys.detail(text.id), {
-      ...found,
+      status: 'found' as const,
+      text,
       userTags: mergeTags(previous?.userTags ?? [], text.tags),
+      markOffsetMs: previous?.markOffsetMs ?? fresh?.markOffsetMs ?? MARK_OFFSET_DEFAULT,
     });
     queryClient.setQueryData<{ userTags: string[] } | undefined>(textKeys.newData(), (data) =>
       data === undefined ? data : { ...data, userTags: mergeTags(data.userTags, text.tags) },
@@ -316,9 +322,16 @@ export function useTextEditor({ source, onSaved, step, onStepChange }: EditorOpt
         dispatch({ type: 'failed' });
         return null;
       }
+      const applied = clearSuggestions(
+        applyServerIds(form.state.values, withTag, response.text, response.timingsDiscarded).variants,
+        withTag.variants,
+      );
       form.setFieldValue(
         'variants',
-        clearSuggestions(applyServerIds(form.state.values, withTag, response.text).variants, withTag.variants),
+        [...replacedWhileSaving.current].reduce(
+          (variants, [variantId, audioFileId]) => withAudioReplaced(variants, variantId, audioFileId),
+          applied,
+        ),
       );
       const clean = edits.current === startEdits;
       dispatch({
@@ -336,7 +349,25 @@ export function useTextEditor({ source, onSaved, step, onStepChange }: EditorOpt
       return null;
     } finally {
       inFlight.current = false;
+      replacedWhileSaving.current.clear();
     }
+  }
+
+  // O envio de um áudio novo foi confirmado nesta aba: os tempos da variante sumiram no servidor e o áudio de origem é
+  // o novo. Não é uma mudança da pessoa (não suja o documento) nem um aviso de outra aba: a revisão do texto não mudou.
+  function audioReplaced(variantId: string, audioFileId: string) {
+    if (inFlight.current) replacedWhileSaving.current.set(variantId, audioFileId);
+    form.setFieldValue('variants', withAudioReplaced(form.state.values.variants, variantId, audioFileId));
+  }
+
+  // "Entendi" no aviso de áudio trocado em outra aba.
+  function dismissTimingsNotice(variantKey: string) {
+    form.setFieldValue(
+      'variants',
+      form.state.values.variants.map((variant) =>
+        variant.key === variantKey ? { ...variant, timingsDiscarded: undefined } : variant,
+      ),
+    );
   }
 
   // "Salvar a minha": reenvia o que está na tela sobre a revisão que o servidor tem agora.
@@ -424,5 +455,7 @@ export function useTextEditor({ source, onSaved, step, onStepChange }: EditorOpt
     save,
     saveMine,
     loadSaved,
+    audioReplaced,
+    dismissTimingsNotice,
   };
 }

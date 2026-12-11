@@ -27,6 +27,7 @@ function toSettings(row: Row): Settings {
     defaultTextLanguage: row.defaultTextLanguage,
     defaultTranslationLanguage: row.defaultTranslationLanguage,
     dailyGoalMinutes: row.dailyGoalMinutes,
+    markOffsetMs: row.markOffsetMs,
   };
 }
 
@@ -48,6 +49,7 @@ export async function saveSettings(db: Executor, userId: string, patch: Settings
       defaultTextLanguage: patch.defaultTextLanguage ?? before.defaultTextLanguage,
       defaultTranslationLanguage: patch.defaultTranslationLanguage ?? before.defaultTranslationLanguage,
       dailyGoalMinutes: patch.dailyGoalMinutes ?? before.dailyGoalMinutes,
+      markOffsetMs: patch.markOffsetMs ?? before.markOffsetMs,
     };
     if (languagesConflict(next)) throw new LanguagesConflictError();
 

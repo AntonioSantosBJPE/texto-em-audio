@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AUDIO_PEAK_MAX, AUDIO_PEAKS_COUNT } from '@/domain/audio';
+import { findTimingProblem, hasTimings } from '@/domain/marking';
 import { LANGUAGES } from '@/domain/settings';
 import { normalizeTag, TAGS_MAX } from '@/domain/tags';
 import { SEARCH_MAX } from '@/domain/text-search';
@@ -37,11 +38,15 @@ const sentenceInput = z.strictObject({
     .string()
     .transform(normalizeMultiline)
     .pipe(z.string().max(SENTENCE_NOTE_MAX, 'A nota da frase aceita até 2 mil caracteres.')),
+  startMs: z.number().int().min(0).nullable(),
+  endMs: z.number().int().min(0).nullable(),
 });
 
 const variantInput = z
   .strictObject({
     id: z.uuid().optional(),
+    // Os campos novos da 1.5 não têm padrão: um app antigo, sem eles, recebe erro em vez de apagar marcações.
+    audioFileId: z.uuid().nullable(),
     label: z.string().trim().max(VARIANT_LABEL_MAX, `O nome da variante aceita até ${VARIANT_LABEL_MAX} caracteres.`),
     fullTranslation: z
       .string()
@@ -58,6 +63,12 @@ const variantInput = z
         path: ['sentences'],
         message: 'O texto passa de 20 mil caracteres por variante.',
       });
+    }
+    if (
+      findTimingProblem(variant.sentences) !== null ||
+      (hasTimings(variant.sentences) && variant.audioFileId === null)
+    ) {
+      ctx.addIssue({ code: 'custom', path: ['sentences'], message: 'As marcações da variante não são válidas.' });
     }
   });
 
@@ -125,6 +136,8 @@ export const editorSearch = z.object({
     .transform((value): 2 | 3 => (Number(value) === 3 ? 3 : 2))
     .optional()
     .catch(undefined),
+  // `?passo=3&modo=marcar`: o modo de marcar, dentro do passo 3. Qualquer outro valor é ignorado.
+  modo: z.literal('marcar').optional().catch(undefined),
 });
 
 // O servidor confere de novo os limites que o navegador já conferiu (arquivo, duração e onda).

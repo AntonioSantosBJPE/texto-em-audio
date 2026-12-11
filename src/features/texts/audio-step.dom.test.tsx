@@ -19,7 +19,9 @@ const { TextEditor } = await import('./text-editor');
 const send = vi.mocked(server.saveText);
 const listAudios = vi.mocked(audioServer.getTextAudios);
 
-type Reply = { status: 'saved'; text: TextDocument } | { status: 'conflict'; currentRevision: number };
+type Reply =
+  | { status: 'saved'; text: TextDocument; timingsDiscarded: string[] }
+  | { status: 'conflict'; currentRevision: number };
 type Call = { input: SaveTextInput; reply: (reply?: Reply) => void; fail: () => void };
 let calls: Call[];
 let finished: number;
@@ -31,7 +33,7 @@ function stubSend() {
         const input = data as SaveTextInput;
         calls.push({
           input,
-          reply: (reply) => resolve(reply ?? { status: 'saved', text: echoSaved(input) }),
+          reply: (reply) => resolve(reply ?? { status: 'saved', text: echoSaved(input), timingsDiscarded: [] }),
           fail: () => reject(new Error('rede')),
         });
       }),
@@ -225,18 +227,18 @@ describe('C-13: o passo 3 e a barra', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Oliver Grant');
   });
 
-  it('a barra diz "sem áudio", "enviado" e "n/m enviados" conforme os áudios', async () => {
+  it('a barra diz "sem áudio", as marcadas e "n/m enviados" conforme os áudios', async () => {
     const one = savedText();
     listAudios.mockResolvedValue([audioOf(one)]);
     renderEditor(edit(one), 1);
-    await waitFor(() => expect(stepButton(3).textContent).toContain('enviado'));
+    await waitFor(() => expect(stepButton(3).textContent).toContain('0/2 marcadas'));
     cleanup();
 
     const first = newId();
     const two = savedText({
       variants: [
-        { id: first, label: 'A', fullTranslation: '', sentences: [] },
-        { id: newId(), label: 'B', fullTranslation: '', sentences: [] },
+        { id: first, label: 'A', audioFileId: null, fullTranslation: '', sentences: [] },
+        { id: newId(), label: 'B', audioFileId: null, fullTranslation: '', sentences: [] },
       ],
     });
     listAudios.mockResolvedValue([{ ...audioOf(two), variantId: first }]);

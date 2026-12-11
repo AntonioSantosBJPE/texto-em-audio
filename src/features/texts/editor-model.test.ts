@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { normalizeTag } from '@/domain/tags';
 import { echoSaved, savedText } from './editor-fixtures';
 import {
+  addVariant,
   applyServerIds,
   countTranslated,
   cutAt,
@@ -30,6 +31,8 @@ const item = (key: string, original: string, endsParagraph = false, id?: string)
   endsParagraph,
   translation: '',
   note: '',
+  startMs: null,
+  endMs: null,
   ...(id === undefined ? {} : { id }),
 });
 
@@ -57,6 +60,7 @@ describe('traduções e notas no documento', () => {
         {
           id: '0190a000-0000-7000-8000-0000000000a1',
           label: '',
+          audioFileId: null,
           fullTranslation: 'Eu sou Oliver.\n\nSou enfermeiro.',
           sentences: [
             {
@@ -65,6 +69,8 @@ describe('traduções e notas no documento', () => {
               endsParagraph: true,
               translation: 'Eu sou Oliver.',
               note: 'a\nb',
+              startMs: null,
+              endMs: null,
             },
             {
               id: '0190a000-0000-7000-8000-0000000000b2',
@@ -72,6 +78,8 @@ describe('traduções e notas no documento', () => {
               endsParagraph: true,
               translation: '',
               note: '',
+              startMs: null,
+              endMs: null,
             },
           ],
         },
@@ -176,6 +184,86 @@ describe('applyServerIds', () => {
       ['a', 'One mudada.', ids[0]],
       ['c', 'Three.', ids[2]],
     ]);
+  });
+
+  describe('tempos descartados pelo servidor', () => {
+    const AUDIO_OLD = '0190a000-0000-7000-8000-0000000000c1';
+    const AUDIO_NEW = '0190a000-0000-7000-8000-0000000000c2';
+    const setup = () => {
+      const sent: EditorValues = {
+        ...newValues(),
+        title: 'T',
+        variants: [
+          {
+            ...emptyVariant(),
+            mode: 'list',
+            audioFileId: AUDIO_OLD,
+            sentences: [
+              { ...item('a', 'One.'), startMs: 0, endMs: 900 },
+              { ...item('b', 'Two.', true), startMs: 900, endMs: 1800 },
+            ],
+          },
+        ],
+      };
+      const input = validateInput(sent);
+      const echoed = echoSaved(input);
+      const saved = {
+        ...echoed,
+        variants: echoed.variants.map((variant) => ({
+          ...variant,
+          audioFileId: AUDIO_NEW,
+          sentences: variant.sentences.map((s) => ({ ...s, startMs: null, endMs: null })),
+        })),
+      };
+      return { sent, saved };
+    };
+
+    it('envia os tempos e o áudio a que pertencem', () => {
+      const { sent } = setup();
+      const variant = validateInput(sent).variants[0];
+      expect(variant?.audioFileId).toBe(AUDIO_OLD);
+      expect(variant?.sentences.map((s) => [s.startMs, s.endMs])).toEqual([
+        [0, 900],
+        [900, 1800],
+      ]);
+    });
+
+    it('guarda o que a resposta descartou: tira os tempos enviados e avisa na variante', () => {
+      const { sent, saved } = setup();
+      const result = applyServerIds(sent, sent, saved, [saved.variants[0]?.id ?? '']);
+      const variant = result.variants[0];
+      expect(variant?.timingsDiscarded).toBe(true);
+      expect(variant?.audioFileId).toBe(AUDIO_NEW);
+      expect(variant?.sentences.map((s) => [s.startMs, s.endMs])).toEqual([
+        [null, null],
+        [null, null],
+      ]);
+    });
+
+    it('sem descarte, os tempos ficam e a variante não leva aviso', () => {
+      const { sent, saved } = setup();
+      const same = { ...saved, variants: saved.variants.map((v) => ({ ...v, audioFileId: AUDIO_OLD })) };
+      const result = applyServerIds(sent, sent, same, []);
+      expect(result.variants[0]?.timingsDiscarded).toBeUndefined();
+      expect(result.variants[0]?.sentences.map((s) => s.endMs)).toEqual([900, 1800]);
+    });
+
+    it('marcação feita durante o envio não é apagada pelo descarte', () => {
+      const { sent, saved } = setup();
+      const current: EditorValues = {
+        ...sent,
+        variants: sent.variants.map((variant) => ({
+          ...variant,
+          sentences: [...variant.sentences, { ...item('c', 'Three.', true), startMs: 1800, endMs: 2500 }],
+        })),
+      };
+      const result = applyServerIds(current, sent, saved, [saved.variants[0]?.id ?? '']);
+      expect(result.variants[0]?.sentences.map((s) => [s.key, s.endMs])).toEqual([
+        ['a', null],
+        ['b', null],
+        ['c', 2500],
+      ]);
+    });
   });
 });
 
@@ -301,6 +389,13 @@ describe('?passo= da edição', () => {
     [{ passo: 'abc' }, {}],
     [{ passo: '' }, {}],
     [{}, {}],
+    [
+      { passo: 3, modo: 'marcar' },
+      { passo: 3, modo: 'marcar' },
+    ],
+    [{ modo: 'marcar' }, { modo: 'marcar' }],
+    [{ passo: 3, modo: 'outro' }, { passo: 3 }],
+    [{ passo: 3, modo: 1 }, { passo: 3 }],
   ])('%j vira %j', (raw, expected) => {
     expect(editorSearch.parse(raw)).toEqual(expected);
   });
@@ -342,5 +437,90 @@ describe('marca "sugerida" nas operações nas frases', () => {
     expect(typed.map((s) => s.suggested === true)).toEqual([false, false]);
     const suggested = cutAt([{ ...sentence('a', 'Sug.', true), original: 'One two.' }], 0, 0).sentences;
     expect(suggested.map((s) => s.suggested === true)).toEqual([true, false]);
+  });
+});
+
+describe('C-02: tempos no editor', () => {
+  const timedText = () =>
+    savedText({
+      variants: [
+        {
+          id: '0190a000-0000-7000-8000-0000000000a1',
+          label: '',
+          audioFileId: '0190a000-0000-7000-8000-0000000000c1',
+          fullTranslation: '',
+          sentences: [
+            {
+              id: '0190a000-0000-7000-8000-0000000000b1',
+              original: 'One two three.',
+              endsParagraph: false,
+              translation: 'um',
+              note: 'n',
+              startMs: 100,
+              endMs: 1500,
+            },
+            {
+              id: '0190a000-0000-7000-8000-0000000000b2',
+              original: 'Four.',
+              endsParagraph: true,
+              translation: '',
+              note: '',
+              startMs: 1500,
+              endMs: 2500,
+            },
+          ],
+        },
+      ],
+    });
+  const loaded = () => valuesFromSource({ kind: 'edit', text: timedText() }).variants[0]?.sentences ?? [];
+
+  it('abrir e enviar de volta não perde os tempos', () => {
+    const text = timedText();
+    const result = validate(valuesFromSource({ kind: 'edit', text }), { id: text.id, revision: text.revision });
+    if (!result.ok) throw new Error('esperava válido');
+    expect(result.input.variants[0]?.sentences.map((s) => [s.startMs, s.endMs])).toEqual([
+      [100, 1500],
+      [1500, 2500],
+    ]);
+  });
+
+  it('corrigir a frase mantém o tempo; dividir zera as duas partes e as outras ficam', () => {
+    expect(editAt(loaded(), 0, 'Corrigida.').sentences.map((s) => [s.startMs, s.endMs])).toEqual([
+      [100, 1500],
+      [1500, 2500],
+    ]);
+    expect(cutAt(loaded(), 0, 0).sentences.map((s) => [s.startMs, s.endMs])).toEqual([
+      [null, null],
+      [null, null],
+      [1500, 2500],
+    ]);
+  });
+
+  it('juntar e apagar seguem a regra do domínio', () => {
+    expect(mergeAt(loaded(), 1).sentences.map((s) => [s.startMs, s.endMs])).toEqual([[100, 2500]]);
+    expect(removeAt(loaded(), 0).sentences.map((s) => [s.startMs, s.endMs])).toEqual([[1500, 2500]]);
+  });
+
+  it('dividir de novo perde todos os tempos', () => {
+    const variant = valuesFromSource({ kind: 'edit', text: timedText() }).variants[0];
+    if (!variant) throw new Error('sem variante');
+    const result = divideVariant({ ...variant, mode: 'text', text: 'One two. Three.' });
+    expect(result.sentences.map((s) => [s.startMs, s.endMs])).toEqual([
+      [null, null],
+      [null, null],
+    ]);
+  });
+
+  it('copiar a variante não leva os tempos', () => {
+    const variant = valuesFromSource({ kind: 'edit', text: timedText() }).variants[0];
+    if (!variant) throw new Error('sem variante');
+    const { variants, newKey } = addVariant([variant], variant.key, { currentLabel: 'A', label: 'B', copy: true });
+    const copy = variants.find((item) => item.key === newKey);
+    expect(copy?.sentences.map((s) => s.original)).toEqual(['One two three.', 'Four.']);
+    expect(copy?.sentences.map((s) => [s.startMs, s.endMs])).toEqual([
+      [null, null],
+      [null, null],
+    ]);
+    expect(variants[0]?.sentences.map((s) => s.startMs)).toEqual([100, 1500]);
   });
 });

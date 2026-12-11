@@ -13,12 +13,13 @@ export function draft(overrides: Partial<TextInput> = {}): TextInput {
     tags: [],
     variants: [
       {
+        audioFileId: null,
         label: '',
         fullTranslation: '',
         sentences: [
-          { original: 'One.', endsParagraph: false, translation: '', note: '' },
-          { original: 'Two.', endsParagraph: true, translation: '', note: '' },
-          { original: 'Three.', endsParagraph: true, translation: '', note: '' },
+          { original: 'One.', endsParagraph: false, translation: '', note: '', startMs: null, endMs: null },
+          { original: 'Two.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
+          { original: 'Three.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
         ],
       },
     ],
@@ -39,6 +40,7 @@ export function asInput(doc: TextDocument, overrides: Partial<TextInput> = {}): 
     tags: [...doc.tags],
     variants: doc.variants.map((variant) => ({
       id: variant.id,
+      audioFileId: variant.audioFileId,
       label: variant.label,
       fullTranslation: variant.fullTranslation,
       sentences: variant.sentences.map((item) => ({ ...item })),

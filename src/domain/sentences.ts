@@ -7,6 +7,9 @@ export type SentenceDraft = {
   // Tradução em uma linha e nota com quebras; vazias quando não há nada.
   translation: string;
   note: string;
+  // Tempos no áudio da variante (spec 1.5): os dois preenchidos ou os dois vazios.
+  startMs: number | null;
+  endMs: number | null;
 };
 
 // Em francês o espaço (às vezes não separável) antes de » é normal: "« Non. » Puis" corta depois do ».
@@ -61,6 +64,8 @@ export function divideText(text: string): SentenceDraft[] {
         endsParagraph: index === parts.length - 1,
         translation: '',
         note: '',
+        startMs: null,
+        endMs: null,
       }));
     });
 }
@@ -78,14 +83,18 @@ const joinFilled = (parts: readonly string[], separator: string) =>
   parts.filter((part) => part.trim() !== '').join(separator);
 
 // Junta com a anterior: fica o ID e a posição da primeira e o fim de parágrafo da segunda. A tradução une com
-// espaço e a nota com quebra de linha.
-
+// espaço e a nota com quebra de linha. O tempo vai do início da primeira ao fim da segunda; se uma delas não tem
+// tempo, a frase unida fica sem.
 export function mergeWithPrevious<T extends SentenceDraft>(sentences: readonly T[], index: number): T[] {
   const previous = sentences[index - 1];
   const current = sentences[index];
   if (previous === undefined || current === undefined) return [...sentences];
+  const bothMarked =
+    previous.startMs !== null && previous.endMs !== null && current.startMs !== null && current.endMs !== null;
   const merged: T = {
     ...previous,
+    startMs: bothMarked ? previous.startMs : null,
+    endMs: bothMarked ? current.endMs : null,
     original: `${previous.original} ${current.original}`,
     translation: joinFilled([previous.translation, current.translation], ' '),
     note: joinFilled([previous.note, current.note], '\n'),
@@ -95,7 +104,8 @@ export function mergeWithPrevious<T extends SentenceDraft>(sentences: readonly T
 }
 
 // Corta a frase em `offset` (posição no texto da frase). A primeira parte conserva o ID, a tradução e a nota; a
-// segunda é nova, sem tradução nem nota, e herda o fim de parágrafo. Corte que deixaria uma parte vazia não faz nada.
+// segunda é nova, sem tradução nem nota, e herda o fim de parágrafo. As duas partes ficam sem tempo; as outras frases
+// não mudam. Corte que deixaria uma parte vazia não faz nada.
 export function splitSentence<T extends SentenceDraft>(
   sentences: readonly T[],
   index: number,
@@ -108,8 +118,8 @@ export function splitSentence<T extends SentenceDraft>(
   if (first === '' || second === '') return [...sentences];
   return [
     ...sentences.slice(0, index),
-    { ...sentence, original: first, endsParagraph: false },
-    { original: second, endsParagraph: sentence.endsParagraph, translation: '', note: '' },
+    { ...sentence, original: first, endsParagraph: false, startMs: null, endMs: null },
+    { original: second, endsParagraph: sentence.endsParagraph, translation: '', note: '', startMs: null, endMs: null },
     ...sentences.slice(index + 1),
   ];
 }

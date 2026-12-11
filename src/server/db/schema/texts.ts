@@ -1,5 +1,16 @@
 import { sql } from 'drizzle-orm';
-import { boolean, index, integer, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { audioFile } from './audio';
 import { user } from './auth';
 import { normalizeSql } from './search-normalize';
@@ -99,11 +110,19 @@ export const sentence = pgTable(
     // Uma linha só; a nota guarda as quebras. As duas vazias por padrão.
     translation: text('translation').notNull().default(''),
     note: text('note').notNull().default(''),
+    // Fim e início da frase no áudio da variante (spec 1.5): vazios ou preenchidos juntos. O fim de uma é o início da
+    // seguinte, mas só se guarda o que a tela mostra, frase a frase.
+    startMs: integer('start_ms'),
+    endMs: integer('end_ms'),
     originalSearch: text('original_search').generatedAlwaysAs(normalizeSql(sql`original`)),
     ...timestamps,
   },
   (table) => [
     index('sentence_variant_id_position_idx').on(table.variantId, table.position),
     index('sentence_original_search_trgm_idx').using('gin', table.originalSearch.op('gin_trgm_ops')),
+    check(
+      'sentence_timing_check',
+      sql`(${table.startMs} is null) = (${table.endMs} is null) and (${table.startMs} is null or (${table.startMs} >= 0 and ${table.startMs} < ${table.endMs}))`,
+    ),
   ],
 );
