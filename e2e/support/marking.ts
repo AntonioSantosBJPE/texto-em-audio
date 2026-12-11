@@ -10,11 +10,15 @@ import { createText } from './texts';
 export const MP3 = audioFixture('exemplo-1.mp3', 'marcacao-1.mp3');
 export const BLOCK_ENDS = [1200, 3600, 5700, 8300];
 
-// Texto de quatro frases com o áudio enviado, aberto no passo 3. `timings` grava marcas direto no banco (ponto de partida).
-export async function prepare(page: Page, title: string, timings?: ([number, number] | null)[]) {
-  await page.addInitScript(TRACK_AUDIO_ELEMENTS);
-  await login(page);
-  const id = await createText(page, title, { body: 'Um. Dois. Três. Quatro.' });
+// Mais um texto de quatro frases com o áudio enviado, aberto no passo 3 (a pessoa já entrou). `timings` grava marcas direto
+// no banco (ponto de partida). `body` troca as frases.
+export async function addText(
+  page: Page,
+  title: string,
+  timings?: ([number, number] | null)[],
+  options: { body?: string } = {},
+) {
+  const id = await createText(page, title, { body: options.body ?? 'Um. Dois. Três. Quatro.' });
   await page.goto(`/textos/${id}/editar?passo=3`);
   await page.getByLabel('Arquivo de áudio').setInputFiles(MP3);
   await expect(page.getByRole('group', { name: 'Áudio da variante' })).toContainText('marcacao-1.mp3');
@@ -23,6 +27,13 @@ export async function prepare(page: Page, title: string, timings?: ([number, num
     await page.reload();
   }
   return id;
+}
+
+// Texto de quatro frases com o áudio enviado, aberto no passo 3, depois de entrar na conta.
+export async function prepare(page: Page, title: string, timings?: ([number, number] | null)[]) {
+  await page.addInitScript(TRACK_AUDIO_ELEMENTS);
+  await login(page);
+  return addText(page, title, timings);
 }
 
 export const audioSeconds = (page: Page) =>

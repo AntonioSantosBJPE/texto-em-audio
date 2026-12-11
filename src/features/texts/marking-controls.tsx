@@ -1,4 +1,4 @@
-import { Flag, Pause, Play, RotateCcw, Undo2 } from 'lucide-react';
+import { Check, Flag, Pause, Play, RotateCcw, Undo2 } from 'lucide-react';
 import { type ComponentProps, type ReactNode, useRef } from 'react';
 import { usePlayerPosition } from '@/shared/audio/use-player';
 import { formatTenths } from '@/shared/lib/format-duration';
@@ -13,7 +13,7 @@ export function MarkClock({ className }: { className?: string }) {
 }
 
 export const Kbd = ({ children }: { children: ReactNode }) => (
-  <kbd className="rounded-[5px] border border-b-2 border-primary-foreground/40 bg-primary-foreground/22 px-1.5 py-[3px] font-mono text-[11px] leading-none font-semibold text-primary-foreground">
+  <kbd className="rounded-[5px] border border-b-2 border-primary-foreground/40 px-1.5 py-[3px] font-mono text-[11px] leading-none font-semibold text-primary-foreground">
     {children}
   </kbd>
 );
@@ -74,7 +74,11 @@ const RATES = [0.75, 1] as const;
 const rateLabel = (rate: number) => `${String(rate).replace('.', ',')}×`;
 
 export function MarkTools({ canUndo, running, rate, stacked = false, onUndo, onPause, onRestart, onRate }: ToolsProps) {
-  const tool = cn(stacked && 'h-auto min-h-12 flex-col gap-0.5 px-1 py-1 text-xs', !stacked && 'max-desk:min-h-11');
+  const tool = cn(
+    'aria-disabled:opacity-50',
+    stacked && 'h-auto min-h-12 flex-col gap-0.5 px-1 py-1 text-xs',
+    !stacked && 'max-desk:min-h-11',
+  );
   return (
     <>
       <Button variant="ghost" size="sm" className={tool} focusableWhenDisabled disabled={!canUndo} onClick={onUndo}>
@@ -129,7 +133,13 @@ export function MainLabel({
   phone: boolean;
 }) {
   const key = !phone && !full && !failed ? <Kbd>espaço</Kbd> : null;
-  if (full) return <>Salvar marcações</>;
+  if (full)
+    return (
+      <>
+        <Check aria-hidden />
+        Salvar marcações
+      </>
+    );
   if (failed) return <>Tentar de novo</>;
   if (running) {
     return (

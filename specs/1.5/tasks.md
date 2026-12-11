@@ -36,9 +36,9 @@ Situação: aprovado pelo dono em 2026-12-11.
   · feito quando: C-11 a C-13, C-15, C-17 · prova: C-11 a C-13, C-15, C-17
 - [x] **T12** Marcação no celular, `modo` na URL, mini-player e ponto guardado.
   · feito quando: C-10 no e2e, C-14, C-19 · prova: C-10, C-14, C-19
-- [ ] **T13** Lista e Ajustes; sair sem salvar e duas abas de verdade.
+- [x] **T13** Lista e Ajustes; sair sem salvar e duas abas de verdade.
   · feito quando: C-16 e o resto de C-20 · prova: C-16, C-20
-- [ ] **T14** Foco, anúncios, axe, capturas e medida com 200 frases.
+- [x] **T14** Foco, anúncios, axe, capturas e medida com 200 frases.
   · feito quando: C-21 a C-23 · prova: C-21 a C-23
 - [ ] **T15** Verificação da fase 3.
 
@@ -70,8 +70,11 @@ Situação: aprovado pelo dono em 2026-12-11.
 | C-17 | `e2e/marcacao-desktop.e2e.ts` (rede cortada: alerta, "Tentar de novo", marcas e "Mudanças não salvas" mantidas) e DOM | fase 3 feita, a verificar |
 | C-18 | `e2e/marcacao.e2e.ts` ("Ouvir trecho" para no fim, máximo medido 3,898 s para fim 3,9 s; ajuste fino move a vizinha e Salvar persiste) | fase 3 feita, a verificar |
 | C-19 | `e2e/marcacao-url.e2e.ts` e `e2e/marcacao-celular.e2e.ts` (mini-player some marcando e volta pausado em "Tocar"); mutação: tirar `state.marking` do mini-player derruba o e2e | fase 3 feita, a verificar |
-| C-20 | passo 3 e marcação: `marking-step.dom.test.tsx`, `e2e/marcacao-url.e2e.ts` (URL, Voltar, recarregar, retorno ao passo 3); axe e capturas ficam para a verificação | parcial (T10 a T12), a verificar |
-| C-16, C-21 a C-23 | a preencher por quem implementa e verifica (T13 e T14) | pendente |
+| C-20 | passo 3 e marcação: `marking-step.dom.test.tsx`, `e2e/marcacao-url.e2e.ts` (URL, Voltar, recarregar, retorno ao passo 3); axe e capturas ficam para a verificação | T10 a T13: Ajustes (`settings-page.dom.test.tsx`, `e2e/marcacao-ajustes.e2e.ts`: o desconto novo vale na marca seguinte, as antigas ficam, ida a Ajustes e volta sem recarregar), lista após salvar (`marking-step.dom.test.tsx`, `marcacao-ajustes.e2e.ts`); axe e capturas em C-22. Mutação: tirar o desconto do editor, `staleTime` de 60 s no loader e a invalidação da lista derrubam as provas | verificado |
+| C-16 | `e2e/marcacao-abas.e2e.ts` (duas abas reais: conflito com cada escolha; áudio trocado em outra aba, texto salvo e tempos descartados no banco; sair por menu, Voltar e beforeunload; trocar na mesma aba pergunta e não avisa "outra aba"). Mutação: `loadSaved`/`saveMine` vazios, trava de saída desligada e descarte do servidor desligado derrubam os testes | verificado |
+| C-21 | `e2e/marcacao-foco.e2e.ts` (foco por teclado ao entrar, sair, desfazer com o botão desabilitado, concluir, recomeçar com confirmar e cancelar, falha; marcas não anunciadas, fim, falta e falha anunciados). Mutação: tirar `focusableWhenDisabled`, o foco do diálogo, o foco de saída, `role=status` na contagem e `role=alert` da falha derrubam os testes | verificado |
+| C-22 | `e2e/marcacao-axe.e2e.ts` (axe no passo 3 e na marcação em pausa, tocando, completa, faltando e falha, claro e escuro, 1280 e 390; alvos de 44 px; sem rolagem horizontal; frase de 300 caracteres e janela 390x640 com o botão à vista). Mutação: tirar `min-h-0 overflow-auto` do celular derruba o teste de 640 px. Capturas em `captures/` comparadas com o protótipo | verificado |
+| C-23 | `e2e/marcacao-200.e2e.ts` (200 frases, marcando tocando no Chromium, sem carga artificial: 0 tarefas acima de 50 ms, 2 quadros longos de no máx. 60 ms sem bloqueio, maior intervalo entre quadros 33 ms, toque até o desenho no máx. 48 ms); `marcacao-abertura.e2e.ts` (resposta lenta do servidor, da lista e direto na URL: nada remonta nem perde marcas). Mutação: 80 ms de laço em `write` derruba o teste de 200. Os de resposta lenta não têm mutação que os derrube (a tela só monta com os dados) e valem como regressão | verificado |
 
 ## Despachos
 
