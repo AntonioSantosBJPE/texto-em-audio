@@ -176,4 +176,33 @@ describe('forgetText: o texto foi apagado', () => {
     await settle();
     expect(ctx.rig.fetchPlayable).toHaveBeenCalledTimes(3);
   });
+
+  it('ainda carregando, sem saber o texto: apagado, a resposta antiga não toca', async () => {
+    const ctx = setup();
+    const gate = ctx.rig.hold();
+    ctx.engine.play([ID1]);
+    ctx.rig.catalog.delete(ID1);
+    ctx.engine.forgetText(`texto-${ID1}`);
+    await settle();
+    gate.release([audio(ID1)]);
+    await settle();
+    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'empty', queue: [], current: null });
+    expect(ctx.el.src).toBe('');
+    expect(ctx.el.playCalls).toBe(0);
+  });
+
+  it('falho sem título: apagado o texto, fecha; de outro texto, segue falho', async () => {
+    const ctx = setup();
+    ctx.rig.failNextFetch();
+    ctx.engine.play([ID1]);
+    await settle();
+    expect(ctx.engine.getSnapshot().status).toBe('failed');
+    ctx.engine.forgetText(`texto-${ID2}`);
+    await settle();
+    expect(ctx.engine.getSnapshot().status).toBe('failed');
+    ctx.rig.catalog.delete(ID1);
+    ctx.engine.forgetText(`texto-${ID1}`);
+    await settle();
+    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'empty', queue: [], current: null });
+  });
 });
