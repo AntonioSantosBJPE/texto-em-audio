@@ -1,4 +1,6 @@
+import type { Language } from './settings';
 import { type IncompleteReason, incompleteReason } from './text-list';
+import type { Phase } from './texts';
 
 type VariantProgress = { audioFileId: string | null; sentences: readonly { startMs: number | null }[] };
 
@@ -68,3 +70,39 @@ export function sentenceParam(index: number): number | undefined {
 export function variantParam(variantIds: readonly string[], variantId: string): string | undefined {
   return variantIds[0] === variantId ? undefined : variantId;
 }
+
+export type StudySentence = {
+  id: string;
+  original: string;
+  endsParagraph: boolean;
+  translation: string;
+  note: string;
+  startMs: number | null;
+  endMs: number | null;
+};
+
+export type StudyVariant = {
+  id: string;
+  label: string;
+  // O áudio ligado à variante, só quando já está pronto; a duração vem junto para a tela não esperar outra consulta.
+  audioFileId: string | null;
+  audioDurationMs: number | null;
+  sentences: StudySentence[];
+};
+
+// Tudo o que o Detalhe e o Desvendar mostram de um texto, de uma vez só.
+export type StudyText = {
+  id: string;
+  number: number;
+  title: string;
+  sourceUrl: string | null;
+  language: Language;
+  translationLanguage: Language;
+  phase: Phase;
+  notes: string;
+  tags: string[];
+  archived: boolean;
+  variants: StudyVariant[];
+};
+
+export type StudyTextResult = { status: 'found'; text: StudyText } | { status: 'not-found' };

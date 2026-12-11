@@ -38,7 +38,8 @@ const SEED_TEXTS: SeedText[] = [
     title: 'The Corner Bakery',
     phase: 'new',
     tags: ['exemplo', 'rotina'],
-    notes: 'Texto de exemplo para testar o cadastro.',
+    notes:
+      '## Sobre o texto\n\nUma **rotina da manhã**: o presente simples (*every morning*, *always*) mostra o que se faz com frequência.\n\n- "Corner" é a esquina.\n- "Roll" é um pãozinho.\n- "By the window" é junto à janela.\n\nMais sobre o tempo verbal: [guia de exemplo](https://example.com/presente-simples).',
     variants: [
       {
         label: '',
