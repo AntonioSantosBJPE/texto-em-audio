@@ -26,14 +26,14 @@ async function seconds(page: Page): Promise<number> {
   return match ? Number(match[1]) * 60 + Number(match[2]) : Number.NaN;
 }
 
-// Texto com áudio longo, tocado até passar de 2 s e pausado: o aparelho guarda esse ponto.
-async function pausedAt(page: Page, title: string) {
+// Texto com áudio longo, tocado até passar de `minSeconds` e pausado: o aparelho guarda esse ponto.
+async function pausedAt(page: Page, title: string, minSeconds = 2) {
   const id = await createText(page, title);
   await page.goto(`/textos/${id}/editar?passo=3`);
   await page.getByLabel('Arquivo de áudio').setInputFiles(longMp3(`${title}.mp3`));
   await expect(wave(page)).toBeVisible();
   await card(page).getByRole('button', { name: 'Tocar' }).click();
-  await expect.poll(() => seconds(page)).toBeGreaterThanOrEqual(2);
+  await expect.poll(() => seconds(page)).toBeGreaterThanOrEqual(minSeconds);
   await card(page).getByRole('button', { name: 'Pausar' }).click();
   const point = await seconds(page);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('tea.player.v1'))).not.toBeNull();
@@ -96,7 +96,7 @@ const dropAudioNetworkSlowly = (page: Page) =>
   page.route(
     (url) => url.origin !== new URL(page.url()).origin && url.pathname.includes('/audio/'),
     async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 2500));
+      await new Promise((resolve) => setTimeout(resolve, 1000));
       await route.abort('connectionfailed').catch(() => undefined);
     },
   );
@@ -107,7 +107,7 @@ test('C-16: a falha que chega com o foco no botão de tocar leva o foco a "Tenta
 }) => {
   consoleGuard.allow(ALLOW);
   await login(page);
-  const { id } = await pausedAt(page, 'Foco na falha');
+  const { id } = await pausedAt(page, 'Foco na falha', 1);
 
   await dropAudioNetworkSlowly(page);
   await page.goto(`/textos/${id}/editar?passo=3`);

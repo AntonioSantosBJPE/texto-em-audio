@@ -43,29 +43,29 @@ test.describe('duas variantes', () => {
     await page.getByLabel('Arquivo de áudio').setInputFiles(MP3);
     await expect(card(page)).toContainText('marcacao-1.mp3');
 
-    // Marca a primeira (duas frases) e salva.
+    // Marca a primeira (uma frase) e salva. Contagens pequenas e diferentes: o que se prova é qual variante recebe as marcas.
     await page.getByRole('button', { name: /^Longa/ }).click();
-    await markFirst(page, 2);
+    await markFirst(page, 1);
     await page.getByRole('button', { name: 'Voltar ao passo 3' }).click();
     await saveAndWait(page);
     const first = await readVariantTimings('Duas variantes');
-    expect(first.Longa?.filter(([start]) => start !== null)).toHaveLength(2);
+    expect(first.Longa?.filter(([start]) => start !== null)).toHaveLength(1);
     expect(first.Curta?.every(([start, end]) => start === null && end === null)).toBe(true);
 
-    // Marca a segunda (três frases) e salva: a primeira fica igual.
+    // Marca a segunda (duas frases) e salva: a primeira fica igual.
     await page.getByRole('button', { name: /^Curta/ }).click();
-    await markFirst(page, 3);
+    await markFirst(page, 2);
     await page.getByRole('button', { name: 'Voltar ao passo 3' }).click();
     await saveAndWait(page);
     const both = await readVariantTimings('Duas variantes');
     expect(both.Longa).toEqual(first.Longa);
-    expect(both.Curta?.filter(([start]) => start !== null)).toHaveLength(3);
+    expect(both.Curta?.filter(([start]) => start !== null)).toHaveLength(2);
 
     // Recarregar com o modo pedido: abre a primeira variante (a URL não guarda qual era), com as marcas dela.
     await page.goto(`${page.url().split('?')[0]}?passo=3&modo=marcar`);
     await expect(page.getByRole('button', { name: 'Voltar ao passo 3' })).toBeVisible();
-    await expect(mainButton(page)).toContainText('Continuar da frase 3');
-    await savedCount(page, 2);
+    await expect(mainButton(page)).toContainText('Continuar da frase 2');
+    await savedCount(page, 1);
   });
 });
 

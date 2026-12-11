@@ -46,80 +46,89 @@ const SIZES = [
   { name: '1280', width: 1280, height: 800 },
   { name: '390', width: 390, height: 844 },
 ] as const;
+const THEMES = ['light', 'dark'] as const;
 
-for (const theme of ['light', 'dark'] as const) {
-  for (const size of SIZES) {
-    test(`C-22: axe no passo 3 e na marcação (${theme}, ${size.name})`, async ({
-      page,
-      context,
-      baseURL,
-      consoleGuard,
-    }) => {
-      consoleGuard.allow(ALLOW);
-      test.setTimeout(120_000);
-      await page.setViewportSize({ width: size.width, height: size.height });
-      await context.addCookies([{ name: 'theme', value: theme, url: baseURL ?? '' }]);
-      // Sair de uma tela com marcas não salvas pergunta; aqui só interessa a tela.
-      page.on('dialog', (dialog) => void dialog.accept());
-      const phone = size.width === 390;
-      const check = async (label: string) => {
-        expect(await axeViolations(page), `${label} (${theme}, ${size.name})`).toEqual([]);
-        if (phone) await expectTouchAndScroll(page, label);
-      };
+// O tema é a classe `dark` no <html> (é o que o app aplica a partir do cookie): trocá-la mantém o estado da tela, que um
+// recarregamento perderia (marcas não salvas, áudio tocando).
+const setTheme = (page: Page, theme: (typeof THEMES)[number]) =>
+  page.evaluate((dark) => document.documentElement.classList.toggle('dark', dark), theme === 'dark');
 
-      // Passo 3 sem marcas e marcação pausada.
-      await prepare(page, `Axe ${theme} ${size.name}`);
-      await check('passo 3 sem marcas');
-      await enterMarking(page);
-      await check('marcação pausada');
+// Um percurso só: em cada estado da tela, o axe (e, no celular, os alvos de toque) roda nos dois temas e nas duas larguras.
+// Voltam ao 1280 claro no fim, onde o percurso segue.
+test('C-22: axe no passo 3 e na marcação, nos dois temas e nas duas larguras', async ({
+  page,
+  context,
+  baseURL,
+  consoleGuard,
+}) => {
+  consoleGuard.allow(ALLOW);
+  test.setTimeout(120_000);
+  const first = SIZES[0];
+  await page.setViewportSize({ width: first.width, height: first.height });
+  await context.addCookies([{ name: 'theme', value: 'light', url: baseURL ?? '' }]);
+  // Sair de uma tela com marcas não salvas pergunta; aqui só interessa a tela.
+  page.on('dialog', (dialog) => void dialog.accept());
+  const check = async (label: string) => {
+    for (const theme of THEMES) {
+      for (const size of SIZES) {
+        const where = `${label} (${theme}, ${size.name})`;
+        // biome-ignore lint/performance/noAwaitInLoops: o mesmo estado da tela, medido combinação por combinação
+        await page.setViewportSize({ width: size.width, height: size.height });
+        await setTheme(page, theme);
+        expect(await axeViolations(page), where).toEqual([]);
+        if (size.width === 390) await expectTouchAndScroll(page, where);
+      }
+    }
+    await page.setViewportSize({ width: first.width, height: first.height });
+    await setTheme(page, 'light');
+  };
 
-      // Tocando.
-      await mainButton(page).click();
-      await waitAudio(page, 0.4);
-      await expect(page.getByRole('button', { name: 'Pausar' })).not.toHaveAttribute('aria-disabled', 'true');
-      await check('marcação tocando');
+  // Passo 3 sem marcas e marcação pausada.
+  await prepare(page, 'Axe');
+  await check('passo 3 sem marcas');
+  await enterMarking(page);
+  await check('marcação pausada');
 
-      // Completo: a última frase marcada, e o passo 3 todo marcado.
-      await addText(page, `Axe completo ${theme} ${size.name}`, [...THREE, null]);
-      await check('passo 3 com buraco');
-      await enterMarking(page, 'Continuar da frase 4');
-      await page.getByRole('button', { name: '1×' }).click();
-      await mainButton(page).click();
-      await waitAudio(page, 6.1);
-      await mainButton(page).click();
-      await expect(mainButton(page)).toHaveText('Salvar marcações');
-      await check('marcação completa');
-      await page.getByRole('button', { name: 'Voltar ao passo 3' }).click();
-      await expect(page.locator('#mark-restart')).toBeVisible();
-      await check('passo 3 completo');
+  // Tocando.
+  await mainButton(page).click();
+  await waitAudio(page, 0.4);
+  await expect(page.getByRole('button', { name: 'Pausar' })).not.toHaveAttribute('aria-disabled', 'true');
+  await check('marcação tocando');
 
-      // Falta: o áudio acaba com frases sem marca.
-      await addText(page, `Axe falta ${theme} ${size.name}`, [
-        THREE[0] ?? [0, 1200],
-        THREE[1] ?? [1200, 3600],
-        null,
-        null,
-      ]);
-      await enterMarking(page, 'Continuar da frase 3');
-      await page.getByRole('button', { name: '1×' }).click();
-      await mainButton(page).click();
-      await expect(page.getByRole('alert')).toContainText('O áudio acabou e 2 frases ficaram sem marcar.', {
-        timeout: 15_000,
-      });
-      await check('marcação com frases faltando');
+  // Completo: a última frase marcada, e o passo 3 todo marcado.
+  await addText(page, 'Axe completo', [...THREE, null]);
+  await check('passo 3 com buraco');
+  await enterMarking(page, 'Continuar da frase 4');
+  await page.getByRole('button', { name: '1×' }).click();
+  await mainButton(page).click();
+  await waitAudio(page, 6.1);
+  await mainButton(page).click();
+  await expect(mainButton(page)).toHaveText('Salvar marcações');
+  await check('marcação completa');
+  await page.getByRole('button', { name: 'Voltar ao passo 3' }).click();
+  await expect(page.locator('#mark-restart')).toBeVisible();
+  await check('passo 3 completo');
 
-      // Falha ao tocar.
-      await addText(page, `Axe falha ${theme} ${size.name}`, THREE);
-      await page.route(
-        (url) => url.origin !== new URL(page.url()).origin && url.pathname.includes('/audio/'),
-        (route) => route.abort('connectionfailed'),
-      );
-      await enterMarking(page, 'Continuar da frase 4');
-      await expect(page.getByRole('alert')).toContainText('Não foi possível tocar o áudio.');
-      await check('marcação com falha');
-    });
-  }
-}
+  // Falta: o áudio acaba com frases sem marca.
+  await addText(page, 'Axe falta', [THREE[0] ?? [0, 1200], THREE[1] ?? [1200, 3600], null, null]);
+  await enterMarking(page, 'Continuar da frase 3');
+  await page.getByRole('button', { name: '1×' }).click();
+  await mainButton(page).click();
+  await expect(page.getByRole('alert')).toContainText('O áudio acabou e 2 frases ficaram sem marcar.', {
+    timeout: 15_000,
+  });
+  await check('marcação com frases faltando');
+
+  // Falha ao tocar.
+  await addText(page, 'Axe falha', THREE);
+  await page.route(
+    (url) => url.origin !== new URL(page.url()).origin && url.pathname.includes('/audio/'),
+    (route) => route.abort('connectionfailed'),
+  );
+  await enterMarking(page, 'Continuar da frase 4');
+  await expect(page.getByRole('alert')).toContainText('Não foi possível tocar o áudio.');
+  await check('marcação com falha');
+});
 
 test.describe('C-22: sem rolagem e com o botão à vista, com título e frase longos', () => {
   const TITLE =

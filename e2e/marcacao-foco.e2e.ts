@@ -152,14 +152,12 @@ const SAVE_STATE = new Set(['Salvo', 'Mudanças não salvas', 'Salvando…', 'N�
 test.describe('C-21: o que é anunciado', () => {
   test('as marcas não são anunciadas; o fim, a falta e a falha são', async ({ page, consoleGuard }) => {
     consoleGuard.allow(ALLOW);
-    await prepare(page, 'Anúncios', [A[0] ?? [0, 1200], null, null, null]);
-    await enterMarking(page, 'Continuar da frase 2');
+    // As duas primeiras marcas já vêm do banco (o que se prova é o que é falado, não o tempo de marcá-las); a terceira é ao vivo.
+    await prepare(page, 'Anúncios', [A[0] ?? [0, 1200], A[1] ?? [1200, 3600], null, null]);
+    await enterMarking(page, 'Continuar da frase 3');
     await watchAnnouncements(page);
     await page.getByRole('button', { name: '1×' }).click();
     await page.keyboard.press('Space');
-    await waitAudio(page, 3.7);
-    await page.keyboard.press('Space'); // marca a frase 2
-    await savedCount(page, 2);
     await waitAudio(page, 5.8);
     await page.keyboard.press('Space'); // marca a frase 3
     await savedCount(page, 3);
