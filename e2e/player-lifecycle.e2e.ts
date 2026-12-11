@@ -286,6 +286,27 @@ test.describe('C-14: sair, sessão vencida e outra conta', () => {
     }
   });
 
+  test('sessão vencida em outra aba e uma server function sem navegar: só o 401 do navegador, nenhum erro nosso', async ({
+    page,
+    context,
+    consoleGuard,
+  }) => {
+    // O único registro aceito é o do próprio navegador para o 401; qualquer outro `console.error` (ex.: um `Response`
+    // não tratado) reprova o teste pelo guarda de console.
+    consoleGuard.allow(/Failed to load resource: the server responded with a status of 401/);
+    await login(page);
+    const { textId } = await textWithAudio(page, 'Sem sessão e sem navegar', longMp3('sem-navegar.mp3'));
+    await page.goto(`/textos/${textId}/editar`);
+    await page
+      .getByRole('textbox', { name: /Título/ })
+      .first()
+      .fill('Outro título');
+    await context.clearCookies();
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await page.waitForTimeout(2000);
+    await expect(page).toHaveURL(new RegExp(`/textos/${textId}/editar`));
+  });
+
   test('o que está guardado de outra conta não volta e é apagado', async ({ page }) => {
     await login(page);
     const { variantId } = await textWithAudio(page, 'Outra conta');
