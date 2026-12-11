@@ -47,14 +47,14 @@ function Status({ layout }: { layout: Layout }) {
   }
   if (status === 'failed') {
     return (
-      <small role="alert" className={cn(SMALL, 'text-destructive')}>
+      <small role="alert" className={cn(SMALL, 'whitespace-normal text-destructive')}>
         Falha ao tocar
       </small>
     );
   }
   if (status === 'missing') {
     return (
-      <small role="alert" className={cn(SMALL, 'text-destructive')}>
+      <small role="alert" className={cn(SMALL, 'whitespace-normal text-destructive')}>
         Este áudio não existe mais
       </small>
     );
