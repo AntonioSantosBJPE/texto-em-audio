@@ -55,4 +55,5 @@ Situação: plano aprovado pelo dono em 11/12/2026; fase 1 em andamento.
 
 ## Despachos
 
-- 11/12: T01 a T03 ao implementer (Sonnet)
+- 11/12: T01 a T03 ao implementer (Sonnet): `e638cd4`, `285bc27`, `4271ceb`
+- 11/12: T04 e T05 ao implementer (Sonnet)
