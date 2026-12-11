@@ -29,7 +29,7 @@ Estados: ⬜ a fazer · 🟡 em andamento · ✅ feito.
 | 1.3 | Upload de áudio: `StorageAdapter`, URL assinada, confirmação, forma de onda, órfãos; "incompleto · falta áudio" na lista; apagar texto remove o áudio; passo 3 na barra do cadastro | médio | 1.2 | ✅ |
 | 1.4 | Motor do player e mini-player: `HTMLAudioElement` único, laço rAF, fila, Media Session | grande | 1.3 | ✅ |
 | 1.5 | Marcação: tap-to-mark, desconto do toque, ajuste fino; ajuste do desconto do toque em Ajustes; "incompleto · falta marcação" na lista | grande | 1.4 | ✅ |
-| 1.5b | E2E mais rápido (em 11/12/2026 eram 191 testes em fila única, 9,6 min): medir onde o tempo vai, grupos em paralelo com banco e porta próprios, menos espera de áudio em tempo real e, por entrega, só os arquivos afetados (a suíte inteira fica no CI). Meta: até 4 min no CI, sem saturar o computador do dono | médio | 1.5 | ⬜ |
+| 1.5b | E2E mais rápido (em 11/12/2026 eram 191 testes em fila única, 9,6 min): medir onde o tempo vai, quatro grupos em paralelo no CI, cada um com o próprio banco, menos espera de áudio em tempo real e, por entrega, só os arquivos afetados (a suíte inteira fica no CI). Meta: até 4 min no CI, sem saturar o computador do dono | médio | 1.5 | ✅ |
 | 1.6 | Detalhe do texto (com as notas em Markdown formatadas) e Desvendar | médio | 1.5, 1.2c | ⬜ |
 | 1.7 | Praticar: karaokê, clique na frase, loop, velocidade; contagem de escuta (regra dos 80%); velocidade padrão em Ajustes; escutas e ordenação "Estudados recentemente" na lista de Textos; texto com escuta não pode mais ser apagado, só arquivado | médio | 1.6, 1.2b | ⬜ |
 | 1.8 | Dominar: repetir N vezes ou por X minutos; mudança de fase com autoavaliação (também impede apagar o texto) | médio | 1.7 | ⬜ |

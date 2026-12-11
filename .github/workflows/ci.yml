@@ -51,18 +51,26 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # O `update` já travou a execução: só roda, com limite de tempo, se o índice do runner apontar para pacote que saiu do ar.
+      # O espelho do apt às vezes trava ou fica lento. O limite de tempo vale só para baixar (a tentativa seguinte aproveita o que já
+      # veio); cortar a instalação no meio deixa o dpkg quebrado. O `update` só roda se o índice do runner apontar para pacote que saiu do ar.
       - name: instalar ffmpeg
         run: |
           apt() { sudo timeout "$1" apt-get "${@:2}" -o Acquire::Retries=3 -o Acquire::http::Timeout=20; }
-          instalar() { apt 180 install -y --no-install-recommends ffmpeg; }
-          instalar || { apt 90 update || true; instalar; }
+          baixar() { apt 120 install -y --no-install-recommends --download-only ffmpeg; }
+          baixar || baixar || { apt 90 update || true; baixar; }
+          sudo apt-get install -y --no-install-recommends ffmpeg
       - run: pnpm gate:all
 
-  e2e:
-    name: e2e
+  # Quatro máquinas, cada uma com o próprio Postgres, Garage, banco e app: o isolamento vem da máquina.
+  # Os arquivos são divididos por duração (scripts/e2e-groups.ts); o total de grupos é o tamanho da matriz (`strategy.job-total`), uma fonte só.
+  e2e-grupo:
+    name: e2e (grupo ${{ matrix.grupo }})
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        grupo: [1, 2, 3, 4]
     services:
       postgres:
         image: postgres:18.7-alpine
@@ -85,22 +93,44 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
+      # Só o shell headless, que é o que o Playwright usa por padrão: sem `--with-deps`, o apt (lento às vezes) fica de fora; o runner já traz as bibliotecas.
+      - run: pnpm exec playwright install --only-shell chromium
       # Só o Garage: o `services:` do GitHub sobe antes do checkout e não alcança infra/garage/garage.toml.
       # O bucket, a chave e o CORS do e2e o próprio globalSetup cria.
       - run: docker compose up -d --wait garage
-      - run: pnpm e2e
+      # A lista vem antes numa variável: se o script falhar (grupo vazio), o passo falha, em vez de rodar a suíte inteira sem filtro.
+      - name: e2e do grupo
+        run: |
+          lista=$(node scripts/e2e-groups.ts "${{ matrix.grupo }}" "${{ strategy.job-total }}")
+          mapfile -t args <<< "$lista"
+          pnpm e2e "${args[@]}"
       - if: failure()
         run: docker compose logs garage
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-falha
+          name: e2e-falha-grupo-${{ matrix.grupo }}
           path: |
             test-results/
             playwright-report/
           retention-days: 7
           if-no-files-found: ignore
+
+  # O nome `e2e` é o que a proteção da `main` exige. Só passa se os quatro grupos terminarem em `success`:
+  # falha, cancelado e pulado reprovam (`if: always()` impede que um grupo que não rodou deixe este pulado, e pulado conta como aprovado).
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    needs: [e2e-grupo]
+    if: always()
+    steps:
+      - name: conferir os grupos
+        env:
+          RESULTADO: ${{ needs.e2e-grupo.result }}
+        run: |
+          echo "grupos: $RESULTADO"
+          [ "$RESULTADO" = "success" ]
 
   seguranca:
     name: seguranca

@@ -45,5 +45,5 @@ Decisões só com o dono. O porquê do fluxo está em `arquitetura.md` §7.
 - Gate verde em todo commit; nunca `--no-verify`. Regra nova no gate só por lição repetida.
 - Commits em Conventional Commits, em português, com `Co-Authored-By` do modelo que escreveu.
 - Contradição na `arquitetura.md` ou `ideia.md`: não resolva; leve ao dono.
-- Fechamento: `pnpm gate:all`; capturas 1280/390 px claro/escuro comparadas com o protótipo
+- Fechamento: `pnpm gate:all` e, no e2e, só os arquivos das áreas mexidas (`pnpm e2e e2e/<arquivo>.e2e.ts`, ver `.claude/rules/testing.md`; a suíte inteira roda no CI do PR); capturas 1280/390 px claro/escuro comparadas com o protótipo
   quando houver tela; mutação em `src/domain` no fechamento de cada fase.

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { audioFixture, longMp3, TRACK_AUDIO_ELEMENTS } from './support/audio-files';
+import { audioFixture, longMp3, shortMp3, TRACK_AUDIO_ELEMENTS } from './support/audio-files';
 import { login } from './support/auth';
 import { resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
@@ -41,12 +41,13 @@ async function textWithAudio(page: Page, title: string, file = audioFixture('exe
   return { textId, variantId: saved.variantIds[0] as string, userId: saved.userId };
 }
 
+// Áudios curtos (3 s): a fila prova a passagem de um para o outro, não o tempo que cada um leva.
 async function threeTexts(page: Page) {
   const files = ['exemplo-1.mp3', 'exemplo-2.mp3', 'exemplo-3.mp3'];
   const made = [];
   for (const [index, file] of files.entries()) {
     // biome-ignore lint/performance/noAwaitInLoops: cada texto usa a mesma tela, em ordem
-    made.push(await textWithAudio(page, `Fila ${index + 1}`, audioFixture(file, `fila-${index + 1}.mp3`)));
+    made.push(await textWithAudio(page, `Fila ${index + 1}`, shortMp3(file, `fila-${index + 1}.mp3`, 3)));
   }
   return made;
 }
@@ -70,7 +71,7 @@ test('C-12: a fila volta pausada no ponto guardado e toca até o fim', async ({ 
     userId: one?.userId ?? '',
     variantIds: [one, two, three].map((made) => made?.variantId ?? ''),
     index: 0,
-    positionMs: 4000,
+    positionMs: 2000,
   });
   await page.goto('/textos');
   await expect(MINI(page)).toContainText('Fila · 1/3');
@@ -92,7 +93,7 @@ test('C-12: um item apagado no meio da fila é pulado', async ({ page }) => {
     userId: one?.userId ?? '',
     variantIds: [one, two, three].map((made) => made?.variantId ?? ''),
     index: 0,
-    positionMs: 4000,
+    positionMs: 2000,
   });
   await page.goto('/textos');
   await page.getByRole('button', { name: 'Ações do texto Fila 2' }).click();

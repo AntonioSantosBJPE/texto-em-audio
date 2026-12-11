@@ -12,6 +12,17 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 
 ## Lições
 
+### 2026-12-11 · 1.5b · Medir antes mudou o plano
+
+- **Aconteceu:** a ideia era paralelo com banco e porta próprios na máquina. A medida mostrou que 85% do tempo era teste em fila e que o
+  CI já isola cada máquina; o app não precisou mudar.
+- **Mudar:** entrega de desempenho começa pela medida na spec, e a prova é a mesma medida no fim.
+
+### 2026-12-11 · 1.5b · Provar no CI de verdade achou o que a leitura não viu
+
+- **Aconteceu:** o PR descartável mostrou que um arquivo novo reprovava o gate e que o `apt` podia custar 3 minutos.
+- **Mudar:** mudança no CI ou no gate se prova com um PR descartável que quebra de propósito.
+
 ### 2026-12-11 · 1.5 · A correção da verificação criou um bloqueio novo
 
 - **Aconteceu:** para tirar um lampejo de poucos quadros, o passo 3 passou a ficar escondido até a consulta de áudios responder. Com a
