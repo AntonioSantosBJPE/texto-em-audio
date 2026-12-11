@@ -27,6 +27,9 @@ export type SentenceItem = {
   endsParagraph: boolean;
   translation: string;
   note: string;
+  // Tempos no áudio (spec 1.5), os dois ou nenhum.
+  startMs: number | null;
+  endMs: number | null;
   // Preenchida por "Distribuir" e ainda não conferida: some ao editar a frase ou ao salvar.
   suggested?: boolean | undefined;
 };
@@ -152,8 +155,16 @@ export function cutAt(items: SentenceItem[], index: number, afterWord: number): 
   }
   const next: SentenceItem[] = [
     ...items.slice(0, index),
-    { ...item, original: head.original, endsParagraph: head.endsParagraph },
-    { key: newId(), original: tail.original, endsParagraph: tail.endsParagraph, translation: '', note: '' },
+    { ...item, original: head.original, endsParagraph: head.endsParagraph, startMs: null, endMs: null },
+    {
+      key: newId(),
+      original: tail.original,
+      endsParagraph: tail.endsParagraph,
+      translation: '',
+      note: '',
+      startMs: null,
+      endMs: null,
+    },
     ...items.slice(index + 1),
   ];
   return { sentences: next, focusKey: item.key };
@@ -188,7 +199,7 @@ export function labelProblem(label: string, others: readonly string[]): string |
   return undefined;
 }
 
-// A cópia leva só o conteúdo: variante e frases novas, sem ID, com chaves novas.
+// A cópia leva só o conteúdo: variante e frases novas, sem ID, com chaves novas. Os tempos não vão, como o áudio.
 function cloneVariant(source: VariantState, label: string): VariantState {
   return {
     key: newId(),
@@ -202,6 +213,8 @@ function cloneVariant(source: VariantState, label: string): VariantState {
       endsParagraph: item.endsParagraph,
       translation: item.translation,
       note: item.note,
+      startMs: null,
+      endMs: null,
     })),
   };
 }
@@ -307,6 +320,8 @@ export function toInput(values: EditorValues, base: { id: string; revision: numb
         endsParagraph: item.endsParagraph,
         translation: item.translation,
         note: item.note,
+        startMs: item.startMs,
+        endMs: item.endMs,
       })),
     })),
   };

@@ -37,6 +37,8 @@ const sentenceInput = z.strictObject({
     .string()
     .transform(normalizeMultiline)
     .pipe(z.string().max(SENTENCE_NOTE_MAX, 'A nota da frase aceita até 2 mil caracteres.')),
+  startMs: z.number().int().min(0).nullable(),
+  endMs: z.number().int().min(0).nullable(),
 });
 
 const variantInput = z

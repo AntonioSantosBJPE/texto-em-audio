@@ -13,7 +13,9 @@ async function createUser(db: TestDb, name: string) {
   return id;
 }
 
-const one = (original: string) => [{ original, endsParagraph: true, translation: '', note: '' }];
+const one = (original: string) => [
+  { original, endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
+];
 
 describe('busca de textos (banco)', () => {
   const getDb = useTestDb();
@@ -59,9 +61,23 @@ describe('busca de textos (banco)', () => {
               label: '',
               fullTranslation: '',
               sentences: [
-                { original: 'First line.', endsParagraph: false, translation: '', note: '' },
-                { original: 'The rain in Spain stays mainly.', endsParagraph: false, translation: '', note: '' },
-                { original: 'Last line.', endsParagraph: true, translation: '', note: '' },
+                {
+                  original: 'First line.',
+                  endsParagraph: false,
+                  translation: '',
+                  note: '',
+                  startMs: null,
+                  endMs: null,
+                },
+                {
+                  original: 'The rain in Spain stays mainly.',
+                  endsParagraph: false,
+                  translation: '',
+                  note: '',
+                  startMs: null,
+                  endMs: null,
+                },
+                { original: 'Last line.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
               ],
             },
           ],
@@ -233,7 +249,15 @@ describe('busca de textos (banco)', () => {
             label: '',
             fullTranslation: '',
             sentences: [
-              { id: stored?.id, original: 'A brand-new line.', endsParagraph: true, translation: '', note: '' },
+              {
+                id: stored?.id,
+                original: 'A brand-new line.',
+                endsParagraph: true,
+                translation: '',
+                note: '',
+                startMs: null,
+                endMs: null,
+              },
             ],
           },
         ],
@@ -291,8 +315,8 @@ describe('busca de textos (banco)', () => {
               label: 'A',
               fullTranslation: '',
               sentences: [
-                { original: 'repete', endsParagraph: false, translation: '', note: '' },
-                { original: 'repete', endsParagraph: true, translation: '', note: '' },
+                { original: 'repete', endsParagraph: false, translation: '', note: '', startMs: null, endMs: null },
+                { original: 'repete', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
               ],
             },
             { label: 'B', fullTranslation: '', sentences: one('repete') },

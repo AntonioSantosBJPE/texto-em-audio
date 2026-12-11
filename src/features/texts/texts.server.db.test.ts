@@ -54,7 +54,7 @@ const valid = (): Json => ({
     {
       label: '',
       fullTranslation: '',
-      sentences: [{ original: 'One.', endsParagraph: true, translation: '', note: '' }],
+      sentences: [{ original: 'One.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null }],
     },
   ],
 });
@@ -66,7 +66,9 @@ const oneSentence = (change: Json): Json => ({
     {
       label: '',
       fullTranslation: '',
-      sentences: [{ original: 'One.', endsParagraph: true, translation: '', note: '', ...change }],
+      sentences: [
+        { original: 'One.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null, ...change },
+      ],
     },
   ],
 });
@@ -131,7 +133,16 @@ describe('server functions de textos', () => {
             {
               label: '',
               fullTranslation: '',
-              sentences: [{ original: 'a'.repeat(20_001), endsParagraph: true, translation: '', note: '' }],
+              sentences: [
+                {
+                  original: 'a'.repeat(20_001),
+                  endsParagraph: true,
+                  translation: '',
+                  note: '',
+                  startMs: null,
+                  endMs: null,
+                },
+              ],
             },
           ],
         }),
@@ -148,6 +159,8 @@ describe('server functions de textos', () => {
                 endsParagraph: false,
                 translation: '',
                 note: '',
+                startMs: null,
+                endMs: null,
               })),
             },
           ],
@@ -160,7 +173,9 @@ describe('server functions de textos', () => {
             {
               label: '',
               fullTranslation: '',
-              sentences: [{ original: ' ', endsParagraph: true, translation: '', note: '' }],
+              sentences: [
+                { original: ' ', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
+              ],
             },
           ],
         }),

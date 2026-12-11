@@ -16,9 +16,9 @@ export function draft(overrides: Partial<TextInput> = {}): TextInput {
         label: '',
         fullTranslation: '',
         sentences: [
-          { original: 'One.', endsParagraph: false, translation: '', note: '' },
-          { original: 'Two.', endsParagraph: true, translation: '', note: '' },
-          { original: 'Three.', endsParagraph: true, translation: '', note: '' },
+          { original: 'One.', endsParagraph: false, translation: '', note: '', startMs: null, endMs: null },
+          { original: 'Two.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
+          { original: 'Three.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
         ],
       },
     ],

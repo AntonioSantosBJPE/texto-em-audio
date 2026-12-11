@@ -93,6 +93,8 @@ export type SentenceDocument = {
   endsParagraph: boolean;
   translation: string;
   note: string;
+  startMs: number | null;
+  endMs: number | null;
 };
 export type VariantDocument = { id: string; label: string; fullTranslation: string; sentences: SentenceDocument[] };
 

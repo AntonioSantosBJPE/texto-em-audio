@@ -87,6 +87,8 @@ async function loadDocument(db: Executor, row: TextRow): Promise<TextDocument> {
             endsParagraph: item.endsParagraph,
             translation: item.translation,
             note: item.note,
+            startMs: item.startMs,
+            endMs: item.endMs,
           })),
       }),
     ),
@@ -214,7 +216,7 @@ export async function searchTexts(db: Executor, userId: string, raw: string): Pr
 const variantContent = (variant: VariantDocument | VariantDraft) => [
   variant.label,
   variant.fullTranslation,
-  variant.sentences.map((s) => [s.original, s.endsParagraph, s.translation, s.note]),
+  variant.sentences.map((s) => [s.original, s.endsParagraph, s.translation, s.note, s.startMs, s.endMs]),
 ];
 
 // Compara o conteúdo, sem IDs: o reenvio de uma resposta perdida traz frases sem ID.
@@ -273,6 +275,8 @@ async function writeVariantsAndSentences(db: Executor, textId: string, input: Te
         endsParagraph: item.endsParagraph,
         translation: item.translation,
         note: item.note,
+        startMs: item.startMs,
+        endMs: item.endMs,
       });
     });
   });
@@ -313,6 +317,8 @@ async function writeVariantsAndSentences(db: Executor, textId: string, input: Te
           endsParagraph: sql.raw('excluded.ends_paragraph'),
           translation: sql.raw('excluded.translation'),
           note: sql.raw('excluded.note'),
+          startMs: sql.raw('excluded.start_ms'),
+          endMs: sql.raw('excluded.end_ms'),
           updatedAt: new Date(),
         },
       });

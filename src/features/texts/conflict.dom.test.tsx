@@ -56,6 +56,8 @@ beforeEach(() => {
             endsParagraph: true,
             translation: '',
             note: '',
+            startMs: null,
+            endMs: null,
           },
         ],
       },

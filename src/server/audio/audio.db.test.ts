@@ -32,7 +32,7 @@ describe('áudio (banco)', () => {
       variants: Array.from({ length: variants }, (_, index) => ({
         label: `V${index}`,
         fullTranslation: '',
-        sentences: [{ original: 'One.', endsParagraph: true, translation: '', note: '' }],
+        sentences: [{ original: 'One.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null }],
       })),
     });
     const result = await saveText(getDb(), userId, input, storage);
