@@ -30,11 +30,11 @@ Situação: aprovado pelo dono em 2026-12-11.
 
 ## Fase 3: telas
 
-- [ ] **T10** Passo 3: nome, contagens, bloco "Marcação", lista, ajuste fino, "Ouvir trecho" e avisos (trocar, conflito, áudio trocado).
+- [x] **T10** Passo 3: nome, contagens, bloco "Marcação", lista, ajuste fino, "Ouvir trecho" e avisos (trocar, conflito, áudio trocado).
   · feito quando: C-18 e o passo 3 em C-20 · prova: C-18, C-20
-- [ ] **T11** Marcação no computador: botão, atalhos, velocidade, desfazer, recomeçar, fim, falta e falha.
+- [x] **T11** Marcação no computador: botão, atalhos, velocidade, desfazer, recomeçar, fim, falta e falha.
   · feito quando: C-11 a C-13, C-15, C-17 · prova: C-11 a C-13, C-15, C-17
-- [ ] **T12** Marcação no celular, `modo` na URL, mini-player e ponto guardado.
+- [x] **T12** Marcação no celular, `modo` na URL, mini-player e ponto guardado.
   · feito quando: C-10 no e2e, C-14, C-19 · prova: C-10, C-14, C-19
 - [ ] **T13** Lista e Ajustes; sair sem salvar e duas abas de verdade.
   · feito quando: C-16 e o resto de C-20 · prova: C-16, C-20
@@ -61,8 +61,17 @@ Situação: aprovado pelo dono em 2026-12-11.
 | C-07 | `src/domain/text-list.test.ts`, `src/server/texts/timings.db.test.ts` ("C-07"), `src/server/settings/settings.db.test.ts`, `src/features/settings/settings.server.db.test.ts`, `src/domain/settings.test.ts` | fase 1 feita, a verificar |
 | C-08 | `src/shared/audio/player-clip.test.ts` (aba à vista e escondida, velocidade, cancelamentos, corrida com a primeira chamada pendente, falha de rede) e `player-marking.test.ts` (limite da sessão); 30 mutações manuais no motor e na Media Session, todas derrubam teste; medido no Chromium (estouro do fim do trecho: -0,4 a 3,3 ms) | fase 2 feita, a verificar |
 | C-09 | `player-marking.test.ts` ("C-09: velocidade") e `media-session.test.ts` ("C-09: Media Session na sessão de marcação") | fase 2 feita, a verificar |
-| C-10 | unitário: `player-marking.test.ts` e `player-clip.test.ts` ("C-10"); o e2e é da T12 | fase 2 feita (unitário), a verificar |
-| C-11 a C-23 | a preencher por quem implementa e verifica | pendente |
+| C-10 | unitário: `player-marking.test.ts` e `player-clip.test.ts` ("C-10"); o e2e é da T12 | fase 2 feita (unitário); e2e na fase 3: `e2e/marcacao-url.e2e.ts` ("C-10": `tea.player.v1` intacto ao marcar, ouvir trecho e recarregar no modo) | fase 3 feita, a verificar |
+| C-11 | `e2e/marcacao-desktop.e2e.ts` (fluxo inteiro com Espaço a 1×, fins dentro de 300 ms dos blocos) e DOM em `marking-step.dom.test.tsx` | fase 3 feita, a verificar |
+| C-12 | `e2e/marcacao-desktop.e2e.ts` (desvio medido 0,9, 0,7 e 0,5 ms em 0,75× tecla, 0,75× clique e 1× tecla); mutação: tirar a leitura no `pointerdown` derruba 2 testes DOM | fase 3 feita, a verificar |
+| C-13 | DOM e e2e (Espaço em "Pausar" focado, repetição e toque duplo contam uma vez, diálogo aberto bloqueia Espaço e Z, abre pausado); 6 mutações (pointerdown, ignorar clique, preventDefault, repeat, diálogo, Ctrl/Meta) derrubam teste | fase 3 feita, a verificar |
+| C-14 | `e2e/marcacao-celular.e2e.ts` (toque real por CDP, 390x844; desvio 0,6 e 0,1 ms; botão >= 80 px, alvos >= 44 px, sem rolagem horizontal, sem barra inferior) | fase 3 feita, a verificar |
+| C-15 | `e2e/marcacao-desktop.e2e.ts` (continuar da frase N, falta ao fim do áudio, buraco no meio, desfazer após completar) e DOM | fase 3 feita, a verificar |
+| C-17 | `e2e/marcacao-desktop.e2e.ts` (rede cortada: alerta, "Tentar de novo", marcas e "Mudanças não salvas" mantidas) e DOM | fase 3 feita, a verificar |
+| C-18 | `e2e/marcacao.e2e.ts` ("Ouvir trecho" para no fim, máximo medido 3,898 s para fim 3,9 s; ajuste fino move a vizinha e Salvar persiste) | fase 3 feita, a verificar |
+| C-19 | `e2e/marcacao-url.e2e.ts` e `e2e/marcacao-celular.e2e.ts` (mini-player some marcando e volta pausado em "Tocar"); mutação: tirar `state.marking` do mini-player derruba o e2e | fase 3 feita, a verificar |
+| C-20 | passo 3 e marcação: `marking-step.dom.test.tsx`, `e2e/marcacao-url.e2e.ts` (URL, Voltar, recarregar, retorno ao passo 3); axe e capturas ficam para a verificação | parcial (T10 a T12), a verificar |
+| C-16, C-21 a C-23 | a preencher por quem implementa e verifica (T13 e T14) | pendente |
 
 ## Despachos
 

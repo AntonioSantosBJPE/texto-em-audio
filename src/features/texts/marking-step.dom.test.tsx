@@ -37,6 +37,7 @@ let rig: Rig;
 let A: string;
 let FILE: string;
 let markingRequests: number;
+let replaced: number;
 
 const PEAKS = new Array(1000).fill(40);
 const WORDS = ['Um.', 'Dois.', 'Três.', 'Quatro.', 'Cinco.', 'Seis.'];
@@ -68,9 +69,9 @@ function build(marked: number, count = 6): TextDocument {
   });
 }
 
-function Harness({ source, initial }: { source: TextDocument; initial: Step }) {
+function Harness({ source, initial, startMarking }: { source: TextDocument; initial: Step; startMarking: boolean }) {
   const [step, setStep] = useState<Step>(initial);
-  const [marking, setMarking] = useState(false);
+  const [marking, setMarking] = useState(startMarking);
   return (
     <TextEditor
       source={{ kind: 'edit', text: source }}
@@ -82,15 +83,16 @@ function Harness({ source, initial }: { source: TextDocument; initial: Step }) {
       }}
       onStepChange={setStep}
       marking={marking}
-      onMarkingChange={(on) => {
+      onMarkingChange={(on, options) => {
         if (on) markingRequests += 1;
+        else if (options?.replace === true) replaced += 1;
         setMarking(on);
       }}
     />
   );
 }
 
-function renderEditor(source: TextDocument, initial: Step = 3) {
+function renderEditor(source: TextDocument, initial: Step = 3, startMarking = false) {
   A = source.variants[0]?.id ?? A;
   serverAudios = source.variants[0]?.audioFileId === null ? [] : [audioFor(A, FILE)];
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -98,7 +100,7 @@ function renderEditor(source: TextDocument, initial: Step = 3) {
   vi.mocked(audioServer.getTextAudios).mockImplementation(async () => [...serverAudios]);
   return render(
     <QueryClientProvider client={queryClient}>
-      <Harness source={source} initial={initial} />
+      <Harness source={source} initial={initial} startMarking={startMarking} />
     </QueryClientProvider>,
   );
 }
@@ -107,6 +109,7 @@ beforeEach(() => {
   saves = [];
   confirms = [];
   markingRequests = 0;
+  replaced = 0;
   A = newId();
   FILE = newId();
   rig = createRig([audio(A, { title: 'Oliver Grant', durationMs: 36_000 })]);
@@ -624,5 +627,36 @@ describe('C-11, C-13: marcando no computador', () => {
     await user.click(screen.getByRole('button', { name: 'Voltar ao passo 3' }));
     expect(player()?.getSnapshot().marking).toBe(false);
     await waitFor(() => expect(document.activeElement?.id).toBe('mark-enter'));
+  });
+});
+
+describe('a URL pede o modo de marcar', () => {
+  it('com áudio, frases e o que marcar, abre a tela e não troca a URL', async () => {
+    rig.element.durationSeconds = 36;
+    renderEditor(build(2), 3, true);
+    expect(await screen.findByRole('button', { name: 'Voltar ao passo 3' })).toBeTruthy();
+    expect(replaced).toBe(0);
+    // Abre pausada: recarregar dentro do modo nunca sai tocando.
+    expect(player()?.getSnapshot().status).not.toBe('playing');
+    expect(main().textContent).toContain('Continuar da frase 3');
+  });
+
+  it('com tudo marcado, volta ao passo 3 (a URL é trocada, não empilhada)', async () => {
+    renderEditor(build(6), 3, true);
+    await waitFor(() => expect(replaced).toBe(1));
+    expect(screen.queryByRole('button', { name: 'Voltar ao passo 3' })).toBeNull();
+  });
+
+  it('sem áudio, volta ao passo 3', async () => {
+    const doc = build(2);
+    const variant = doc.variants[0];
+    if (variant) variant.audioFileId = null;
+    renderEditor(doc, 3, true);
+    await waitFor(() => expect(replaced).toBe(1));
+  });
+
+  it('sem frases, volta ao passo 3', async () => {
+    renderEditor(build(0, 0), 3, true);
+    await waitFor(() => expect(replaced).toBe(1));
   });
 });
