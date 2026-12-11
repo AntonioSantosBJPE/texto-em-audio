@@ -18,14 +18,20 @@ export const Kbd = ({ children }: { children: ReactNode }) => (
   </kbd>
 );
 
-// O botão que marca. O instante vale quando o dedo (ou o mouse) desce, não quando solta: `onPointerDown` marca e o
-// `click` que vem depois dele é ignorado. Clique sem ponteiro (Enter no botão focado, leitor de tela) marca uma vez.
+// O botão principal. Só o que marca (`marks`) vale quando o dedo ou o mouse desce, não quando solta: `onPointerDown` age e
+// o `click` que vem depois dele é ignorado (inclusive quando a marca fechou a última frase e o botão virou "Salvar": o
+// clique que sobra do mesmo toque não salva). Começar, Continuar, Tentar de novo e Salvar valem no clique. Clique sem
+// ponteiro (Enter no botão focado, leitor de tela) age uma vez; Enter segurado não repete.
 export function MarkButton({
   onMark,
+  marks,
   className,
   children,
   ...props
-}: { onMark: () => void; children: ReactNode } & Omit<ComponentProps<typeof Button>, 'onClick' | 'onPointerDown'>) {
+}: { onMark: () => void; marks: boolean; children: ReactNode } & Omit<
+  ComponentProps<typeof Button>,
+  'onClick' | 'onPointerDown'
+>) {
   const pointerHandled = useRef(false);
   return (
     <Button
@@ -33,7 +39,9 @@ export function MarkButton({
       id={MARK_MAIN_ID}
       className={cn('w-full touch-manipulation whitespace-nowrap', className)}
       onPointerDown={(event) => {
-        if (event.button !== 0) return;
+        // Um toque anterior que não chegou a clicar (o dedo saiu do botão) não pode engolir o clique deste.
+        pointerHandled.current = false;
+        if (event.button !== 0 || !marks) return;
         pointerHandled.current = true;
         onMark();
       }}
@@ -43,8 +51,10 @@ export function MarkButton({
       onBlur={() => {
         pointerHandled.current = false;
       }}
-      onKeyDown={() => {
+      onKeyDown={(event) => {
         pointerHandled.current = false;
+        // Segurar o Enter repete o teclado: cada repetição clicaria de novo e marcaria frases em série.
+        if (event.key === 'Enter' && event.repeat) event.preventDefault();
       }}
       onClick={() => {
         if (pointerHandled.current) {

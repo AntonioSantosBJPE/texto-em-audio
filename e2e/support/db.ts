@@ -92,3 +92,21 @@ export async function readTimings(title: string): Promise<[number | null, number
     return rows.rows.map((row) => [row.start_ms, row.end_ms]);
   });
 }
+
+// Os tempos gravados por variante (pelo nome dela), cada uma na ordem das frases.
+export async function readVariantTimings(title: string): Promise<Record<string, [number | null, number | null][]>> {
+  return withClient(async (client, owner) => {
+    const rows = await client.query(
+      `select v.label, s.start_ms, s.end_ms from sentence s join text_variant v on v.id = s.variant_id join text t on t.id = v.text_id
+       where t.title = $1 and t.user_id = ${owner} order by v.position, s.position`,
+      [title],
+    );
+    const byLabel: Record<string, [number | null, number | null][]> = {};
+    for (const row of rows.rows) {
+      const list = byLabel[row.label] ?? [];
+      list.push([row.start_ms, row.end_ms]);
+      byLabel[row.label] = list;
+    }
+    return byLabel;
+  });
+}

@@ -77,6 +77,7 @@ test('C-22: marcar tocando com 200 frases não engasga', async ({ page }) => {
   await page.keyboard.press('Space'); // começa
   await waitAudio(page, (PRESET * PRESET_STEP_MS) / 1000 + 0.4);
   for (let mark = 0; mark < FRASES - PRESET; mark++) {
+    // O ritmo de quem marca: uma frase a cada STEP_MS, não uma espera por estado.
     // biome-ignore lint/performance/noAwaitInLoops: cada marca segue o áudio, uma por vez
     await page.waitForTimeout(STEP_MS + 30);
     await page.keyboard.press('Space');

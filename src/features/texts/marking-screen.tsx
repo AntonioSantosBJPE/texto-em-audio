@@ -13,7 +13,7 @@ import { FineAdjust, MarkingList } from './marking-list';
 import { MarkStrip, MarkWave } from './marking-wave';
 import { RestartDialog } from './restart-dialog';
 import { useFineActions } from './use-fine-actions';
-import { focusMain, useMarkingSession } from './use-marking';
+import { focusMain, MARK_MAIN_ID, useMarkingSession } from './use-marking';
 import { useMarkingKeys } from './use-marking-keys';
 import { type SaveStatus, STATUS_LABELS, type useTextEditor } from './use-text-editor';
 
@@ -112,7 +112,7 @@ export function MarkingScreen(props: MarkingScreenProps) {
 
   // Abre com o foco no botão principal.
   useEffect(() => {
-    focusMain();
+    document.getElementById(MARK_MAIN_ID)?.focus();
   }, []);
 
   const total = sentences.length;
@@ -136,6 +136,7 @@ export function MarkingScreen(props: MarkingScreenProps) {
   const main = (
     <MarkButton
       onMark={session.main}
+      marks={session.running && !full && !session.failed}
       disabled={full && saveDisabled}
       focusableWhenDisabled
       className={cn(phone ? 'h-20 rounded-[18px] text-lg' : 'h-14 rounded-[14px] gap-3 text-base')}
@@ -197,7 +198,7 @@ export function MarkingScreen(props: MarkingScreenProps) {
           </Button>
           <div className="min-w-0 flex-1 truncate text-center font-read text-base leading-tight font-medium">
             <small className="block font-mono text-[11px] font-medium text-muted-foreground">
-              Marcação · {variant.label}
+              {variant.label === '' ? 'Marcação' : `Marcação · ${variant.label}`}
             </small>
             {title}
           </div>
@@ -212,6 +213,13 @@ export function MarkingScreen(props: MarkingScreenProps) {
           </div>
           <div className="flex min-h-0 flex-1 flex-col justify-center gap-5 overflow-auto">
             {banners}
+            {status === 'failed' && (
+              <div role="alert" className={MESSAGE}>
+                <span>
+                  <b>{STATUS_LABELS.failed}.</b> As marcações continuam aqui.
+                </span>
+              </div>
+            )}
             {note}
             {previous !== undefined && isMarked(previous) && (
               <div className="grid gap-1.5 rounded-[14px] border border-border bg-card px-3 py-2.5">

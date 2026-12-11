@@ -16,13 +16,18 @@ const DELAY_MS = 2000;
 
 // Segura cada resposta do servidor (server functions) por 2 s: a tela abre com a resposta ainda a caminho.
 async function slowServer(page: Page) {
+  const state = { pending: 0 };
   await page.route(
     (url) => url.pathname.startsWith('/_serverFn/'),
     async (route) => {
+      state.pending += 1;
       await new Promise((resolve) => setTimeout(resolve, DELAY_MS));
       await route.continue().catch(() => undefined);
+      state.pending -= 1;
     },
   );
+  // Espera as respostas que ainda estavam a caminho chegarem: é aí que uma tela mal feita remontaria.
+  return () => expect.poll(() => state.pending, { timeout: 10_000 }).toBe(0);
 }
 
 const THREE: [number, number][] = [
@@ -44,7 +49,7 @@ test.describe('abertura com o servidor lento (lição 1.2c)', () => {
   test('pela lista: a tela só aparece com a resposta e as marcas feitas depois ficam', async ({ page }) => {
     await prepare(page, 'Lenta lista', THREE);
     await page.goto('/textos');
-    await slowServer(page);
+    const lateResponses = await slowServer(page);
     await page.getByRole('button', { name: 'Ações do texto Lenta lista' }).click();
     const started = Date.now();
     await page.getByRole('menuitem', { name: 'Áudio e marcação' }).click();
@@ -61,7 +66,7 @@ test.describe('abertura com o servidor lento (lição 1.2c)', () => {
     await page.keyboard.press('Space');
     await savedCount(page, 3);
     await page.getByRole('button', { name: 'Pausar' }).click();
-    await page.waitForTimeout(DELAY_MS + 500);
+    await lateResponses();
     await expect(page).toHaveURL(/modo=marcar/);
     await savedCount(page, 3);
     expect(await sameMain(page), 'a tela não foi remontada').toBe(true);
@@ -72,7 +77,7 @@ test.describe('abertura com o servidor lento (lição 1.2c)', () => {
     page,
   }) => {
     const id = await prepare(page, 'Lenta direta', THREE);
-    await slowServer(page);
+    const lateResponses = await slowServer(page);
     await page.goto(`/textos/${id}/editar?passo=3&modo=marcar`);
     await expect(mainButton(page)).toBeVisible({ timeout: 15_000 });
     await expect(page).toHaveURL(/modo=marcar/);
@@ -83,7 +88,7 @@ test.describe('abertura com o servidor lento (lição 1.2c)', () => {
     await page.keyboard.press('Space');
     await savedCount(page, 3);
     await page.getByRole('button', { name: 'Pausar' }).click();
-    await page.waitForTimeout(DELAY_MS + 500);
+    await lateResponses();
     await expect(page).toHaveURL(/modo=marcar/);
     await savedCount(page, 3);
     expect(await sameMain(page), 'a tela não foi remontada').toBe(true);

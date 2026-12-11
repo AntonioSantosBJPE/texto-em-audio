@@ -64,6 +64,7 @@ test.describe('C-14: marcar por toque no celular', () => {
     const point = { x: (target?.x ?? 0) + (target?.width ?? 0) / 2, y: (target?.y ?? 0) + (target?.height ?? 0) / 2 };
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
     await header(page, 1);
+    // O dedo fica 700 ms na tela: é o que separa o instante da descida do da soltura.
     await page.waitForTimeout(700);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await header(page, 1);

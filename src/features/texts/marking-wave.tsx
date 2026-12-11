@@ -25,10 +25,7 @@ export function MarkWave({
       ref={root}
       className="relative block w-full after:pointer-events-none after:absolute after:-top-0.5 after:-bottom-0.5 after:left-[var(--p,0%)] after:w-0.5 after:rounded-sm after:bg-foreground after:content-['']"
     >
-      <Bars
-        path={path}
-        className={cn('block h-[72px] w-full text-[color-mix(in_oklab,var(--foreground)_38%,transparent)]', className)}
-      />
+      <Bars path={path} className={cn('block h-[72px] w-full text-foreground/38', className)} />
       <Bars
         path={path}
         className={cn(

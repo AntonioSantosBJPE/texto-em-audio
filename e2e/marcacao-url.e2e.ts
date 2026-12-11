@@ -96,7 +96,15 @@ test.describe('C-10: nada é gravado no aparelho enquanto se marca', () => {
     // Ouvir um trecho também não mexe no ponto guardado.
     await page.getByRole('button', { name: /Um\./ }).click();
     await page.getByRole('button', { name: 'Ouvir trecho' }).click();
-    await page.waitForTimeout(1500);
+    // O trecho toca e para sozinho: só então o aparelho é conferido.
+    const clipState = (paused: boolean) =>
+      page.waitForFunction(
+        (want) => (window as unknown as { __audios: HTMLAudioElement[] }).__audios[0]?.paused === want,
+        paused,
+        { polling: 'raf' },
+      );
+    await clipState(false);
+    await clipState(true);
     expect(await stored(page)).toBe(before);
     await page.reload();
     await expect(page.getByRole('button', { name: 'Voltar ao passo 3' })).toBeVisible();

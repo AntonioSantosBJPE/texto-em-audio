@@ -89,6 +89,7 @@ test.describe('C-21: o foco não se perde', () => {
   test('recomeçar dentro da marcação: cancelar volta ao botão; confirmar vai ao botão principal', async ({ page }) => {
     await prepare(page, 'Foco 3', A);
     await press(page.locator('#mark-enter'));
+    await expect(mainButton(page)).toBeFocused();
     const restart = tool(page, 'Recomeçar');
     await press(restart);
     const dialog = page.getByRole('alertdialog');

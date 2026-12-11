@@ -70,9 +70,13 @@ function build(marked: number, count = 6): TextDocument {
   });
 }
 
+// Pede ou tira o modo de marcar de fora, como a URL faz ao mudar.
+let setMarkingFromUrl: (on: boolean) => void = () => undefined;
+
 function Harness({ source, initial, startMarking }: { source: TextDocument; initial: Step; startMarking: boolean }) {
   const [step, setStep] = useState<Step>(initial);
   const [marking, setMarking] = useState(startMarking);
+  setMarkingFromUrl = setMarking;
   return (
     <TextEditor
       source={{ kind: 'edit', text: source }}
@@ -679,5 +683,175 @@ describe('a URL pede o modo de marcar', () => {
   it('sem frases, volta ao passo 3', async () => {
     renderEditor(build(0, 0), 3, true);
     await waitFor(() => expect(replaced).toBe(1));
+  });
+});
+
+describe('desfazer e recomeçar com o áudio', () => {
+  it('desfazer tocando continua tocando, do início daquela frase; pausado, fica pausado', async () => {
+    const user = await openMarking(build(2));
+    await pressSpace();
+    await pointerDown(5);
+    expect(shown('3/6 frases marcadas')).toBeTruthy();
+    rig.element.currentTime = 7;
+    await user.click(screen.getByRole('button', { name: 'Desfazer' }));
+    expect(shown('2/6 frases marcadas')).toBeTruthy();
+    expect(player()?.getSnapshot().status).not.toBe('paused');
+    expect(rig.element.currentTime).toBeCloseTo(3.4, 1);
+
+    await user.click(screen.getByRole('button', { name: 'Pausar' }));
+    await waitFor(() => expect(player()?.getSnapshot().status).toBe('paused'));
+    rig.element.currentTime = 9;
+    await user.click(screen.getByRole('button', { name: 'Desfazer' }));
+    expect(shown('1/6 frases marcadas')).toBeTruthy();
+    expect(player()?.getSnapshot().status).toBe('paused');
+    expect(rig.element.currentTime).toBeCloseTo(1.7, 1);
+  });
+
+  it('desfazer tocando em outro trecho põe o limite do trecho de volta, não o do anterior', async () => {
+    // Buraco 1 (frases 2 e 3) fecha e a pessoa segue para o buraco 2; desfazer até o buraco 1 limita o áudio na frase 4.
+    const doc = build(0);
+    const sentences = doc.variants[0]?.sentences ?? [];
+    for (const [index, [start, end]] of [[0, 1700], [], [], [5100, 6800]].entries()) {
+      const item = sentences[index];
+      if (item && start !== undefined && end !== undefined) Object.assign(item, { startMs: start, endMs: end });
+    }
+    const user = await openMarking(doc);
+    await pressSpace();
+    await pointerDown(2.5);
+    await pointerDown(4);
+    await waitFor(() => expect(player()?.getSnapshot().status).toBe('paused'));
+    await user.click(main());
+    await act(async () => {
+      await settle();
+      rig.element.startPlayback();
+      await settle();
+    });
+    await pointerDown(8);
+    const play = vi.spyOn(getPlayer() as NonNullable<ReturnType<typeof getPlayer>>, 'playFrom');
+    await user.click(screen.getByRole('button', { name: 'Desfazer' }));
+    await user.click(screen.getByRole('button', { name: 'Desfazer' }));
+    expect(play).toHaveBeenLastCalledWith(expect.any(Number), expect.objectContaining({ limitMs: 5100 }));
+  });
+
+  it('recomeçar volta o relógio a 0:00.0, apaga tudo e deixa o áudio pausado', async () => {
+    const user = await openMarking(build(2));
+    await pressSpace();
+    rig.element.currentTime = 12;
+    await user.click(screen.getByRole('button', { name: 'Recomeçar' }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Recomeçar' }));
+    expect(shown('0/6 frases marcadas')).toBeTruthy();
+    expect(rig.element.currentTime).toBe(0);
+    expect(player()?.getSnapshot().status).toBe('paused');
+    expect(shown('0:00.0')).toBeTruthy();
+  });
+});
+
+describe('o botão principal', () => {
+  it('Enter segurado não repete o clique; o primeiro Enter vale', async () => {
+    await openMarking();
+    await pressSpace();
+    main().focus();
+    expect(fireEvent.keyDown(main(), { key: 'Enter' })).toBe(true);
+    expect(fireEvent.keyDown(main(), { key: 'Enter', repeat: true })).toBe(false);
+  });
+});
+
+describe('Salvar marcações (tudo marcado)', () => {
+  const phoneScreen = () =>
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('max-width'),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+  afterEach(() => vi.unstubAllGlobals());
+
+  async function openFull(phone: boolean) {
+    if (phone) phoneScreen();
+    const user = await openMarking(build(5));
+    await pressSpace();
+    await act(async () => {
+      rig.element.finish();
+      await settle();
+    });
+    await waitFor(() => expect(main().textContent).toContain('Salvar marcações'));
+    return user;
+  }
+  const inMarking = () => screen.getByRole('button', { name: 'Voltar ao passo 3' });
+
+  it.each([false, true])(
+    'falha de rede: continua na marcação, com as marcas e a falha à vista (celular: %s)',
+    async (phone) => {
+      const user = await openFull(phone);
+      save.mockImplementationOnce(() => Promise.reject(new Error('rede')));
+      await user.click(main());
+      await waitFor(() => expect(screen.getAllByText(/Não foi possível salvar/).length).toBeGreaterThan(0));
+      expect(inMarking()).toBeTruthy();
+      expect(main().textContent).toContain('Salvar marcações');
+      const visible = screen
+        .getAllByText(/Não foi possível salvar/)
+        .filter((element) => element.closest('[hidden]') === null);
+      expect(visible.length).toBeGreaterThan(0);
+      if (!phone) expect(shown('6/6 frases marcadas')).toBeTruthy();
+    },
+  );
+
+  it.each([false, true])(
+    'conflito: continua na marcação, com as marcas e o aviso à vista (celular: %s)',
+    async (phone) => {
+      const user = await openFull(phone);
+      await user.click(main());
+      await waitFor(() => expect(saves).toHaveLength(1));
+      await act(async () => saves[0]?.reply({ status: 'conflict', currentRevision: 9 }));
+      const notice = await screen.findAllByText('Este texto foi salvo em outra aba.');
+      expect(notice.filter((element) => element.closest('[hidden]') === null)).toHaveLength(1);
+      expect(inMarking()).toBeTruthy();
+      expect(main().textContent).toContain('Salvar marcações');
+      if (!phone) expect(shown('6/6 frases marcadas')).toBeTruthy();
+    },
+  );
+
+  it('gravou: sai do modo e volta ao passo 3', async () => {
+    const user = await openFull(false);
+    await user.click(main());
+    await waitFor(() => expect(saves).toHaveLength(1));
+    const pending = saves[0];
+    if (pending === undefined) throw new Error('sem envio');
+    await act(async () => pending.reply({ status: 'saved', text: echoSaved(pending.input), timingsDiscarded: [] }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Voltar ao passo 3' })).toBeNull());
+  });
+});
+
+describe('a URL pede o modo com envio de áudio no meio', () => {
+  it('não abre a marcação e volta ao passo 3', async () => {
+    renderEditor(build(2), 3, false);
+    await replaceAudio();
+    act(() => setMarkingFromUrl(true));
+    await waitFor(() => expect(replaced).toBe(1));
+    expect(screen.queryByRole('button', { name: 'Voltar ao passo 3' })).toBeNull();
+  });
+});
+
+describe('o título da tela de marcar no celular', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const onPhone = () =>
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('max-width'),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+
+  it('com rótulo na variante: "Marcação · rótulo"', async () => {
+    onPhone();
+    await openMarking(build(2));
+    expect(screen.getByText('Marcação · Sem contrações')).toBeTruthy();
+  });
+
+  it('sem rótulo: só "Marcação", sem separador sobrando', async () => {
+    onPhone();
+    const doc = build(2);
+    const variant = doc.variants[0];
+    if (variant) variant.label = '';
+    await openMarking(doc);
+    expect(shown('Marcação')?.tagName).toBe('SMALL');
   });
 });

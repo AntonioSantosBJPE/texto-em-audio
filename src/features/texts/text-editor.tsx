@@ -140,6 +140,8 @@ export function TextEditor({
     else onMarkingChange?.(false, { replace: true });
   }, [wantsMarking, markingOpen, audios, form, editor.currentKey, uploads.state, onMarkingChange]);
   const showMarking = wantsMarking && markingOpen;
+  // Aberta pela URL, a tela de marcar ainda está sendo decidida (um quadro, no efeito acima): o passo 3 comum não pisca antes.
+  const hideStep = wantsMarking;
   const markingVariant = useStore(form.store, (state) =>
     showMarking ? (state.values.variants.find((item) => item.key === editor.currentKey) ?? null) : null,
   );
@@ -277,7 +279,7 @@ export function TextEditor({
           onExit={() => onMarkingChange?.(false)}
         />
       )}
-      <div hidden={showMarking} className={showMarking ? undefined : 'contents'}>
+      <div hidden={hideStep} className={hideStep ? undefined : 'contents'}>
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
             {crumb}
