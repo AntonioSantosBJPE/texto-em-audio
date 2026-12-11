@@ -56,11 +56,13 @@ export function MarkButton({
         // Segurar o Enter repete o teclado: cada repetição clicaria de novo e marcaria frases em série.
         if (event.key === 'Enter' && event.repeat) event.preventDefault();
       }}
-      onClick={() => {
-        if (pointerHandled.current) {
+      onClick={(event) => {
+        // `detail` 0 é clique sem ponteiro (leitor de tela, teclado): nunca é o que sobrou de um toque.
+        if (pointerHandled.current && event.detail !== 0) {
           pointerHandled.current = false;
           return;
         }
+        pointerHandled.current = false;
         onMark();
       }}
     >

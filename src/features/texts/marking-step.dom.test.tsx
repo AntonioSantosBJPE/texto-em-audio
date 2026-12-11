@@ -97,12 +97,23 @@ function Harness({ source, initial, startMarking }: { source: TextDocument; init
   );
 }
 
-function renderEditor(source: TextDocument, initial: Step = 3, startMarking = false) {
+// `audiosQuery`: no cache (o normal), sem cache e falhando, ou sem cache e demorando até `answerAudios`.
+let answerAudios: () => void = () => undefined;
+function renderEditor(
+  source: TextDocument,
+  initial: Step = 3,
+  startMarking = false,
+  audiosQuery: 'cached' | 'failing' | 'slow' = 'cached',
+) {
   A = source.variants[0]?.id ?? A;
   serverAudios = source.variants[0]?.audioFileId === null ? [] : [audioFor(A, FILE)];
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  queryClient.setQueryData(['texts', 'audios', source.id], serverAudios);
-  vi.mocked(audioServer.getTextAudios).mockImplementation(async () => [...serverAudios]);
+  if (audiosQuery === 'cached') queryClient.setQueryData(['texts', 'audios', source.id], serverAudios);
+  vi.mocked(audioServer.getTextAudios).mockImplementation(async () => {
+    if (audiosQuery === 'failing') throw new Error('rede');
+    if (audiosQuery === 'slow') await new Promise<void>((resolve) => (answerAudios = resolve));
+    return [...serverAudios];
+  });
   return render(
     <QueryClientProvider client={queryClient}>
       <Harness source={source} initial={initial} startMarking={startMarking} />
@@ -488,6 +499,11 @@ const pointerDown = async (at: number) => {
     await settle();
   });
 };
+const pointerDownOnly = () =>
+  act(async () => {
+    fireEvent.pointerDown(main(), { button: 0, pointerType: 'mouse' });
+    await settle();
+  });
 const rowTime = (original: string) => within(row(original)).queryByText(/\d:\d\d\.\d – /)?.textContent ?? null;
 
 describe('C-11, C-13: marcando no computador', () => {
@@ -515,7 +531,7 @@ describe('C-11, C-13: marcando no computador', () => {
     rig.element.currentTime = 9;
     await act(async () => {
       fireEvent.pointerUp(main(), { pointerType: 'mouse' });
-      fireEvent.click(main());
+      fireEvent.click(main(), { detail: 1 });
       await settle();
     });
     expect(shown('1/6 frases marcadas')).toBeTruthy();
@@ -853,5 +869,83 @@ describe('o título da tela de marcar no celular', () => {
     if (variant) variant.label = '';
     await openMarking(doc);
     expect(shown('Marcação')?.tagName).toBe('SMALL');
+  });
+});
+
+describe('a URL pede o modo e a consulta de áudios não responde direito', () => {
+  it('consulta que falhou: não abre, troca a URL e o passo 3 fica à vista (nunca tela vazia)', async () => {
+    renderEditor(build(2), 3, true, 'failing');
+    await waitFor(() => expect(replaced).toBe(1));
+    expect(screen.queryByRole('button', { name: 'Voltar ao passo 3' })).toBeNull();
+    expect(stepButton(3).closest('[hidden]')).toBeNull();
+  });
+
+  it('consulta demorando: o passo 3 fica à vista enquanto espera; ao responder, a marcação abre', async () => {
+    rig.element.durationSeconds = 36;
+    renderEditor(build(2), 3, true, 'slow');
+    await waitFor(() => expect(audioServer.getTextAudios).toHaveBeenCalled());
+    expect(stepButton(3).closest('[hidden]')).toBeNull();
+    expect(replaced).toBe(0);
+    await act(async () => answerAudios());
+    expect(await screen.findByRole('button', { name: 'Voltar ao passo 3' })).toBeTruthy();
+    expect(replaced).toBe(0);
+  });
+});
+
+describe('o ponteiro no botão principal (regras do clique que sobra)', () => {
+  async function openFull() {
+    const user = await openMarking(build(5));
+    await pressSpace();
+    return user;
+  }
+  const click = (detail: number) =>
+    act(async () => {
+      fireEvent.click(main(), { detail });
+      await settle();
+    });
+
+  it('Começar e Continuar valem no clique, não na descida', async () => {
+    await openMarking(build(2));
+    await pointerDownOnly();
+    expect(main().textContent).toContain('Continuar da frase 3');
+    expect(player()?.getSnapshot().status).toBe('paused');
+    await click(1);
+    expect(main().textContent).toContain('Fim da frase 3');
+  });
+
+  it('Salvar marcações não salva na descida; salva no clique', async () => {
+    await openFull();
+    await pointerDown(20);
+    expect(main().textContent).toContain('Salvar marcações');
+    await act(async () => {
+      fireEvent.pointerUp(main(), { pointerType: 'mouse' });
+    });
+    // O clique que sobra do toque que marcou a última frase não salva.
+    await click(1);
+    expect(saves).toHaveLength(0);
+    // Descida em "Salvar marcações" não salva; o clique de propósito salva.
+    await pointerDownOnly();
+    expect(saves).toHaveLength(0);
+    await click(1);
+    await waitFor(() => expect(saves).toHaveLength(1));
+  });
+
+  it('soltar fora do botão (sem clique) não engole o clique seguinte em "Salvar marcações"', async () => {
+    await openFull();
+    await pointerDown(20);
+    // O dedo (ou o mouse) sai do botão antes de soltar: não há clique.
+    await act(async () => {
+      fireEvent.pointerUp(document.body, { pointerType: 'mouse' });
+    });
+    await pointerDownOnly();
+    await click(1);
+    await waitFor(() => expect(saves).toHaveLength(1));
+  });
+
+  it('clique sem ponteiro (leitor de tela) depois de uma descida sem clique vale', async () => {
+    await openFull();
+    await pointerDown(20);
+    await click(0);
+    await waitFor(() => expect(saves).toHaveLength(1));
   });
 });

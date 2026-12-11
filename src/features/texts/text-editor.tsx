@@ -95,7 +95,9 @@ export function TextEditor({
     const present = new Set(variantIds.split(','));
     for (const id of activeIds()) if (!present.has(id)) cancelUpload(id);
   }, [variantIds, activeIds, cancelUpload]);
-  const audios = useQuery({ ...textAudiosQueryOptions(editor.textId), enabled: meta.hasSaved }).data;
+  const audiosQuery = useQuery({ ...textAudiosQueryOptions(editor.textId), enabled: meta.hasSaved });
+  const audios = audiosQuery.data;
+  const audiosFailed = audiosQuery.isError;
   // Variantes com áudio e frases sem tempo: "Concluir" continua ligado, mas deixa de ser a ação principal.
   const missingMarks = useStore(form.store, (state) =>
     state.values.variants.some(
@@ -125,7 +127,13 @@ export function TextEditor({
       setMarkingOpen(false);
       return;
     }
-    if (markingOpen || audios === undefined) return;
+    if (markingOpen) return;
+    // Sem os áudios não dá para saber se há o que marcar: a consulta que falhou de vez decide como "não abre"; enquanto ela
+    // tenta, o passo 3 comum fica à vista (abaixo), nunca uma tela vazia.
+    if (audios === undefined) {
+      if (audiosFailed) onMarkingChange?.(false, { replace: true });
+      return;
+    }
     const variants = form.state.values.variants;
     const variant = variants.find((item) => item.key === editor.currentKey) ?? variants[0];
     const id = variant?.id;
@@ -138,10 +146,10 @@ export function TextEditor({
       variant.sentences.length > 0;
     if (ok) setMarkingOpen(true);
     else onMarkingChange?.(false, { replace: true });
-  }, [wantsMarking, markingOpen, audios, form, editor.currentKey, uploads.state, onMarkingChange]);
+  }, [wantsMarking, markingOpen, audios, audiosFailed, form, editor.currentKey, uploads.state, onMarkingChange]);
   const showMarking = wantsMarking && markingOpen;
   // Aberta pela URL, a tela de marcar ainda está sendo decidida (um quadro, no efeito acima): o passo 3 comum não pisca antes.
-  const hideStep = wantsMarking;
+  const hideStep = wantsMarking && audios !== undefined;
   const markingVariant = useStore(form.store, (state) =>
     showMarking ? (state.values.variants.find((item) => item.key === editor.currentKey) ?? null) : null,
   );
