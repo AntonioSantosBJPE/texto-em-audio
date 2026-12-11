@@ -1,0 +1,70 @@
+import { type IncompleteReason, incompleteReason } from './text-list';
+
+type VariantProgress = { audioFileId: string | null; sentences: readonly { startMs: number | null }[] };
+
+// O primeiro passo que falta numa variante só. É a mesma regra da lista, aplicada a uma variante (a lista olha todas).
+export function variantIncompleteReason(variant: VariantProgress): IncompleteReason | null {
+  return incompleteReason([
+    {
+      sentenceCount: variant.sentences.length,
+      hasAudio: variant.audioFileId !== null,
+      markedCount: variant.sentences.filter((sentence) => sentence.startMs !== null).length,
+    },
+  ]);
+}
+
+// Posição de uma lista a partir do valor da URL (`undefined` quando a URL não traz): o id que não existe, ou ausente,
+// cai na primeira. `null` só quando não há variante.
+export function resolveVariantIndex(variantIds: readonly string[], requested: string | undefined): number | null {
+  if (variantIds.length === 0) return null;
+  const index = requested === undefined ? -1 : variantIds.indexOf(requested);
+  return index === -1 ? 0 : index;
+}
+
+// `frase` da URL é o número da frase (1 é a primeira). Inteiro de 1 em diante, senão a primeira; além do fim, a última.
+// `null` só quando não há frases.
+export function resolveSentenceIndex(sentenceCount: number, requested: unknown): number | null {
+  if (sentenceCount <= 0) return null;
+  if (typeof requested !== 'number' || !Number.isInteger(requested) || requested < 1) return 0;
+  return Math.min(requested, sentenceCount) - 1;
+}
+
+export type StudyPosition = { variantIndex: number; sentenceIndex: number | null };
+
+// Variante e frase da URL juntas. Variante que não existe abre a primeira variante na primeira frase: o número da frase
+// era de outra variante e não vale aqui. `null` quando o texto não tem variante.
+export function resolveStudyPosition(
+  variants: readonly { id: string; sentenceCount: number }[],
+  requested: { variant: string | undefined; sentence: unknown },
+): StudyPosition | null {
+  const variantIndex = resolveVariantIndex(
+    variants.map((variant) => variant.id),
+    requested.variant,
+  );
+  const variant = variantIndex === null ? undefined : variants[variantIndex];
+  if (variantIndex === null || variant === undefined) return null;
+  const unknown = requested.variant !== undefined && variant.id !== requested.variant;
+  return {
+    variantIndex,
+    sentenceIndex: resolveSentenceIndex(variant.sentenceCount, unknown ? undefined : requested.sentence),
+  };
+}
+
+// A frase seguinte, ou `null` depois da última (a tela mostra o aviso de fim).
+export function nextSentenceIndex(index: number, sentenceCount: number): number | null {
+  return index + 1 < sentenceCount ? index + 1 : null;
+}
+
+// A anterior, ou `null` na primeira.
+export function previousSentenceIndex(index: number): number | null {
+  return index > 0 ? index - 1 : null;
+}
+
+// Para escrever a URL: a primeira frase e a primeira variante ficam de fora.
+export function sentenceParam(index: number): number | undefined {
+  return index > 0 ? index + 1 : undefined;
+}
+
+export function variantParam(variantIds: readonly string[], variantId: string): string | undefined {
+  return variantIds[0] === variantId ? undefined : variantId;
+}
