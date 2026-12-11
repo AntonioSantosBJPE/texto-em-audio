@@ -20,7 +20,7 @@ Situação: aprovado pelo dono em 2026-12-11.
 
 | Critério | Prova | Estado |
 |---|---|---|
-| C-02 | `scripts/e2e-groups.test.ts` (N de 1 a 5, nenhum grupo vazio com 4, diferença dentro do maior arquivo) e `playwright test --list` por grupo: 31 + 66 + 52 + 42 = 191 testes em 29 arquivos | ok no código; a contagem do CI fica para o PR |
+| C-02 | `scripts/e2e-groups.test.ts` (N de 1 a 5, nenhum grupo vazio com 4, diferença dentro do maior arquivo) e `playwright test --list` por grupo: 31 + 63 + 52 + 42 = 188 testes em 29 arquivos (191 menos os 3 que sobraram dos 4 de axe, que viraram 1) | ok no código; a contagem do CI fica para o PR |
 | C-03 | teste unitário do arquivo novo, sem duração | ok |
 | C-06 | mutação conferida por teste mexido (relatório da T03) | ok |
 | C-07 | `pnpm e2e e2e/<arquivo>.e2e.ts` e `.claude/rules/testing.md` | ok |

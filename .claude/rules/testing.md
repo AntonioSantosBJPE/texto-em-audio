@@ -24,12 +24,25 @@ O porquê está em `arquitetura.md` §1 (Testes) e §7 (Verificação).
   segunda acontecer. Confirme por mutação: tire a proteção, veja o teste cair, desfaça. O relatório diz qual foi.
 - Erro que aparece uma vez (teste instável, erro no console, espera extra para passar) é reproduzido e explicado
   antes de mexer no teste. Guarde a saída; se não reproduzir, relate, não contorne.
-- E2E na máquina e no CI: `pnpm e2e e2e/<arquivo>.e2e.ts` roda só aquele arquivo (o argumento é uma expressão regular
-  sobre o caminho; com `.e2e.ts` no fim ele casa um arquivo só). Na entrega, rode só os arquivos da área mexida
-  (`marcacao-*` para marcação, `player*` para o player, `lista*`, `cadastro`, `traducoes` e assim por diante). Mexeu no
-  motor do áudio (`src/shared/audio`), em `e2e/support` ou na casca do app (menu, rotas, tema): rode os arquivos das
-  áreas que dependem disso (player e marcação, para o áudio). Um arquivo não pode depender de outro ter rodado antes (a exceção é `0-seed`, que confere o seed antes de qualquer reset e roda primeiro por desenho).
-  A suíte inteira roda no CI do PR, em quatro grupos (`scripts/e2e-groups.ts`); não a rode na máquina.
+- E2E na máquina: `pnpm e2e e2e/<arquivo>.e2e.ts` roda só aquele arquivo (o argumento é uma expressão regular sobre o
+  caminho; terminando em `.e2e.ts` ele casa um arquivo só). Na entrega, rode só os arquivos do que mudou:
+
+  | O que mudou | Arquivos de e2e (`e2e/…`) |
+  | --- | --- |
+  | Marcação (tela, `src/domain/marking.ts`) | `marcacao`, `marcacao-200`, `marcacao-abas`, `marcacao-abertura`, `marcacao-ajustes`, `marcacao-axe`, `marcacao-celular`, `marcacao-desktop`, `marcacao-foco`, `marcacao-ponteiro`, `marcacao-url`, `marcacao-variantes` |
+  | Player, mini-player, `src/shared/audio` | `player`, `player-lifecycle`, `player-network`, `player-shell`, e os `marcacao-*` que tocam (`marcacao`, `marcacao-desktop`, `marcacao-foco`, `marcacao-ponteiro`, `marcacao-variantes`) |
+  | Envio e armazenamento de áudio (`src/server/audio`, `src/server/storage`) | `audio`, `audio-m4a`, `audio-upload`, `storage` |
+  | Lista de textos e busca | `lista`, `lista-busca`, `fluxo` |
+  | Cadastro e edição de texto, variantes | `cadastro`, `fluxo`, `traducoes`, `audio` |
+  | Ajustes | `ajustes`, `fluxo` |
+  | Autenticação, `_authed`, `src/server/auth` | `login`, `cadastro`, `shell` |
+  | Casca do app (menu, rotas, tema, `__root`) | `shell`, `player-shell`, `login`, `lista`, `ajustes` |
+  | Seed (`src/server/db/seed*`) | `0-seed`, `audio`, `lista` |
+  | `e2e/support`, `src/server/db` (schema, migrações) ou o que não está na tabela | na dúvida, abra o PR em rascunho: o CI roda tudo |
+
+  Um arquivo não pode depender de outro ter rodado antes (a exceção é `0-seed`, que confere o seed antes de qualquer
+  reset e roda primeiro por desenho). A suíte inteira roda no CI do PR, em quatro grupos (`scripts/e2e-groups.ts`);
+  não a rode na máquina.
 - Arquivo de e2e novo entra num grupo do CI sem ninguém editar lista (com a duração média). Depois de uma mudança grande de tempos, regrave
   `scripts/e2e-durations.json` com `node scripts/e2e-groups.ts regravar <log do CI>`.
 - Espera de áudio só onde o tempo real é o que se prova (precisão da marca, parada do trecho, 200 frases). Nos outros
