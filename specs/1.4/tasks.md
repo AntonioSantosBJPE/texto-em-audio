@@ -29,7 +29,7 @@ Cada fase termina com o verificador (Sonnet, contexto novo). A fase seguinte só
 
 ## Fechamento
 
-- [ ] **T10** Verificador, conformance e percurso no navegador do harness sobre o build (orquestrador).
+- [x] **T10** Verificador, conformance e percurso no navegador do harness sobre o build (orquestrador).
   · feito quando: achados corrigidos ou em "Limites conhecidos" · prova: registro abaixo
 
 ## Checagens
@@ -62,13 +62,16 @@ Cada fase termina com o verificador (Sonnet, contexto novo). A fase seguinte só
 - Fase 1: implementador (Sonnet) em T01 a T04; verificador achou 1 bloqueio (pausa rápida sem teste) e 3 correções (áudio que não existe
   mais, cache depois da troca, fila toda apagada em série), resolvidos em `96555d5` e `fd106c6`.
 - Fase 2: implementador novo (Sonnet) em T06 a T09.
+- Verificador da fase 2 (contexto novo): 1 bloqueio (troca de conta em outra aba sem teste; o comportamento já estava certo) e 1
+  correção (foco perdido quando a falha chega), mais duas brechas lidas no código. Resolvidos em `5cfaba4` a `6dfe3e3`, por
+  implementador novo (Sonnet).
+- Conformance (Haiku): sem divergência grave. O nome acessível dos botões é "−5 s, voltar 5 segundos", porque o axe cobra que ele
+  contenha o texto visível.
+- Teste instável da 1.3 (`scripts/generate-audio.test.ts`) ganhou limite de 30 s.
 
-## Retomada (pausa em 2026-12-10)
+## Percurso do orquestrador
 
-- T06 a T09 commitadas até `5ff265e`. Gate (`gate:all`) e e2e inteiros verdes em duas rodadas: implementador e verificador.
-- Verificador da fase 2 interrompido antes de relatar achados: repetir em contexto novo, incluindo `missing`, `forget` e `refresh`
-  (`96555d5`, `fd106c6`), que ainda não foram verificados.
-- Conformance feita, sem divergência grave. Sem captura: carregando, menu recolhido, fim, áudio que não existe mais, fila e mini-player
-  acima do Salvar. Conferir no percurso.
-- Depois: percurso no navegador sobre o build, correções, PR e "sim" do dono.
-- Máquina do dono: `VITEST_MAX_WORKERS=6 nice -n 19`, uma suíte por vez. Antes de tudo, `pnpm db:up`.
+Sobre o build, em 2026-12-11. No navegador do T3 Code, a 1280: trocar o áudio, tocar, navegar e pular, com um só elemento de áudio.
+A janela estava escondida e não desenhava nem mudava de tamanho, então o resto foi com Playwright: 390 claro e escuro e 1280 escuro.
+Conferidos: onda por clique e seta, renomear tocando, recarregar, falha de rede e retomada pelo teclado, foco ao fechar, rodapé e
+console sem erro além do da rede derrubada de propósito.

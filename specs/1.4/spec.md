@@ -106,3 +106,6 @@ fone. O motor é o que as telas de estudo e a playlist vão usar depois.
 - Duas abas abertas tocam cada uma o seu áudio, e o aparelho guarda a última que gravou.
 - Áudio apagado em outra aba segue tocando o que já foi baixado; o aviso vem na próxima busca.
 - O e2e roda no Chromium. Safari no iPhone e tela bloqueada só com aparelho de verdade, no teste do fim do MVP.
+- Sessão encerrada ou conta trocada em outra aba só param o áudio desta na próxima navegação, que é quando a sessão é conferida.
+- A queda de rede no meio de um arquivo grande foi provada com erro simulado no elemento: o Chromium continua tocando o que já
+  baixou.
