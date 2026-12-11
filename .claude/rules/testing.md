@@ -30,7 +30,7 @@ O porquê está em `arquitetura.md` §1 (Testes) e §7 (Verificação).
   | O que mudou | Arquivos de e2e (`e2e/…`) |
   | --- | --- |
   | Marcação (tela, `src/domain/marking.ts`) | `marcacao`, `marcacao-200`, `marcacao-abas`, `marcacao-abertura`, `marcacao-ajustes`, `marcacao-axe`, `marcacao-celular`, `marcacao-desktop`, `marcacao-foco`, `marcacao-ponteiro`, `marcacao-url`, `marcacao-variantes` |
-  | Player, mini-player, `src/shared/audio` | `player`, `player-lifecycle`, `player-network`, `player-shell`, e os `marcacao-*` que tocam (`marcacao`, `marcacao-desktop`, `marcacao-foco`, `marcacao-ponteiro`, `marcacao-variantes`) |
+  | Player, mini-player, `src/shared/audio` | `player`, `player-lifecycle`, `player-network`, `player-shell`, e todos os de marcação |
   | Envio e armazenamento de áudio (`src/server/audio`, `src/server/storage`) | `audio`, `audio-m4a`, `audio-upload`, `storage` |
   | Lista de textos e busca | `lista`, `lista-busca`, `fluxo` |
   | Cadastro e edição de texto, variantes | `cadastro`, `fluxo`, `traducoes`, `audio` |

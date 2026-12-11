@@ -34,8 +34,8 @@ falha com foco (15 s) e anúncios (15 s). O axe da marcação repete o mesmo per
   grupos passarem; grupo cancelado ou pulado reprova.
 - **Menos espera de áudio** onde o tempo real não é o que se prova. Precisão do toque, parada do trecho e 200 frases tocando continuam
   com áudio de verdade.
-- **Na entrega, só os arquivos afetados.** Mudança no motor do áudio, no apoio do e2e ou na casca do app roda os arquivos dessas áreas. A
-  suíte inteira roda no CI do PR, que continua obrigatório para o merge.
+- **Na entrega, só os arquivos afetados.** Mudança no motor do áudio ou na casca do app roda os arquivos das áreas que dependem
+  deles; no apoio do e2e, o PR em rascunho roda tudo no CI. A suíte inteira roda no CI do PR, que continua obrigatório para o merge.
 
 ## Mudanças na arquitetura
 
@@ -49,7 +49,8 @@ Autorizadas pelo dono em 2026-12-11:
 
 - O `0-seed` confere o seed antes de qualquer teste mexer no banco, então roda primeiro. É a única dependência de ordem.
 - Quebra fora da área mexida só aparece no CI do PR.
-- O axe da marcação troca o tema na página já aberta. O HTML que o servidor entrega no tema escuro é coberto pelos outros testes de axe.
+- O axe da marcação troca o tema na página já aberta. O HTML que o servidor entrega já no tema escuro é conferido em
+  `ajustes.e2e.ts`, sem axe.
 
 ## Critérios
 
