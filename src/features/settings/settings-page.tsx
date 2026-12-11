@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { LogOut } from 'lucide-react';
 import { useState } from 'react';
-import { GOAL_MAX, GOAL_MIN, GOAL_STEP } from '@/domain/settings';
+import { GOAL_MAX, GOAL_MIN, GOAL_STEP, MARK_OFFSET_MAX, MARK_OFFSET_MIN, MARK_OFFSET_STEP } from '@/domain/settings';
 import { LanguageSelect } from '@/shared/components/language-select';
 import { NumberStepper } from '@/shared/components/number-stepper';
 import { setTheme, type Theme } from '@/shared/lib/theme';
@@ -120,6 +120,22 @@ export function SettingsPage({ email, initialTheme, onSignOut }: SettingsPagePro
           >
             <RowTitle>Meta diária</RowTitle>
             <RowHint>Tempo de estudo para contar o dia.</RowHint>
+          </SettingsRow>
+          <SettingsRow
+            control={
+              <NumberStepper
+                label="Desconto do toque"
+                value={settings.markOffsetMs}
+                min={MARK_OFFSET_MIN}
+                max={MARK_OFFSET_MAX}
+                step={MARK_OFFSET_STEP}
+                format={(ms) => `${ms} ms`}
+                onChange={(ms) => save.change({ markOffsetMs: ms })}
+              />
+            }
+          >
+            <RowTitle>Desconto do toque</RowTitle>
+            <RowHint>Quanto cada marca volta, para compensar o atraso do toque.</RowHint>
           </SettingsRow>
         </SettingsSection>
 

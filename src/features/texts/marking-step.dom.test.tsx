@@ -38,6 +38,7 @@ let A: string;
 let FILE: string;
 let markingRequests: number;
 let replaced: number;
+let queryClient: QueryClient;
 
 const PEAKS = new Array(1000).fill(40);
 const WORDS = ['Um.', 'Dois.', 'Três.', 'Quatro.', 'Cinco.', 'Seis.'];
@@ -95,7 +96,7 @@ function Harness({ source, initial, startMarking }: { source: TextDocument; init
 function renderEditor(source: TextDocument, initial: Step = 3, startMarking = false) {
   A = source.variants[0]?.id ?? A;
   serverAudios = source.variants[0]?.audioFileId === null ? [] : [audioFor(A, FILE)];
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   queryClient.setQueryData(['texts', 'audios', source.id], serverAudios);
   vi.mocked(audioServer.getTextAudios).mockImplementation(async () => [...serverAudios]);
   return render(
@@ -242,6 +243,26 @@ describe('C-20: o passo 3 com a marcação', () => {
     renderEditor(doc);
     expect(screen.getByRole('button', { name: /^Sem contrações/ }).textContent).toContain('4/6');
     expect(screen.getByRole('button', { name: /^Com contrações/ }).textContent).toContain('sem áudio');
+  });
+});
+
+describe('C-20: a lista se atualiza depois de salvar a marcação', () => {
+  it('Salvar com marcas novas deixa a lista e as buscas invalidadas, só depois da resposta', async () => {
+    const user = u();
+    renderEditor(build(2));
+    queryClient.setQueryData(['texts', 'list'], []);
+    queryClient.setQueryData(['texts', 'search', 'oliver'], []);
+    await user.click(row('Dois\\.'));
+    await user.click(button('Fim: mais 0,1 segundo'));
+    expect(status()).toBe('Mudanças não salvas');
+    await user.click(button('Salvar'));
+    await waitFor(() => expect(saves).toHaveLength(1));
+    expect(queryClient.getQueryState(['texts', 'list'])?.isInvalidated).toBe(false);
+    const pending = saves[0];
+    if (pending === undefined) throw new Error('sem envio');
+    await act(async () => pending.reply({ status: 'saved', text: echoSaved(pending.input), timingsDiscarded: [] }));
+    expect(queryClient.getQueryState(['texts', 'list'])?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(['texts', 'search', 'oliver'])?.isInvalidated).toBe(true);
   });
 });
 

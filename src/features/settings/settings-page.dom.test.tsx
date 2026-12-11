@@ -53,6 +53,8 @@ function renderPage(initial: Settings = DEFAULT_SETTINGS) {
 
 const user = () => userEvent.setup({ delay: null });
 const status = () => screen.getByRole('status');
+const stepper = (label: string, name: 'Mais' | 'Menos') =>
+  within(screen.getByRole('group', { name: label })).getByRole('button', { name });
 // O axe usa timers: com o relógio falso ele trava.
 async function axe(container: Element) {
   vi.useRealTimers();
@@ -85,7 +87,7 @@ describe('salvamento automático (C-05)', () => {
   it('vários cliques em menos de 500 ms geram um envio com o valor final, e a tela já mostra o valor', async () => {
     const u = user();
     renderPage();
-    const more = screen.getByRole('button', { name: 'Mais' });
+    const more = stepper('Meta diária', 'Mais');
     await u.click(more);
     await u.click(more);
     await u.click(more);
@@ -99,12 +101,12 @@ describe('salvamento automático (C-05)', () => {
   it('mudança durante um envio sai no seguinte, e o último valor vence', async () => {
     const u = user();
     renderPage();
-    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    await u.click(stepper('Meta diária', 'Mais'));
     await advance(500);
     expect(calls).toHaveLength(1);
 
-    await u.click(screen.getByRole('button', { name: 'Mais' }));
-    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    await u.click(stepper('Meta diária', 'Mais'));
+    await u.click(stepper('Meta diária', 'Mais'));
     await advance(600);
     expect(calls).toHaveLength(1);
 
@@ -122,7 +124,7 @@ describe('salvamento automático (C-05)', () => {
   it('um refetch do Query não sobrescreve o valor ainda pendente', async () => {
     const u = user();
     renderPage();
-    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    await u.click(stepper('Meta diária', 'Mais'));
     await act(() => queryClient.refetchQueries({ queryKey: settingsQueryOptions().queryKey }));
     expect(read).toHaveBeenCalled();
     expect(screen.getByText('25 min')).toBeTruthy();
@@ -152,6 +154,35 @@ describe('salvamento automático (C-05)', () => {
   });
 });
 
+describe('Desconto do toque (C-20)', () => {
+  it('mostra 150 ms, tem o texto do protótipo e vai de 25 em 25 sozinho, sem tocar na meta', async () => {
+    const u = user();
+    renderPage();
+    expect(within(screen.getByRole('group', { name: 'Desconto do toque' })).getByText('150 ms')).toBeTruthy();
+    expect(screen.getByText('Quanto cada marca volta, para compensar o atraso do toque.')).toBeTruthy();
+    await u.click(stepper('Desconto do toque', 'Mais'));
+    await u.click(stepper('Desconto do toque', 'Mais'));
+    expect(screen.getByText('200 ms')).toBeTruthy();
+    expect(screen.getByText('20 min')).toBeTruthy();
+    await advance(500);
+    expect(calls.map((call) => call.patch)).toEqual([{ markOffsetMs: 200 }]);
+    await act(async () => calls[0]?.ok());
+    expect(queryClient.getQueryData(settingsQueryOptions().queryKey)).toEqual({
+      ...DEFAULT_SETTINGS,
+      markOffsetMs: 200,
+    });
+  });
+
+  it('Menos desliga em 0 e Mais em 500', () => {
+    renderPage({ ...DEFAULT_SETTINGS, markOffsetMs: 0 });
+    expect((stepper('Desconto do toque', 'Menos') as HTMLButtonElement).disabled).toBe(true);
+    expect((stepper('Desconto do toque', 'Mais') as HTMLButtonElement).disabled).toBe(false);
+    cleanup();
+    renderPage({ ...DEFAULT_SETTINGS, markOffsetMs: 500 });
+    expect((stepper('Desconto do toque', 'Mais') as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
 describe('aviso (C-06)', () => {
   it('nada ao abrir', () => {
     renderPage();
@@ -162,7 +193,7 @@ describe('aviso (C-06)', () => {
   it('salvo aparece depois da confirmação e some em 3 s; não aparece antes', async () => {
     const u = user();
     renderPage();
-    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    await u.click(stepper('Meta diária', 'Mais'));
     await advance(500);
     expect(status().textContent).toBe('');
     await act(async () => calls[0]?.ok());
@@ -177,18 +208,18 @@ describe('aviso (C-06)', () => {
   it('uma nova mudança esconde o aviso até o próximo envio ser confirmado', async () => {
     const u = user();
     renderPage();
-    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    await u.click(stepper('Meta diária', 'Mais'));
     await advance(500);
     await act(async () => calls[0]?.ok());
     expect(status().textContent).not.toBe('');
-    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    await u.click(stepper('Meta diária', 'Mais'));
     expect(status().textContent).toBe('');
   });
 
   it('falha mantém o valor, mostra o alerta e "Tentar de novo" salva', async () => {
     const u = user();
     renderPage();
-    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    await u.click(stepper('Meta diária', 'Mais'));
     await advance(500);
     await act(async () => calls[0]?.fail());
     expect(screen.getByRole('alert').textContent).toContain('Não foi possível salvar');
@@ -205,10 +236,10 @@ describe('aviso (C-06)', () => {
   it('uma nova mudança depois da falha reenvia tudo, com o valor novo', async () => {
     const u = user();
     renderPage();
-    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    await u.click(stepper('Meta diária', 'Mais'));
     await advance(500);
     await act(async () => calls[0]?.fail());
-    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    await u.click(stepper('Meta diária', 'Mais'));
     await advance(500);
     expect(calls[1]?.patch).toEqual({ dailyGoalMinutes: 30 });
     await act(async () => calls[1]?.ok());
@@ -224,7 +255,7 @@ describe('saída', () => {
       order.push('signOut');
     });
     renderPage();
-    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    await u.click(stepper('Meta diária', 'Mais'));
     await u.click(screen.getByRole('button', { name: 'Sair' }));
     expect(calls).toHaveLength(1); // sem esperar os 500 ms
     expect(signOut).not.toHaveBeenCalled(); // espera o envio
@@ -239,7 +270,7 @@ describe('saída', () => {
   it('esconder a aba envia na hora o que estiver pendente', async () => {
     const u = user();
     renderPage();
-    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    await u.click(stepper('Meta diária', 'Mais'));
     expect(calls).toHaveLength(0);
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
     act(() => {
@@ -251,7 +282,7 @@ describe('saída', () => {
   it('pagehide envia na hora', async () => {
     const u = user();
     renderPage();
-    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    await u.click(stepper('Meta diária', 'Mais'));
     act(() => {
       window.dispatchEvent(new Event('pagehide'));
     });
@@ -261,7 +292,7 @@ describe('saída', () => {
   it('sair da tela (desmontar) envia na hora', async () => {
     const u = user();
     const view = renderPage();
-    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    await u.click(stepper('Meta diária', 'Mais'));
     view.unmount();
     expect(calls.map((call) => call.patch)).toEqual([{ dailyGoalMinutes: 25 }]);
   });
@@ -269,7 +300,7 @@ describe('saída', () => {
   it('se o envio de quem saiu falha, o cache continua com o valor do servidor', async () => {
     const u = user();
     const view = renderPage();
-    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    await u.click(stepper('Meta diária', 'Mais'));
     view.unmount();
     await act(async () => calls[0]?.fail());
     expect(queryClient.getQueryData(settingsQueryOptions().queryKey)).toEqual(DEFAULT_SETTINGS);
@@ -301,11 +332,11 @@ describe('tema', () => {
 describe('limites e idiomas (C-10)', () => {
   it('Menos desabilita em 5 e Mais em 180', () => {
     renderPage({ ...DEFAULT_SETTINGS, dailyGoalMinutes: 5 });
-    expect((screen.getByRole('button', { name: 'Menos' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((stepper('Meta diária', 'Menos') as HTMLButtonElement).disabled).toBe(true);
     cleanup();
     renderPage({ ...DEFAULT_SETTINGS, dailyGoalMinutes: 180 });
-    expect((screen.getByRole('button', { name: 'Mais' }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole('button', { name: 'Menos' }) as HTMLButtonElement).disabled).toBe(false);
+    expect((stepper('Meta diária', 'Mais') as HTMLButtonElement).disabled).toBe(true);
+    expect((stepper('Meta diária', 'Menos') as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('texto: a opção do idioma da tradução fica desabilitada', async () => {
@@ -356,7 +387,7 @@ describe('limites e idiomas (C-10)', () => {
     document.documentElement.classList.add('dark');
     expect(await axe(container)).toEqual([]);
 
-    await u.click(screen.getByRole('button', { name: 'Mais' }));
+    await u.click(stepper('Meta diária', 'Mais'));
     await advance(500);
     await act(async () => calls[0]?.fail());
     expect(screen.getByRole('alert')).toBeTruthy();
