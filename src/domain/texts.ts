@@ -130,7 +130,7 @@ export type TextSummary = {
   tags: string[];
   // Frases da primeira variante.
   sentenceCount: number;
-  // O primeiro que falta: frases, depois áudio (ver `incompleteReason`); null quando está completo.
+  // O primeiro que falta: frases, áudio, depois marcação (ver `incompleteReason`); null quando está completo.
   incompleteReason: IncompleteReason | null;
   archived: boolean;
   // ISO 8601.

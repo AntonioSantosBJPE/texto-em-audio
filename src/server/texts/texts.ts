@@ -155,7 +155,7 @@ export async function listTexts(db: Executor, userId: string): Promise<TextSumma
     variantRows.length === 0
       ? []
       : await db
-          .select({ variantId: sentence.variantId, total: count() })
+          .select({ variantId: sentence.variantId, total: count(), marked: count(sentence.startMs) })
           .from(sentence)
           .where(
             inArray(
@@ -164,11 +164,16 @@ export async function listTexts(db: Executor, userId: string): Promise<TextSumma
             ),
           )
           .groupBy(sentence.variantId);
-  const totalByVariant = new Map(countRows.map((row) => [row.variantId, row.total]));
-  const variantsByText = new Map<string, { sentenceCount: number; hasAudio: boolean }[]>();
+  const countsByVariant = new Map(countRows.map((row) => [row.variantId, row]));
+  const variantsByText = new Map<string, { sentenceCount: number; hasAudio: boolean; markedCount: number }[]>();
   for (const variant of variantRows) {
     const variants = variantsByText.get(variant.textId) ?? [];
-    variants.push({ sentenceCount: totalByVariant.get(variant.id) ?? 0, hasAudio: variant.audioFileId !== null });
+    const counts = countsByVariant.get(variant.id);
+    variants.push({
+      sentenceCount: counts?.total ?? 0,
+      hasAudio: variant.audioFileId !== null,
+      markedCount: counts?.marked ?? 0,
+    });
     variantsByText.set(variant.textId, variants);
   }
   return rows.map((row) => {

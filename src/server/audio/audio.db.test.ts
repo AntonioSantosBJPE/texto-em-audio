@@ -416,7 +416,8 @@ describe('áudio (banco)', () => {
       const variantId = text.variants[0]?.id ?? '';
       expect((await listTexts(getDb(), me))[0]?.incompleteReason).toBe('audio');
       await uploadAudio(getDb(), storage, me, variantId);
-      expect((await listTexts(getDb(), me))[0]?.incompleteReason).toBeNull();
+      // Com áudio e sem tempos, falta a marcação.
+      expect((await listTexts(getDb(), me))[0]?.incompleteReason).toBe('marking');
       const empty = await saveText(
         getDb(),
         me,
@@ -425,7 +426,7 @@ describe('áudio (banco)', () => {
       );
       if (empty.status !== 'saved') throw new Error('salvar');
       const reasons = Object.fromEntries((await listTexts(getDb(), me)).map((t) => [t.title, t.incompleteReason]));
-      expect(reasons).toEqual({ Título: null, Vazio: 'sentences' });
+      expect(reasons).toEqual({ Título: 'marking', Vazio: 'sentences' });
     });
   });
 

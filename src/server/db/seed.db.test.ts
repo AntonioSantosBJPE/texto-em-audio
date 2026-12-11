@@ -120,8 +120,9 @@ describe('seedTexts', () => {
         marked: 2,
       });
       expect(await reasons()).toEqual({
+        // Todo marcado; com áudio e sem marcação.
         'The Corner Bakery': null,
-        'The Lost Key': null,
+        'The Lost Key': 'marking',
         'A Rainy Saturday': 'audio',
         'The Night Market': 'sentences',
         'A Quiet Harbor': 'audio',

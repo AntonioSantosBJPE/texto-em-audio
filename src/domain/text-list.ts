@@ -58,14 +58,16 @@ export function listSearchParams(filters: ListFilters): ListSearchParams {
   return params;
 }
 
-export type IncompleteReason = 'sentences' | 'audio';
+export type IncompleteReason = 'sentences' | 'audio' | 'marking';
 
-// Um só motivo por texto, o primeiro passo que falta: frases antes de áudio. Texto sem variante não tem o que estudar.
+// Um só motivo por texto, o primeiro passo que falta: frases, depois áudio, depois marcação (alguma frase sem tempo).
+// Texto sem variante não tem o que estudar.
 export function incompleteReason(
-  variants: readonly { sentenceCount: number; hasAudio: boolean }[],
+  variants: readonly { sentenceCount: number; hasAudio: boolean; markedCount: number }[],
 ): IncompleteReason | null {
   if (variants.length === 0 || variants.some((variant) => variant.sentenceCount === 0)) return 'sentences';
   if (variants.some((variant) => !variant.hasAudio)) return 'audio';
+  if (variants.some((variant) => variant.markedCount < variant.sentenceCount)) return 'marking';
   return null;
 }
 

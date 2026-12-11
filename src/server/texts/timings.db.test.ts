@@ -6,7 +6,7 @@ import { uploadAudio } from '../audio/audio.fixtures';
 import { sentence, textTable, user } from '../db/schema';
 import { useTestDb } from '../db/test-db';
 import { createMemoryStorage } from '../storage/memory-storage';
-import { readText, saveText } from './texts';
+import { listTexts, readText, saveText } from './texts';
 import { asInput, draft } from './texts.fixtures';
 
 // O áudio das fixtures dura 8 300 ms.
@@ -215,5 +215,92 @@ describe('tempos das frases (banco)', () => {
     );
     const [row] = await getDb().select().from(textTable).where(eq(textTable.id, text.id));
     expect(row?.revision).toBe(text.revision);
+  });
+});
+
+describe('C-07: motivo do incompleto com várias variantes (banco)', () => {
+  const getDb = useTestDb();
+  let me: string;
+  beforeEach(async () => {
+    me = newId();
+    await getDb()
+      .insert(user)
+      .values({ id: me, name: 'eu', email: `eu-${me}@exemplo.com` });
+  });
+
+  // Duas variantes de duas frases, cada uma com o áudio e os tempos que o cenário pede.
+  async function scenario(
+    title: string,
+    variants: { audio: boolean; times: ([number, number] | null)[] }[],
+  ): Promise<string> {
+    const storage = createMemoryStorage();
+    const base = draft({
+      title,
+      variants: variants.map((_, index) => ({
+        audioFileId: null,
+        label: `V${index}`,
+        fullTranslation: '',
+        sentences: ['A.', 'B.'].map((original) => ({
+          original,
+          endsParagraph: true,
+          translation: '',
+          note: '',
+          startMs: null,
+          endMs: null,
+        })),
+      })),
+    });
+    const created = await saveText(getDb(), me, base, storage);
+    if (created.status !== 'saved') throw new Error('criar');
+    const audioIds: (string | null)[] = [];
+    for (const [index, variant] of variants.entries()) {
+      const variantId = created.text.variants[index]?.id ?? '';
+      // biome-ignore lint/performance/noAwaitInLoops: o teste usa uma conexão só
+      audioIds.push(variant.audio ? (await uploadAudio(getDb(), storage, me, variantId)).audioFileId : null);
+    }
+    const input = asInput(created.text);
+    input.variants.forEach((variant, index) => {
+      variant.audioFileId = audioIds[index] ?? null;
+      variant.sentences = variant.sentences.map((item, position) => {
+        const time = variants[index]?.times[position] ?? null;
+        return { ...item, startMs: time?.[0] ?? null, endMs: time?.[1] ?? null };
+      });
+    });
+    const saved = await saveText(getDb(), me, input, storage);
+    if (saved.status !== 'saved') throw new Error('marcar');
+    return title;
+  }
+
+  it('frases, depois áudio, depois marcação; completo quando tudo está marcado', async () => {
+    const all: ([number, number] | null)[] = [
+      [0, 1000],
+      [1000, 2000],
+    ];
+    await scenario('completo', [
+      { audio: true, times: all },
+      { audio: true, times: all },
+    ]);
+    await scenario('meio', [
+      { audio: true, times: all },
+      { audio: true, times: [[0, 1000], null] },
+    ]);
+    await scenario('sem-marcas-na-primeira', [
+      { audio: true, times: [null, null] },
+      { audio: true, times: all },
+    ]);
+    // Falta áudio na segunda e marcação na primeira: o áudio vem antes.
+    await scenario('audio-antes', [
+      { audio: true, times: [null, null] },
+      { audio: false, times: [null, null] },
+    ]);
+    const reasons = Object.fromEntries(
+      (await listTexts(getDb(), me)).map((item) => [item.title, item.incompleteReason]),
+    );
+    expect(reasons).toEqual({
+      completo: null,
+      meio: 'marking',
+      'sem-marcas-na-primeira': 'marking',
+      'audio-antes': 'audio',
+    });
   });
 });

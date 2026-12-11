@@ -22,11 +22,13 @@ const item = (id: string, overrides: Partial<Item> = {}): Item => ({
 });
 
 describe('C-01: motivo do incompleto', () => {
-  const complete = { sentenceCount: 3, hasAudio: true };
-  const noAudio = { sentenceCount: 3, hasAudio: false };
-  const noSentences = { sentenceCount: 0, hasAudio: false };
+  const complete = { sentenceCount: 3, hasAudio: true, markedCount: 3 };
+  const noMarks = { sentenceCount: 3, hasAudio: true, markedCount: 0 };
+  const halfMarked = { sentenceCount: 3, hasAudio: true, markedCount: 2 };
+  const noAudio = { sentenceCount: 3, hasAudio: false, markedCount: 0 };
+  const noSentences = { sentenceCount: 0, hasAudio: false, markedCount: 0 };
 
-  it('texto com frases e áudio em todas as variantes não é incompleto', () => {
+  it('texto com frases, áudio e tudo marcado em todas as variantes não é incompleto', () => {
     expect(incompleteReason([complete])).toBeNull();
     expect(incompleteReason([complete, complete])).toBeNull();
   });
@@ -36,15 +38,25 @@ describe('C-01: motivo do incompleto', () => {
     expect(incompleteReason([complete, noAudio])).toBe('audio');
   });
 
+  it('falta marcação com áudio e nenhuma ou só algumas frases marcadas, em qualquer variante', () => {
+    expect(incompleteReason([noMarks])).toBe('marking');
+    expect(incompleteReason([halfMarked])).toBe('marking');
+    expect(incompleteReason([complete, halfMarked])).toBe('marking');
+    expect(incompleteReason([halfMarked, complete])).toBe('marking');
+  });
+
   it('faltam frases em alguma variante, com ou sem áudio', () => {
     expect(incompleteReason([noSentences])).toBe('sentences');
-    expect(incompleteReason([{ sentenceCount: 0, hasAudio: true }])).toBe('sentences');
+    expect(incompleteReason([{ sentenceCount: 0, hasAudio: true, markedCount: 0 }])).toBe('sentences');
     expect(incompleteReason([complete, noSentences])).toBe('sentences');
   });
 
-  it('um só motivo, o primeiro que falta: frases antes de áudio', () => {
+  it('um só motivo, o primeiro que falta: frases, depois áudio, depois marcação', () => {
     expect(incompleteReason([noAudio, noSentences])).toBe('sentences');
     expect(incompleteReason([noSentences, noAudio])).toBe('sentences');
+    expect(incompleteReason([noMarks, noAudio])).toBe('audio');
+    expect(incompleteReason([noAudio, noMarks])).toBe('audio');
+    expect(incompleteReason([noMarks, noSentences])).toBe('sentences');
   });
 
   it('texto sem variante falta frases', () => {

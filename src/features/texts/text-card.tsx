@@ -14,6 +14,7 @@ export const cardActionsId = (id: string) => `text-actions-${id}`;
 const INCOMPLETE_LABEL = {
   sentences: 'Incompleto · faltam frases',
   audio: 'Incompleto · falta áudio',
+  marking: 'Incompleto · falta marcação',
 } as const;
 
 export function sentencesLabel(count: number): string {

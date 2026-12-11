@@ -73,6 +73,15 @@ describe('lista de textos', () => {
     expect(third?.textContent).not.toContain('Incompleto');
   });
 
+  it('o cartão diz "falta marcação" e mantém a contagem de frases', async () => {
+    const unmarked = summary({ title: 'Sem marcação', sentenceCount: 4, incompleteReason: 'marking' });
+    await renderWith(TextList, [unmarked]);
+    const [card] = screen.getAllByRole('listitem');
+    expect(card?.textContent).toContain('Incompleto · falta marcação');
+    expect(card?.textContent).not.toContain('falta áudio');
+    expect(card?.textContent).toContain('4 frases');
+  });
+
   it('cada cartão tem um link com o título como nome, para a edição do texto', async () => {
     const text = summary({ title: 'Kate from Leeds' });
     await renderWith(TextList, [text]);

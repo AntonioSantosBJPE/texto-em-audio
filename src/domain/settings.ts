@@ -5,10 +5,17 @@ export const GOAL_MIN = 5;
 export const GOAL_MAX = 180;
 export const GOAL_STEP = 5;
 
+// Desconto do toque da marcação (spec 1.5): quanto antes do toque o fim da frase é marcado.
+export const MARK_OFFSET_MIN = 0;
+export const MARK_OFFSET_MAX = 500;
+export const MARK_OFFSET_STEP = 25;
+export const MARK_OFFSET_DEFAULT = 150;
+
 export type Settings = {
   defaultTextLanguage: Language;
   defaultTranslationLanguage: Language;
   dailyGoalMinutes: number;
+  markOffsetMs: number;
 };
 
 // Valem enquanto a conta não tem linha em `user_settings`.
@@ -16,6 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultTextLanguage: 'en',
   defaultTranslationLanguage: 'pt-BR',
   dailyGoalMinutes: 20,
+  markOffsetMs: MARK_OFFSET_DEFAULT,
 };
 
 export function isLanguage(value: unknown): value is Language {
@@ -24,6 +32,10 @@ export function isLanguage(value: unknown): value is Language {
 
 export function isValidGoal(minutes: number): boolean {
   return Number.isInteger(minutes) && minutes >= GOAL_MIN && minutes <= GOAL_MAX && minutes % GOAL_STEP === 0;
+}
+
+export function isValidMarkOffset(ms: number): boolean {
+  return Number.isInteger(ms) && ms >= MARK_OFFSET_MIN && ms <= MARK_OFFSET_MAX && ms % MARK_OFFSET_STEP === 0;
 }
 
 export function languagesConflict(settings: Pick<Settings, 'defaultTextLanguage' | 'defaultTranslationLanguage'>) {

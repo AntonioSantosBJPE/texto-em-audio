@@ -10,13 +10,13 @@ Situação: aprovado pelo dono em 2026-12-11.
 
 - [x] **T01** Regras puras em `src/domain`: marcar, fechar, buracos, desfazer, recomeçar e ajustar.
   · feito quando: C-01 · prova: C-01
-- [ ] **T02** Tempos nas operações das frases: corrigir, juntar, dividir, apagar, dividir de novo e copiar.
+- [x] **T02** Tempos nas operações das frases: corrigir, juntar, dividir, apagar, dividir de novo e copiar.
   · feito quando: C-02 · prova: C-02
-- [ ] **T03** Migração, salvar e ler com tempos, validação, conflito e seed.
+- [x] **T03** Migração, salvar e ler com tempos, validação, conflito e seed.
   · feito quando: C-03, C-04 · prova: C-03, C-04
-- [ ] **T04** Áudio trocado: apagar os tempos na confirmação e descartar os do áudio antigo no Salvar.
+- [x] **T04** Áudio trocado: apagar os tempos na confirmação e descartar os do áudio antigo no Salvar.
   · feito quando: C-05, C-06 · prova: C-05, C-06
-- [ ] **T05** "Falta marcação" na consulta da lista e `mark_offset_ms` no servidor.
+- [x] **T05** "Falta marcação" na consulta da lista e `mark_offset_ms` no servidor.
   · feito quando: C-07 · prova: C-07
 - [ ] **T06** Verificação da fase 1, com mutação em `src/domain`.
 
@@ -52,7 +52,14 @@ Situação: aprovado pelo dono em 2026-12-11.
 
 | Critério | Prova | Estado |
 |---|---|---|
-| C-01 a C-23 | a preencher por quem implementa e verifica | pendente |
+| C-01 | `src/domain/marking.test.ts` (marcar, desconto a 0,75× e 1×, mínimo, fechar, buracos, desfazer, recomeçar, ajuste nos limites); 6 mutações derrubam o teste | fase 1 feita, a verificar |
+| C-02 | `src/domain/sentences.test.ts` ("C-02: tempos nas operações") e `src/features/texts/editor-model.test.ts` ("C-02: tempos no editor") | fase 1 feita, a verificar |
+| C-03 | `src/server/texts/timings.db.test.ts` ("C-03: salvar e ler") | fase 1 feita, a verificar |
+| C-04 | `src/server/texts/timings.db.test.ts` ("C-04"), `src/features/texts/schemas.test.ts`, `src/domain/marking.test.ts` ("C-04") | fase 1 feita, a verificar |
+| C-05 | `src/server/audio/audio.db.test.ts` ("C-05 (1.5)"); tirar o apagar da confirmação derruba 2 testes, apagar também ao repetir derruba 1 | fase 1 feita, a verificar |
+| C-06 | `src/server/audio/audio.concurrency.db.test.ts` ("C-06", conexões reais, as duas ordens); sem o apagar na confirmação cai a ordem "Salvar primeiro", sem o descarte no Salvar cai a ordem "confirmação primeiro" | fase 1 feita, a verificar |
+| C-07 | `src/domain/text-list.test.ts`, `src/server/texts/timings.db.test.ts` ("C-07"), `src/server/settings/settings.db.test.ts`, `src/features/settings/settings.server.db.test.ts`, `src/domain/settings.test.ts` | fase 1 feita, a verificar |
+| C-08 a C-23 | a preencher por quem implementa e verifica | pendente |
 
 ## Despachos
 

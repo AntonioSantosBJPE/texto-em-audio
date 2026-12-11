@@ -50,6 +50,34 @@ describe('ajustes (banco)', () => {
       });
     });
 
+    it('C-07: o desconto do toque padrão é 150, salva sem mexer nos outros campos e vale por usuário', async () => {
+      const outro = await createUser(getDb(), 'outro');
+      expect((await readSettings(getDb(), me)).markOffsetMs).toBe(150);
+      await saveSettings(getDb(), me, { dailyGoalMinutes: 45 });
+      await saveSettings(getDb(), me, { markOffsetMs: 225 });
+      expect(await readSettings(getDb(), me)).toEqual({ ...DEFAULT_SETTINGS, dailyGoalMinutes: 45, markOffsetMs: 225 });
+      expect((await readSettings(getDb(), outro)).markOffsetMs).toBe(150);
+      await saveSettings(getDb(), outro, { markOffsetMs: 0 });
+      expect((await readSettings(getDb(), outro)).markOffsetMs).toBe(0);
+      expect((await readSettings(getDb(), me)).markOffsetMs).toBe(225);
+      // Mudar o desconto não é mudança de meta.
+      expect(await changes(getDb(), me)).toEqual([{ from: 20, to: 45 }]);
+    });
+
+    it('C-07: o banco recusa desconto fora de 0 a 500 ou fora do passo de 25', async () => {
+      await saveSettings(getDb(), me, { markOffsetMs: 100 });
+      for (const bad of [-25, 525, 110]) {
+        // Cada tentativa numa transação própria: o erro do banco não pode estragar a seguinte.
+        // biome-ignore lint/performance/noAwaitInLoops: o teste usa uma conexão só, uma tentativa de cada vez
+        await expect(
+          getDb().transaction((tx) =>
+            tx.update(userSettings).set({ markOffsetMs: bad }).where(eq(userSettings.userId, me)),
+          ),
+        ).rejects.toThrow();
+      }
+      expect((await readSettings(getDb(), me)).markOffsetMs).toBe(100);
+    });
+
     it('chave presente com undefined não apaga o valor gravado', async () => {
       await saveSettings(getDb(), me, { dailyGoalMinutes: 45 });
       await saveSettings(getDb(), me, { defaultTextLanguage: 'fr', dailyGoalMinutes: undefined });
