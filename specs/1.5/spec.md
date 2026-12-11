@@ -4,7 +4,7 @@ Porte: grande · Cumpre: arquitetura.md §2 (`start_ms`, `end_ms`, `mark_offset_
 etapas) · Protótipos: `design/telas/marcacao.html` (passo 3 inteiro), `design/telas/cadastro.html` (barra, dividir de novo, cópia)
 e `design/telas/textos-login-ajustes.html` ("falta marcação", "Desconto do toque")
 
-Situação: proposta, à espera do dono.
+Situação: aprovada pelo dono em 2026-12-11, com as recomendações.
 
 ## Objetivo
 
@@ -153,11 +153,11 @@ frase nem cards de escuta.
   o início de um trecho pode errar um pouco.
 - O e2e roda no Chromium. A precisão do toque no iPhone fica para o teste do fim do MVP.
 
-## Mudanças pedidas na arquitetura
+## Mudanças na arquitetura
 
-Só com a autorização do dono:
+Autorizadas pelo dono em 2026-12-11:
 
 1. §3, Marcação: o desconto é proporcional à velocidade, e a última frase fecha sozinha.
 2. §3, Upload: confirmar um áudio novo apaga os tempos da variante.
 3. §4, SSR: o texto manda a marcação usar `ssr: 'data-only'`, mas a rota do cadastro usa SSR normal desde a 1.2 e o motor já trata
-   o servidor. Proposta: tirar "marcação" dessa linha.
+   o servidor. "Marcação" saiu dessa linha, e da regra de frontend que a repetia.

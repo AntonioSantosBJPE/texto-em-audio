@@ -4,7 +4,7 @@ Spec: [spec.md](spec.md). Implementador: Sonnet, um commit por tarefa.
 Cada fase termina com o verificador (Sonnet, contexto novo, em primeiro plano, com tudo commitado). A fase seguinte só começa com
 os achados resolvidos. Testes com `VITEST_MAX_WORKERS=6 nice -n 19`, uma suíte por vez, sem carga artificial.
 
-Situação: proposta, à espera do dono.
+Situação: aprovado pelo dono em 2026-12-11.
 
 ## Fase 1: regras e servidor
 
@@ -56,4 +56,5 @@ Situação: proposta, à espera do dono.
 
 ## Despachos
 
-- (vazio)
+- 2026-12-11: dono aprovou protótipo, spec, plano, as dez recomendações e três mudanças na `arquitetura.md`.
+- Fase 1: implementador (Sonnet) em T01 a T05.

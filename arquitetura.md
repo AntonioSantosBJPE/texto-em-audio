@@ -133,6 +133,7 @@ i18n, RLS/multi-tenant, prova de plano de consulta, camadas por módulo de API.
 3. O navegador confirma; o servidor confere tamanho e tipo no storage, marca `ready` e liga o áudio à variante.
 
 - Trocar o áudio, apagar a variante ou apagar o texto remove o arquivo depois do commit.
+- Confirmar um áudio novo apaga os tempos das frases da variante, na mesma transação.
 - Pendentes há mais de 24 h e prontos sem variante são apagados quando um novo upload começa.
 
 ### Reprodução
@@ -156,7 +157,9 @@ i18n, RLS/multi-tenant, prova de plano de consulta, camadas por módulo de API.
 ### Marcação (tap-to-mark)
 
 - Cada marca desconta `mark_offset_ms` (padrão 150 ms, ajustável em Ajustes) para
-  compensar o atraso do toque; o ajuste fino corrige o resto.
+  compensar o atraso do toque; o ajuste fino corrige o resto. O desconto é proporcional à
+  velocidade, porque o atraso é em tempo real.
+- A última frase fecha sozinha no fim do áudio.
 
 ## 4. Estado no cliente
 
@@ -180,7 +183,7 @@ Cada tipo de estado tem um lugar só.
 ### SSR
 
 - Ligado no geral (Hoje, Textos, Ajustes).
-- Telas que dependem do áudio (estudo, marcação, Ouvir) usam `ssr: 'data-only'`.
+- Telas que dependem do áudio (estudo, Ouvir) usam `ssr: 'data-only'`.
 
 ### Player
 

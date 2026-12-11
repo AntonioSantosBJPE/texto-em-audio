@@ -20,5 +20,5 @@ O porquê está em `arquitetura.md` §1 e §4.
 - Cores e espaçamentos pelos tokens do tema, nunca valores soltos (`design/README.md`).
 - Fronteiras (o Biome reprova): uma feature não importa outra; `domain` não importa React; só
   `*.server.ts` importa `server/`; sem `index.ts` reexportando.
-- Telas de áudio (estudo, marcação, Ouvir) usam `ssr: 'data-only'` (§4). Interface só em português, sem i18n.
+- Telas de áudio (estudo, Ouvir) usam `ssr: 'data-only'` (§4). Interface só em português, sem i18n.
 - Acessibilidade ligada no Biome; telas principais ganham teste com axe.
