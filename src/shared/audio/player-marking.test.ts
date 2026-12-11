@@ -165,6 +165,32 @@ describe('C-08: sessão de marcação', () => {
     expect(ctx.engine.getPositionMs()).toBe(6000);
   });
 
+  it('"Ouvir trecho" com um limite da sessão armado para no fim do trecho e o limite continua valendo depois', async () => {
+    const ctx = setup();
+    await marking(ctx, 1);
+    const reached = vi.fn();
+    ctx.engine.playFrom(1000, { limitMs: 8000, onReached: reached });
+    ctx.el.startPlayback();
+    frame(ctx, 1);
+    ctx.engine.playClip(ID1, 2000, 3000);
+    ctx.el.startPlayback();
+    frame(ctx, 0.9);
+    expect(ctx.engine.getSnapshot()).toMatchObject({ clip: true, status: 'playing' });
+    frame(ctx, 0.12);
+    // Parou em 3 s, no fim do trecho, e não no limite de 8 s; voltou ao ponto de antes.
+    expect(ctx.engine.getSnapshot()).toMatchObject({ clip: false, status: 'paused', marking: true });
+    expect(ctx.engine.getPositionMs()).toBe(2000);
+    expect(reached).not.toHaveBeenCalled();
+    // O limite segue armado: continuar toca até 8 s e só então avisa.
+    ctx.engine.resume();
+    ctx.el.startPlayback();
+    frame(ctx, 5.9);
+    expect(reached).not.toHaveBeenCalled();
+    frame(ctx, 0.2);
+    expect(reached).toHaveBeenCalledExactlyOnceWith(8100);
+    expect(ctx.engine.getSnapshot().status).toBe('paused');
+  });
+
   it('"Ouvir trecho" fora da sessão toca a 1×', async () => {
     const ctx = setup();
     await listening(ctx);
