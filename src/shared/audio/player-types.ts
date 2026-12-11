@@ -20,6 +20,11 @@ export type PlayerState = {
   index: number;
   // Tocou até o fim da fila: continua carregado, pausado.
   ended: boolean;
+  // Sessão de marcação ligada (a tela esconde o mini-player) e "ouvir trecho" tocando.
+  marking: boolean;
+  clip: boolean;
+  // Velocidade aplicada ao elemento: 1 fora da sessão de marcação.
+  rate: number;
 };
 
 export const EMPTY_PLAYER_STATE: PlayerState = {
@@ -29,6 +34,9 @@ export const EMPTY_PLAYER_STATE: PlayerState = {
   queue: [],
   index: -1,
   ended: false,
+  marking: false,
+  clip: false,
+  rate: 1,
 };
 
 // Busca as URLs assinadas das variantes pedidas; as que não existem mais não voltam. Vem de fora: o motor não conhece o
@@ -39,6 +47,10 @@ export type FetchPlayable = (variantIds: string[]) => Promise<PlayableAudio[]>;
 export interface AudioElementLike {
   src: string;
   currentTime: number;
+  playbackRate: number;
+  // Trocar `src` devolve `playbackRate` a este valor.
+  defaultPlaybackRate: number;
+  preservesPitch: boolean;
   readonly paused: boolean;
   readonly ended: boolean;
   readonly error: { code: number } | null;
@@ -58,7 +70,13 @@ export type PlayerDeps = {
   now: () => number;
   raf: (callback: () => void) => unknown;
   cancelRaf: (handle: unknown) => void;
-  timers: { setInterval: (callback: () => void, ms: number) => unknown; clearInterval: (handle: unknown) => void };
+  timers: {
+    setInterval: (callback: () => void, ms: number) => unknown;
+    clearInterval: (handle: unknown) => void;
+    // Parada de trecho com a página escondida (sem quadros).
+    setTimeout: (callback: () => void, ms: number) => unknown;
+    clearTimeout: (handle: unknown) => void;
+  };
   // Página visível ou não: o laço de quadros só roda visível.
   visibility: { isVisible: () => boolean; subscribe: (callback: () => void) => () => void };
 };
@@ -69,3 +87,7 @@ export const PREVIOUS_RESTARTS_AFTER_MS = 3000;
 export const SAVE_EVERY_MS = 5000;
 // URL com menos que isto de validade já não é reaproveitada.
 export const URL_MIN_VALIDITY_MS = 5 * 60 * 1000;
+// Menor espera do temporizador de parada, para não girar sem parar quando falta quase nada e o áudio não anda.
+export const WATCH_MIN_MS = 5;
+export const MARK_MIN_RATE = 0.5;
+export const MARK_MAX_RATE = 2;

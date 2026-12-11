@@ -40,6 +40,8 @@ function createBrowserPlayer({ fetchPlayable, overrides }: NonNullable<typeof co
     timers: {
       setInterval: (callback, ms) => setInterval(callback, ms),
       clearInterval: (handle) => clearInterval(handle as ReturnType<typeof setInterval>),
+      setTimeout: (callback, ms) => setTimeout(callback, ms),
+      clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
     },
     visibility: {
       isVisible: () => document.visibilityState === 'visible',

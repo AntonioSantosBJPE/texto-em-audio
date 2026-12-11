@@ -10,7 +10,11 @@ export class FakeAudioElement implements AudioElementLike {
   paused = true;
   ended = false;
   error: { code: number } | null = null;
-  currentTime = 0;
+  playbackRate = 1;
+  defaultPlaybackRate = 1;
+  preservesPitch = false;
+  // Como no navegador, mudar a posição para antes do fim tira o elemento do estado "acabou".
+  private position = 0;
   playCalls = 0;
   pauseCalls = 0;
   // Próximas chamadas de `play()` recusadas com este nome de erro.
@@ -19,6 +23,15 @@ export class FakeAudioElement implements AudioElementLike {
   private source = '';
   private readonly listeners = new Map<string, Set<() => void>>();
   private pendingPlays: { resolve: () => void; reject: (error: unknown) => void }[] = [];
+
+  get currentTime(): number {
+    return this.position;
+  }
+
+  set currentTime(value: number) {
+    this.position = value;
+    if (value < this.durationSeconds) this.ended = false;
+  }
 
   get src(): string {
     return this.source;
@@ -34,7 +47,9 @@ export class FakeAudioElement implements AudioElementLike {
     this.paused = true;
     this.ended = false;
     this.error = null;
-    this.currentTime = 0;
+    this.position = 0;
+    // A carga volta a velocidade ao padrão do elemento.
+    this.playbackRate = this.defaultPlaybackRate;
   }
 
   private rejectPending(name: string) {
@@ -187,6 +202,7 @@ export function createRig(catalog: PlayableAudio[] = []) {
   const frames = new Map<number, () => void>();
   const visibilityListeners = new Set<() => void>();
   const intervals = new Map<number, { callback: () => void; ms: number }>();
+  const timeouts = new Map<number, { callback: () => void; ms: number }>();
   // Cada `hold()` cria a resposta pendente da próxima consulta; as consultas as pegam na ordem.
   const holds: ReturnType<typeof deferred<PlayableAudio[]>>[] = [];
   let failNext = 0;
@@ -225,6 +241,14 @@ export function createRig(catalog: PlayableAudio[] = []) {
       clearInterval: (handle) => {
         intervals.delete(handle as number);
       },
+      setTimeout: (callback, ms) => {
+        const handle = state.nextFrame++;
+        timeouts.set(handle, { callback, ms });
+        return handle;
+      },
+      clearTimeout: (handle) => {
+        timeouts.delete(handle as number);
+      },
     },
     visibility: {
       isVisible: () => state.visible,
@@ -251,6 +275,17 @@ export function createRig(catalog: PlayableAudio[] = []) {
       }
     },
     intervalCount: () => intervals.size,
+    timeoutCount: () => timeouts.size,
+    // Esperas pedidas e ainda não disparadas (ms).
+    timeoutDelays: () => [...timeouts.values()].map((entry) => entry.ms),
+    // Dispara os temporizadores de parada pendentes (os que eles pedirem ficam para a próxima vez).
+    fireTimeouts: () => {
+      const due = [...timeouts.entries()];
+      for (const [handle, { callback }] of due) {
+        timeouts.delete(handle);
+        callback();
+      }
+    },
     tickIntervals: () => {
       for (const { callback } of [...intervals.values()]) callback();
     },
