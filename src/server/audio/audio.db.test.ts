@@ -429,6 +429,111 @@ describe('áudio (banco)', () => {
     });
   });
 
+  describe('C-05 (1.5): tempos e troca de áudio', () => {
+    const ONE: [number, number][] = [[0, 900]];
+    // Texto de duas variantes com uma frase cada, as duas com áudio e tempos gravados.
+    async function markedText() {
+      const text = await createText(me, 2);
+      const audios: { audioFileId: string }[] = [];
+      for (const variant of text.variants) {
+        // biome-ignore lint/performance/noAwaitInLoops: o teste usa uma conexão só
+        audios.push(await uploadAudio(getDb(), storage, me, variant.id));
+      }
+      const input = asInput(text);
+      input.variants.forEach((variant, index) => {
+        variant.audioFileId = audios[index]?.audioFileId ?? null;
+        variant.sentences = variant.sentences.map((item) => ({
+          ...item,
+          startMs: ONE[0]?.[0] ?? 0,
+          endMs: ONE[0]?.[1] ?? 0,
+        }));
+      });
+      const saved = await saveText(getDb(), me, input, storage);
+      if (saved.status !== 'saved') throw new Error(`salvar: ${saved.status}`);
+      return { text: saved.text, audios: audios.map((audio) => audio.audioFileId) };
+    }
+    const timesByVariant = async (textId: string) => {
+      const doc = await readTextDoc(textId);
+      return doc.variants.map((variant) => variant.sentences.map((item) => [item.startMs, item.endMs]));
+    };
+    async function readTextDoc(textId: string) {
+      const { readText } = await import('../texts/texts');
+      const doc = await readText(getDb(), me, textId);
+      if (!doc) throw new Error('texto sumiu');
+      return doc;
+    }
+
+    it('confirmar um áudio novo apaga os tempos só daquela variante', async () => {
+      const { text } = await markedText();
+      expect(await timesByVariant(text.id)).toEqual([[[0, 900]], [[0, 900]]]);
+      await uploadAudio(getDb(), storage, me, text.variants[0]?.id ?? '');
+      expect(await timesByVariant(text.id)).toEqual([[[null, null]], [[0, 900]]]);
+    });
+
+    it('falhar a confirmação não apaga os tempos', async () => {
+      const { text } = await markedText();
+      const variantId = text.variants[0]?.id ?? '';
+      const started = await startUpload(getDb(), storage, me, { variantId, fileName: 'b.mp3', sizeBytes: 1000 });
+      if (started.status !== 'ok') throw new Error('start');
+      // Sem o arquivo no storage.
+      const missing = await confirmUpload(getDb(), storage, me, {
+        audioFileId: started.audioFileId,
+        variantId,
+        durationMs: 1000,
+        peaks: PEAKS,
+      });
+      expect(missing.status).toBe('file-missing');
+      expect(await timesByVariant(text.id)).toEqual([[[0, 900]], [[0, 900]]]);
+      // Duração inválida.
+      const invalid = await confirmUpload(getDb(), storage, me, {
+        audioFileId: started.audioFileId,
+        variantId,
+        durationMs: -1,
+        peaks: PEAKS,
+      });
+      expect(invalid.status).toBe('invalid');
+      expect(await timesByVariant(text.id)).toEqual([[[0, 900]], [[0, 900]]]);
+    });
+
+    it('repetir a confirmação já feita não apaga a marcação feita depois dela', async () => {
+      const { text } = await markedText();
+      const variantId = text.variants[0]?.id ?? '';
+      const upload = await uploadAudio(getDb(), storage, me, variantId);
+      // Marca de novo sobre o áudio novo e salva.
+      const current = await readTextDoc(text.id);
+      const input = asInput(current);
+      const [variant] = input.variants;
+      if (!variant) throw new Error('sem variante');
+      variant.audioFileId = upload.audioFileId;
+      variant.sentences = variant.sentences.map((item) => ({ ...item, startMs: 100, endMs: 700 }));
+      expect((await saveText(getDb(), me, input, storage)).status).toBe('saved');
+      const again = await confirmUpload(getDb(), storage, me, {
+        audioFileId: upload.audioFileId,
+        variantId,
+        durationMs: 8300,
+        peaks: PEAKS,
+      });
+      expect(again.status).toBe('ready');
+      expect((await timesByVariant(text.id))[0]).toEqual([[100, 700]]);
+    });
+
+    it('salvar com o áudio antigo grava o resto, descarta só os tempos daquela variante e diz qual', async () => {
+      const { text, audios } = await markedText();
+      const input = asInput(text, { title: 'Título novo' });
+      // Em outra aba o áudio da primeira variante foi trocado.
+      await uploadAudio(getDb(), storage, me, text.variants[0]?.id ?? '');
+      expect(input.variants.map((variant) => variant.audioFileId)).toEqual(audios);
+      const result = await saveText(getDb(), me, input, storage);
+      if (result.status !== 'saved') throw new Error(result.status);
+      expect(result.timingsDiscarded).toEqual([text.variants[0]?.id]);
+      expect(result.text.title).toBe('Título novo');
+      expect(
+        result.text.variants.map((variant) => variant.sentences.map((item) => [item.startMs, item.endMs])),
+      ).toEqual([[[null, null]], [[0, 900]]]);
+      expect(result.text.variants[0]?.audioFileId).not.toBe(audios[0]);
+    });
+  });
+
   describe('C-06: limpeza', () => {
     const HOUR = 3_600_000;
 
