@@ -46,7 +46,8 @@ describe('áudios fictícios do seed', () => {
     const generated = generateAudio(tmp);
     expect(generated).toEqual(JSON.parse(readFileSync('seed/audio/manifest.json', 'utf8')));
     expectMatchesProbe(tmp, generated);
-  });
+    // O ffmpeg roda de verdade: com a máquina ocupada passa dos 5 s padrão.
+  }, 30_000);
 
   it('cada bloco cabe na faixa e os blocos não se sobrepõem', () => {
     for (const track of buildManifest().tracks) {
