@@ -1,0 +1,364 @@
+import { describe, expect, it, vi } from 'vitest';
+import { PlayerEngine } from './player-engine';
+import { PLAYER_STORAGE_KEY } from './player-store';
+import { audio, createRig, settle, variantId } from './player-test-kit';
+
+const [ID1, ID2] = [1, 2].map(variantId) as [string, string];
+const USER = 'usuario-1';
+
+function setup() {
+  const rig = createRig([ID1, ID2].map((id) => audio(id, { durationMs: 36_000 })));
+  const engine = new PlayerEngine(rig.deps);
+  return { rig, engine, el: rig.element };
+}
+type Ctx = ReturnType<typeof setup>;
+
+// O que o mini-player tocava antes de a pessoa abrir a marcação.
+async function listening(ctx: Ctx, id = ID2, atS = 12) {
+  ctx.engine.signIn(USER);
+  ctx.engine.prepare(id);
+  await settle();
+  ctx.engine.play([ID1, ID2], id === ID1 ? 0 : 1);
+  ctx.el.loaded();
+  ctx.el.startPlayback();
+  ctx.el.currentTime = atS;
+  await settle();
+  ctx.engine.flush();
+}
+
+// Entra na sessão e deixa o áudio carregado.
+async function marking(ctx: Ctx, rate = 0.75) {
+  await listening(ctx);
+  ctx.engine.enterMarking(ID1, rate);
+  await settle();
+  ctx.el.loaded();
+}
+
+const stored = (ctx: Ctx) => JSON.parse(ctx.rig.storage.data.get(PLAYER_STORAGE_KEY) ?? 'null');
+const frame = (ctx: Ctx, seconds: number) => {
+  ctx.el.advance(seconds);
+  ctx.rig.runFrame();
+};
+
+describe('C-08: sessão de marcação', () => {
+  it('entrar carrega a variante sozinha na fila, pausada e no começo, e o estado diz que há sessão', async () => {
+    const ctx = setup();
+    await listening(ctx);
+    ctx.engine.enterMarking(ID1, 0.75);
+    await settle();
+    ctx.el.loaded();
+    expect(ctx.el.src).toContain(ID1);
+    expect(ctx.el.paused).toBe(true);
+    expect(ctx.engine.getSnapshot()).toMatchObject({
+      marking: true,
+      clip: false,
+      status: 'paused',
+      queue: [ID1],
+      index: 0,
+      rate: 0.75,
+    });
+    expect(ctx.engine.getPositionMs()).toBe(0);
+  });
+
+  it('entrar com a mesma variante já tocando pausa e volta ao começo', async () => {
+    const ctx = setup();
+    await listening(ctx, ID1, 12);
+    ctx.engine.enterMarking(ID1, 1);
+    expect(ctx.engine.getSnapshot()).toMatchObject({ marking: true, status: 'paused', queue: [ID1] });
+    expect(ctx.el.paused).toBe(true);
+    expect(ctx.engine.getPositionMs()).toBe(0);
+  });
+
+  it('tocar a partir de um ponto e ler a posição no instante do toque', async () => {
+    const ctx = setup();
+    await marking(ctx);
+    ctx.engine.playFrom(4000);
+    expect(ctx.el.currentTime).toBe(4);
+    ctx.el.startPlayback();
+    expect(ctx.engine.getSnapshot().status).toBe('playing');
+    ctx.el.advance(1.2345);
+    expect(ctx.engine.getPositionMs()).toBe(5235);
+  });
+
+  it('com limite, para ali e avisa uma vez com a posição lida na hora', async () => {
+    const ctx = setup();
+    await marking(ctx);
+    const reached = vi.fn();
+    ctx.engine.playFrom(1000, { limitMs: 5000, onReached: reached });
+    ctx.el.startPlayback();
+    frame(ctx, 3.9);
+    expect(reached).not.toHaveBeenCalled();
+    expect(ctx.engine.getSnapshot().status).toBe('playing');
+    frame(ctx, 0.12);
+    expect(reached).toHaveBeenCalledExactlyOnceWith(5020);
+    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'paused', marking: true });
+    expect(ctx.el.paused).toBe(true);
+    ctx.rig.fireTimeouts();
+    expect(reached).toHaveBeenCalledTimes(1);
+  });
+
+  it('com a aba escondida o temporizador chega ao limite (a velocidade conta)', async () => {
+    const ctx = setup();
+    await marking(ctx, 0.75);
+    const reached = vi.fn();
+    ctx.engine.playFrom(1000, { limitMs: 4000, onReached: reached });
+    ctx.el.startPlayback();
+    expect(ctx.rig.timeoutDelays()).toEqual([4000]);
+    ctx.el.currentTime = 4.01;
+    ctx.rig.fireTimeouts();
+    expect(reached).toHaveBeenCalledExactlyOnceWith(4010);
+    expect(ctx.engine.getSnapshot().status).toBe('paused');
+  });
+
+  it('o limite sobrevive a pausar e continuar (tela bloqueada, fone)', async () => {
+    const ctx = setup();
+    await marking(ctx);
+    const reached = vi.fn();
+    ctx.engine.playFrom(1000, { limitMs: 5000, onReached: reached });
+    ctx.el.startPlayback();
+    frame(ctx, 1);
+    ctx.engine.pause();
+    expect(ctx.rig.timeoutCount()).toBe(0);
+    ctx.engine.resume();
+    ctx.el.startPlayback();
+    expect(ctx.engine.getPositionMs()).toBe(2000);
+    frame(ctx, 3.01);
+    expect(reached).toHaveBeenCalledExactlyOnceWith(5010);
+  });
+
+  it('sem limite, avisa quando o áudio acaba, com a duração', async () => {
+    const ctx = setup();
+    await marking(ctx);
+    const reached = vi.fn();
+    ctx.engine.playFrom(30_000, { onReached: reached });
+    ctx.el.startPlayback();
+    ctx.el.finish();
+    expect(reached).toHaveBeenCalledExactlyOnceWith(36_000);
+    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'paused', marking: true });
+  });
+
+  it('um playFrom novo troca o limite e o aviso; o do limite antigo não dispara', async () => {
+    const ctx = setup();
+    await marking(ctx);
+    const old = vi.fn();
+    const fresh = vi.fn();
+    ctx.engine.playFrom(1000, { limitMs: 3000, onReached: old });
+    ctx.el.startPlayback();
+    ctx.engine.playFrom(1000, { limitMs: 9000, onReached: fresh });
+    frame(ctx, 3);
+    expect(old).not.toHaveBeenCalled();
+    expect(ctx.engine.getSnapshot().status).toBe('playing');
+    frame(ctx, 6);
+    expect(fresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('"Ouvir trecho" usa a velocidade da sessão e volta ao ponto da marcação', async () => {
+    const ctx = setup();
+    await marking(ctx, 0.75);
+    ctx.engine.playFrom(6000);
+    ctx.el.startPlayback();
+    ctx.engine.playClip(ID1, 1000, 2000);
+    expect(ctx.el.playbackRate).toBe(0.75);
+    expect(ctx.engine.getSnapshot()).toMatchObject({ clip: true, marking: true });
+    frame(ctx, 1);
+    expect(ctx.engine.getSnapshot()).toMatchObject({ clip: false, status: 'paused' });
+    expect(ctx.engine.getPositionMs()).toBe(6000);
+  });
+
+  it('"Ouvir trecho" fora da sessão toca a 1×', async () => {
+    const ctx = setup();
+    await listening(ctx);
+    ctx.engine.playClip(ID1, 1000, 2000);
+    await settle();
+    expect(ctx.el.playbackRate).toBe(1);
+    expect(ctx.engine.getSnapshot().rate).toBe(1);
+  });
+
+  it('pausar e tocar de novo (fone, tela bloqueada) continuam do ponto em que está', async () => {
+    const ctx = setup();
+    await marking(ctx);
+    ctx.engine.playFrom(3000);
+    ctx.el.startPlayback();
+    frame(ctx, 2);
+    ctx.engine.pause();
+    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'paused', marking: true });
+    expect(ctx.engine.getPositionMs()).toBe(5000);
+    ctx.engine.resume();
+    ctx.el.startPlayback();
+    expect(ctx.engine.getPositionMs()).toBe(5000);
+    expect(ctx.engine.getSnapshot().status).toBe('playing');
+  });
+
+  it('esconder a página pausa; mostrar de novo não volta a tocar', async () => {
+    const ctx = setup();
+    await marking(ctx);
+    ctx.engine.playFrom(3000);
+    ctx.el.startPlayback();
+    ctx.rig.setVisible(false);
+    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'paused', marking: true });
+    expect(ctx.el.paused).toBe(true);
+    ctx.rig.setVisible(true);
+    expect(ctx.engine.getSnapshot().status).toBe('paused');
+  });
+
+  it('falha de rede na sessão: "Tentar de novo" volta ao ponto pedido', async () => {
+    const ctx = setup();
+    await listening(ctx);
+    ctx.rig.failNextFetch();
+    ctx.engine.enterMarking(ID1, 0.75);
+    await settle();
+    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'failed', marking: true });
+    ctx.engine.playFrom(7000);
+    await settle();
+    ctx.el.loaded();
+    expect(ctx.el.currentTime).toBe(7);
+    ctx.el.startPlayback();
+    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'playing', marking: true });
+    expect(ctx.el.playbackRate).toBe(0.75);
+  });
+
+  it('sair pausa, volta a 1×, fica no começo e grava o novo estado', async () => {
+    const ctx = setup();
+    await marking(ctx, 0.75);
+    ctx.engine.playFrom(9000);
+    ctx.el.startPlayback();
+    frame(ctx, 1);
+    ctx.engine.exitMarking();
+    expect(ctx.engine.getSnapshot()).toMatchObject({ marking: false, clip: false, status: 'paused', rate: 1 });
+    expect(ctx.el.paused).toBe(true);
+    expect(ctx.el.playbackRate).toBe(1);
+    expect(ctx.el.defaultPlaybackRate).toBe(1);
+    expect(ctx.engine.getPositionMs()).toBe(0);
+    expect(stored(ctx)).toEqual({ userId: USER, variantIds: [ID1], index: 0, positionMs: 0 });
+  });
+
+  it('depois de sair, o motor volta a gravar normalmente', async () => {
+    const ctx = setup();
+    await marking(ctx);
+    ctx.engine.exitMarking();
+    ctx.engine.seekTo(8000);
+    expect(stored(ctx)).toMatchObject({ variantIds: [ID1], positionMs: 8000 });
+  });
+
+  it('tocar outra coisa encerra a sessão e devolve a velocidade', async () => {
+    const ctx = setup();
+    await marking(ctx, 0.75);
+    ctx.engine.play([ID2]);
+    await settle();
+    expect(ctx.engine.getSnapshot()).toMatchObject({ marking: false, rate: 1 });
+    expect(ctx.el.playbackRate).toBe(1);
+    expect(ctx.el.defaultPlaybackRate).toBe(1);
+  });
+});
+
+describe('C-09: velocidade', () => {
+  it('vai ao elemento (velocidade, padrão e tom preservado) e a cada áudio carregado depois', async () => {
+    const ctx = setup();
+    await marking(ctx, 0.75);
+    expect(ctx.el.playbackRate).toBe(0.75);
+    expect(ctx.el.defaultPlaybackRate).toBe(0.75);
+    expect(ctx.el.preservesPitch).toBe(true);
+    // A carga zera a velocidade para o padrão; o padrão é o da sessão.
+    ctx.engine.enterMarking(ID2, 0.75);
+    await settle();
+    expect(ctx.el.src).toContain(ID2);
+    expect(ctx.el.playbackRate).toBe(0.75);
+    // Renovar a URL depois de um erro também carrega de novo.
+    ctx.engine.playFrom(2000);
+    ctx.el.loaded();
+    ctx.el.startPlayback();
+    ctx.el.fail();
+    await settle();
+    expect(ctx.el.playbackRate).toBe(0.75);
+  });
+
+  it('mudar a velocidade na sessão vale na hora e muda a espera do temporizador', async () => {
+    const ctx = setup();
+    await marking(ctx, 0.75);
+    ctx.engine.playFrom(0, { limitMs: 3000, onReached: () => undefined });
+    ctx.el.startPlayback();
+    expect(ctx.rig.timeoutDelays()).toEqual([4000]);
+    ctx.engine.setMarkingRate(1);
+    expect(ctx.el.playbackRate).toBe(1);
+    expect(ctx.el.defaultPlaybackRate).toBe(1);
+    expect(ctx.engine.getSnapshot().rate).toBe(1);
+    expect(ctx.engine.getRate()).toBe(1);
+    expect(ctx.rig.timeoutDelays()).toEqual([3000]);
+  });
+
+  it('fora da sessão, pedir velocidade não faz nada', async () => {
+    const ctx = setup();
+    await listening(ctx);
+    ctx.engine.setMarkingRate(0.75);
+    expect(ctx.el.playbackRate).toBe(1);
+  });
+
+  it('a velocidade fica entre 0,5× e 2×', async () => {
+    const ctx = setup();
+    await marking(ctx, 5);
+    expect(ctx.engine.getRate()).toBe(2);
+    ctx.engine.setMarkingRate(0.1);
+    expect(ctx.engine.getRate()).toBe(0.5);
+  });
+});
+
+describe('C-10: durante a sessão nada é gravado no aparelho', () => {
+  it('nem ao entrar, tocar, pausar, pular, a cada 5 s, ao esconder a página nem no flush', async () => {
+    const ctx = setup();
+    await listening(ctx);
+    const before = stored(ctx);
+    const writes = ctx.rig.storage.writes;
+    ctx.engine.enterMarking(ID1, 0.75);
+    await settle();
+    ctx.el.loaded();
+    ctx.engine.playFrom(3000, { limitMs: 8000, onReached: () => undefined });
+    ctx.el.startPlayback();
+    frame(ctx, 1);
+    ctx.rig.tickIntervals();
+    ctx.engine.seekTo(1000);
+    ctx.engine.skipForward();
+    ctx.engine.flush();
+    ctx.engine.pause();
+    ctx.engine.flush();
+    ctx.rig.setVisible(false);
+    ctx.engine.flush();
+    ctx.rig.setVisible(true);
+    ctx.engine.playFrom(0);
+    ctx.el.startPlayback();
+    ctx.el.finish();
+    ctx.engine.playClip(ID1, 1000, 2000);
+    ctx.el.startPlayback();
+    ctx.engine.flush();
+    expect(ctx.rig.storage.writes).toBe(writes);
+    expect(stored(ctx)).toEqual(before);
+  });
+
+  it('recarregar a página durante a sessão restaura o ponto de antes', async () => {
+    const ctx = setup();
+    await listening(ctx, ID2, 12);
+    ctx.engine.enterMarking(ID1, 0.75);
+    await settle();
+    ctx.el.loaded();
+    ctx.engine.playFrom(5000);
+    ctx.el.startPlayback();
+    frame(ctx, 2);
+    ctx.engine.flush();
+    const reloaded = createRig([ID1, ID2].map((id) => audio(id)));
+    reloaded.storage.data.set(PLAYER_STORAGE_KEY, ctx.rig.storage.data.get(PLAYER_STORAGE_KEY) ?? '');
+    const engine = new PlayerEngine(reloaded.deps);
+    engine.signIn(USER);
+    await settle();
+    reloaded.element.loaded();
+    expect(engine.getSnapshot()).toMatchObject({ variantId: ID2, marking: false, status: 'paused' });
+    expect(engine.getPositionMs()).toBe(12_000);
+  });
+
+  it('a sessão vencida e o logout não gravam o que está na sessão', async () => {
+    const ctx = setup();
+    await marking(ctx);
+    const before = stored(ctx);
+    ctx.engine.sessionExpired();
+    expect(stored(ctx)).toEqual(before);
+    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'empty', marking: false });
+  });
+});

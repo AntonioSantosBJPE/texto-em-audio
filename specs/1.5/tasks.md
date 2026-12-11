@@ -22,9 +22,9 @@ Situação: aprovado pelo dono em 2026-12-11.
 
 ## Fase 2: motor
 
-- [ ] **T07** Trecho com parada em `end_ms`, com a aba à vista e escondida.
+- [x] **T07** Trecho com parada em `end_ms`, com a aba à vista e escondida.
   · feito quando: C-08 · prova: C-08
-- [ ] **T08** Velocidade e ponto guardado congelado.
+- [x] **T08** Velocidade e ponto guardado congelado.
   · feito quando: C-09 e C-10 no unitário · prova: C-09, C-10
 - [ ] **T09** Verificação da fase 2.
 
@@ -59,7 +59,10 @@ Situação: aprovado pelo dono em 2026-12-11.
 | C-05 | `src/server/audio/audio.db.test.ts` ("C-05 (1.5)"); tirar o apagar da confirmação derruba 2 testes, apagar também ao repetir derruba 1 | fase 1 feita, a verificar |
 | C-06 | `src/server/audio/audio.concurrency.db.test.ts` ("C-06", conexões reais, as duas ordens); sem o apagar na confirmação cai a ordem "Salvar primeiro", sem o descarte no Salvar cai a ordem "confirmação primeiro" | fase 1 feita, a verificar |
 | C-07 | `src/domain/text-list.test.ts`, `src/server/texts/timings.db.test.ts` ("C-07"), `src/server/settings/settings.db.test.ts`, `src/features/settings/settings.server.db.test.ts`, `src/domain/settings.test.ts` | fase 1 feita, a verificar |
-| C-08 a C-23 | a preencher por quem implementa e verifica | pendente |
+| C-08 | `src/shared/audio/player-clip.test.ts` (aba à vista e escondida, velocidade, cancelamentos, corrida com a primeira chamada pendente, falha de rede) e `player-marking.test.ts` (limite da sessão); 30 mutações manuais no motor e na Media Session, todas derrubam teste; medido no Chromium (estouro do fim do trecho: -0,4 a 3,3 ms) | fase 2 feita, a verificar |
+| C-09 | `player-marking.test.ts` ("C-09: velocidade") e `media-session.test.ts` ("C-09: Media Session na sessão de marcação") | fase 2 feita, a verificar |
+| C-10 | unitário: `player-marking.test.ts` e `player-clip.test.ts` ("C-10"); o e2e é da T12 | fase 2 feita (unitário), a verificar |
+| C-11 a C-23 | a preencher por quem implementa e verifica | pendente |
 
 ## Despachos
 
