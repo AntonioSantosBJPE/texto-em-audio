@@ -362,3 +362,151 @@ describe('C-10: durante a sessão nada é gravado no aparelho', () => {
     expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'empty', marking: false });
   });
 });
+
+describe('verificação da fase 2: guardado, carga pendente e velocidade', () => {
+  // Um trecho que substituiu o áudio acaba: o guardado segue o de antes até a pessoa agir de verdade.
+  async function afterSubstitutingClip(ctx: Ctx) {
+    await listening(ctx, ID2, 12);
+    ctx.engine.playClip(ID1, 2000, 5000);
+    await settle();
+    ctx.el.loaded();
+    ctx.el.startPlayback();
+    frame(ctx, 3);
+    expect(ctx.engine.getSnapshot()).toMatchObject({ clip: false, status: 'paused', variantId: ID1 });
+    expect(stored(ctx)).toMatchObject({ variantIds: [ID1, ID2], index: 1, positionMs: 12_000 });
+  }
+
+  it('entrar e sair da marcação depois desse trecho grava o novo estado ao sair', async () => {
+    const ctx = setup();
+    await afterSubstitutingClip(ctx);
+    ctx.engine.enterMarking(ID1, 0.75);
+    ctx.engine.exitMarking();
+    expect(stored(ctx)).toEqual({ userId: USER, variantIds: [ID1], index: 0, positionMs: 0 });
+  });
+
+  it('entrar na marcação de outra variante depois desse trecho e sair também libera', async () => {
+    const ctx = setup();
+    await afterSubstitutingClip(ctx);
+    ctx.engine.enterMarking(ID2, 1);
+    await settle();
+    ctx.el.loaded();
+    ctx.engine.exitMarking();
+    expect(stored(ctx)).toEqual({ userId: USER, variantIds: [ID2], index: 0, positionMs: 0 });
+  });
+
+  it('tocar o mesmo áudio (já carregado e tocando) durante outro trecho libera o guardado', async () => {
+    const ctx = setup();
+    await afterSubstitutingClip(ctx);
+    ctx.engine.playClip(ID1, 1000, 8000);
+    ctx.el.startPlayback();
+    ctx.engine.play([ID1, ID2], 0);
+    ctx.engine.pause();
+    ctx.engine.flush();
+    expect(stored(ctx)).toMatchObject({ variantIds: [ID1, ID2], index: 0 });
+  });
+
+  it('áudio que sumiu na sessão ou no trecho não apaga o ponto guardado de outro áudio', async () => {
+    const ctx = setup();
+    await listening(ctx, ID2, 12);
+    const before = stored(ctx);
+    ctx.rig.catalog.delete(ID1);
+    ctx.engine.enterMarking(ID1, 0.75);
+    await settle();
+    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'missing', marking: true, rate: 0.75 });
+    expect(stored(ctx)).toEqual(before);
+    // O estado e o elemento dizem a mesma velocidade.
+    expect(ctx.el.playbackRate).toBe(0.75);
+    expect(ctx.el.defaultPlaybackRate).toBe(0.75);
+    ctx.engine.exitMarking();
+    expect(ctx.engine.getSnapshot()).toMatchObject({ marking: false, clip: false, rate: 1 });
+    expect(ctx.el.playbackRate).toBe(1);
+    expect(ctx.el.defaultPlaybackRate).toBe(1);
+    expect(stored(ctx)).toEqual(before);
+  });
+
+  it('trecho de um áudio que sumiu também não apaga o guardado', async () => {
+    const ctx = setup();
+    await listening(ctx, ID2, 12);
+    const before = stored(ctx);
+    ctx.rig.catalog.delete(ID1);
+    ctx.engine.playClip(ID1, 1000, 2000);
+    await settle();
+    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'missing', clip: false });
+    expect(stored(ctx)).toEqual(before);
+  });
+
+  it('o áudio que sumiu fora de sessão e de trecho continua apagando o guardado', async () => {
+    const ctx = setup();
+    await listening(ctx, ID2, 12);
+    ctx.rig.catalog.delete(ID1);
+    ctx.engine.play([ID1]);
+    await settle();
+    expect(ctx.engine.getSnapshot().status).toBe('missing');
+    expect(stored(ctx)).toBeNull();
+  });
+
+  it('áudio que tinha terminado (guardado em 0) volta a terminado depois do trecho, e o guardado fica 0', async () => {
+    const ctx = setup();
+    ctx.engine.signIn(USER);
+    ctx.engine.prepare(ID1);
+    await settle();
+    ctx.engine.play([ID1]);
+    ctx.el.loaded();
+    ctx.el.startPlayback();
+    ctx.el.finish();
+    expect(stored(ctx)).toMatchObject({ positionMs: 0 });
+    ctx.engine.playClip(ID1, 1000, 2000);
+    ctx.el.startPlayback();
+    frame(ctx, 1);
+    expect(ctx.engine.getSnapshot()).toMatchObject({ clip: false, status: 'paused', ended: true });
+    ctx.engine.flush();
+    expect(stored(ctx)).toMatchObject({ positionMs: 0 });
+  });
+
+  it('duas chamadas a playFrom com a carga pendente: vale o segundo ponto, com o limite do segundo', async () => {
+    const ctx = setup();
+    ctx.engine.signIn(USER);
+    const slow = ctx.rig.hold();
+    ctx.engine.enterMarking(ID1, 0.75);
+    const first = vi.fn();
+    const second = vi.fn();
+    ctx.engine.playFrom(1000, { limitMs: 2000, onReached: first });
+    ctx.engine.playFrom(5000, { limitMs: 9000, onReached: second });
+    slow.release([audio(ID1, { durationMs: 36_000 })]);
+    await settle();
+    ctx.el.loaded();
+    ctx.el.startPlayback();
+    expect(ctx.el.currentTime).toBe(5);
+    frame(ctx, 4.01);
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledExactlyOnceWith(9010);
+  });
+
+  it('o `ended` depois do limite não avisa de novo', async () => {
+    const ctx = setup();
+    await marking(ctx);
+    const reached = vi.fn();
+    ctx.engine.playFrom(1000, { limitMs: 3000, onReached: reached });
+    ctx.el.startPlayback();
+    frame(ctx, 2.01);
+    expect(reached).toHaveBeenCalledTimes(1);
+    ctx.el.emit('ended');
+    expect(reached).toHaveBeenCalledTimes(1);
+  });
+
+  const leaves: [string, (ctx: Ctx) => void][] = [
+    ['fechar', (ctx) => ctx.engine.close()],
+    ['sair da conta', (ctx) => ctx.engine.signOut()],
+  ];
+  for (const [name, leave] of leaves) {
+    it(`${name} devolve o elemento a 1×`, async () => {
+      const ctx = setup();
+      await marking(ctx, 0.75);
+      expect(ctx.el.playbackRate).toBe(0.75);
+      leave(ctx);
+      expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'empty', marking: false, rate: 1 });
+      expect(ctx.el.playbackRate).toBe(1);
+      expect(ctx.el.defaultPlaybackRate).toBe(1);
+    });
+  }
+});

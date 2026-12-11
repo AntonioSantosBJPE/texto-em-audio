@@ -89,5 +89,7 @@ export const SAVE_EVERY_MS = 5000;
 export const URL_MIN_VALIDITY_MS = 5 * 60 * 1000;
 // Menor espera do temporizador de parada, para não girar sem parar quando falta quase nada e o áudio não anda.
 export const WATCH_MIN_MS = 5;
+// Mesma espera quando o áudio não andou desde a última (travado): confere de tempos em tempos, sem girar.
+export const WATCH_STALLED_MS = 50;
 export const MARK_MIN_RATE = 0.5;
 export const MARK_MAX_RATE = 2;

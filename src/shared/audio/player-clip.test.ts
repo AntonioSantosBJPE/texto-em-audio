@@ -378,3 +378,25 @@ describe('C-10: o clip não grava no aparelho', () => {
     expect(JSON.parse(stored(ctx) ?? '{}')).toMatchObject({ positionMs: 15_000 });
   });
 });
+
+describe('C-08: o temporizador não gira com o áudio travado', () => {
+  it('a 1 ms do fim sem andar, a espera de rearme sobe para 50 ms; andando, fica no mínimo', async () => {
+    const ctx = setup();
+    await playing(ctx);
+    ctx.engine.playClip(ID1, 2000, 5000);
+    ctx.el.startPlayback();
+    ctx.el.currentTime = 4.999;
+    ctx.rig.fireTimeouts();
+    // O áudio andou desde que o temporizador foi armado: confere logo.
+    expect(ctx.rig.timeoutDelays()).toEqual([5]);
+    ctx.rig.fireTimeouts();
+    expect(ctx.engine.getSnapshot().clip).toBe(true);
+    // Agora não andou: não gira de 5 em 5 ms.
+    expect(ctx.rig.timeoutDelays()).toEqual([50]);
+    ctx.rig.fireTimeouts();
+    expect(ctx.rig.timeoutDelays()).toEqual([50]);
+    ctx.el.currentTime = 5;
+    ctx.rig.fireTimeouts();
+    expect(ctx.engine.getSnapshot().clip).toBe(false);
+  });
+});

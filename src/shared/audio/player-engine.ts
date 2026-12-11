@@ -13,13 +13,21 @@ import {
   SKIP_MS,
   URL_MIN_VALIDITY_MS,
   WATCH_MIN_MS,
+  WATCH_STALLED_MS,
 } from './player-types';
 
 type Listener = () => void;
 
 // "Ouvir trecho": de `startMs` a `endMs`. `returnMs` é o ponto para onde voltar, pausado, quando o áudio é o mesmo que já
 // estava carregado; `null` quando o trecho substituiu o áudio.
-type Clip = { variantId: string; startMs: number; endMs: number; returnMs: number | null };
+type Clip = {
+  variantId: string;
+  startMs: number;
+  endMs: number;
+  returnMs: number | null;
+  // O áudio estava terminado (guardado em 0): volta a esse estado, não ao fim.
+  returnEnded: boolean;
+};
 
 // Sessão de marcação: a velocidade vale só dentro dela. `limitMs` é onde o áudio para sozinho (o fim do buraco).
 type MarkSession = { rate: number; limitMs: number | null; onReached: ((positionMs: number) => void) | null };
@@ -137,6 +145,7 @@ export class PlayerEngine {
     if (id === undefined) return;
     this.cancelClip();
     this.endSession();
+    this.holdSave = false;
     if (this.item?.variantId === id && this.status !== 'failed') {
       this.queue = [...variantIds];
       this.index = startIndex;
@@ -528,6 +537,8 @@ export class PlayerEngine {
 
   // O áudio (ou todos os da fila) não existe mais: guarda o título que já se conhecia, solta o elemento e some do aparelho.
   private settleMissing(variantId: string, known: NowPlaying | null): void {
+    // Com trecho ou sessão (ou o ponto de outro áudio preservado), o guardado não é deste áudio: não se apaga.
+    const keepSaved = this.session !== null || this.clip !== null || this.holdSave;
     this.generation++;
     this.attempt++;
     this.clip = null;
@@ -543,7 +554,9 @@ export class PlayerEngine {
     this.metadataReady = false;
     this.setStatus('missing');
     this.releaseElement();
-    this.deps.store.clear();
+    // `load()` devolve a velocidade ao padrão do elemento; o estado e o elemento não podem divergir.
+    this.applyRate();
+    if (!keepSaved) this.deps.store.clear();
     this.notifyPosition();
     this.notifyTimeline();
   }
@@ -761,10 +774,12 @@ export class PlayerEngine {
     if (this.session !== null && this.queue[this.index] !== variantId) return;
     const same = this.item?.variantId === variantId && this.status !== 'failed' && this.status !== 'missing';
     const prior = this.clip;
-    const returnMs = !same ? null : prior?.variantId === variantId ? prior.returnMs : this.getPositionMs();
+    const inherit = same && prior?.variantId === variantId ? prior : null;
+    const returnMs = !same ? null : inherit !== null ? inherit.returnMs : this.getPositionMs();
+    const returnEnded = inherit !== null ? inherit.returnEnded : same && this.ended;
     this.clearWatch();
     // O trecho é registrado antes de carregar: a carga não pode gravar o ponto do aparelho.
-    this.clip = { variantId, startMs, endMs, returnMs };
+    this.clip = { variantId, startMs, endMs, returnMs, returnEnded };
     if (!same) {
       this.queue = [variantId];
       this.index = 0;
@@ -815,6 +830,7 @@ export class PlayerEngine {
     if (this.session === null) return;
     this.cancelClip();
     this.clearWatch();
+    this.holdSave = false;
     this.session = null;
     this.wantsPlay = false;
     this.resumeAtMs = 0;
@@ -847,6 +863,11 @@ export class PlayerEngine {
     session.onReached = options.onReached ?? null;
     const target = Math.max(0, startMs);
     this.clearWatch();
+    if (this.item === null && this.status !== 'failed' && this.status !== 'missing') {
+      // A carga anterior ainda não respondeu: a nova a substitui, e vale o ponto mais recente.
+      this.loadAt(this.index, 1, true, target, false, () => this.settleMissing(id, this.now));
+      return;
+    }
     if (this.item === null || this.status === 'failed' || this.status === 'missing') {
       this.resumeAtMs = target;
       this.ended = false;
@@ -908,17 +929,19 @@ export class PlayerEngine {
 
   // Temporizador de parada: com a página escondida não há quadros. Ele olha a posição de verdade quando dispara, porque o
   // áudio pode estar carregando (anda menos que o relógio) e porque a velocidade muda o tempo que falta.
-  private armWatch(): void {
+  // `stalled`: o áudio não andou desde a última espera (travado carregando); espera mais para não girar à toa.
+  private armWatch(stalled = false): void {
     this.clearWatch();
     const end = this.watchEnd();
     if (end === null || !this.wantsPlay || this.item === null || this.status === 'failed') return;
-    const remaining = (end - this.getPositionMs()) / this.currentRate();
+    const position = this.getPositionMs();
+    const remaining = (end - position) / this.currentRate();
     this.watchHandle = this.deps.timers.setTimeout(
       () => {
         this.watchHandle = null;
-        if (!this.checkWatch()) this.armWatch();
+        if (!this.checkWatch()) this.armWatch(this.getPositionMs() <= position);
       },
-      Math.max(WATCH_MIN_MS, remaining),
+      Math.max(stalled ? WATCH_STALLED_MS : WATCH_MIN_MS, remaining),
     );
   }
 
@@ -965,8 +988,8 @@ export class PlayerEngine {
       this.element.pause();
       this.endingClip = false;
       if (clip.returnMs !== null) {
-        this.ended = false;
         this.writePosition(clip.returnMs);
+        this.ended = clip.returnEnded;
       } else {
         this.holdSave = true;
       }
