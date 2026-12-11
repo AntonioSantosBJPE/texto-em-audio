@@ -18,7 +18,7 @@ Situação: aprovado pelo dono em 2026-12-11.
   · feito quando: C-05, C-06 · prova: C-05, C-06
 - [x] **T05** "Falta marcação" na consulta da lista e `mark_offset_ms` no servidor.
   · feito quando: C-07 · prova: C-07
-- [ ] **T06** Verificação da fase 1, com mutação em `src/domain`.
+- [x] **T06** Verificação da fase 1, com mutação em `src/domain`.
 
 ## Fase 2: motor
 
@@ -65,3 +65,7 @@ Situação: aprovado pelo dono em 2026-12-11.
 
 - 2026-12-11: dono aprovou protótipo, spec, plano, as dez recomendações e três mudanças na `arquitetura.md`.
 - Fase 1: implementador (Sonnet) em T01 a T05.
+- Verificador da fase 1 (contexto novo): 1 bloqueio (teste que não via `endMs` sobrando ao desfazer e recomeçar; o comportamento
+  estava certo) e fronteiras de 1 ms sem teste. Corrigidos junto com a fase 2. O Stryker não está instalado no projeto: a mutação
+  foi manual, com 42 trocas.
+- Fase 2: implementador novo (Sonnet) em T07 e T08.
