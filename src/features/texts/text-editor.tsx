@@ -5,6 +5,7 @@ import { type MutableRefObject, type ReactNode, useEffect, useRef, useState } fr
 import type { TextDocument } from '@/domain/texts';
 import { normalizeSourceUrl } from '@/domain/texts';
 import { LanguageSelect } from '@/shared/components/language-select';
+import { MiniPlayer } from '@/shared/components/mini-player';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
@@ -345,49 +346,53 @@ export function TextEditor({
       {current === 2 && <TranslationStep editor={editor} onStep={selectStep} />}
       {current === 3 && <AudioStep editor={editor} audios={audios ?? []} uploads={uploads} />}
 
-      <footer className="sticky bottom-0 z-10 mt-auto -mx-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-border bg-background px-4 py-3.5 desk:-mx-8 desk:px-8">
-        <span
-          role="status"
-          className={cn(
-            'flex items-center gap-[7px] font-mono text-xs font-medium text-muted-foreground before:size-[7px] before:rounded-full',
-            STATUS_DOT[status],
-            status === 'failed' && 'text-destructive',
-            'max-desk:w-full',
-          )}
-        >
-          {STATUS_LABELS[status]}
-        </span>
-        <span className="flex gap-2 max-desk:w-full">
-          <Button
-            id="text-save"
-            variant="outline"
-            className={TOUCH}
-            disabled={meta.saving || meta.deleted}
-            onClick={(event) => {
-              keepFocus(event);
-              void editor.save();
-            }}
+      {/* O rodapé e o mini-player do celular são uma pilha só: o mini-player fica acima do Salvar e, sem áudio, não deixa vão. */}
+      <div className="sticky bottom-0 z-10 mt-auto -mx-4 desk:-mx-8">
+        <MiniPlayer layout="bar" />
+        <footer className="flex flex-wrap items-center justify-between gap-2.5 border-t border-border bg-background px-4 py-3.5 desk:px-8">
+          <span
+            role="status"
+            className={cn(
+              'flex items-center gap-[7px] font-mono text-xs font-medium text-muted-foreground before:size-[7px] before:rounded-full',
+              STATUS_DOT[status],
+              status === 'failed' && 'text-destructive',
+              'max-desk:w-full',
+            )}
           >
-            Salvar
-          </Button>
-          {/* Um botão por passo: ao trocar de passo o anterior sai da tela e o foco vai para a barra. */}
-          <Button
-            key={current}
-            id={`text-next-${current}`}
-            className={cn(TOUCH, 'max-desk:flex-1 aria-disabled:pointer-events-none aria-disabled:opacity-50')}
-            // Durante o envio do áudio o botão fica desligado, mas com o foco: quem estava nele não o perde.
-            focusableWhenDisabled={current === 3}
-            disabled={meta.saving || meta.deleted || (current === 3 && uploads.busy)}
-            onClick={(event) => {
-              keepFocus(event);
-              void (current === 3 ? finish() : goNext(current === 1 ? 2 : 3));
-            }}
-          >
-            {current === 3 ? 'Concluir' : current === 1 ? 'Próximo: traduções' : 'Próximo: áudio'}
-            {current !== 3 && <ChevronRight aria-hidden />}
-          </Button>
-        </span>
-      </footer>
+            {STATUS_LABELS[status]}
+          </span>
+          <span className="flex gap-2 max-desk:w-full">
+            <Button
+              id="text-save"
+              variant="outline"
+              className={TOUCH}
+              disabled={meta.saving || meta.deleted}
+              onClick={(event) => {
+                keepFocus(event);
+                void editor.save();
+              }}
+            >
+              Salvar
+            </Button>
+            {/* Um botão por passo: ao trocar de passo o anterior sai da tela e o foco vai para a barra. */}
+            <Button
+              key={current}
+              id={`text-next-${current}`}
+              className={cn(TOUCH, 'max-desk:flex-1 aria-disabled:pointer-events-none aria-disabled:opacity-50')}
+              // Durante o envio do áudio o botão fica desligado, mas com o foco: quem estava nele não o perde.
+              focusableWhenDisabled={current === 3}
+              disabled={meta.saving || meta.deleted || (current === 3 && uploads.busy)}
+              onClick={(event) => {
+                keepFocus(event);
+                void (current === 3 ? finish() : goNext(current === 1 ? 2 : 3));
+              }}
+            >
+              {current === 3 ? 'Concluir' : current === 1 ? 'Próximo: traduções' : 'Próximo: áudio'}
+              {current !== 3 && <ChevronRight aria-hidden />}
+            </Button>
+          </span>
+        </footer>
+      </div>
     </div>
   );
 }

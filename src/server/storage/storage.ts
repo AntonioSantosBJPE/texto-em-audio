@@ -16,7 +16,18 @@ export type SignUploadInput = {
   expiresInSeconds?: number;
 };
 
+export type SignReadInput = {
+  key: string;
+  // Tipo e cache vão assinados na URL (`response-content-type`, `response-cache-control`).
+  contentType: string;
+};
+
+export type SignedRead = { url: string; expiresAt: Date };
+
 export interface StorageAdapter {
+  // URL de leitura (GET) assinada com o horário arredondado para a janela de `READ_WINDOW_SECONDS`: mesma URL dentro da
+  // janela (o navegador reaproveita o cache) e sempre mais de `READ_WINDOW_SECONDS` de validade (arquitetura §3).
+  signRead(input: SignReadInput): Promise<SignedRead>;
   // URL de envio com tamanho e tipo assinados: o storage recusa um PUT que mude qualquer um dos dois.
   signUpload(input: SignUploadInput): Promise<SignedUpload>;
   // null quando o arquivo não existe.
@@ -28,3 +39,14 @@ export interface StorageAdapter {
 }
 
 export const UPLOAD_URL_TTL_SECONDS = 15 * 60;
+
+export const READ_WINDOW_SECONDS = 6 * 60 * 60;
+export const READ_URL_TTL_SECONDS = 12 * 60 * 60;
+// Mesmo valor do cache que a URL assina: o navegador guarda o áudio só para este usuário, pela janela da URL.
+export const READ_CACHE_CONTROL = `private, max-age=${READ_WINDOW_SECONDS}`;
+
+// Começo da janela de 6 h (em UTC) que contém `now`; é o horário em que a URL é assinada.
+export function readWindowStart(now: Date): Date {
+  const windowMs = READ_WINDOW_SECONDS * 1000;
+  return new Date(Math.floor(now.getTime() / windowMs) * windowMs);
+}

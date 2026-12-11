@@ -521,6 +521,13 @@ select.inp{appearance:auto}
 .phone .wstep b{line-height:1.2;min-height:2.4em}.phone .wstep .w{display:none}
 .p3 .rule,.gal .rule{margin-top:10px}.phone .p3 .vtabs button{padding:8px 7px;font-size:12px;min-height:44px}.phone .p3 .vtabs .count{margin-left:2px;font-size:10.5px}
 .phone .wstep small{font-size:10px;white-space:nowrap}
+/* passo 3: ouvir (1.4) */
+.aud .wbtn{position:relative;display:block;width:100%;border:0;background:none;padding:0;cursor:pointer;border-radius:8px}
+.aud .wbtn .wave.wvp{margin:0;position:absolute;inset:0;color:var(--primary);clip-path:inset(0 calc(100% - var(--p,0%)) 0 0)}
+.aud .wbtn::after{content:'';position:absolute;top:-2px;bottom:-2px;width:2px;border-radius:2px;left:var(--p,0%);background:var(--foreground)}
+.aud .pc{display:flex;align-items:center;justify-content:center;gap:14px}
+.aud .pc .btn-play{width:48px;height:48px;min-height:48px}
+.aud .pc .btn-ghost{font:600 13px var(--font-code);min-width:56px}
 /* passo 2 (1.2c) */
 .p2{grid-template-columns:minmax(0,1fr)}.p1>*{min-width:0}
 .vtabs .count{margin-left:4px}.phone .p2 .vtabs button{padding:8px 6px;font-size:12px;min-height:38px}.phone .p2 .vtabs .count{margin-left:2px;font-size:11px}
@@ -623,7 +630,7 @@ select.inp{appearance:auto}
   <div class="shot"><span class="cap">Trocar o idioma da tradução quando já existem traduções</span><div class="ds"><div class="lbl2">Tradução para</div><select class="inp" aria-label="Tradução para"><option>Espanhol</option></select><p class="rule">As traduções já escritas continuam como estão.</p></div></div>
 </div>
 <h2 class="sech" id="passo3" style="margin-top:40px">Passo 3 · áudio (1.3) · a marcação entra aqui na 1.5</h2>
-<div class="shot" style="width:100%"><span class="cap">Desktop · interativo: escolha o arquivo, cancele, troque de variante</span>
+<div class="shot" style="width:100%"><span class="cap">Desktop · interativo: ouça, clique na onda, troque o arquivo, cancele, mude de variante</span>
 <div class="deskwrap"><div class="ds desk">
   <nav class="side-nav">
     <div class="brand"><span class="full">Texto em <em>Áudio</em></span><span class="mono-b">T<em>Á</em></span><button class="tog" title="Recolher menu" aria-label="Recolher menu" aria-expanded="true"><svg class="i"><use href="#i-panel"/></svg></button></div>
@@ -639,13 +646,15 @@ select.inp{appearance:auto}
   <div class="ds phone"><div class="sbar"><span>9:41</span><span>●●●</span></div><div class="appslot" id="p3mob"></div></div></div>
   <div class="shot"><span class="cap">Celular · enviando</span>
   <div class="ds phone"><div class="sbar"><span>9:41</span><span>●●●</span></div><div class="appslot" id="p3mob2"></div></div></div>
-  <div class="shot"><span class="cap">Celular · áudio enviado</span>
+  <div class="shot"><span class="cap">Celular · áudio enviado, tocando (1.4)</span>
   <div class="ds phone"><div class="sbar"><span>9:41</span><span>●●●</span></div><div class="appslot" id="p3mob3"></div></div></div>
   <div class="shot"><span class="cap">Celular · variante ainda não salva</span>
   <div class="ds phone"><div class="sbar"><span>9:41</span><span>●●●</span></div><div class="appslot" id="p3mob4"></div></div></div>
 </div>
 <h2 class="sech">Passo 3 · estados</h2>
 <div class="gal">
+  <div class="shot"><span class="cap">Ouvir · carregando (1.4)</span><div class="ds"><div class="aud"><div class="top"><svg class="i"><use href="#i-file"/></svg><div class="nm"><b>oliver-grant.mp3</b><small>0:36 · 1,2 MB</small></div></div><div class="pc"><button class="btn btn-ghost" disabled>−5 s</button><button class="btn btn-play" aria-label="Pausar"><svg class="i"><use href="#i-pause"/></svg></button><button class="btn btn-ghost" disabled>+5 s</button></div><span class="note" role="status" style="text-align:center">Carregando…</span></div></div></div>
+  <div class="shot"><span class="cap">Ouvir · a rede caiu (1.4) · volta do mesmo ponto</span><div class="ds"><div class="aud"><div class="top"><svg class="i"><use href="#i-file"/></svg><div class="nm"><b>oliver-grant.mp3</b><small>0:36 · 1,2 MB</small></div></div><p class="err" role="alert">Não foi possível tocar o áudio.</p><div class="row"><button class="btn btn-outline btn-sm">Tentar de novo</button></div></div></div></div>
   <div class="shot"><span class="cap">Lendo o arquivo · antes de enviar</span><div class="ds"><div class="aud"><div class="top"><svg class="i"><use href="#i-file"/></svg><div class="nm"><b>oliver-grant.mp3</b><small>1,2 MB</small></div></div><span class="note" role="status">Lendo o áudio…</span><div class="row"><button class="btn btn-outline btn-sm">Cancelar</button></div></div></div></div>
   <div class="shot"><span class="cap">Conferindo · depois de 100%</span><div class="ds"><div class="aud"><div class="top"><svg class="i"><use href="#i-file"/></svg><div class="nm"><b>oliver-grant.mp3</b><small>1,2 MB</small></div></div><div class="upb"><i style="width:100%"></i></div><span class="note" role="status">Conferindo…</span><div class="row"><button class="btn btn-outline btn-sm" disabled>Cancelar</button></div></div></div></div>
   <div class="shot"><span class="cap">A rede caiu no envio · o arquivo não precisa ser escolhido de novo</span><div class="ds"><div class="aud"><div class="top"><svg class="i"><use href="#i-file"/></svg><div class="nm"><b>oliver-grant.mp3</b><small>1,2 MB</small></div></div><p class="err" role="alert">Não foi possível enviar o áudio.</p><div class="row"><button class="btn btn-outline btn-sm">Tentar de novo</button><button class="btn btn-ghost btn-sm">Escolher outro arquivo</button></div></div></div></div>
@@ -818,7 +827,9 @@ select.inp{appearance:auto}
 
   // ===== passo 3 (1.3)
   const mb=x=>x.toFixed(1).replace('.',',')+' MB';
-  const wave=(()=>{let o='',z=7;for(let k=0;k<200;k++){z=(z*9301+49297)%233280;const h=k%13>10?3:8+z/233280*56;o+='<rect x="'+k+'" y="'+(36-h/2)+'" width=".6" height="'+h+'" fill="currentColor"/>'}return'<svg class="wave" viewBox="0 0 200 72" preserveAspectRatio="none" aria-hidden="true">'+o+'</svg><div class="tk"><span>0:00</span><span>0:36</span></div>'})();
+  const wave=(()=>{let o='',z=7;for(let k=0;k<200;k++){z=(z*9301+49297)%233280;const h=k%13>10?3:8+z/233280*56;o+='<rect x="'+k+'" y="'+(36-h/2)+'" width=".6" height="'+h+'" fill="currentColor"/>'}return'<svg class="wave" viewBox="0 0 200 72" preserveAspectRatio="none" aria-hidden="true">'+o+'</svg>'})();
+  const mss=t=>'0:'+String(Math.floor(t)).padStart(2,'0');
+  const player=v=>{const t=v.t||0;return '<div><div class="wbtn" role="slider" tabindex="0" aria-label="Posição do áudio" aria-valuemin="0" aria-valuemax="36" aria-valuenow="'+Math.floor(t)+'" aria-valuetext="'+mss(t)+' de 0:36" data-seek style="--p:'+(t/36*100)+'%">'+wave+wave.replace('class="wave"','class="wave wvp"')+'</div><div class="tk"><span>'+mss(t)+'</span><span>0:36</span></div></div><div class="pc"><button class="btn btn-ghost" data-by="-5" aria-label="Voltar 5 segundos">−5 s</button><button class="btn btn-play" data-play aria-label="'+(v.on?'Pausar':'Tocar')+'">'+ic(v.on?'pause':'play')+'</button><button class="btn btn-ghost" data-by="5" aria-label="Avançar 5 segundos">+5 s</button></div>'};
   function mount3(root,init){
     const s=Object.assign({cur:0,v:[]},init),$=q=>root.querySelector(q);let iv;
     const sent=()=>s.v.filter(v=>v.a==='ok').length;
@@ -826,11 +837,15 @@ select.inp{appearance:auto}
     const lab={none:'sem áudio',up:'enviando',ok:'0:36',new:'nova'};
     const body=v=>v.a==='new'?'<div class="empty2"><b>Esta variante ainda não foi salva</b><span class="note">Salve o texto para enviar o áudio dela.</span></div>':
       v.a==='none'?'<div class="drop"><div class="ico">'+ic('upload')+'</div><h3><span class="desk-only">Arraste o áudio aqui</span></h3><span class="or desk-only">ou</span><button class="btn btn-outline" data-pick>Escolher arquivo</button><p class="note">MP3 ou M4A · até 50 MB'+(s.v.length>1?' · um áudio por variante':'')+'</p></div>':
-      '<div class="aud"><div class="top">'+ic('file')+'<div class="nm"><b>'+v.f+'</b><small>'+(v.a==='ok'?'0:36 · ':'')+mb(1.2)+'</small></div>'+(v.a==='ok'?'<button class="btn btn-ghost btn-sm" data-pick>Trocar</button>':'<button class="btn btn-ghost btn-sm" data-cancel>Cancelar</button>')+'</div>'+(v.a==='ok'?'<div>'+wave+'</div>':'<div class="upb" role="progressbar" aria-label="Envio do áudio" aria-valuenow="'+v.p+'"><i style="width:'+v.p+'%"></i></div><span class="note" role="status">Enviando… '+v.p+'%</span>')+'</div>';
+      '<div class="aud"><div class="top">'+ic('file')+'<div class="nm"><b>'+v.f+'</b><small>'+(v.a==='ok'?'0:36 · ':'')+mb(1.2)+'</small></div>'+(v.a==='ok'?'<button class="btn btn-ghost btn-sm" data-pick>Trocar</button>':'<button class="btn btn-ghost btn-sm" data-cancel>Cancelar</button>')+'</div>'+(v.a==='ok'?player(v):'<div class="upb" role="progressbar" aria-label="Envio do áudio" aria-valuenow="'+v.p+'"><i style="width:'+v.p+'%"></i></div><span class="note" role="status">Enviando… '+v.p+'%</span>')+'</div>';
     function draw(){const v=s.v[s.cur],busy=s.v.some(x=>x.a==='up'),dirty=s.v.some(x=>x.a==='new');
       root.innerHTML='<div class="p1 p3"><div class="wz-head"><div><div class="crumb" style="margin:0">'+ic('left')+'Textos</div><h1>Oliver Grant</h1></div><span class="count">#021</span></div>'+steps(3,true,32,10,bar())+(s.v.length>1?'<div><div class="vtabs" role="group" aria-label="Variante">'+s.v.map((x,i)=>'<button aria-pressed="'+(i===s.cur)+'" data-v="'+i+'">'+x.n+' <span class="count">'+lab[x.a]+'</span></button>').join('')+'</div></div>':'')+'<div>'+body(v)+(v.a==='new'?'':'<p class="rule">O áudio é salvo sozinho quando o envio termina.</p>')+'</div></div>'+
       '<div class="foot1 two"><span class="st '+(dirty?'dirty':'ok')+'" role="status">'+(dirty?'Mudanças não salvas':'Salvo')+'</span><span class="btns"><button class="btn btn-outline" data-save>Salvar</button><button class="btn btn-primary"'+(busy?' disabled':'')+'>Concluir</button></span></div>'}
-    root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,v=s.v[s.cur];
+    setInterval(()=>{const v=s.v.find(x=>x.on);if(!v||s.still)return;v.t=(v.t||0)+.25;if(v.t>=36){v.t=0;v.on=false}if(s.v[s.cur]===v)draw()},250);
+    root.addEventListener('click',e=>{const w=e.target.closest('[data-seek]');if(w){const r=w.getBoundingClientRect();s.v[s.cur].t=36*(e.clientX-r.left)/r.width;return draw()}
+      const b=e.target.closest('button');if(!b)return;const d=b.dataset,v=s.v[s.cur];
+      if('play'in d){s.still=false;v.on=!v.on;return draw()}
+      if(d.by){v.t=Math.max(0,Math.min(36,(v.t||0)+ +d.by));return draw()}
       if(d.step==='1')return document.querySelector('.sech').scrollIntoView({behavior:'smooth'});
       if(d.step==='2')return go2();
       if(d.v){s.cur=+d.v;return draw()}
@@ -843,7 +858,7 @@ select.inp{appearance:auto}
   mount3(document.getElementById('p3desk'),{v:[A('Sem contrações','ok'),A('Com contrações','none')]});
   mount3(document.getElementById('p3mob'),{v:[A('','none')]});
   mount3(document.getElementById('p3mob2'),{v:[A('Sem contrações','up',62),A('Com contrações','none')]});
-  mount3(document.getElementById('p3mob3'),{v:[A('','ok')]});
+  mount3(document.getElementById('p3mob3'),{still:true,v:[Object.assign(A('','ok'),{t:14,on:true})]});
   mount3(document.getElementById('p3mob4'),{cur:1,v:[A('Sem contrações','ok'),A('Com contrações','new')]});
   if(document.fonts)document.fonts.ready.then(()=>document.querySelectorAll('.tarea').forEach(t=>{t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}));
 })();

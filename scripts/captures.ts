@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { type Browser, chromium } from '@playwright/test';
+import { type Browser, chromium, type Page } from '@playwright/test';
 import { Client } from 'pg';
 import { startApp } from '../e2e/support/app';
 import { E2E_DB_NAME, E2E_ORIGIN, E2E_USER, testDatabaseUrl, withDatabase } from '../e2e/support/env';
@@ -22,11 +22,22 @@ type Target = {
   selector: string | undefined;
   name: string;
   click?: string;
+  // Passos depois de abrir a página, em ordem: `+Nome` clica no botão, `+/Nome` no link, `+?Nome` num botão que pode não existir (navegação sem recarregar, para o
+  // player seguir tocando) e `+~sem-audio` impede o navegador de baixar o áudio (estado de falha). Outros: `+~lento` atrasa
+  // as server functions em 6 s (carregando); `+~fim` leva a onda ao fim; `+~apagar-audio` tira o áudio das variantes no
+  // banco; `+~guardado` e `+~fila` põem no aparelho a fila de 1 ou 3 variantes e recarregam (o player volta pausado).
+  steps?: string[];
 };
 
 const slug = (text: string) => text.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '') || 'inicio';
 
 function parseTarget(rawArg: string): Target {
+  const plus = rawArg.indexOf('+');
+  if (plus !== -1) {
+    const steps = rawArg.slice(plus + 1).split('+');
+    const base = parseTarget(rawArg.slice(0, plus));
+    return { ...base, arg: rawArg, steps, name: `${base.name}-${steps.map(slug).join('-')}` };
+  }
   // `alvo>Nome do botão`: clica no botão antes de capturar (menus abertos).
   const gt = rawArg.indexOf('>');
   if (gt !== -1) {
@@ -81,6 +92,102 @@ const today = () => {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 };
 
+// As variantes com áudio da conta do seed, na ordem em que o seed as criou.
+async function seedPlayback(): Promise<{ userId: string; variantIds: string[] }> {
+  const client = new Client({ connectionString: withDatabase(testDatabaseUrl(), E2E_DB_NAME) });
+  await client.connect();
+  try {
+    const user = await client.query('select id from "user" where email = $1', [E2E_USER.email]);
+    const variants = await client.query(
+      `select v.id from text_variant v join text t on t.id = v.text_id
+       where t.user_id = $1 and v.audio_file_id is not null order by t.created_at, v.position`,
+      [user.rows[0].id],
+    );
+    return { userId: user.rows[0].id, variantIds: variants.rows.map((row) => row.id) };
+  } finally {
+    await client.end();
+  }
+}
+
+// O que `~apagar-audio` tirou do banco, devolvido ao fim da captura para as seguintes terem áudio.
+const restores: { id: string; audio_file_id: string }[] = [];
+
+async function restoreAudio() {
+  if (restores.length === 0) return;
+  const client = new Client({ connectionString: withDatabase(testDatabaseUrl(), E2E_DB_NAME) });
+  await client.connect();
+  try {
+    for (const row of restores.splice(0)) {
+      // biome-ignore lint/performance/noAwaitInLoops: poucas linhas, em sequência
+      await client.query('update text_variant set audio_file_id = $1 where id = $2', [row.audio_file_id, row.id]);
+    }
+  } finally {
+    await client.end();
+  }
+}
+
+async function runStep(page: Page, step: string) {
+  if (step === '~lento') {
+    await page.route(
+      (url) => url.pathname.startsWith('/_serverFn/'),
+      async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 6000));
+        await route.continue().catch(() => undefined);
+      },
+    );
+    return;
+  }
+  if (step === '~fim') {
+    await page.getByRole('slider', { name: 'Posição do áudio' }).focus();
+    await page.keyboard.press('End');
+    await page.waitForTimeout(1500);
+    return;
+  }
+  if (step === '~apagar-audio') {
+    // O cartão já buscou a URL (o toque a encontra pronta): o título do áudio é conhecido quando ele some.
+    await page.waitForTimeout(1500);
+    const client = new Client({ connectionString: withDatabase(testDatabaseUrl(), E2E_DB_NAME) });
+    await client.connect();
+    try {
+      const rows = (await client.query('select id, audio_file_id from text_variant where audio_file_id is not null'))
+        .rows;
+      for (const row of rows) restores.push(row);
+      await client.query('update text_variant set audio_file_id = null');
+    } finally {
+      await client.end();
+    }
+    return;
+  }
+  if (step === '~guardado' || step === '~fila') {
+    const { userId, variantIds } = await seedPlayback();
+    const saved = { userId, variantIds: variantIds.slice(0, step === '~fila' ? 3 : 1), index: 0, positionMs: 14_000 };
+    await page.evaluate((value) => {
+      sessionStorage.setItem('keep-player', '1');
+      localStorage.setItem('tea.player.v1', JSON.stringify(value));
+    }, saved);
+    await page.reload();
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(1200);
+    return;
+  }
+  if (step === '~sem-audio') {
+    await page.route(
+      (url) => url.origin !== E2E_ORIGIN && url.pathname.includes('/audio/'),
+      (route) => route.abort(),
+    );
+    return;
+  }
+  // `?Nome`: o botão só existe em alguns tamanhos (o menu recolhível, só no computador); onde falta, o passo é pulado.
+  const optional = step.startsWith('?');
+  const link = step.startsWith('/');
+  const name = link || optional ? step.slice(1) : step;
+  const target = page.getByRole(link ? 'link' : 'button', { name, exact: true }).first();
+  if (optional && (await target.count()) === 0) return;
+  await target.click();
+  // Tempo do áudio carregar e do desenho assentar.
+  await page.waitForTimeout(1200);
+}
+
 async function capture(browser: Browser, targets: Target[], outDir: string): Promise<string[]> {
   const files: string[] = [];
   for (const viewport of WIDTHS) {
@@ -100,6 +207,10 @@ async function capture(browser: Browser, targets: Target[], outDir: string): Pro
           });
           if (!response.ok()) throw new Error(`Login da conta do seed falhou (${response.status()}).`);
         }
+        // Cada captura começa sem o ponto que a anterior guardou no aparelho (o player volta pausado onde estava).
+        await context.addInitScript(() => {
+          if (sessionStorage.getItem('keep-player') === null) localStorage.removeItem('tea.player.v1');
+        });
         for (const target of targets) {
           // biome-ignore lint/performance/noAwaitInLoops: capturas em sequência
           const page = await context.newPage();
@@ -109,11 +220,16 @@ async function capture(browser: Browser, targets: Target[], outDir: string): Pro
             await page.getByRole('button', { name: target.click }).first().click();
             await page.getByRole('menu').waitFor();
           }
+          for (const step of target.steps ?? []) {
+            // biome-ignore lint/performance/noAwaitInLoops: os passos são em ordem
+            await runStep(page, step);
+          }
           const file = join(outDir, `${target.name}-${viewport.width}-${theme}.png`);
           if (target.selector === undefined) await page.screenshot({ path: file, fullPage: true });
           else await page.locator(target.selector).first().screenshot({ path: file });
           files.push(file);
           await page.close();
+          await restoreAudio();
         }
       } finally {
         await context.close();

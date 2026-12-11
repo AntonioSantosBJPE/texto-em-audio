@@ -113,8 +113,9 @@ it('celular: barra inferior com os quatro itens; menu lateral escondido por clas
   expect(links.map((l) => l.textContent)).toEqual(ITEMS);
   expect(links.filter((l) => l.getAttribute('aria-current') === 'page').map((l) => l.textContent)).toEqual(['Ajustes']);
   // O happy-dom não aplica CSS: confere as classes responsivas (conferidas no Chrome em 390 e 1280 px).
-  expect(bottom().className.split(/\s+/)).toContain('desk:hidden');
-  expect(sidebar().className.split(/\s+/)).toEqual(expect.arrayContaining(['hidden', 'desk:grid']));
+  // A barra e o mini-player formam uma pilha fixa; quem some no computador é a pilha.
+  expect(bottom().parentElement?.className.split(/\s+/)).toContain('desk:hidden');
+  expect(sidebar().className.split(/\s+/)).toEqual(expect.arrayContaining(['hidden', 'desk:flex']));
 });
 
 it.each(['/textos/novo', '/textos/abc/editar'])(

@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { normalizeTag } from '@/domain/tags';
 import type { TextDocument } from '@/domain/texts';
+import { getPlayer } from '@/shared/audio/player';
 import {
   applyServerIds,
   clearSuggestions,
@@ -146,6 +147,10 @@ export function useTextEditor({ source, onSaved, step, onStepChange }: EditorOpt
   // Os valores de partida moram no estado: o useForm os reaplica a cada desenho e voltaria ao inicial.
   const [defaults, setDefaults] = useState(initial);
   const form = useForm({ defaultValues: defaults });
+  // Variantes que o servidor tem: o que sumiu depois de um Salvar tem o áudio apagado, e o player o esquece.
+  const serverVariantIds = useRef<string[]>(
+    source.kind === 'edit' ? source.text.variants.map((variant) => variant.id) : [],
+  );
   const [meta, dispatch] = useReducer(reducer, {
     dirty: false,
     saving: false,
@@ -252,7 +257,17 @@ export function useTextEditor({ source, onSaved, step, onStepChange }: EditorOpt
     return false;
   }
 
+  function syncPlayer(text: TextDocument) {
+    const ids = text.variants.map((variant) => variant.id);
+    const player = getPlayer();
+    player?.forget(serverVariantIds.current.filter((id) => !ids.includes(id)));
+    // Título ou nome podem ter mudado; a reprodução segue, só o que a tela mostra se atualiza.
+    player?.refresh(ids);
+    serverVariantIds.current = ids;
+  }
+
   function cacheSaved(text: TextDocument) {
+    syncPlayer(text);
     const found = { status: 'found' as const, text };
     const previous = queryClient.getQueryData<{ userTags?: string[] }>(textKeys.detail(text.id));
     queryClient.setQueryData(textKeys.detail(text.id), {
@@ -331,6 +346,7 @@ export function useTextEditor({ source, onSaved, step, onStepChange }: EditorOpt
 
   // Troca o que está na tela pelo texto do servidor.
   function showServerText(text: TextDocument) {
+    syncPlayer(text);
     const values = valuesFromSource({ kind: 'edit', text });
     setDefaults(values);
     setSavedTranslationLanguage(values.translationLanguage);

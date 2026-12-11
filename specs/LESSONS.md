@@ -12,6 +12,20 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 
 ## Lições
 
+### 2026-12-11 · 1.4 · Comportamento certo sem teste que o segurasse
+
+- **Aconteceu:** a troca de conta em outra aba funcionava, mas o teste só simulava o dado guardado. O implementador relatou a falta
+  de segundo usuário como desvio, e a mutação do verificador passou verde.
+- **Mudar:** critério com dois usuários ou duas abas se prova com os dois de verdade (`e2e/support/second-user.ts`). Mesma família
+  da lição da 1.3.
+
+### 2026-12-11 · 1.4 · Gate vermelho sem explicação era teste lento, e reproduzir travou a máquina
+
+- **Aconteceu:** o teste que roda o ffmpeg passava de 5 s com a CPU ocupada. Para reproduzir, o orquestrador ocupou todos os
+  núcleos do computador do dono.
+- **Mudar:** teste que chama processo externo declara o próprio limite. Para reproduzir lentidão, restringir o teste a poucos
+  núcleos (`taskset`), nunca carregar a máquina.
+
 ### 2026-12-10 · 1.3 · Invalidação de consulta não era provada por teste nenhum
 
 - **Aconteceu:** tirar a invalidação da lista ou da busca depois de confirmar o áudio não derrubava teste: o loader refaz a
