@@ -380,8 +380,96 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .hint a{color:var(--foreground);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 </style>
 
-<!-- ================= DESVENDAR ================= -->
-<div class="grp">Desvendar<small>frase a frase · celular e desktop · interativo</small></div>
+<!-- ================= DESVENDAR 1.6 ================= -->
+<style>
+.x16 .studybar .ttl{min-width:0;flex:1}
+.x16 .studybar .ttl span,.x16 .dtop .back span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x16 .studybar .btn-icon,.x16 .ph-actions .btn-icon{width:44px;height:44px}
+.x16 .dtop{grid-template-columns:minmax(0,1fr) auto}
+.x16 .dtop .back{min-width:0}
+.x16 .cntb{border:1px solid var(--border);background:var(--card);color:var(--foreground);border-radius:99px;min-height:44px;padding:0 14px;font:500 13px var(--font-code);display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.x16 .cntb svg.i{width:14px;height:14px}
+.x16 .act{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.x16 .phone .act .btn{min-height:44px}
+.x16 .btn[aria-disabled=true]{opacity:.55;cursor:not-allowed}
+.x16 .why{font-size:13.5px;color:var(--muted-foreground);margin:-4px 0 14px}
+.x16 .sent{overflow-wrap:anywhere}
+.x16 .phone .sent{font:500 27px/1.35 var(--font-read);letter-spacing:-.01em;margin:18px 0 4px}
+.x16 .phone .sbar{flex:none}
+.x16 .nota span{white-space:pre-line}
+.x16 .ph-uv{overflow:auto}
+.x16 .flist li{grid-template-columns:24px 1fr}
+.x16 .flist li .n{font:500 11.5px var(--font-code);color:var(--muted-foreground)}
+.x16 .flist li,.x16 .lsheet li{overflow-wrap:anywhere}
+.x16 .flist li.cur{box-shadow:inset 3px 0 0 var(--phase-desvendar),var(--shadow)}
+.x16 .flist ol{max-height:540px}
+.x16 .lsheet{position:absolute;inset:auto 0 0;max-height:75%;background:var(--card);border-radius:22px 22px 0 0;padding:14px 14px 20px;display:flex;flex-direction:column;box-shadow:0 -10px 30px -10px rgba(0,0,0,.35)}
+.x16 .lsheet .hd{display:flex;align-items:center;justify-content:space-between;font:600 16px var(--font-ui);padding:0 6px 8px}
+.x16 .lsheet ol{list-style:none;margin:0;padding:0;overflow:auto}
+.x16 .lsheet li{display:grid;grid-template-columns:24px 1fr;gap:10px;padding:11px 8px;min-height:44px;border-radius:8px;font:400 15.5px/1.35 var(--font-read);cursor:pointer}
+.x16 .lsheet li.cur{background:var(--muted);box-shadow:inset 3px 0 0 var(--phase-desvendar);font-weight:500}
+.x16 .lsheet li .n{font:500 11.5px/1.9 var(--font-code);color:var(--muted-foreground)}
+.x16 .scrim{position:absolute;inset:0;background:rgba(20,16,12,.45)}
+.x16 .err{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid color-mix(in oklab,var(--destructive) 45%,transparent);border-radius:10px;padding:9px 12px;font-size:13.5px;margin-bottom:14px}
+.x16 .panel{width:340px;max-width:100%;padding:18px;border:1px solid var(--border)}
+.x16 .panel .sent{font:500 25px/1.35 var(--font-read);letter-spacing:-.01em;margin:6px 0 4px}
+.x16 .empty{text-align:center;padding:26px 8px;display:grid;gap:8px;justify-items:center}
+.x16 .empty b{font:500 20px/1.25 var(--font-read)}
+.x16 .done{text-align:center;margin:auto;padding:26px 10px}
+.x16 .done .ok{width:54px;height:54px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;background:color-mix(in oklab,var(--phase-desvendar) 14%,transparent);color:var(--phase-desvendar)}
+.x16 .done h3{font:500 24px/1.25 var(--font-read);margin:0 0 18px}
+</style>
+<div class="grp">Entrega 1.6 · Desvendar<small>só o que existe agora: ouvir, traduzir, ler a nota e trocar de frase<br>interativo · clique no computador para usar ← → espaço e T</small></div>
+<div class="x16">
+<div class="shot" style="width:100%"><span class="cap">Desktop · modo foco, sem o menu</span>
+<div class="deskwrap"><div class="ds desk" data-u="desk"></div></div></div>
+<div class="stage" style="margin-top:18px">
+  <div class="shot"><span class="cap">Celular · “3 / 8” abre a lista de frases</span><div class="ds phone" data-u="phone"></div></div>
+  <div class="shot"><span class="cap">Celular · lista de frases aberta</span><div class="ds phone" data-u="phone" data-open="1"></div></div>
+  <div class="shot"><span class="cap">Celular · depois da última frase</span><div class="ds phone" data-u="phone" data-end="1"></div></div>
+</div>
+<div class="grp">Estados</div>
+<div class="stage">
+  <div class="shot"><span class="cap">Frase sem tradução e sem nota</span><div class="ds panel"><p class="sent">It is a good day for soup!</p><div class="mini"><i></i></div><div class="act"><button class="btn btn-outline btn-sm"><svg class="i"><use href="#i-vol"/></svg>Ouvir</button></div><p class="why">Esta frase ainda não tem tradução.</p></div></div>
+  <div class="shot"><span class="cap">Frase sem marcação · o resto funciona</span><div class="ds panel"><p class="sent">We do not mind the weather.</p><div class="mini"><i></i></div><div class="act"><button class="btn btn-outline btn-sm" aria-disabled="true"><svg class="i"><use href="#i-vol"/></svg>Ouvir</button><button class="btn btn-outline btn-sm"><svg class="i"><use href="#i-eye"/></svg>Mostrar tradução</button></div><p class="why">Esta frase ainda não foi marcada no áudio.</p><p class="trans hidden"><span>Nós não nos importamos com o tempo.</span></p></div></div>
+  <div class="shot"><span class="cap">Variante sem áudio</span><div class="ds panel"><p class="sent">We do not mind the weather.</p><div class="mini"><i></i></div><div class="act"><button class="btn btn-outline btn-sm" aria-disabled="true"><svg class="i"><use href="#i-vol"/></svg>Ouvir</button><button class="btn btn-outline btn-sm"><svg class="i"><use href="#i-eye"/></svg>Mostrar tradução</button></div><p class="why">Ainda não há áudio para ouvir.</p><p class="trans hidden"><span>Nós não nos importamos com o tempo.</span></p></div></div>
+  <div class="shot"><span class="cap">Áudio demorando · aparece depois de 0,3 s</span><div class="ds panel"><p class="sent">It is a good day for soup!</p><div class="mini"><i></i></div><div class="act"><button class="btn btn-outline btn-sm" aria-busy="true"><svg class="i"><use href="#i-vol"/></svg>Carregando…</button><button class="btn btn-outline btn-sm"><svg class="i"><use href="#i-eye"/></svg>Mostrar tradução</button></div><p class="trans hidden"><span>É um bom dia para uma sopa!</span></p></div></div>
+  <div class="shot"><span class="cap">Não tocou · some ao tocar ou trocar de frase</span><div class="ds panel"><p class="sent">The soup is not ready yet.</p><div class="mini"><i></i></div><div class="act"><button class="btn btn-outline btn-sm"><svg class="i"><use href="#i-vol"/></svg>Ouvir</button><button class="btn btn-outline btn-sm"><svg class="i"><use href="#i-eye"/></svg>Mostrar tradução</button></div><div class="err" role="alert"><span>Não foi possível tocar. Confira a conexão.</span><button class="btn btn-outline btn-sm">Tentar de novo</button></div><p class="trans hidden"><span>A sopa ainda não está pronta.</span></p></div></div>
+  <div class="shot"><span class="cap">Variante sem frases (pela URL)</span><div class="ds panel"><div class="empty"><b>Este texto ainda não tem frases</b><p class="note">Adicione as frases para começar a estudar.</p><button class="btn btn-primary btn-sm">Adicionar frases</button><button class="btn btn-ghost btn-sm">Voltar ao texto</button></div></div></div>
+  <div class="shot"><span class="cap">Não carregou</span><div class="ds panel"><div class="empty"><b>Não foi possível carregar o texto</b><p class="note">Confira a conexão e tente de novo.</p><button class="btn btn-outline btn-sm">Tentar de novo</button><button class="btn btn-ghost btn-sm">Voltar para Textos</button></div></div></div>
+  <div class="shot"><span class="cap">Não existe, foi apagado ou é de outra conta</span><div class="ds panel"><div class="empty"><b>Texto não encontrado</b><p class="note">Ele pode ter sido apagado.</p><button class="btn btn-outline btn-sm">Voltar para Textos</button></div></div></div>
+</div>
+</div>
+<script>
+(function(){
+const I=id=>'<svg class="i"><use href="#'+id+'"/></svg>';
+const S=[["It is raining, so we are staying home.","Está chovendo, então vamos ficar em casa.",2.6],
+["I am reading a book and my brother is playing chess.","Eu estou lendo um livro e meu irmão está jogando xadrez.",3.8,"Presente contínuo: to be + verbo com -ing.\nAqui, o que cada um está fazendo agora."],
+["We do not mind the weather.","Nós não nos importamos com o tempo.",2.1,"“Mind” como verbo é importar-se. “I don't mind” = “não me importo”."],
+["It is a good day for soup!","É um bom dia para uma sopa!",2.4],
+["My mother is cutting the carrots,","Minha mãe está cortando as cenouras,",2.5],
+["and she is singing an old song.","e está cantando uma música antiga.",2.4],
+["The soup is not ready yet.","A sopa ainda não está pronta.",2.5,"“Not ... yet” = “ainda não”. O “yet” vai para o fim."],
+["I am hungry, but I can wait.","Estou com fome, mas posso esperar.",2.9]];
+document.querySelectorAll('[data-u]').forEach(el=>{const desk=el.dataset.u==='desk';let k=2,show=false,open=!!el.dataset.open,end=!!el.dataset.end;
+ const items=()=>S.map((s,i)=>'<li data-i="'+i+'" class="'+(i===k&&!end?'cur':'')+'"><span class="n">'+String(i+1).padStart(2,'0')+'</span><span>'+s[0]+'</span></li>').join('');
+ function body(){const s=S[k];return '<p class="sent" '+(desk?'':'style="margin-top:18px"')+'>'+s[0]+'</p><div class="mini"><i class="m"></i></div><div class="act"><button class="btn btn-outline '+(desk?'btn-sm':'')+'" data-a="play">'+I('i-vol')+'Ouvir</button><button class="btn btn-outline '+(desk?'btn-sm':'')+'" data-a="rev" aria-pressed="'+show+'">'+I('i-eye')+(show?'Esconder tradução':'Mostrar tradução')+'</button></div><p class="trans'+(show?'':' hidden')+'" data-a="rev"><span>'+s[1]+'</span></p>'+(s[3]?'<div class="nota"><b>Nota</b><span>'+s[3]+'</span></div>':'')}
+ const done='<div class="done"><div class="ok">'+I('i-check')+'</div><h3>Você chegou ao fim das '+S.length+' frases</h3><button class="btn btn-primary" style="width:100%;height:46px">Voltar ao texto</button><button class="btn btn-ghost" data-a="again" style="width:100%;margin-top:6px;height:44px">Ver de novo</button></div>';
+ const prog=(h)=>'<div class="prog-thin"'+(h||'')+'><i style="width:'+(end?100:(k+1)/S.length*100)+'%"></i></div>';
+ function draw(){
+  el.innerHTML=desk?'<div class="dtop"><div class="back"><button class="btn btn-ghost btn-icon" aria-label="Voltar ao texto">'+I('i-left')+'</button><span>A Rainy Saturday</span><small>#002 · DESVENDAR · SEM CONTRAÇÕES</small></div></div><div class="dv-body"><aside class="flist"><div class="hd"><span>Frases</span><span>'+(end?S.length:k+1)+' / '+S.length+'</span></div>'+prog()+'<ol>'+items()+'</ol></aside><main class="dv-main">'+(end?done:'<div class="uv">'+body()+'<div class="dv-foot"><span></span><div class="row" style="gap:6px"><button class="btn btn-ghost btn-icon" data-a="prev" aria-label="Anterior"'+(k?'':' aria-disabled="true"')+'>'+I('i-left')+'</button><button class="btn btn-primary" data-a="next">'+(k===S.length-1?'Concluir':'Próxima')+I('i-right')+'</button></div></div><div class="keys"><span><span class="kbd">←</span> <span class="kbd">→</span> frase</span><span><span class="kbd">espaço</span> ouvir</span><span><span class="kbd">T</span> tradução</span></div></div>')+'</main></div>'
+  :'<div class="sbar"><span>9:41</span><span>●●●</span></div><div class="studybar"><button class="btn btn-ghost btn-icon" aria-label="Voltar ao texto">'+I('i-left')+'</button><div class="ttl"><small>#002 · SEM CONTRAÇÕES</small><span>A Rainy Saturday</span></div>'+(end?'<span style="width:44px"></span>':'<button class="cntb" data-a="list" aria-label="Frase '+(k+1)+' de '+S.length+', abrir a lista">'+(k+1)+' / '+S.length+I('i-down')+'</button>')+'</div>'+prog(' style="margin:2px 16px 0"')+(end?'<div class="ph-uv">'+done+'</div>':'<div class="ph-uv">'+body()+'</div><div class="ph-actions"><button class="btn btn-ghost btn-icon" data-a="prev" aria-label="Anterior"'+(k?'':' aria-disabled="true"')+'>'+I('i-left')+'</button><button class="btn btn-primary" data-a="next">'+(k===S.length-1?'Concluir':'Próxima')+I('i-right')+'</button></div>')+(open?'<div class="scrim" data-a="close"></div><div class="lsheet"><div class="hd">Frases<button class="btn btn-ghost" data-a="close">Fechar</button></div><ol>'+items()+'</ol></div>':'');
+  el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a));
+  el.querySelectorAll('li[data-i]').forEach(l=>l.onclick=()=>{k=+l.dataset.i;show=false;open=false;end=false;draw()})}
+ function act(a){if(a==='play'){const m=el.querySelector('.m');if(!m)return;m.style.transition='none';m.style.width='0';void m.offsetWidth;m.style.transition='width '+S[k][2]+'s linear';m.style.width='100%';return}
+  if(a==='rev'){if(end)return;show=!show}else if(a==='next'){if(end)return;if(k===S.length-1)end=true;else{k++}show=false}else if(a==='prev'){if(end)end=false;else if(k)k--;show=false}else if(a==='again'){end=false;k=0;show=false}else if(a==='list')open=true;else if(a==='close')open=false;draw()}
+ if(desk){let here=false;document.addEventListener('pointerdown',e=>{here=el.contains(e.target)},true);document.addEventListener('keydown',e=>{if(!here||e.ctrlKey||e.metaKey||e.altKey)return;const a={ArrowRight:'next',ArrowLeft:'prev',t:'rev',T:'rev',' ':'play'}[e.key];if(a){e.preventDefault();e.stopImmediatePropagation();act(a)}},true)}
+ draw()});
+})();
+</script>
+
+<div class="grp">Como o Desvendar fica depois<small>seletor de modos e “Ir para Praticar” (1.7) · sessão e meta (1.9) · cards (Fase 2)</small></div>
+
 
 <div class="shot" style="width:100%"><span class="cap">Desvendar · desktop (modo foco)</span>
 <div class="deskwrap"><div class="ds desk">

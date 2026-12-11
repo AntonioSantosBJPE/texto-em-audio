@@ -350,6 +350,143 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .desk.collapsed .side-nav .brand{padding:0 0 18px;flex-direction:column;gap:8px}
 </style>
 
+<!-- ================= 1.6 ================= -->
+<style>
+.grp{font:500 26px/1.15 'Literata',serif;margin:30px 0 4px;text-align:center}
+.grp small{display:block;font:500 12px/1.5 'JetBrains Mono',monospace;opacity:.65;margin-top:6px;letter-spacing:.02em}
+.x16 button{font-family:inherit}
+.x16 .crumb,.x16 .chev{cursor:pointer}
+.x16 .dtitle{overflow-wrap:anywhere}
+.x16 .src{color:inherit;display:inline-flex;align-items:center;gap:4px;text-underline-offset:3px}
+.x16 .vtabs{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:3px;background:var(--muted);border-radius:10px;padding:3px;margin:14px 0}
+.x16 .vtabs button{min-height:44px;border:0;background:none;border-radius:7px;padding:6px 8px;color:var(--muted-foreground);font:600 12.5px/1.25 var(--font-ui);cursor:pointer;overflow-wrap:anywhere}
+.x16 .vtabs button[aria-checked=true]{background:var(--card);color:var(--foreground);box-shadow:var(--shadow)}
+.x16 .vtabs small{display:block;font:500 10.5px var(--font-code);margin-top:2px}
+.x16 .phasec .badge{margin-bottom:10px}
+.x16 .need{display:grid;gap:10px;border-top:1px solid var(--border);margin-top:16px;padding-top:14px;font-size:13.5px;color:var(--muted-foreground)}
+.x16 .need b{color:var(--foreground)}
+.x16 .stats{grid-template-columns:repeat(2,1fr)}
+.x16 .frb{display:grid;grid-template-columns:24px 1fr auto;gap:10px;width:100%;min-height:44px;padding:11px 6px;border:0;border-bottom:1px solid var(--border);background:none;color:inherit;text-align:left;align-items:start}
+.x16 button.frb{cursor:pointer}
+.x16 button.frb:hover{background:var(--muted)}
+.x16 .frb.on{background:var(--highlight-soft)}
+.x16 .frb .n,.x16 .frb .tm{font:500 11.5px var(--font-code);color:var(--muted-foreground);padding-top:5px}
+.x16 .frb .tm{display:flex;align-items:center;gap:5px}
+.x16 .frb .tm svg.i{width:13px;height:13px}
+.x16 .frb .o{display:block;font:400 16.5px/1.4 var(--font-read);overflow-wrap:anywhere}
+.x16 .frb .t{display:block;font:italic 400 13.5px/1.4 var(--font-read);color:var(--muted-foreground);margin-top:2px;overflow-wrap:anywhere}
+.x16 .frb .dotn{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--phase-desvendar);margin-left:6px;vertical-align:middle}
+.x16 .nt{padding:12px 14px}
+.x16 .nt .h{display:flex;width:100%;min-height:32px;align-items:center;justify-content:space-between;border:0;background:none;color:inherit;padding:0;font:600 14px var(--font-ui);cursor:pointer}
+.x16 .nt .h svg.i{transition:transform .15s}.x16 .nt.open .h svg.i{transform:rotate(180deg)}
+.x16 .nt:not(.open) .md{max-height:42px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 50%,transparent);mask-image:linear-gradient(#000 50%,transparent)}
+.x16 .md{font:400 14px/1.5 var(--font-ui);color:var(--muted-foreground);overflow-wrap:anywhere}
+.x16 .md>*{margin:0 0 8px}.x16 .md>*:last-child{margin:0}
+.x16 .md h4{font:600 15px/1.3 var(--font-ui);color:var(--foreground)}
+.x16 .md b{color:var(--foreground)}
+.x16 .md ul,.x16 .md ol{padding-left:20px}
+.x16 .md a{color:var(--foreground);text-underline-offset:3px}
+.x16 .md blockquote{border-left:3px solid var(--border);padding-left:10px}
+.x16 .md code{font:500 12.5px var(--font-code);background:var(--muted);border-radius:4px;padding:1px 5px}
+.x16 .err{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid color-mix(in oklab,var(--destructive) 45%,transparent);border-radius:10px;padding:9px 12px;font-size:13.5px;margin-bottom:8px}
+.x16 .main{min-width:0}
+.x16 .side{display:grid;gap:14px;min-width:0}
+.x16 .phone .scroll{overflow:auto}
+.x16 .btn{min-height:32px}
+.x16 .panel{width:340px;max-width:100%;padding:16px;border:1px solid var(--border)}
+.x16 .empty{text-align:center;padding:26px 8px;display:grid;gap:8px;justify-items:center}
+.x16 .empty b{font:500 20px/1.25 var(--font-read)}
+.x16 .sk{background:var(--muted);border-radius:8px;height:var(--h,16px);width:var(--w,100%);margin-bottom:10px}
+.x16 .mp{border-top:1px solid var(--border);background:var(--card);padding:8px 14px;display:flex;align-items:center;gap:10px;font:500 14px var(--font-read)}
+.x16 .mp small{display:block;font:500 10.5px var(--font-code);color:var(--muted-foreground)}
+.x16 .mp u{text-underline-offset:3px}
+</style>
+
+<div class="grp">Entrega 1.6 · Detalhe do texto<small>só o que existe agora: Desvendar, frases, áudio e notas<br>clique nas variantes, nas frases e nas notas</small></div>
+<div class="x16">
+<div class="shot" style="width:100%"><span class="cap">Desktop · duas variantes completas</span>
+<div class="deskwrap"><div class="ds desk" style="grid-template-columns:210px 1fr">
+  <nav class="side-nav">
+    <div class="brand"><span class="full">Texto em <em>Áudio</em></span></div>
+    <a><svg class="i"><use href="#i-home"/></svg><span class="lbl">Hoje</span></a>
+    <a class="on"><svg class="i"><use href="#i-book"/></svg><span class="lbl">Textos</span></a>
+    <a><svg class="i"><use href="#i-head"/></svg><span class="lbl">Ouvir</span></a>
+    <a><svg class="i"><use href="#i-sliders"/></svg><span class="lbl">Ajustes</span></a>
+  </nav>
+  <div data-d='{"layout":"desk"}'></div>
+</div></div></div>
+
+<div class="stage" style="margin-top:18px">
+  <div class="shot"><span class="cap">Celular · role para ver tudo</span>
+  <div class="ds phone"><div class="sbar"><span>9:41</span><span>●●●</span></div><div class="scroll"><div data-d='{}'></div></div>
+  <nav class="bnav"><a><svg class="i"><use href="#i-home"/></svg>Hoje</a><a class="on"><svg class="i"><use href="#i-book"/></svg>Textos</a><a><svg class="i"><use href="#i-head"/></svg>Ouvir</a><a><svg class="i"><use href="#i-sliders"/></svg>Ajustes</a></nav></div></div>
+
+  <div class="shot"><span class="cap">Celular · frase tocando · mini-player abre o Detalhe</span>
+  <div class="ds phone"><div class="sbar"><span>9:41</span><span>●●●</span></div><div class="scroll" data-top="430"><div data-d='{"playing":1}'></div></div>
+  <div class="mp"><button class="btn btn-play" style="width:40px;height:40px" aria-label="Pausar"><svg class="i" style="width:16px;height:16px"><use href="#i-pause"/></svg></button><div><u>A Rainy Saturday</u><small>0:05 / 0:24</small></div></div>
+  <nav class="bnav"><a><svg class="i"><use href="#i-home"/></svg>Hoje</a><a class="on"><svg class="i"><use href="#i-book"/></svg>Textos</a><a><svg class="i"><use href="#i-head"/></svg>Ouvir</a><a><svg class="i"><use href="#i-sliders"/></svg>Ajustes</a></nav></div></div>
+</div>
+
+<div class="grp">Estados<small>a ação principal de cada caso e o que falta no cadastro</small></div>
+<div class="stage">
+  <div class="shot"><span class="cap">Sem frases · a ação principal vira completar</span><div class="ds panel" data-p='{"need":"sentences","phase":0}'></div></div>
+  <div class="shot"><span class="cap">Sem áudio · dá para desvendar lendo</span><div class="ds panel" data-p='{"need":"audio","phase":0}'></div></div>
+  <div class="shot"><span class="cap">Marcação pela metade</span><div class="ds panel" data-p='{"need":"marking","phase":1}'></div></div>
+  <div class="shot"><span class="cap">Praticando, Dominando e Concluído · o modo que existe</span><div class="ds panel" data-p='{"phase":3}'></div></div>
+  <div class="shot"><span class="cap">Quatro variantes · nome longo quebra linha</span><div class="ds panel" id="v4"></div></div>
+  <div class="shot"><span class="cap">Frases: sem tradução e sem marcação (não é botão)</span><div class="ds panel" id="fmix"></div></div>
+  <div class="shot"><span class="cap">Não tocou</span><div class="ds panel" id="ferr"></div></div>
+  <div class="shot"><span class="cap">Notas abertas · sem notas, o bloco não aparece</span><div class="ds panel" id="nopen"></div></div>
+  <div class="shot"><span class="cap">HTML, imagem e tabela nas notas viram texto ou link</span><div class="ds panel"><div class="card nt open"><button class="h">Notas do texto<svg class="i"><use href="#i-down"/></svg></button><div class="md"><p>&lt;b&gt;negrito em HTML&lt;/b&gt;</p><p><a href="#">mapa da cidade</a> (era uma imagem)</p><p>| tempo | uso |</p></div></div></div></div>
+  <div class="shot"><span class="cap">Arquivado · continua dando para estudar</span><div class="ds panel"><div class="dk">#005 · INGLÊS → PORTUGUÊS · ARQUIVADO</div><div class="dtitle">A Quiet Harbor</div><div class="row"><span class="tag">exemplo</span><span class="tag">viagem</span></div></div></div>
+  <div class="shot"><span class="cap">Carregando</span><div class="ds panel"><div class="sk" style="--w:40%"></div><div class="sk" style="--h:34px;--w:80%"></div><div class="sk" style="--h:150px"></div><div class="sk" style="--h:60px"></div></div></div>
+  <div class="shot"><span class="cap">Não carregou</span><div class="ds panel"><div class="empty"><b>Não foi possível carregar o texto</b><p class="note">Confira a conexão e tente de novo.</p><button class="btn btn-outline btn-sm">Tentar de novo</button></div></div></div>
+  <div class="shot"><span class="cap">Não existe, foi apagado ou é de outra conta</span><div class="ds panel"><div class="empty"><b>Texto não encontrado</b><p class="note">Ele pode ter sido apagado.</p><button class="btn btn-outline btn-sm">Voltar para Textos</button></div></div></div>
+</div>
+</div>
+
+<script>
+(function(){
+const I=id=>'<svg class="i"><use href="#'+id+'"/></svg>';
+const V=[{name:'Sem contrações',s:[
+["It is raining, so we are staying home.","Está chovendo, então vamos ficar em casa."],
+["I am reading a book and my brother is playing chess.","Eu estou lendo um livro e meu irmão está jogando xadrez.",1],
+["We do not mind the weather.","Nós não nos importamos com o tempo.",1],
+["It is a good day for soup!","É um bom dia para uma sopa!"],
+["My mother is cutting the carrots,","Minha mãe está cortando as cenouras,"],
+["and she is singing an old song.","e está cantando uma música antiga."],
+["The soup is not ready yet.","A sopa ainda não está pronta.",1],
+["I am hungry, but I can wait.","Estou com fome, mas posso esperar."]]}];
+V.push({name:'Com contrações',s:V[0].s.map(([a,b,c])=>[a.replace(/\b(I) am/g,"I'm").replace(/\b(it|It|she) is/g,"$1's").replace(/we are/,"we're").replace('do not',"don't").replace('is not',"isn't").replace('brother is',"brother's").replace('mother is',"mother's"),b,c])});
+const T=[0,2.6,6.4,8.5,10.9,13.4,15.8,18.3];
+const PH=[['Novo','p-novo'],['Desvendando','p-des'],['Praticando','p-pra'],['Dominando','p-dom'],['Concluído','p-con']];
+const MD='<h4>Foco do texto</h4><p><b>Presente contínuo</b>: <code>to be</code> + verbo com <code>-ing</code>, para o que acontece agora.</p><ul><li>It <b>is raining</b>.</li><li>She <b>is singing</b>.</li></ul><blockquote>Na fala, a forma curta é a mais comum.</blockquote><p>Mais exemplos em <a href="#">exemplo.com</a>.</p>';
+const tabs=(names,cur,miss)=>'<div class="vtabs" role="radiogroup" aria-label="Variante" style="--cols:'+(names.length===3?1:2)+'">'+names.map((n,i)=>'<button role="radio" aria-checked="'+(i===cur)+'" data-v="'+i+'">'+n+(miss&&miss[i]?'<small>'+miss[i]+'</small>':'')+'</button>').join('')+'</div>';
+const fr=(x,i,on,tm)=>{const el=tm===false?'div':'button';return '<'+el+' class="frb'+(on?' on':'')+'" data-i="'+i+'"><span class="n">'+String(i+1).padStart(2,'0')+'</span><span><span class="o">'+x[0]+(x[2]?'<span class="dotn" title="tem nota"></span>':'')+'</span>'+(x[1]?'<span class="t">'+x[1]+'</span>':'')+'</span><span class="tm">'+(tm===false?'sem tempo':I(on?'i-vol':'i-play')+'0:'+T[i].toFixed(1).padStart(4,'0'))+'</span></'+el+'>'};
+const phase=(p,need)=>{const steps=['Desvendar','Praticar','Dominar','Concluído'].map((n,i)=>'<div class="step '+['p-des','p-pra','p-dom','p-con'][i]+(i+1<p?' done':i+1===p?' cur':'')+'"><span class="dot"></span>'+n+'</div>').join('');
+ const N={audio:['Falta o áudio.','Você pode ler e ver as traduções. Para ouvir as frases, envie o áudio.','Enviar áudio'],marking:['Falta marcar 3 de 8 frases.','As frases sem marcação ainda não podem ser ouvidas.','Marcar frases']}[need];
+ return '<div class="card phasec"><span class="badge '+PH[p][1]+'">'+PH[p][0]+'</span><div class="stepper">'+steps+'</div>'+(need==='sentences'?'<div class="need" style="border:0;margin-top:8px"><span><b>Este texto ainda não tem frases.</b> Adicione as frases para começar a estudar.</span></div><button class="btn btn-primary cta" style="margin-top:4px">Adicionar frases</button>':'<button class="btn btn-primary cta">'+(p===0?'Começar a desvendar':'Desvendar')+'</button>')+(N?'<div class="need"><span><b>'+N[0]+'</b> '+N[1]+'</span><button class="btn btn-outline btn-sm" style="justify-self:start">'+N[2]+'</button></div>':'')+'</div>'};
+const stats='<div class="stats" style="margin:0"><div><b>8</b><span>frases</span></div><div><b>0:24</b><span>de áudio</span></div></div>';
+const notes=o=>'<div class="card nt'+(o?' open':'')+'"><button class="h" aria-expanded="'+!!o+'">Notas do texto'+I('i-down')+'</button><div class="md">'+MD+'</div></div>';
+const head='<div class="row between" style="margin-bottom:8px"><div class="crumb" style="margin:0">'+I('i-left')+'Textos</div><button class="btn btn-outline btn-sm">'+I('i-edit')+'Editar</button></div><div class="dk">#002 · INGLÊS → PORTUGUÊS · <a class="src" href="#">'+I('i-link')+'exemplo.com</a></div><div class="dtitle">A Rainy Saturday</div><div class="row"><span class="tag">exemplo</span><span class="tag">casa</span></div>';
+document.querySelectorAll('[data-d]').forEach(el=>{const o=JSON.parse(el.dataset.d);let v=0,on=o.playing?1:-1,open=false,tmr;
+ const draw=()=>{const list='<div class="slabel"><span>Frases · 8</span><span>toque para ouvir</span></div><div>'+V[v].s.map((x,i)=>fr(x,i,i===on)).join('')+'</div>';
+  el.innerHTML=o.layout==='desk'?'<div class="dmain"><div class="main">'+head+'<div style="max-width:380px">'+tabs(V.map(x=>x.name),v)+'</div>'+list+'</div><div class="side">'+phase(0)+stats+notes(open)+'</div></div>':head+tabs(V.map(x=>x.name),v)+'<div class="side">'+phase(0)+stats+notes(open)+'</div>'+list;
+  el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{v=+b.dataset.v;on=-1;draw()});
+  el.querySelectorAll('button.frb').forEach(b=>b.onclick=()=>{on=+b.dataset.i;draw();clearTimeout(tmr);tmr=setTimeout(()=>{on=-1;draw()},2200)});
+  el.querySelector('.nt .h').onclick=()=>{open=!open;draw()}};draw()});
+document.querySelectorAll('[data-top]').forEach(e=>e.scrollTop=+e.dataset.top);
+document.querySelectorAll('[data-p]').forEach(e=>{const o=JSON.parse(e.dataset.p);e.innerHTML=phase(o.phase,o.need)});
+document.getElementById('v4').innerHTML=tabs(['Sem contrações','Com contrações','Versão lenta gravada para iniciantes','Britânico'],0,['','falta marcação','falta áudio','sem frases']);
+document.getElementById('fmix').innerHTML=fr(V[0].s[0],0)+fr([V[0].s[1][0],'',1],1)+fr(V[0].s[2],2,false,false)+fr([V[0].s[3][0],''],3,false,false);
+document.getElementById('ferr').innerHTML='<div class="err" role="alert"><span>Não foi possível tocar. Confira a conexão.</span><button class="btn btn-outline btn-sm">Tentar de novo</button></div>'+fr(V[0].s[0],0)+fr(V[0].s[1],1);
+document.getElementById('nopen').innerHTML=notes(true);
+document.querySelectorAll('.panel .nt .h').forEach(b=>b.onclick=()=>b.parentElement.classList.toggle('open'));
+})();
+</script>
+
+<div class="grp">Como a tela fica depois<small>Praticar, escutas (1.7) · Dominar, mudar de fase, histórico (1.8) · tempo de estudo (1.9)</small></div>
+
 <div class="shot" style="width:100%"><span class="cap">Detalhe do texto · desktop · botão discreto no topo do menu recolhe</span>
 <div class="deskwrap"><div class="ds desk">
   <nav class="side-nav">
@@ -466,7 +603,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 </div>
 
 <script>
-(function(){const d=document.querySelector('.desk'),t=document.getElementById('navtog');
+(function(){const d=document.getElementById('navtog').closest('.desk'),t=document.getElementById('navtog');
 function set(c){d.classList.toggle('collapsed',c);t.setAttribute('aria-expanded',!c);t.title=c?'Expandir menu':'Recolher menu';t.setAttribute('aria-label',t.title);try{localStorage.setItem('nav-collapsed',c?'1':'0')}catch(e){}}
 let c=false;try{c=localStorage.getItem('nav-collapsed')==='1'}catch(e){}
 set(c);t.onclick=()=>set(!d.classList.contains('collapsed'));})();

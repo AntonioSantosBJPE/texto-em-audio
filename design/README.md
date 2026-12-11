@@ -97,6 +97,7 @@ Referência visual: `design-system.html`.
 3. **Textos:** lista em cartões, busca, filtros por fase e tag, novo texto.
 4. **Detalhe do texto:** fases, ação principal da fase atual,
    atalhos para os outros modos, variantes, números, frases, notas, histórico.
+   Na 1.6: fase, Desvendar, variantes, frases, áudio e notas; o resto entra com a entrega que o cria.
 5. **Novo/editar texto:** assistente em passos
    (1. texto e frases → 2. traduções e notas → 3. áudio, que vira "áudio e marcação" na 1.5),
    podendo salvar no meio e continuar depois.
@@ -114,6 +115,11 @@ Referência visual: `design-system.html`.
   na ordem), preenche só as vazias, marca cada uma como "sugerida" e pode ser desfeito antes de salvar.
 - Marcação: começa em 0.75×; a última frase fecha sozinha no fim do áudio;
   ajustar o fim de uma frase move o início da seguinte.
+- Detalhe: o cartão da lista e o mini-player abrem o Detalhe; a edição abre pelo botão Editar e pelo menu "⋯".
+  Modo que ainda não existe não aparece, nem desligado. O que falta no cadastro aparece na variante aberta, com o
+  atalho para completar; sem áudio ou sem marcação ainda dá para desvendar.
+- Desvendar: a tradução começa escondida em cada frase; espaço ouve, ← → trocam de frase, T mostra a tradução.
+  No celular, o contador abre a lista de frases.
 - Playlist: a fila começa **embaralhada** por padrão; cada áudio concluído
   conta +1 escuta no respectivo texto.
 - Ajustes salvam automaticamente (sem botão Salvar): o aviso de salvo some em 3 s;
@@ -123,11 +129,11 @@ Referência visual: `design-system.html`.
 
 ### Telas desenhadas (rascunho v0.1)
 - `telas/hoje-praticar.html` — Hoje e Praticar.
-- `telas/detalhe-texto.html` — Detalhe do texto e autoavaliação.
+- `telas/detalhe-texto.html` — Detalhe do texto (1.6, estados e como fica depois) e autoavaliação.
 - `telas/textos-login-ajustes.html` — Textos, Login e Ajustes.
 - `telas/cadastro.html` — Novo texto: passos 1 e 2 e envio do áudio do passo 3.
 - `telas/marcacao.html` — Passo 3: ouvir, marcar e ajustar os tempos.
-- `telas/desvendar-dominar.html` — Desvendar e Dominar.
+- `telas/desvendar-dominar.html` — Desvendar (1.6, estados e como fica depois) e Dominar.
 - `telas/ouvir.html` — Montar a fila, tocando e mini-player.
 
 ## Etapa 4 — Telas da Fase 2 (Cards e Dicionário)
