@@ -1,5 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { filePattern, groupLoad, listE2eFiles, missingDurations, parseDurations, splitGroups } from './e2e-groups';
 
@@ -161,5 +163,33 @@ describe('linha de comando', () => {
     expect(seeded.map((lines) => lines.filter((line) => !line.startsWith('--')).sort())).toEqual(
       plain.map((lines) => lines.filter((line) => line !== filePattern('0-seed')).sort()),
     );
+  });
+});
+
+describe('listE2eFiles', () => {
+  it('entra em subpasta e distingue dois arquivos de mesmo nome em pastas diferentes', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'e2e-groups-'));
+    try {
+      mkdirSync(join(dir, 'a'));
+      mkdirSync(join(dir, 'b', 'fundo'), { recursive: true });
+      for (const path of ['topo.e2e.ts', 'a/mesmo.e2e.ts', 'b/mesmo.e2e.ts', 'b/fundo/x.e2e.ts', 'a/apoio.ts']) {
+        writeFileSync(join(dir, path), '');
+      }
+      const found = listE2eFiles(dir);
+      expect(found).toEqual(['a/mesmo', 'b/fundo/x', 'b/mesmo', 'topo']);
+      expect(splitGroups(found, {}, 3).flat().sort()).toEqual(found);
+      const paths = found.map((name) => `/repo/e2e/${name}.e2e.ts`);
+      for (const name of found) {
+        expect(paths.filter((path) => new RegExp(filePattern(name), 'i').test(path))).toEqual([
+          `/repo/e2e/${name}.e2e.ts`,
+        ]);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('o log do CI de arquivo em subpasta vira chave pelo caminho', () => {
+    expect(parseDurations('  ✓  1 [chromium] › e2e/pasta/x.e2e.ts:3:1 › t (2.0s)')).toEqual({ 'pasta/x': 2 });
   });
 });

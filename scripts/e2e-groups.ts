@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 // Divide os arquivos de e2e em grupos de duração parecida (um por máquina do CI). O `--shard` do Playwright
 // divide pelo número de testes em ordem alfabética e deixaria quase toda a marcação no mesmo grupo.
-// Durações em segundos por arquivo (nome sem `.e2e.ts`), medidas no CI e guardadas em `e2e-durations.json`.
+// Durações em segundos por arquivo (caminho relativo a `e2e/`, sem `.e2e.ts`: `marcacao` ou `pasta/marcacao`), medidas no CI e guardadas em `e2e-durations.json`.
 
 export type Durations = Record<string, number>;
 
@@ -12,8 +12,10 @@ const SUFFIX = '.e2e.ts';
 const SEED_FILE = '0-seed';
 
 export function listE2eFiles(dir = E2E_DIR): string[] {
-  return readdirSync(dir)
-    .filter((entry) => entry.endsWith(SUFFIX))
+  // Recursivo, como o `testMatch` do Playwright (`**/*.e2e.ts`): arquivo em subpasta também entra num grupo.
+  return readdirSync(dir, { recursive: true, encoding: 'utf8' })
+    .map((entry) => entry.split('\\').join('/'))
+    .filter((entry) => entry.endsWith(SUFFIX) && !entry.split('/').includes('node_modules'))
     .map((entry) => entry.slice(0, -SUFFIX.length))
     .sort();
 }
@@ -58,7 +60,7 @@ export function filePattern(name: string): string {
 // Soma, por arquivo, os testes aprovados de um log de `playwright test` (reporter list) do CI.
 export function parseDurations(...logs: string[]): Durations {
   const totals: Durations = {};
-  const line = /✓\s+\d+ \[chromium\] › e2e\/([\w-]+)\.e2e\.ts:\d+.*\(([\d.]+)(ms|s|m)\)\s*$/;
+  const line = /✓\s+\d+ \[chromium\] › e2e\/([\w/-]+)\.e2e\.ts:\d+.*\(([\d.]+)(ms|s|m)\)\s*$/;
   const unit = { ms: 0.001, s: 1, m: 60 } as const;
   for (const log of logs) {
     for (const text of log.split('\n')) {
