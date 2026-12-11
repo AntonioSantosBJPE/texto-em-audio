@@ -8,7 +8,7 @@ Situação: aprovado pelo dono em 2026-12-11.
 
 ## Fase 1: regras e servidor
 
-- [ ] **T01** Regras puras em `src/domain`: marcar, fechar, buracos, desfazer, recomeçar e ajustar.
+- [x] **T01** Regras puras em `src/domain`: marcar, fechar, buracos, desfazer, recomeçar e ajustar.
   · feito quando: C-01 · prova: C-01
 - [ ] **T02** Tempos nas operações das frases: corrigir, juntar, dividir, apagar, dividir de novo e copiar.
   · feito quando: C-02 · prova: C-02
