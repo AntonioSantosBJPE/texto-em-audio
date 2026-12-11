@@ -1,12 +1,10 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { memo } from 'react';
 import type { TextSummary } from '@/domain/texts';
-import { cn } from '@/shared/lib/utils';
+import { PhaseBars } from '@/shared/components/phase-bars';
+import { PHASE_INFO } from '@/shared/lib/phases';
 import { Badge } from '@/shared/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu';
-import { PHASE_INFO } from './phases';
-
-const BAR_COLORS = ['bg-phase-desvendar', 'bg-phase-praticar', 'bg-phase-dominar', 'bg-phase-concluido'] as const;
 
 export const cardLinkId = (id: string) => `text-link-${id}`;
 export const cardActionsId = (id: string) => `text-actions-${id}`;
@@ -20,16 +18,6 @@ const INCOMPLETE_LABEL = {
 export function sentencesLabel(count: number): string {
   if (count === 0) return 'sem frases';
   return count === 1 ? '1 frase' : `${count} frases`;
-}
-
-function PhaseBars({ filled }: { filled: number }) {
-  return (
-    <div aria-hidden className="flex gap-[3px] max-desk:hidden">
-      {BAR_COLORS.map((color, index) => (
-        <i key={color} className={cn('h-[5px] w-[18px] rounded-[2px] bg-muted', index < filled && color)} />
-      ))}
-    </div>
-  );
 }
 
 export type CardActions = {

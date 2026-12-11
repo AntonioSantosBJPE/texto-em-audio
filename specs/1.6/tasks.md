@@ -12,11 +12,11 @@ Situação: plano aprovado pelo dono em 11/12/2026; fase 1 em andamento.
 
 ## Fase 1: Detalhe
 
-- [ ] **T01** Regras puras em `src/domain`: o que falta por variante, variante e frase da URL.
+- [x] **T01** Regras puras em `src/domain`: o que falta por variante, variante e frase da URL.
   · feito quando: casos de borda cobertos e mutação manual derruba os testes · prova: C-01
-- [ ] **T02** Feature `study`: leitura do texto no servidor, consulta e seed com Markdown.
+- [x] **T02** Feature `study`: leitura do texto no servidor, consulta e seed com Markdown.
   · feito quando: banco cobre arquivado, outro usuário e id inválido · prova: C-02, C-03
-- [ ] **T03** Fase e barras em `shared`; `react-markdown` e o componente de notas.
+- [x] **T03** Fase e barras em `shared`; `react-markdown` e o componente de notas.
   · feito quando: lista igual à de antes e notas seguras · prova: C-05
 - [ ] **T04** Tela Detalhe: estados, variante na URL, ouvir frase, falha e demora.
   · feito quando: confere com o protótipo · prova: C-04, C-06, C-07, C-20

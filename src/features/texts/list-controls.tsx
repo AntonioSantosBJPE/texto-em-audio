@@ -2,6 +2,7 @@ import { ArrowDownUp, ChevronDown, Plus, Search, X } from 'lucide-react';
 import type { FormEvent, RefObject } from 'react';
 import { type ListFilters, TEXT_ORDERS, type TextOrder } from '@/domain/text-list';
 import { PHASES, type Phase } from '@/domain/texts';
+import { PHASE_INFO } from '@/shared/lib/phases';
 import { cn } from '@/shared/lib/utils';
 import {
   DropdownMenu,
@@ -13,7 +14,6 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu';
-import { PHASE_INFO } from './phases';
 
 // Classes literais (o Tailwind só gera o que lê no texto); o CSP barra `style=` inline.
 const PHASE_COLOR: Record<Phase, string> = {
