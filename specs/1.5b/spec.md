@@ -45,6 +45,12 @@ Autorizadas pelo dono em 2026-12-11:
    arquivos afetados".
 2. §8, CI: "e2e (Postgres e Garage como serviços)" passa a "e2e em quatro grupos (Postgres e Garage em cada um)".
 
+## Limites aceitos (registrados na verificação)
+
+- O `0-seed` confere o seed antes de qualquer teste mexer no banco, então roda primeiro. É a única dependência de ordem.
+- Quebra fora da área mexida só aparece no CI do PR.
+- O axe da marcação troca o tema na página já aberta. O HTML que o servidor entrega no tema escuro é coberto pelos outros testes de axe.
+
 ## Critérios
 
 - **C-01** No PR, do início do primeiro grupo ao fim do check `e2e`, até 4 min em três execuções seguidas. Prova: tempos do GitHub.

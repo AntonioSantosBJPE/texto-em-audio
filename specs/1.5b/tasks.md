@@ -20,13 +20,20 @@ Situação: aprovado pelo dono em 2026-12-11.
 
 | Critério | Prova | Estado |
 |---|---|---|
-| C-02 | `scripts/e2e-groups.test.ts` (N de 1 a 5, nenhum grupo vazio com 4, diferença dentro do maior arquivo) e `playwright test --list` por grupo: 31 + 63 + 52 + 42 = 188 testes em 29 arquivos (191 menos os 3 que sobraram dos 4 de axe, que viraram 1) | ok no código; a contagem do CI fica para o PR |
+| C-02 | `scripts/e2e-groups.test.ts` (N de 1 a 5, nenhum grupo vazio com 4, diferença dentro do maior arquivo) e `playwright test --list` por grupo: 31 + 63 + 52 + 42 = 188 testes em 29 arquivos (191 menos os 3 que sobraram dos 4 de axe, que viraram 1) | ok; o CI conta os mesmos 188 |
 | C-03 | teste unitário do arquivo novo, sem duração | ok |
 | C-06 | mutação conferida por teste mexido (relatório da T03) | ok |
 | C-07 | `pnpm e2e e2e/<arquivo>.e2e.ts` e `.claude/rules/testing.md` | ok |
-| C-01, C-04, C-05 | tempos do GitHub e PR descartável | pendente (dono faz o push) |
+| C-01 | execução 48809413908: 3 min 14 s; as três seguidas estão no PR | ok na primeira, as outras no PR |
+| C-04 | PR descartável (execução 48806694031): um teste quebrado deixou o grupo 4 e o `e2e` vermelhos; execução cancelada (48806633298) também reprovou o `e2e` | ok |
+| C-05 | mesma execução, com os arquivos embaralhados (semente 7): só o teste quebrado falhou. O `0-seed` fica fora do embaralhado | ok |
 
 ## Despachos
 
 - 2026-12-11: dono aprovou o plano, a suíte inteira só no CI e as duas mudanças na `arquitetura.md`.
 - Implementador (Sonnet) em T01 a T05: feito, sem push.
+- A prova do CI achou um defeito: arquivo de e2e novo reprovava o gate, porque o teste do script dependia da lista atual. Corrigido em
+  `3540e84`.
+- Verificador (contexto novo): nada bloqueia. Corrigidos: total de grupos com uma fonte só, arquivo em subpasta, tabela de afetados,
+  corte do MP3 em quadro válido e foco sem relógio.
+- Na primeira execução o grupo 3 perdeu 3 min 20 s no espelho do `apt`. O Chromium passou a ser instalado sem ele.
