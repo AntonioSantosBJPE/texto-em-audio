@@ -3,6 +3,7 @@ import { audioFixture, longMp3, TRACK_AUDIO_ELEMENTS } from './support/audio-fil
 import { login } from './support/auth';
 import { resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
+import { createSecondUser, removeSecondUser, SECOND_USER } from './support/second-user';
 import { createText } from './support/texts';
 
 test.setTimeout(90_000);
@@ -238,6 +239,51 @@ test.describe('C-14: sair, sessão vencida e outra conta', () => {
     await login(page);
     await expect(MINI(page)).toContainText('Sessão vence');
     await expect(MINI(page).getByRole('button', { name: 'Tocar' })).toBeVisible();
+  });
+
+  test('outra conta entra por outra aba: a aba que tocava para, solta o áudio e apaga o guardado', async ({
+    page,
+    context,
+  }) => {
+    await page.addInitScript(TRACK_AUDIO_ELEMENTS);
+    await removeSecondUser();
+    createSecondUser();
+    try {
+      await login(page);
+      await textWithAudio(page, 'Título da primeira conta', longMp3('primeira-conta.mp3'));
+      await card(page).getByRole('button', { name: 'Tocar' }).click();
+      await expect(card(page).getByRole('button', { name: 'Pausar' })).toBeVisible();
+      const menu = page.getByRole('navigation', { name: 'Menu lateral' });
+      await menu.getByRole('link', { name: 'Textos', exact: true }).click();
+      await expect(MINI(page)).toContainText('Título da primeira conta');
+      expect(await readStore(page)).not.toBeNull();
+
+      // Outra aba do mesmo navegador: o cookie é um só, então entrar como a segunda conta troca a sessão desta aba também.
+      await context.clearCookies();
+      const other = await context.newPage();
+      await other.goto('/login');
+      await other.getByLabel('E-mail').fill(SECOND_USER.email);
+      await other.getByLabel('Senha', { exact: true }).fill(SECOND_USER.password);
+      await other.getByRole('button', { name: 'Entrar' }).click();
+      await other.waitForURL((url) => !url.pathname.startsWith('/login'));
+
+      // A primeira aba só percebe ao navegar.
+      await menu.getByRole('link', { name: 'Ajustes' }).click();
+      await expect(page.getByRole('heading', { name: 'Ajustes', level: 1 })).toBeVisible();
+      await menu.getByRole('link', { name: 'Textos', exact: true }).click();
+      await expect(page.getByRole('heading', { name: 'Textos', level: 1 })).toBeVisible();
+      await expect(MINI(page)).toHaveCount(0);
+      await expect(page.getByText('Título da primeira conta')).toHaveCount(0);
+      const element = await page.evaluate(() => {
+        const first = (window as unknown as { __audios: HTMLAudioElement[] }).__audios[0];
+        return { paused: first?.paused, src: first?.getAttribute('src') ?? '' };
+      });
+      expect(element.paused, 'o áudio parou').toBe(true);
+      expect(element.src, 'a URL assinada foi solta').toBe('');
+      expect(await readStore(page), 'o guardado da primeira conta foi apagado').toBeNull();
+    } finally {
+      await removeSecondUser();
+    }
   });
 
   test('o que está guardado de outra conta não volta e é apagado', async ({ page }) => {
