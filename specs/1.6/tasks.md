@@ -8,7 +8,7 @@ Para todos os agentes: testes com `VITEST_MAX_WORKERS=6 nice -n 19`, uma suíte 
 arquivos afetados (`.claude/rules/testing.md`). Antes de mutar, commit ou cópia do arquivo; nunca `git checkout` sobre trabalho não
 commitado. Nenhum texto de terceiros nem dado pessoal.
 
-Situação: **aguardando o ok do dono**.
+Situação: plano aprovado pelo dono em 11/12/2026; fase 1 em andamento.
 
 ## Fase 1: Detalhe
 
@@ -55,4 +55,4 @@ Situação: **aguardando o ok do dono**.
 
 ## Despachos
 
-- (vazio)
+- 11/12: T01 a T03 ao implementer (Sonnet)

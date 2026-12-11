@@ -169,7 +169,7 @@ Cada tipo de estado tem um lugar só.
 | Estado | Onde |
 |---|---|
 | Dados do servidor | TanStack Query (`queries.ts` da feature) |
-| Filtros, critério da playlist, posição no Desvendar, passo do cadastro | URL (search params validados com Zod) |
+| Filtros, critério da playlist, posição no Desvendar, variante aberta, passo do cadastro | URL (search params validados com Zod) |
 | Tema e menu recolhido | cookie (lido no SSR) |
 | Player e fila em reprodução | motor em `shared/audio`; fila no localStorage do aparelho |
 | Coisas passageiras (tradução revelada, menu aberto) | `useState` |
@@ -184,7 +184,7 @@ Cada tipo de estado tem um lugar só.
 ### SSR
 
 - Ligado no geral (Hoje, Textos, Ajustes).
-- Telas que dependem do áudio (estudo, Ouvir) usam `ssr: 'data-only'`.
+- Telas com áudio também usam SSR: o motor é inerte no servidor.
 
 ### Player
 

@@ -1,9 +1,9 @@
 # 1.6: Detalhe do texto e Desvendar
 
-Porte: grande (proposto; o backlog dizia médio) · Cumpre: arquitetura.md §1 (Fronteiras), §3 (Reprodução), §4 (Estado, SSR), §6 (Navegador)
+Porte: grande · Cumpre: arquitetura.md §1 (Fronteiras), §3 (Reprodução), §4 (Estado, SSR), §6 (Navegador)
 e ideia.md §3 (Desvendar) · Protótipos: `design/telas/detalhe-texto.html` e `design/telas/desvendar-dominar.html`, blocos "Entrega 1.6"
 
-Situação: **aguardando o ok do dono** (protótipo, spec, plano e dúvidas D1 a D12).
+Situação: aprovada pelo dono em 11/12/2026 (protótipos, spec, plano e as recomendações D1 a D12).
 
 ## Objetivo
 
@@ -132,7 +132,7 @@ da lista, do mini-player e do fim do cadastro. Não há tabela nem migração.
 - O recarregar no painel de fim volta à última frase.
 - Como na 1.5, depois de ouvir a frase de outro texto, o áudio que tocava antes sai do mini-player.
 
-## Mudanças na arquitetura (pedem autorização)
+## Mudanças na arquitetura (autorizadas em 11/12/2026, aplicadas)
 
 1. §4, SSR: trocar "Telas que dependem do áudio (estudo, Ouvir) usam `ssr: 'data-only'`" por "Telas com áudio também usam SSR: o motor é
    inerte no servidor". A linha igual em `.claude/rules/frontend.md` muda junto.
