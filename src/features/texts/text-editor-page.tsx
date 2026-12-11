@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
+import { Link, useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import type { TextDocument } from '@/domain/texts';
@@ -47,7 +47,16 @@ export function TextEditorPage() {
   const step: Step = useRouterState({
     select: (state) => editorSearch.parse((state.resolvedLocation ?? state.location).search).passo ?? 1,
   });
+  const modo = useRouterState({
+    select: (state) => editorSearch.parse((state.resolvedLocation ?? state.location).search).modo,
+  });
+  const marking = step === 3 && modo === 'marcar';
   const navigate = useNavigate();
+  const router = useRouter();
+  // Esta abertura do modo empilhou uma entrada no histórico: sair volta uma. Recarregar dentro do modo não empilha, e aí
+  // sair troca a entrada, para o Voltar não cair no mesmo modo de novo.
+  const markingPushed = useRef(false);
+  if (!marking) markingPushed.current = false;
   // ID do texto desta abertura: nasce aqui para "Novo texto" e vale até sair da tela (o UUID v7 é do navegador).
   const [session, setSession] = useState(() => ({ id: textId ?? newId(), from: textId }));
   if (session.from !== textId) {
@@ -96,6 +105,20 @@ export function TextEditorPage() {
     } else if (next !== null) void goStep(next);
   }
 
+  function changeMarking(on: boolean, options: { replace?: boolean } = {}) {
+    if (textId === undefined) return;
+    const params = { textId };
+    if (on) {
+      markingPushed.current = true;
+      void navigate({ to: '/textos/$textId/editar', params, search: { passo: 3, modo: 'marcar' } });
+    } else if (markingPushed.current && options.replace !== true) {
+      markingPushed.current = false;
+      router.history.back();
+    } else {
+      void navigate({ to: '/textos/$textId/editar', params, search: { passo: 3 }, replace: true });
+    }
+  }
+
   // "Concluir": o que foi gravado já não pede aviso ao sair.
   function finish() {
     dirty.current = false;
@@ -114,6 +137,9 @@ export function TextEditorPage() {
         onFinish={finish}
         step={step}
         onStepChange={(next, options) => void goStep(next, options)}
+        marking={marking}
+        onMarkingChange={changeMarking}
+        markOffsetMs={'status' in data && data.status === 'found' ? data.markOffsetMs : undefined}
         onDirtyChange={trackDirty}
         uploadGuard={uploads}
       />

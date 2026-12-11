@@ -70,7 +70,7 @@ beforeEach(() => {
     if (input.revision !== theirs.revision) return { status: 'conflict', currentRevision: theirs.revision };
     return { status: 'saved', text: echoSaved(input), timingsDiscarded: [] };
   });
-  load.mockResolvedValue({ status: 'found', text: theirs, userTags: [] });
+  load.mockResolvedValue({ status: 'found', text: theirs, userTags: [], markOffsetMs: 150 });
 });
 afterEach(() => {
   cleanup();

@@ -66,18 +66,29 @@ export async function countArchived(): Promise<number> {
 }
 
 // A marcação pela tela vem de outros testes; aqui o teste parte de tempos já gravados, na ordem das frases da variante.
-export async function setTimings(title: string, timings: [number, number][]) {
+export async function setTimings(title: string, timings: ([number, number] | null)[]) {
   await withClient(async (client, owner) => {
     const rows = await client.query(
       `select s.id from sentence s join text_variant v on v.id = s.variant_id join text t on t.id = v.text_id
        where t.title = $1 and t.user_id = ${owner} order by s.position`,
       [title],
     );
-    await Promise.all(
-      rows.rows.map((row, index) => {
-        const [start, end] = timings[index] ?? [null, null];
-        return client.query('update sentence set start_ms = $1, end_ms = $2 where id = $3', [start, end, row.id]);
-      }),
+    for (const [index, row] of rows.rows.entries()) {
+      const [start, end] = timings[index] ?? [null, null];
+      // biome-ignore lint/performance/noAwaitInLoops: um cliente só: as consultas vão uma de cada vez
+      await client.query('update sentence set start_ms = $1, end_ms = $2 where id = $3', [start, end, row.id]);
+    }
+  });
+}
+
+// Os tempos gravados das frases, na ordem delas.
+export async function readTimings(title: string): Promise<[number | null, number | null][]> {
+  return withClient(async (client, owner) => {
+    const rows = await client.query(
+      `select s.start_ms, s.end_ms from sentence s join text_variant v on v.id = s.variant_id join text t on t.id = v.text_id
+       where t.title = $1 and t.user_id = ${owner} order by s.position`,
+      [title],
     );
+    return rows.rows.map((row) => [row.start_ms, row.end_ms]);
   });
 }

@@ -6,7 +6,7 @@ import { useCssVar } from '@/shared/lib/use-css-var';
 const WAVE_BARS = 200;
 
 // 1.000 pontos viram 200 barras finas (o maior de cada grupo), como no protótipo.
-function wavePath(peaks: readonly number[]): string {
+export function wavePath(peaks: readonly number[]): string {
   const group = Math.max(1, Math.floor(peaks.length / WAVE_BARS));
   let out = '';
   for (let bar = 0; bar < WAVE_BARS; bar++) {
@@ -17,7 +17,7 @@ function wavePath(peaks: readonly number[]): string {
   return out;
 }
 
-function Bars({ path, className }: { path: string; className: string }) {
+export function Bars({ path, className }: { path: string; className: string }) {
   return (
     <svg aria-hidden viewBox={`0 0 ${WAVE_BARS} 72`} preserveAspectRatio="none" className={className}>
       <path d={path} fill="currentColor" />

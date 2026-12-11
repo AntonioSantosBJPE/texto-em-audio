@@ -1,6 +1,7 @@
 import { useForm } from '@tanstack/react-form';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useReducer, useRef, useState } from 'react';
+import { MARK_OFFSET_DEFAULT } from '@/domain/settings';
 import { normalizeTag } from '@/domain/tags';
 import type { TextDocument } from '@/domain/texts';
 import { getPlayer } from '@/shared/audio/player';
@@ -271,11 +272,13 @@ export function useTextEditor({ source, onSaved, step, onStepChange }: EditorOpt
 
   function cacheSaved(text: TextDocument) {
     syncPlayer(text);
-    const found = { status: 'found' as const, text };
-    const previous = queryClient.getQueryData<{ userTags?: string[] }>(textKeys.detail(text.id));
+    const previous = queryClient.getQueryData<{ userTags?: string[]; markOffsetMs?: number }>(textKeys.detail(text.id));
+    const fresh = queryClient.getQueryData<{ markOffsetMs?: number }>(textKeys.newData());
     queryClient.setQueryData(textKeys.detail(text.id), {
-      ...found,
+      status: 'found' as const,
+      text,
       userTags: mergeTags(previous?.userTags ?? [], text.tags),
+      markOffsetMs: previous?.markOffsetMs ?? fresh?.markOffsetMs ?? MARK_OFFSET_DEFAULT,
     });
     queryClient.setQueryData<{ userTags: string[] } | undefined>(textKeys.newData(), (data) =>
       data === undefined ? data : { ...data, userTags: mergeTags(data.userTags, text.tags) },

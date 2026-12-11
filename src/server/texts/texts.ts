@@ -32,8 +32,16 @@ export type SaveTextResult =
   | { status: 'conflict'; currentRevision: number }
   | { status: 'not-found' };
 
-export type NewTextData = { language: Language; translationLanguage: Language; userTags: string[] };
-export type TextForEdit = { status: 'found'; text: TextDocument; userTags: string[] } | { status: 'not-found' };
+export type NewTextData = {
+  language: Language;
+  translationLanguage: Language;
+  userTags: string[];
+  // O desconto da marcação (Ajustes) viaja junto: o texto salvo pela primeira vez já abre a marcação com ele.
+  markOffsetMs: number;
+};
+export type TextForEdit =
+  | { status: 'found'; text: TextDocument; userTags: string[]; markOffsetMs: number }
+  | { status: 'not-found' };
 
 type TextRow = typeof textTable.$inferSelect;
 
@@ -121,6 +129,7 @@ export async function readNewTextData(db: Executor, userId: string): Promise<New
     language: settings.defaultTextLanguage,
     translationLanguage: settings.defaultTranslationLanguage,
     userTags: await listUserTags(db, userId),
+    markOffsetMs: settings.markOffsetMs,
   };
 }
 
@@ -131,7 +140,8 @@ export async function readTextForEdit(db: Executor, userId: string, id: string):
   if (!UUID.test(id)) return { status: 'not-found' };
   const text = await readText(db, userId, id);
   if (!text) return { status: 'not-found' };
-  return { status: 'found', text, userTags: await listUserTags(db, userId) };
+  const [userTags, settings] = await Promise.all([listUserTags(db, userId), readSettings(db, userId)]);
+  return { status: 'found', text, userTags, markOffsetMs: settings.markOffsetMs };
 }
 
 // Todos os textos do usuário, arquivados inclusive (`archived`): a lista mostra os ativos e conta os arquivados, a

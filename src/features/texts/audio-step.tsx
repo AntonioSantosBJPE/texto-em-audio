@@ -23,7 +23,7 @@ function tabCaption(variant: VariantState, audio: TextAudio | undefined, uploadi
 }
 
 // Envio em andamento (a falha não conta: ela tem o cartão dela).
-const isUploading = (entry: AudioUploads['state'][string] | undefined) =>
+export const isUploading = (entry: AudioUploads['state'][string] | undefined) =>
   entry?.upload !== undefined && entry.upload.phase !== 'failed';
 
 function VariantTabs({

@@ -136,6 +136,8 @@ export const editorSearch = z.object({
     .transform((value): 2 | 3 => (Number(value) === 3 ? 3 : 2))
     .optional()
     .catch(undefined),
+  // `?passo=3&modo=marcar`: o modo de marcar, dentro do passo 3. Qualquer outro valor é ignorado.
+  modo: z.literal('marcar').optional().catch(undefined),
 });
 
 // O servidor confere de novo os limites que o navegador já conferiu (arquivo, duração e onda).

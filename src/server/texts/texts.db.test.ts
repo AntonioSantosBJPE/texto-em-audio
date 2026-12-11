@@ -783,6 +783,7 @@ describe('textos (banco)', () => {
         language: 'en',
         translationLanguage: 'pt-BR',
         userTags: [],
+        markOffsetMs: 150,
       });
       await getDb()
         .insert(userSettings)
@@ -793,6 +794,7 @@ describe('textos (banco)', () => {
         language: 'fr',
         translationLanguage: 'de',
         userTags: ['a', 'b'],
+        markOffsetMs: 150,
       });
     });
 
@@ -803,7 +805,10 @@ describe('textos (banco)', () => {
         status: 'found',
         text: mine,
         userTags: ['x', 'y'],
+        markOffsetMs: 150,
       });
+      await getDb().insert(userSettings).values({ userId: me, markOffsetMs: 275 });
+      expect(await readTextForEdit(getDb(), me, mine.id)).toMatchObject({ markOffsetMs: 275 });
       expect(await readTextForEdit(getDb(), other, mine.id)).toEqual({ status: 'not-found' });
       expect(await readTextForEdit(getDb(), me, newId())).toEqual({ status: 'not-found' });
       expect(await readTextForEdit(getDb(), me, 'nao-e-uuid')).toEqual({ status: 'not-found' });

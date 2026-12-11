@@ -389,6 +389,13 @@ describe('?passo= da edição', () => {
     [{ passo: 'abc' }, {}],
     [{ passo: '' }, {}],
     [{}, {}],
+    [
+      { passo: 3, modo: 'marcar' },
+      { passo: 3, modo: 'marcar' },
+    ],
+    [{ modo: 'marcar' }, { modo: 'marcar' }],
+    [{ passo: 3, modo: 'outro' }, { passo: 3 }],
+    [{ passo: 3, modo: 1 }, { passo: 3 }],
   ])('%j vira %j', (raw, expected) => {
     expect(editorSearch.parse(raw)).toEqual(expected);
   });

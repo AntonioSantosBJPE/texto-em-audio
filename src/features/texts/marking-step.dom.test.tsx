@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TextAudio } from '@/domain/audio';
 import type { TextDocument } from '@/domain/texts';
-import { configurePlayer, getPlayer, resetPlayer } from '@/shared/audio/player';
+import { configurePlayer, getPlayer, getPlayer as player, resetPlayer } from '@/shared/audio/player';
 import { audio, createRig, type Rig, settle } from '@/shared/audio/player-test-kit';
 import { newId } from '@/shared/lib/id';
 import { echoSaved, savedText } from './editor-fixtures';
@@ -70,6 +70,7 @@ function build(marked: number, count = 6): TextDocument {
 
 function Harness({ source, initial }: { source: TextDocument; initial: Step }) {
   const [step, setStep] = useState<Step>(initial);
+  const [marking, setMarking] = useState(false);
   return (
     <TextEditor
       source={{ kind: 'edit', text: source }}
@@ -80,8 +81,10 @@ function Harness({ source, initial }: { source: TextDocument; initial: Step }) {
         if (options.next !== null) setStep(options.next);
       }}
       onStepChange={setStep}
+      marking={marking}
       onMarkingChange={(on) => {
         if (on) markingRequests += 1;
+        setMarking(on);
       }}
     />
   );
@@ -414,5 +417,212 @@ describe('avisos', () => {
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
     await user.click(button('Nova variante'));
     expect(screen.getByText('O áudio e a marcação não são copiados.')).toBeTruthy();
+  });
+});
+
+// ---- A tela de marcar ----
+
+// O passo 3 comum fica no DOM, escondido: só vale o que está fora do que tem `hidden`.
+const shown = (text: string) => {
+  const found = screen.getAllByText(text).filter((element) => element.closest('[hidden]') === null);
+  if (found.length !== 1) throw new Error(`"${text}" apareceu ${found.length} vezes`);
+  return found[0];
+};
+const main = () => document.getElementById('mark-main') as HTMLButtonElement;
+
+async function openMarking(source = build(0)) {
+  const user = u();
+  rig.element.durationSeconds = 36;
+  renderEditor(source);
+  await user.click(button(/^(Marcar frases|Continuar da frase)/));
+  await act(async () => {
+    await settle();
+    rig.element.loaded();
+    await settle();
+  });
+  return user;
+}
+
+const pressSpace = async (target: Element | Window = window, init: KeyboardEventInit = {}) => {
+  await act(async () => {
+    fireEvent.keyDown(target, { code: 'Space', key: ' ', ...init });
+    await settle();
+    rig.element.startPlayback();
+    await settle();
+  });
+};
+
+// Aperta o botão como o dedo: o instante vale quando ele desce.
+const pointerDown = async (at: number) => {
+  rig.element.currentTime = at;
+  await act(async () => {
+    fireEvent.pointerDown(main(), { button: 0, pointerType: 'mouse' });
+    await settle();
+  });
+};
+const rowTime = (original: string) => within(row(original)).queryByText(/\d:\d\d\.\d – /)?.textContent ?? null;
+
+describe('C-11, C-13: marcando no computador', () => {
+  it('abre pausada com o foco no botão principal, a 0,75×, e esconde o resto da tela', async () => {
+    await openMarking();
+    expect(screen.getByRole('button', { name: 'Voltar ao passo 3' })).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(main()));
+    expect(main().textContent).toContain('Começar');
+    expect(player()?.getSnapshot()).toMatchObject({ marking: true, rate: 0.75, status: 'paused' });
+    expect(screen.getByRole('button', { name: '0,75×' }).getAttribute('aria-pressed')).toBe('true');
+    // O passo 3 comum fica escondido: não há duas barras de passos na árvore de acessibilidade.
+    expect(screen.queryByRole('button', { name: /^Texto e frases/ })).toBeNull();
+  });
+
+  it('o instante vale quando o botão desce, não quando solta, e o clique que vem depois não marca de novo', async () => {
+    await openMarking();
+    await pressSpace();
+    expect(main().textContent).toContain('Fim da frase 1');
+    rig.element.currentTime = 5;
+    await act(async () => {
+      fireEvent.pointerDown(main(), { button: 0, pointerType: 'mouse' });
+      await settle();
+    });
+    // O dedo ainda está no botão e o áudio segue: o clique que vem ao soltar já lê outra posição.
+    rig.element.currentTime = 9;
+    await act(async () => {
+      fireEvent.pointerUp(main(), { pointerType: 'mouse' });
+      fireEvent.click(main());
+      await settle();
+    });
+    expect(shown('1/6 frases marcadas')).toBeTruthy();
+    // 5 s menos 150 ms × 0,75 de atraso do dedo.
+    expect(rowTime('Um\\.')).toBe('0:00.0 – 0:04.9');
+  });
+
+  it('Enter no botão focado (sem ponteiro) marca uma vez', async () => {
+    const user = await openMarking();
+    await pressSpace();
+    rig.element.currentTime = 5;
+    main().focus();
+    await user.keyboard('{Enter}');
+    expect(shown('1/6 frases marcadas')).toBeTruthy();
+  });
+
+  it('o espaço com o foco em "Pausar" marca e não aciona o botão', async () => {
+    const user = await openMarking();
+    await pressSpace();
+    const pause = screen.getByRole('button', { name: 'Pausar' });
+    pause.focus();
+    rig.element.currentTime = 5;
+    await user.keyboard(' ');
+    expect(shown('1/6 frases marcadas')).toBeTruthy();
+    expect(player()?.getSnapshot().status).toBe('playing');
+  });
+
+  it('segurar o espaço conta uma vez só', async () => {
+    await openMarking();
+    await pressSpace();
+    rig.element.currentTime = 5;
+    await act(async () => {
+      fireEvent.keyDown(window, { code: 'Space', key: ' ' });
+      rig.element.currentTime = 9;
+      fireEvent.keyDown(window, { code: 'Space', key: ' ', repeat: true });
+      rig.element.currentTime = 13;
+      fireEvent.keyDown(window, { code: 'Space', key: ' ', repeat: true });
+    });
+    expect(shown('1/6 frases marcadas')).toBeTruthy();
+  });
+
+  it('com um diálogo aberto, espaço e Z não valem; fora de campo de texto e sem Ctrl, valem', async () => {
+    const user = await openMarking(build(2));
+    await user.click(screen.getByRole('button', { name: 'Recomeçar' }));
+    expect(screen.getByRole('alertdialog')).toBeTruthy();
+    await pressSpace(document.body);
+    await act(async () => {
+      fireEvent.keyDown(document.body, { key: 'z' });
+    });
+    expect(shown('2/6 frases marcadas')).toBeTruthy();
+    expect(main().textContent).not.toContain('Fim da frase');
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    // Z com Ctrl é de outra coisa (desfazer do navegador).
+    await act(async () => {
+      fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true });
+    });
+    expect(shown('2/6 frases marcadas')).toBeTruthy();
+    await act(async () => {
+      fireEvent.keyDown(document.body, { key: 'z' });
+    });
+    expect(shown('1/6 frases marcadas')).toBeTruthy();
+  });
+
+  it('desfazer volta ao início da frase desfeita; o botão Desfazer fica focável sem marcas', async () => {
+    const user = await openMarking();
+    await pressSpace();
+    rig.element.currentTime = 5;
+    await pointerDown(5);
+    expect(shown('1/6 frases marcadas')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Desfazer' }));
+    expect(shown('0/6 frases marcadas')).toBeTruthy();
+    expect(rig.element.currentTime).toBe(0);
+    const undo = screen.getByRole('button', { name: 'Desfazer' });
+    undo.focus();
+    expect(document.activeElement).toBe(undo);
+  });
+
+  it('o áudio acaba com duas frases ou mais sem marca: avisa quantas e quantas faltam, e só isso é anunciado', async () => {
+    await openMarking(build(2));
+    await pressSpace();
+    await act(async () => {
+      rig.element.finish();
+      await settle();
+    });
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('O áudio acabou e 4 frases ficaram sem marcar.');
+    expect(alert.textContent).toContain('Continue da frase 3');
+    expect(shown('2/6 frases marcadas')).toBeTruthy();
+  });
+
+  it('a última frase fecha sozinha no fim do áudio e o botão vira "Salvar marcações"', async () => {
+    await openMarking(build(5));
+    await pressSpace();
+    await act(async () => {
+      rig.element.finish();
+      await settle();
+    });
+    expect(
+      await screen.findByText('Todas as frases marcadas. Ouça alguns trechos para conferir e salve.'),
+    ).toBeTruthy();
+    expect(main().textContent).toContain('Salvar marcações');
+    expect(shown('6/6 frases marcadas')).toBeTruthy();
+  });
+
+  it('falha ao tocar: as marcas ficam, o botão vira "Tentar de novo" e leva ao início da frase atual', async () => {
+    await openMarking(build(2));
+    await pressSpace();
+    // O motor tenta uma URL nova antes de desistir: a segunda falha é a que a pessoa vê.
+    await act(async () => {
+      rig.element.fail();
+      await settle();
+      rig.element.fail();
+      await settle();
+    });
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Não foi possível tocar o áudio.');
+    expect(alert.textContent).toContain('As marcações continuam aqui.');
+    expect(shown('2/6 frases marcadas')).toBeTruthy();
+    expect(main().textContent).toBe('Tentar de novo');
+    await act(async () => {
+      main().click();
+      await settle();
+      rig.element.loaded();
+      rig.element.startPlayback();
+      await settle();
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(rig.element.currentTime).toBeCloseTo(3.4, 1);
+    expect(shown('2/6 frases marcadas')).toBeTruthy();
+  });
+
+  it('Voltar sai do modo e o foco vai ao botão que abriu a tela', async () => {
+    const user = await openMarking();
+    await user.click(screen.getByRole('button', { name: 'Voltar ao passo 3' }));
+    expect(player()?.getSnapshot().marking).toBe(false);
+    await waitFor(() => expect(document.activeElement?.id).toBe('mark-enter'));
   });
 });
