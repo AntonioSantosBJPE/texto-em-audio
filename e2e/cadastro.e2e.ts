@@ -237,10 +237,11 @@ test('reabrir um texto para editar mostra a versão atual do servidor, não a do
   await other.close();
 });
 
-// Abre o texto pela lista (histórico: lista, edição), com a outra aba salvando depois.
+// Abre o texto pela lista (histórico: lista, Detalhe, edição), com a outra aba salvando depois.
 async function openFromList(page: Page, title: string) {
   await page.getByRole('link', { name: 'Textos', exact: true }).first().click();
   await page.getByRole('link', { name: title, exact: true }).click();
+  await page.getByRole('link', { name: 'Editar', exact: true }).click();
   await expect(page).toHaveURL(EDIT_URL);
   await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue(title);
 }

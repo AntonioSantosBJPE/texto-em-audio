@@ -111,7 +111,7 @@ test.describe('C-09: busca e filtros na URL', () => {
     await expect(cardTitles(page)).toHaveText(['Rainy Saturday']);
 
     await cardTitles(page).first().click();
-    await expect(page).toHaveURL(/\/editar$/);
+    await expect(page).toHaveURL(/\/textos\/[0-9a-f-]{36}$/);
     await page.goBack();
     expect(page.url()).toBe(url);
     await expect(field(page)).toHaveValue('rainy');
@@ -125,7 +125,7 @@ test.describe('C-09: busca e filtros na URL', () => {
     await field(page).press('Enter');
     await expect(page.getByRole('listitem')).toHaveCount(2);
     await cardTitles(page).first().click();
-    await expect(page).toHaveURL(/\/editar$/);
+    await expect(page).toHaveURL(/\/textos\/[0-9a-f-]{36}$/);
     await page.goBack();
     await expect(page.getByRole('listitem')).toHaveCount(2);
     // Segunda entrada de histórico com outro termo: menu "Textos" abre a lista limpa e a busca troca o termo.

@@ -463,3 +463,49 @@ describe('C-10: voltar mostra a versão atual', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Título novo' })).toBeTruthy();
   });
 });
+
+describe('C-09: "Textos" no topo', () => {
+  it('veio da lista: volta uma entrada, com a busca e os filtros que ela tinha', async () => {
+    server.getStudyText.mockResolvedValue(found(study()));
+    const { router } = await renderAt('/textos?busca=chuva&fase=novo');
+    await act(async () => {
+      await router.navigate({ to: '/textos/$textId', params: { textId: TEXT_ID }, state: { fromList: true } } as never);
+    });
+    await userEvent.click(await screen.findByRole('link', { name: 'Textos' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/textos'));
+    expect(router.state.location.search).toEqual({ busca: 'chuva', fase: 'novo' });
+  });
+
+  it('por link direto, abre a lista sem filtros', async () => {
+    server.getStudyText.mockResolvedValue(found(study()));
+    const { router } = await renderAt(base);
+    expect(href('Textos')).toBe('/textos');
+    await userEvent.click(screen.getByRole('link', { name: 'Textos' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/textos'));
+    expect(router.state.location.search).toEqual({});
+  });
+
+  it('aberto de outro lugar (sem vir da lista), mesmo com filtros antes na história, abre a lista limpa', async () => {
+    server.getStudyText.mockResolvedValue(found(study()));
+    const { router } = await renderAt('/textos?busca=chuva');
+    await act(async () => {
+      await router.navigate({ to: '/textos/$textId', params: { textId: TEXT_ID } } as never);
+    });
+    await userEvent.click(await screen.findByRole('link', { name: 'Textos' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/textos'));
+    expect(router.state.location.search).toEqual({});
+  });
+
+  it('trocar de variante mantém a origem: "Textos" ainda volta à lista com os filtros', async () => {
+    server.getStudyText.mockResolvedValue(found(study({ variants: [variant(1), variant(2)] })));
+    const { router } = await renderAt('/textos?busca=chuva');
+    await act(async () => {
+      await router.navigate({ to: '/textos/$textId', params: { textId: TEXT_ID }, state: { fromList: true } } as never);
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Variante 2' }));
+    await waitFor(() => expect(router.state.location.search).toEqual({ variante: variantId(2) }));
+    await userEvent.click(screen.getByRole('link', { name: 'Textos' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/textos'));
+    expect(router.state.location.search).toEqual({ busca: 'chuva' });
+  });
+});

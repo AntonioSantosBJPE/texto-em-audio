@@ -74,7 +74,7 @@ test('C-11: navegar entre Textos, Ajustes e cadastro não interrompe o áudio, e
   expect(after.time, 'o tempo seguiu').toBeGreaterThan(first.time);
 });
 
-test('o título do mini-player leva ao passo do áudio do texto', async ({ page }) => {
+test('o título do mini-player leva ao Detalhe do texto', async ({ page }) => {
   await login(page);
   const id = await textWithAudio(page, 'Título que leva');
   await card(page).getByRole('button', { name: 'Tocar' }).click();
@@ -82,7 +82,7 @@ test('o título do mini-player leva ao passo do áudio do texto', async ({ page 
   await MINI(page)
     .getByRole('link', { name: /Título que leva/ })
     .click();
-  await expect(page).toHaveURL(new RegExp(`/textos/${id}/editar\\?passo=3`));
+  await expect(page).toHaveURL(new RegExp(`/textos/${id}$`));
 });
 
 test('C-16: fechar o mini-player por teclado leva o foco ao conteúdo, não ao body', async ({ page }) => {
@@ -151,6 +151,7 @@ test.describe('celular (390 px)', () => {
       .getByRole('link', { name: new RegExp(LONG.slice(0, 20)) })
       .first()
       .click();
+    await page.getByRole('link', { name: 'Editar', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Editar texto' })).toBeVisible();
     await expect(MINI(page)).toBeVisible();
     const miniEdit = await box(MINI(page));

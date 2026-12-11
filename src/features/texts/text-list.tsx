@@ -105,10 +105,12 @@ export function CardList({
   texts,
   actions,
   dim,
+  fromList,
 }: {
   texts: readonly TextSummary[];
   actions: CardActions;
   dim?: boolean;
+  fromList?: boolean;
 }) {
   return (
     <ul
@@ -119,7 +121,7 @@ export function CardList({
       )}
     >
       {texts.map((text) => (
-        <TextCard key={text.id} text={text} actions={actions} />
+        <TextCard key={text.id} text={text} actions={actions} fromList={fromList === true} />
       ))}
     </ul>
   );
@@ -282,7 +284,7 @@ export function TextList() {
           </EmptyPanel>
         </div>
       ) : (
-        <CardList texts={shown} actions={cardActions} dim={dim} />
+        <CardList texts={shown} actions={cardActions} dim={dim} fromList />
       )}
 
       <ArchivedLink count={archivedCount} />

@@ -49,6 +49,10 @@ export type TextEditorProps = {
   onMarkingChange?: (marking: boolean, options?: { replace?: boolean }) => void;
   // Desconto do toque (Ajustes), em ms.
   markOffsetMs?: number | undefined;
+  // A variante aberta, pela URL (`?variante=`): `variantId` é o que a URL pede ao entrar; `onVariantChange` recebe o que a
+  // URL deve passar a dizer (`undefined` na primeira variante) quando a pessoa troca de aba ou o pedido não valia.
+  variantId?: string | undefined;
+  onVariantChange?: (variantId: string | undefined) => void;
 };
 
 export function TextEditor({
@@ -64,6 +68,8 @@ export function TextEditor({
   marking = false,
   onMarkingChange,
   markOffsetMs = MARK_OFFSET_DEFAULT,
+  variantId: requestedVariantId,
+  onVariantChange,
 }: TextEditorProps) {
   const [localStep, setLocalStep] = useState<Step>(1);
   const requested = step ?? localStep;
@@ -75,6 +81,7 @@ export function TextEditor({
     source,
     step: requested,
     onStepChange: changeStep,
+    initialVariantId: requestedVariantId,
     onSaved: (text, options) => {
       onSaved?.(text, options);
       if (options.finish && options.clean) onFinish?.();
@@ -86,6 +93,19 @@ export function TextEditor({
   const onAudioReplaced = useStableCallback(editor.audioReplaced);
   const uploads = useAudioUploads(editor.textId, onAudioReplaced);
   if (uploadGuard !== undefined) uploadGuard.current = { busy: uploads.busy, cancelAll: uploads.cancelAll };
+  // A URL acompanha a aba aberta: o id dela (nada, na primeira). Variante ainda não salva não tem id, e a URL fica sem. O que a
+  // URL pediu ao entrar e não valia (id que não existe, a primeira por extenso) também é corrigido aqui, uma vez.
+  const shownVariantId = useStore(form.store, (state) => {
+    const first = state.values.variants[0];
+    const current = state.values.variants.find((variant) => variant.key === editor.currentKey) ?? first;
+    return current === undefined || current === first ? undefined : current.id;
+  });
+  const writtenVariantId = useRef(requestedVariantId);
+  useEffect(() => {
+    if (shownVariantId === writtenVariantId.current) return;
+    writtenVariantId.current = shownVariantId;
+    onVariantChange?.(shownVariantId);
+  }, [shownVariantId, onVariantChange]);
   // Apagar a variante da tela cancela o envio dela: o áudio não teria a que se ligar.
   const variantIds = useStore(form.store, (state) =>
     state.values.variants.flatMap((variant) => (variant.id === undefined ? [] : [variant.id])).join(','),

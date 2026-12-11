@@ -18,9 +18,9 @@ Situação: plano aprovado pelo dono em 11/12/2026; fase 1 em andamento.
   · feito quando: banco cobre arquivado, outro usuário e id inválido · prova: C-02, C-03
 - [x] **T03** Fase e barras em `shared`; `react-markdown` e o componente de notas.
   · feito quando: lista igual à de antes e notas seguras · prova: C-05
-- [ ] **T04** Tela Detalhe: estados, variante na URL, ouvir frase, falha e demora.
+- [x] **T04** Tela Detalhe: estados, variante na URL, ouvir frase, falha e demora.
   · feito quando: confere com o protótipo · prova: C-04, C-06, C-07, C-20
-- [ ] **T05** Caminhos: cartão, arquivados, mini-player, "Concluir", `variante` na edição e volta com filtros. Ajustar os e2e que abriam a
+- [x] **T05** Caminhos: cartão, arquivados, mini-player, "Concluir", `variante` na edição e volta com filtros. Ajustar os e2e que abriam a
   edição pelo cartão.
   · feito quando: e2e afetados verdes · prova: C-08, C-09, C-10
 - [ ] **T06** E2E do Detalhe (`detalhe*.e2e.ts`), dois usuários, e a tabela de `.claude/rules/testing.md`. Abrir o PR em rascunho.
