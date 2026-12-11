@@ -51,12 +51,14 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # O `update` já travou a execução: só roda, com limite de tempo, se o índice do runner apontar para pacote que saiu do ar.
+      # O espelho do apt às vezes trava ou fica lento. O limite de tempo vale só para baixar (a tentativa seguinte aproveita o que já
+      # veio); cortar a instalação no meio deixa o dpkg quebrado. O `update` só roda se o índice do runner apontar para pacote que saiu do ar.
       - name: instalar ffmpeg
         run: |
           apt() { sudo timeout "$1" apt-get "${@:2}" -o Acquire::Retries=3 -o Acquire::http::Timeout=20; }
-          instalar() { apt 180 install -y --no-install-recommends ffmpeg; }
-          instalar || { apt 90 update || true; instalar; }
+          baixar() { apt 120 install -y --no-install-recommends --download-only ffmpeg; }
+          baixar || baixar || { apt 90 update || true; baixar; }
+          sudo apt-get install -y --no-install-recommends ffmpeg
       - run: pnpm gate:all
 
   # Quatro máquinas, cada uma com o próprio Postgres, Garage, banco e app: o isolamento vem da máquina.

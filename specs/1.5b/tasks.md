@@ -24,7 +24,7 @@ Situação: aprovado pelo dono em 2026-12-11.
 | C-03 | teste unitário do arquivo novo, sem duração | ok |
 | C-06 | mutação conferida por teste mexido (relatório da T03) | ok |
 | C-07 | `pnpm e2e e2e/<arquivo>.e2e.ts` e `.claude/rules/testing.md` | ok |
-| C-01 | execução 48809413908: 3 min 14 s; as três seguidas estão no PR | ok na primeira, as outras no PR |
+| C-01 | três execuções seguidas: 3 min 14 s (48809413908), 3 min 37 s (48810159896) e 3 min 16 s (48810899948) | ok |
 | C-04 | PR descartável (execução 48806694031): um teste quebrado deixou o grupo 4 e o `e2e` vermelhos; execução cancelada (48806633298) também reprovou o `e2e` | ok |
 | C-05 | mesma execução, com os arquivos embaralhados (semente 7): só o teste quebrado falhou. O `0-seed` fica fora do embaralhado | ok |
 
@@ -37,3 +37,5 @@ Situação: aprovado pelo dono em 2026-12-11.
 - Verificador (contexto novo): nada bloqueia. Corrigidos: total de grupos com uma fonte só, arquivo em subpasta, tabela de afetados,
   corte do MP3 em quadro válido e foco sem relógio.
 - Na primeira execução o grupo 3 perdeu 3 min 20 s no espelho do `apt`. O Chromium passou a ser instalado sem ele.
+- Na terceira medição o `verificar` falhou: o limite de 180 s cortou a instalação do ffmpeg no meio, com o espelho do `apt` lento, e a
+  segunda tentativa achou o `dpkg` interrompido. O limite passou a valer só para o download.
