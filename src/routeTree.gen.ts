@@ -20,6 +20,8 @@ import { Route as AuthedTextosIndexRouteImport } from './routes/_authed/textos.i
 import { Route as AuthedTextosArquivadosRouteImport } from './routes/_authed/textos.arquivados'
 import { Route as AuthedTextosNovoRouteImport } from './routes/_authed/textos.novo'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as AuthedTextosTextIdIndexRouteImport } from './routes/_authed/textos.$textId.index'
+import { Route as AuthedTextosTextIdDesvendarRouteImport } from './routes/_authed/textos.$textId.desvendar'
 import { Route as AuthedTextosTextIdEditarRouteImport } from './routes/_authed/textos.$textId.editar'
 
 const AuthedRoute = AuthedRouteImport.update({
@@ -76,6 +78,17 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthedTextosTextIdIndexRoute = AuthedTextosTextIdIndexRouteImport.update({
+  id: '/$textId/',
+  path: '/$textId/',
+  getParentRoute: () => AuthedTextosRoute,
+} as any)
+const AuthedTextosTextIdDesvendarRoute =
+  AuthedTextosTextIdDesvendarRouteImport.update({
+    id: '/$textId/desvendar',
+    path: '/$textId/desvendar',
+    getParentRoute: () => AuthedTextosRoute,
+  } as any)
 const AuthedTextosTextIdEditarRoute =
   AuthedTextosTextIdEditarRouteImport.update({
     id: '/$textId/editar',
@@ -94,7 +107,9 @@ export interface FileRoutesByFullPath {
   '/textos/novo': typeof AuthedTextosNovoRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/textos/': typeof AuthedTextosIndexRoute
+  '/textos/$textId/desvendar': typeof AuthedTextosTextIdDesvendarRoute
   '/textos/$textId/editar': typeof AuthedTextosTextIdEditarRoute
+  '/textos/$textId/': typeof AuthedTextosTextIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -106,7 +121,9 @@ export interface FileRoutesByTo {
   '/textos/novo': typeof AuthedTextosNovoRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/textos': typeof AuthedTextosIndexRoute
+  '/textos/$textId/desvendar': typeof AuthedTextosTextIdDesvendarRoute
   '/textos/$textId/editar': typeof AuthedTextosTextIdEditarRoute
+  '/textos/$textId': typeof AuthedTextosTextIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -121,7 +138,9 @@ export interface FileRoutesById {
   '/_authed/textos/novo': typeof AuthedTextosNovoRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/_authed/textos/': typeof AuthedTextosIndexRoute
+  '/_authed/textos/$textId/desvendar': typeof AuthedTextosTextIdDesvendarRoute
   '/_authed/textos/$textId/editar': typeof AuthedTextosTextIdEditarRoute
+  '/_authed/textos/$textId/': typeof AuthedTextosTextIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -136,7 +155,9 @@ export interface FileRouteTypes {
     | '/textos/novo'
     | '/api/auth/$'
     | '/textos/'
+    | '/textos/$textId/desvendar'
     | '/textos/$textId/editar'
+    | '/textos/$textId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -148,7 +169,9 @@ export interface FileRouteTypes {
     | '/textos/novo'
     | '/api/auth/$'
     | '/textos'
+    | '/textos/$textId/desvendar'
     | '/textos/$textId/editar'
+    | '/textos/$textId'
   id:
     | '__root__'
     | '/_authed'
@@ -162,7 +185,9 @@ export interface FileRouteTypes {
     | '/_authed/textos/novo'
     | '/api/auth/$'
     | '/_authed/textos/'
+    | '/_authed/textos/$textId/desvendar'
     | '/_authed/textos/$textId/editar'
+    | '/_authed/textos/$textId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -251,6 +276,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authed/textos/$textId/': {
+      id: '/_authed/textos/$textId/'
+      path: '/$textId'
+      fullPath: '/textos/$textId/'
+      preLoaderRoute: typeof AuthedTextosTextIdIndexRouteImport
+      parentRoute: typeof AuthedTextosRoute
+    }
+    '/_authed/textos/$textId/desvendar': {
+      id: '/_authed/textos/$textId/desvendar'
+      path: '/$textId/desvendar'
+      fullPath: '/textos/$textId/desvendar'
+      preLoaderRoute: typeof AuthedTextosTextIdDesvendarRouteImport
+      parentRoute: typeof AuthedTextosRoute
+    }
     '/_authed/textos/$textId/editar': {
       id: '/_authed/textos/$textId/editar'
       path: '/$textId/editar'
@@ -265,14 +304,18 @@ interface AuthedTextosRouteChildren {
   AuthedTextosArquivadosRoute: typeof AuthedTextosArquivadosRoute
   AuthedTextosNovoRoute: typeof AuthedTextosNovoRoute
   AuthedTextosIndexRoute: typeof AuthedTextosIndexRoute
+  AuthedTextosTextIdDesvendarRoute: typeof AuthedTextosTextIdDesvendarRoute
   AuthedTextosTextIdEditarRoute: typeof AuthedTextosTextIdEditarRoute
+  AuthedTextosTextIdIndexRoute: typeof AuthedTextosTextIdIndexRoute
 }
 
 const AuthedTextosRouteChildren: AuthedTextosRouteChildren = {
   AuthedTextosArquivadosRoute: AuthedTextosArquivadosRoute,
   AuthedTextosNovoRoute: AuthedTextosNovoRoute,
   AuthedTextosIndexRoute: AuthedTextosIndexRoute,
+  AuthedTextosTextIdDesvendarRoute: AuthedTextosTextIdDesvendarRoute,
   AuthedTextosTextIdEditarRoute: AuthedTextosTextIdEditarRoute,
+  AuthedTextosTextIdIndexRoute: AuthedTextosTextIdIndexRoute,
 }
 
 const AuthedTextosRouteWithChildren = AuthedTextosRoute._addFileChildren(
