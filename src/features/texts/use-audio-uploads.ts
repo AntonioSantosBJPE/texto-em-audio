@@ -40,7 +40,7 @@ type Run = {
 
 // Um envio por variante (a chave é o ID da variante no servidor). O estado vive acima dos passos: trocar de passo ou de
 // variante não interrompe nada. Resposta de um envio cancelado ou trocado é descartada pela identidade do `run`.
-export function useAudioUploads(textId: string) {
+export function useAudioUploads(textId: string, onReplaced?: (variantId: string, audioFileId: string) => void) {
   const queryClient = useQueryClient();
   const [state, setState] = useState<Record<string, VariantUpload>>({});
   const runs = useRef(new Map<string, Run>());
@@ -62,6 +62,7 @@ export function useAudioUploads(textId: string) {
 
   const ready = useCallback(
     (variantId: string, audio: TextAudio) => {
+      onReplaced?.(variantId, audio.id);
       // A troca está confirmada no servidor: o áudio antigo some e, se tocava, para. Falha antes daqui não chega.
       getPlayer()?.forget([variantId]);
       queryClient.setQueryData<TextAudio[]>(textKeys.audios(textId), (current) => [
@@ -72,7 +73,7 @@ export function useAudioUploads(textId: string) {
       void queryClient.invalidateQueries({ queryKey: textKeys.list() });
       void queryClient.invalidateQueries({ queryKey: textKeys.searches() });
     },
-    [queryClient, textId],
+    [queryClient, textId, onReplaced],
   );
 
   const execute = useCallback(

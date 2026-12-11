@@ -159,7 +159,7 @@ test.describe('C-13: duas abas, uma em cada passo', () => {
     const { other } = await setup(page);
     const banner = page.getByRole('alert').filter({ hasText: 'Este texto foi salvo em outra aba.' });
     await expect(banner).toBeVisible();
-    await expect(banner).toContainText('inclusive traduções e notas');
+    await expect(banner).toContainText('inclusive traduções, notas e marcações');
     await expect(stepButton(page, 2)).toHaveAttribute('aria-current', 'step');
     await page.getByRole('button', { name: 'Carregar a versão salva' }).click();
     await expect(banner).toBeHidden();

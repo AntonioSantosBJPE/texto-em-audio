@@ -111,7 +111,7 @@ function NewVariantForm({
         <Checkbox id="variant-copy" checked={copy} onCheckedChange={(next) => setCopy(next === true)} />
         <label htmlFor="variant-copy">Começar com uma cópia das frases e traduções</label>
       </div>
-      <p className="-mt-1 text-[12.5px] text-muted-foreground">O áudio não é copiado.</p>
+      <p className="-mt-1 text-[12.5px] text-muted-foreground">O áudio e a marcação não são copiados.</p>
       <DialogFooter>
         <DialogClose render={<Button variant="outline" className={TOUCH} type="button" />}>Cancelar</DialogClose>
         <Button type="submit" className={TOUCH}>

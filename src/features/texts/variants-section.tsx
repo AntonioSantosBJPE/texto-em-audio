@@ -17,9 +17,9 @@ import {
 import { Button } from '@/shared/ui/button';
 import { Textarea } from '@/shared/ui/textarea';
 import {
-  countWithExtras,
   divideVariant,
   type EditorErrors,
+  lostByDividing,
   type SentenceItem,
   type VariantState,
   wordCount,
@@ -65,7 +65,7 @@ function VariantBody({
   );
 
   const [confirming, setConfirming] = useState(false);
-  const lost = countWithExtras(variant.sentences);
+  const { count: lost, marked: lostMarks } = lostByDividing(variant.sentences);
 
   // Refazer as frases perde as traduções e notas: só pergunta quando há o que perder.
   function requestDivide() {
@@ -176,8 +176,12 @@ function VariantBody({
           <AlertDialogTitle>Dividir de novo?</AlertDialogTitle>
           <AlertDialogDescription>
             {lost === 1
-              ? 'As frases serão refeitas, e a tradução e a nota de 1 frase serão perdidas. A tradução completa continua.'
-              : `As frases serão refeitas, e as traduções e notas de ${lost} frases serão perdidas. A tradução completa continua.`}
+              ? lostMarks
+                ? 'As frases serão refeitas, e a tradução, a nota e a marcação de 1 frase serão perdidas. A tradução completa continua.'
+                : 'As frases serão refeitas, e a tradução e a nota de 1 frase serão perdidas. A tradução completa continua.'
+              : lostMarks
+                ? `As frases serão refeitas, e as traduções, notas e marcações de ${lost} frases serão perdidas. A tradução completa continua.`
+                : `As frases serão refeitas, e as traduções e notas de ${lost} frases serão perdidas. A tradução completa continua.`}
           </AlertDialogDescription>
           <AlertDialogFooter>
             <AlertDialogCancel className={TOUCH}>Cancelar</AlertDialogCancel>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDuration } from '@/shared/lib/format-duration';
+import { formatDuration, formatTenths } from '@/shared/lib/format-duration';
 
 describe('formatDuration', () => {
   it('formata zero', () => {
@@ -19,5 +19,18 @@ describe('formatDuration', () => {
   it('arredonda os segundos para baixo', () => {
     expect(formatDuration(1_999)).toBe('0:01');
     expect(formatDuration(59_999)).toBe('0:59');
+  });
+});
+
+describe('formatTenths', () => {
+  it('mostra décimos e arredonda ao mais próximo', () => {
+    expect(formatTenths(0)).toBe('0:00.0');
+    expect(formatTenths(1_700)).toBe('0:01.7');
+    expect(formatTenths(67_449)).toBe('1:07.4');
+    expect(formatTenths(67_451)).toBe('1:07.5');
+  });
+
+  it('não escreve 0:60 quando o arredondamento passa do minuto', () => {
+    expect(formatTenths(59_960)).toBe('1:00.0');
   });
 });

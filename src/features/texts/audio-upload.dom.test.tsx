@@ -299,7 +299,7 @@ describe('C-09: estados do passo 3', () => {
     await act(async () => confirms[0]?.reply({ status: 'ready', audio: done } as ConfirmReply));
     expect(await screen.findByText('0:36 · 1,2 MB')).toBeTruthy();
     expect(button('Trocar')).toBeTruthy();
-    expect(stepButton(3).textContent).toContain('enviado');
+    expect(stepButton(3).textContent).toContain('0/2 marcadas');
     expect(queryClient.getQueryState(['texts', 'list'])).toBeUndefined();
   });
 

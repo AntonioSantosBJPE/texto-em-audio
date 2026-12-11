@@ -64,3 +64,20 @@ export async function countArchived(): Promise<number> {
     return result.rows[0].total;
   });
 }
+
+// A marcação pela tela vem de outros testes; aqui o teste parte de tempos já gravados, na ordem das frases da variante.
+export async function setTimings(title: string, timings: [number, number][]) {
+  await withClient(async (client, owner) => {
+    const rows = await client.query(
+      `select s.id from sentence s join text_variant v on v.id = s.variant_id join text t on t.id = v.text_id
+       where t.title = $1 and t.user_id = ${owner} order by s.position`,
+      [title],
+    );
+    await Promise.all(
+      rows.rows.map((row, index) => {
+        const [start, end] = timings[index] ?? [null, null];
+        return client.query('update sentence set start_ms = $1, end_ms = $2 where id = $3', [start, end, row.id]);
+      }),
+    );
+  });
+}

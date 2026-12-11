@@ -2,10 +2,12 @@ import { useStore } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
 import { type MutableRefObject, type ReactNode, useEffect, useRef, useState } from 'react';
+import { missingCount } from '@/domain/marking';
 import type { TextDocument } from '@/domain/texts';
 import { normalizeSourceUrl } from '@/domain/texts';
 import { LanguageSelect } from '@/shared/components/language-select';
 import { MiniPlayer } from '@/shared/components/mini-player';
+import { useStableCallback } from '@/shared/lib/use-stable-callback';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
@@ -46,6 +48,9 @@ export type TextEditorProps = {
   // O passo vem da URL (a rota); sem ele, a tela guarda o passo sozinha.
   step?: Step;
   onStepChange?: (step: Step, options?: { replace?: boolean }) => void;
+  // O modo de marcar (a URL tem `modo=marcar`); quem muda é a rota.
+  marking?: boolean;
+  onMarkingChange?: (marking: boolean) => void;
 };
 
 export function TextEditor({
@@ -58,6 +63,7 @@ export function TextEditor({
   uploadGuard,
   step,
   onStepChange,
+  onMarkingChange,
 }: TextEditorProps) {
   const [localStep, setLocalStep] = useState<Step>(1);
   const requested = step ?? localStep;
@@ -77,7 +83,8 @@ export function TextEditor({
   });
   const { form, meta, status, errors } = editor;
   const isNew = !meta.hasSaved && source.kind === 'new';
-  const uploads = useAudioUploads(editor.textId);
+  const onAudioReplaced = useStableCallback(editor.audioReplaced);
+  const uploads = useAudioUploads(editor.textId, onAudioReplaced);
   if (uploadGuard !== undefined) uploadGuard.current = { busy: uploads.busy, cancelAll: uploads.cancelAll };
   // Apagar a variante da tela cancela o envio dela: o áudio não teria a que se ligar.
   const variantIds = useStore(form.store, (state) =>
@@ -89,6 +96,20 @@ export function TextEditor({
     for (const id of activeIds()) if (!present.has(id)) cancelUpload(id);
   }, [variantIds, activeIds, cancelUpload]);
   const audios = useQuery({ ...textAudiosQueryOptions(editor.textId), enabled: meta.hasSaved }).data;
+  // Variantes com áudio e frases sem tempo: "Concluir" continua ligado, mas deixa de ser a ação principal.
+  const missingMarks = useStore(form.store, (state) =>
+    state.values.variants.some(
+      (variant) =>
+        audios?.some((audio) => audio.variantId === variant.id) === true && missingCount(variant.sentences) > 0,
+    ),
+  );
+  // Variantes cujos tempos o servidor descartou no último Salvar (o áudio foi trocado em outra aba).
+  const discardedKeys = useStore(form.store, (state) =>
+    state.values.variants
+      .filter((variant) => variant.timingsDiscarded === true)
+      .map((variant) => variant.key)
+      .join(','),
+  );
   // Avançar pelo histórico para o passo 2 ou 3 com texto ainda não dividido segue a regra da barra: fica no passo 1.
   const undivided = requested !== 1 && form.state.values.variants.some(needsDivision);
   const current: Step = requested !== 1 && (!meta.hasSaved || undivided) ? 1 : requested;
@@ -185,6 +206,9 @@ export function TextEditor({
         </div>
       )}
 
+      {discardedKeys !== '' &&
+        discardedKeys.split(',').map((key) => <DiscardedNotice key={key} editor={editor} variantKey={key} />)}
+
       {meta.conflict !== null && (
         <div
           role="alert"
@@ -192,7 +216,9 @@ export function TextEditor({
         >
           <b>Este texto foi salvo em outra aba.</b>
           <span>O que você fez aqui continua na tela, mas ainda não foi salvo.</span>
-          <span>“Salvar a minha” substitui tudo o que foi salvo na outra aba, inclusive traduções e notas.</span>
+          <span>
+            “Salvar a minha” substitui tudo o que foi salvo na outra aba, inclusive traduções, notas e marcações.
+          </span>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" className="max-desk:min-h-11" onClick={() => void editor.loadSaved()}>
               Carregar a versão salva
@@ -344,7 +370,15 @@ export function TextEditor({
       </div>
 
       {current === 2 && <TranslationStep editor={editor} onStep={selectStep} />}
-      {current === 3 && <AudioStep editor={editor} audios={audios ?? []} uploads={uploads} />}
+      {current === 3 && (
+        <AudioStep
+          editor={editor}
+          audios={audios ?? []}
+          uploads={uploads}
+          onStartMarking={() => onMarkingChange?.(true)}
+          onGoToText={() => selectStep(1)}
+        />
+      )}
 
       {/* O rodapé e o mini-player do celular são uma pilha só: o mini-player fica acima do Salvar e, sem áudio, não deixa vão. */}
       <div className="sticky bottom-0 z-10 mt-auto -mx-4 desk:-mx-8">
@@ -378,6 +412,7 @@ export function TextEditor({
             <Button
               key={current}
               id={`text-next-${current}`}
+              variant={current === 3 && missingMarks ? 'outline' : 'default'}
               className={cn(TOUCH, 'max-desk:flex-1 aria-disabled:pointer-events-none aria-disabled:opacity-50')}
               // Durante o envio do áudio o botão fica desligado, mas com o foco: quem estava nele não o perde.
               focusableWhenDisabled={current === 3}
@@ -392,6 +427,38 @@ export function TextEditor({
             </Button>
           </span>
         </footer>
+      </div>
+    </div>
+  );
+}
+
+// O servidor salvou o texto e descartou os tempos de uma variante: o áudio dela tinha sido trocado em outra aba.
+function DiscardedNotice({ editor, variantKey }: { editor: ReturnType<typeof useTextEditor>; variantKey: string }) {
+  const label = useStore(
+    editor.form.store,
+    (state) => state.values.variants.find((variant) => variant.key === variantKey)?.label ?? '',
+  );
+  const several = useStore(editor.form.store, (state) => state.values.variants.length > 1);
+  return (
+    <div
+      role="alert"
+      className="grid gap-2 rounded-xl border border-destructive/45 bg-destructive/8 px-3.5 py-3 text-sm"
+    >
+      <b>O áudio desta variante foi trocado em outra aba.{several ? ` (${label})` : ''}</b>
+      <span>O texto foi salvo, mas as marcações eram do áudio antigo e foram descartadas.</span>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          className="max-desk:min-h-11"
+          onClick={() => {
+            editor.dismissTimingsNotice(variantKey);
+            // O botão sai da tela: o foco vai para o passo atual na barra.
+            requestAnimationFrame(() => document.getElementById(`wizard-step-${editor.stepRef.current}`)?.focus());
+          }}
+        >
+          Entendi
+        </Button>
       </div>
     </div>
   );

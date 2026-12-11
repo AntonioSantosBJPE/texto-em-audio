@@ -227,11 +227,11 @@ describe('C-13: o passo 3 e a barra', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Oliver Grant');
   });
 
-  it('a barra diz "sem áudio", "enviado" e "n/m enviados" conforme os áudios', async () => {
+  it('a barra diz "sem áudio", as marcadas e "n/m enviados" conforme os áudios', async () => {
     const one = savedText();
     listAudios.mockResolvedValue([audioOf(one)]);
     renderEditor(edit(one), 1);
-    await waitFor(() => expect(stepButton(3).textContent).toContain('enviado'));
+    await waitFor(() => expect(stepButton(3).textContent).toContain('0/2 marcadas'));
     cleanup();
 
     const first = newId();

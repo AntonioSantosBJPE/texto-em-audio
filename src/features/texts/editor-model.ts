@@ -1,3 +1,4 @@
+import { isMarked, type Timed } from '@/domain/marking';
 import {
   divideText,
   editSentence,
@@ -289,9 +290,27 @@ export const isTranslated = (item: { translation: string }) => item.translation.
 
 export const countTranslated = (sentences: readonly { translation: string }[]) => sentences.filter(isTranslated).length;
 
-// Frases com tradução ou nota: o que "Dividir de novo" perderia.
-export const countWithExtras = (sentences: readonly { translation: string; note: string }[]) =>
-  sentences.filter((item) => item.translation.trim() !== '' || item.note.trim() !== '').length;
+// Frases com tradução, nota ou marcação: o que "Dividir de novo" perderia. `marked`: alguma delas tem tempo.
+export function lostByDividing(sentences: readonly (Timed & { translation: string; note: string })[]) {
+  const lost = sentences.filter((item) => item.translation.trim() !== '' || item.note.trim() !== '' || isMarked(item));
+  return { count: lost.length, marked: lost.some(isMarked) };
+}
+
+// O áudio da variante foi trocado nesta aba e a confirmação já valeu no servidor: os tempos dela sumiram lá, e aqui o
+// mesmo. Só muda os tempos e o áudio de origem; o resto do que está na tela fica como estava.
+export function withAudioReplaced(variants: VariantState[], variantId: string, audioFileId: string): VariantState[] {
+  return variants.map((variant) =>
+    variant.id === variantId
+      ? {
+          ...variant,
+          audioFileId,
+          sentences: variant.sentences.some((item) => item.startMs !== null || item.endMs !== null)
+            ? variant.sentences.map((item) => ({ ...item, startMs: null, endMs: null }))
+            : variant.sentences,
+        }
+      : variant,
+  );
+}
 
 // A próxima frase sem tradução depois de `after` (volta ao começo no fim da lista); -1 se todas têm.
 export function nextUntranslated(sentences: readonly { translation: string }[], after: number): number {
