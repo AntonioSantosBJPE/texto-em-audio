@@ -26,7 +26,7 @@ Situação: aprovado pelo dono em 2026-12-11.
   · feito quando: C-08 · prova: C-08
 - [x] **T08** Velocidade e ponto guardado congelado.
   · feito quando: C-09 e C-10 no unitário · prova: C-09, C-10
-- [ ] **T09** Verificação da fase 2.
+- [x] **T09** Verificação da fase 2.
 
 ## Fase 3: telas
 
@@ -72,3 +72,6 @@ Situação: aprovado pelo dono em 2026-12-11.
   estava certo) e fronteiras de 1 ms sem teste. Corrigidos junto com a fase 2. O Stryker não está instalado no projeto: a mutação
   foi manual, com 42 trocas.
 - Fase 2: implementador novo (Sonnet) em T07 e T08.
+- Verificador da fase 2: 2 bloqueios (depois de um trecho, o ponto guardado não voltava a ser gravado; áudio que sumiu no trecho
+  apagava o ponto de outro áudio) e 4 correções, resolvidos em `6ba3e26` e reverificados. O motor foi dividido em `f0bf4d5`.
+- Fase 3: implementador novo (Sonnet) em T10 a T12; outro em T13 e T14.
