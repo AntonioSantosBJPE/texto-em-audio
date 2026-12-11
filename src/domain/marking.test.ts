@@ -80,12 +80,18 @@ describe('C-01: marcar', () => {
     expect(markNext(blank(3), [], tap(9600)).changed).toBe(true);
   });
 
-  it('a última frase do buraco fecha no limite, mesmo com o toque antes dele', () => {
+  it('a última frase do buraco termina no toque, não no limite (corta a vinheta do fim)', () => {
     const first = markNext(blank(2), [], tap(4000));
     const last = markNext(first.sentences, first.undo, tap(7000));
-    expect(times(last.sentences)).toEqual(['0-4000', `4000-${DURATION}`]);
+    expect(times(last.sentences)).toEqual(['0-4000', '4000-7000']);
     expect(last.closed).toBe(true);
     expect(markNext(last.sentences, last.undo, tap(9000)).changed).toBe(false);
+  });
+
+  it('a última frase com toque depois do limite fica limitada ao limite', () => {
+    const first = markNext(blank(2), [], tap(4000));
+    const last = markNext(first.sentences, first.undo, tap(DURATION + 500));
+    expect(times(last.sentences)).toEqual(['0-4000', `4000-${DURATION}`]);
   });
 
   it('a última frase não fecha se o buraco restante tem menos de 0,2 s', () => {
@@ -95,15 +101,25 @@ describe('C-01: marcar', () => {
 });
 
 describe('C-01: buracos', () => {
-  it('buraco no meio: marca até o início da próxima marcada e fecha nele', () => {
+  it('buraco no meio: a última frase fecha no toque, até o início da próxima marcada', () => {
     const sentences = make('0-1000', null, null, '5000-6000');
     expect(currentGap(sentences, DURATION)).toEqual({ first: 1, last: 2, fromMs: 1000, toMs: 5000 });
     const first = markNext(sentences, [], tap(2500));
     expect(times(first.sentences)).toEqual(['0-1000', '1000-2500', null, '5000-6000']);
     expect(first.closed).toBe(false);
     const second = markNext(first.sentences, first.undo, tap(3000));
-    expect(times(second.sentences)).toEqual(['0-1000', '1000-2500', '2500-5000', '5000-6000']);
+    expect(times(second.sentences)).toEqual(['0-1000', '1000-2500', '2500-3000', '5000-6000']);
     expect(second.closed).toBe(true);
+  });
+
+  it('buraco no meio: a última frase termina no toque e o espaço até a próxima é aceito e ajustável', () => {
+    const sentences = make('0-1000', null, '5000-6000');
+    const result = markNext(sentences, [], tap(3000));
+    expect(times(result.sentences)).toEqual(['0-1000', '1000-3000', '5000-6000']);
+    expect(result.closed).toBe(true);
+    expect(findTimingProblem(result.sentences, DURATION)).toBeNull();
+    expect(isStartAdjustable(result.sentences, 2)).toBe(true);
+    expect(adjustStart(result.sentences, 2, -500).changed).toBe(true);
   });
 
   it('no meio, o toque não passa do limite menos o espaço das que faltam', () => {
@@ -112,10 +128,10 @@ describe('C-01: buracos', () => {
     expect(markNext(sentences, [], tap(4800)).changed).toBe(true);
   });
 
-  it('buraco no começo: a primeira frase começa em 0 e a do fim fecha no início da primeira marcada', () => {
+  it('buraco no começo: a primeira frase começa em 0 e termina no toque', () => {
     const sentences = make(null, '3000-4000');
     const result = markNext(sentences, [], tap(1000));
-    expect(times(result.sentences)).toEqual(['0-3000', '3000-4000']);
+    expect(times(result.sentences)).toEqual(['0-1000', '3000-4000']);
     expect(result.closed).toBe(true);
   });
 
@@ -124,10 +140,10 @@ describe('C-01: buracos', () => {
     expect(currentGap(sentences, DURATION)).toEqual({ first: 1, last: 1, fromMs: 1000, toMs: 2000 });
     const afterFirst = markNext(sentences, [], tap(1500));
     expect(afterFirst.closed).toBe(true);
-    expect(times(afterFirst.sentences)).toEqual(['0-1000', '1000-2000', '2000-3000', null, null]);
+    expect(times(afterFirst.sentences)).toEqual(['0-1000', '1000-1500', '2000-3000', null, null]);
     expect(currentGap(afterFirst.sentences, DURATION)).toEqual({ first: 3, last: 4, fromMs: 3000, toMs: DURATION });
     const next = markNext(afterFirst.sentences, afterFirst.undo, tap(5000));
-    expect(times(next.sentences)).toEqual(['0-1000', '1000-2000', '2000-3000', '3000-5000', null]);
+    expect(times(next.sentences)).toEqual(['0-1000', '1000-1500', '2000-3000', '3000-5000', null]);
   });
 
   it('tudo marcado: não há frase atual e marcar não faz nada', () => {

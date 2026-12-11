@@ -82,8 +82,8 @@ function writeMark<T extends Timed>(
 }
 
 // Marca o fim da frase atual em `posição − desconto × velocidade`. Toque que não cabe (menos de 0,2 s na frase, ou sem
-// espaço para as que faltam no buraco) não faz nada, o que também segura o toque duplo. A última frase do buraco fecha
-// no limite do buraco, seja qual for o instante do toque.
+// espaço para as que faltam no buraco) não faz nada, o que também segura o toque duplo. A última frase do buraco termina
+// no toque, limitada ao fim do buraco; o espaço que sobra até a próxima marcada fica sem frase.
 export function markNext<T extends Timed>(
   sentences: readonly T[],
   undo: readonly number[],
@@ -93,7 +93,8 @@ export function markNext<T extends Timed>(
   if (gap === null) return unchanged(sentences, undo);
   const remaining = gap.last - gap.first;
   const tap = Math.round(input.positionMs - input.offsetMs * input.rate);
-  const endMs = remaining === 0 ? gap.toMs : tap;
+  // A última frase do buraco também termina no toque (corta a vinheta do fim); só passa do limite se o toque passar.
+  const endMs = remaining === 0 ? Math.min(tap, gap.toMs) : tap;
   const fits = endMs - gap.fromMs >= MIN_SENTENCE_MS && endMs <= gap.toMs - MIN_SENTENCE_MS * remaining;
   return fits ? writeMark(sentences, undo, gap, endMs) : unchanged(sentences, undo, gap.first);
 }
