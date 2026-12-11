@@ -1,0 +1,59 @@
+# 1.5: tarefas
+
+Spec: [spec.md](spec.md). Implementador: Sonnet, um commit por tarefa.
+Cada fase termina com o verificador (Sonnet, contexto novo, em primeiro plano, com tudo commitado). A fase seguinte só começa com
+os achados resolvidos. Testes com `VITEST_MAX_WORKERS=6 nice -n 19`, uma suíte por vez, sem carga artificial.
+
+Situação: proposta, à espera do dono.
+
+## Fase 1: regras e servidor
+
+- [ ] **T01** Regras puras em `src/domain`: marcar, fechar, buracos, desfazer, recomeçar e ajustar.
+  · feito quando: C-01 · prova: C-01
+- [ ] **T02** Tempos nas operações das frases: corrigir, juntar, dividir, apagar, dividir de novo e copiar.
+  · feito quando: C-02 · prova: C-02
+- [ ] **T03** Migração, salvar e ler com tempos, validação, conflito e seed.
+  · feito quando: C-03, C-04 · prova: C-03, C-04
+- [ ] **T04** Áudio trocado: apagar os tempos na confirmação e descartar os do áudio antigo no Salvar.
+  · feito quando: C-05, C-06 · prova: C-05, C-06
+- [ ] **T05** "Falta marcação" na consulta da lista e `mark_offset_ms` no servidor.
+  · feito quando: C-07 · prova: C-07
+- [ ] **T06** Verificação da fase 1, com mutação em `src/domain`.
+
+## Fase 2: motor
+
+- [ ] **T07** Trecho com parada em `end_ms`, com a aba à vista e escondida.
+  · feito quando: C-08 · prova: C-08
+- [ ] **T08** Velocidade e ponto guardado congelado.
+  · feito quando: C-09 e C-10 no unitário · prova: C-09, C-10
+- [ ] **T09** Verificação da fase 2.
+
+## Fase 3: telas
+
+- [ ] **T10** Passo 3: nome, contagens, bloco "Marcação", lista, ajuste fino, "Ouvir trecho" e avisos (trocar, conflito, áudio trocado).
+  · feito quando: C-18 e o passo 3 em C-20 · prova: C-18, C-20
+- [ ] **T11** Marcação no computador: botão, atalhos, velocidade, desfazer, recomeçar, fim, falta e falha.
+  · feito quando: C-11 a C-13, C-15, C-17 · prova: C-11 a C-13, C-15, C-17
+- [ ] **T12** Marcação no celular, `modo` na URL, mini-player e ponto guardado.
+  · feito quando: C-10 no e2e, C-14, C-19 · prova: C-10, C-14, C-19
+- [ ] **T13** Lista e Ajustes; sair sem salvar e duas abas de verdade.
+  · feito quando: C-16 e o resto de C-20 · prova: C-16, C-20
+- [ ] **T14** Foco, anúncios, axe, capturas e medida com 200 frases.
+  · feito quando: C-21 a C-23 · prova: C-21 a C-23
+- [ ] **T15** Verificação da fase 3.
+
+## Fechamento
+
+- [ ] **T16** Conformance (Haiku) e percurso no navegador sobre o build, em `http://localhost:45173` (orquestrador).
+  · feito quando: achados corrigidos ou em "Limites conhecidos" · prova: registro abaixo
+- [ ] **T17** Lições, backlog, `gitleaks git --redact`, push e PR com CI verde. Merge só com o "sim" do dono.
+
+## Checagens
+
+| Critério | Prova | Estado |
+|---|---|---|
+| C-01 a C-23 | a preencher por quem implementa e verifica | pendente |
+
+## Despachos
+
+- (vazio)
