@@ -1,8 +1,7 @@
+import { clampRate, PlaybackMode } from './player-mode';
 import {
   type AudioElementLike,
   EMPTY_PLAYER_STATE,
-  MARK_MAX_RATE,
-  MARK_MIN_RATE,
   type NowPlaying,
   type PlayableAudio,
   type PlayerDeps,
@@ -12,27 +11,10 @@ import {
   SAVE_EVERY_MS,
   SKIP_MS,
   URL_MIN_VALIDITY_MS,
-  WATCH_MIN_MS,
-  WATCH_STALLED_MS,
 } from './player-types';
+import { PlaybackWatch } from './player-watch';
 
 type Listener = () => void;
-
-// "Ouvir trecho": de `startMs` a `endMs`. `returnMs` é o ponto para onde voltar, pausado, quando o áudio é o mesmo que já
-// estava carregado; `null` quando o trecho substituiu o áudio.
-type Clip = {
-  variantId: string;
-  startMs: number;
-  endMs: number;
-  returnMs: number | null;
-  // O áudio estava terminado (guardado em 0): volta a esse estado, não ao fim.
-  returnEnded: boolean;
-};
-
-// Sessão de marcação: a velocidade vale só dentro dela. `limitMs` é onde o áudio para sozinho (o fim do buraco).
-type MarkSession = { rate: number; limitMs: number | null; onReached: ((positionMs: number) => void) | null };
-
-const clampRate = (rate: number) => Math.min(MARK_MAX_RATE, Math.max(MARK_MIN_RATE, rate));
 
 const toNowPlaying = ({ url: _url, expiresAt: _expiresAt, ...rest }: PlayableAudio): NowPlaying => rest;
 
@@ -74,18 +56,23 @@ export class PlayerEngine {
   private userId: string | null = null;
   private rafHandle: unknown = null;
   private saveHandle: unknown = null;
-  private clip: Clip | null = null;
-  private session: MarkSession | null = null;
-  private watchHandle: unknown = null;
+  private readonly mode = new PlaybackMode();
+  private readonly watch: PlaybackWatch;
   // `endClip` pausa o elemento e o `pause` que isso dispara não é de fora.
   private endingClip = false;
-  // Um trecho substituiu o áudio: o ponto do aparelho segue o de antes até a pessoa tocar, pular ou trocar de verdade.
-  private holdSave = false;
 
   constructor(deps: PlayerDeps) {
     this.deps = deps;
     this.element = deps.element;
     this.element.preload = 'metadata';
+    this.watch = new PlaybackWatch(deps.timers, {
+      target: () => {
+        const end = this.mode.watchEnd();
+        if (end === null || !this.wantsPlay || this.item === null || this.status === 'failed') return null;
+        return { endMs: end, positionMs: this.getPositionMs(), rate: this.mode.rate() };
+      },
+      reached: () => this.onWatchReached(),
+    });
     this.handlers = [
       ['playing', () => this.onPlaying()],
       ['waiting', () => this.onWaiting()],
@@ -97,7 +84,7 @@ export class PlayerEngine {
     for (const [type, handler] of this.handlers) this.element.addEventListener(type, handler);
     this.unsubscribeVisibility = deps.visibility.subscribe(() => {
       // Marcando, esconder a página (ou bloquear a tela) pausa: o dedo não está mais ali para marcar.
-      if (this.session !== null && !deps.visibility.isVisible() && this.wantsPlay) this.pause();
+      if (this.mode.session !== null && !deps.visibility.isVisible() && this.wantsPlay) this.pause();
       this.syncLoop();
     });
   }
@@ -145,7 +132,7 @@ export class PlayerEngine {
     if (id === undefined) return;
     this.cancelClip();
     this.endSession();
-    this.holdSave = false;
+    this.mode.holdSave = false;
     if (this.item?.variantId === id && this.status !== 'failed') {
       this.queue = [...variantIds];
       this.index = startIndex;
@@ -165,7 +152,7 @@ export class PlayerEngine {
       return;
     }
     if (this.status === 'loading' && this.wantsPlay) return;
-    this.holdSave = false;
+    this.mode.holdSave = false;
     if (this.item === null) {
       const id = this.queue[this.index] ?? '';
       const known = this.now;
@@ -179,17 +166,17 @@ export class PlayerEngine {
     }
     this.setStatus('loading');
     this.invokePlay();
-    this.armWatch();
+    this.watch.arm();
     this.notifyTimeline();
   }
 
   pause(): void {
     if (this.status === 'empty' || this.status === 'missing') return;
-    if (this.clip !== null) {
+    if (this.mode.clip !== null) {
       this.endClip();
       return;
     }
-    this.clearWatch();
+    this.watch.clear();
     this.wantsPlay = false;
     if (this.item === null) {
       // Ainda esperando a URL: o pedido deixa de valer.
@@ -212,12 +199,12 @@ export class PlayerEngine {
     if (this.item === null || this.status === 'failed') return;
     const target = Math.min(Math.max(ms, 0), this.item.durationMs);
     this.cancelClip();
-    this.holdSave = false;
+    this.mode.holdSave = false;
     if (this.ended && target < this.item.durationMs) this.ended = false;
     this.writePosition(target);
     this.commit();
     this.persist();
-    this.armWatch();
+    this.watch.arm();
     this.notifyPosition();
     this.notifyTimeline();
   }
@@ -269,7 +256,7 @@ export class PlayerEngine {
     const id = this.queue[this.index] ?? '';
     const known = this.now;
     // Trecho que falhou recomeça no início do trecho, não onde a rede caiu.
-    if (this.clip !== null) this.resumeAtMs = this.clip.startMs;
+    if (this.mode.clip !== null) this.resumeAtMs = this.mode.clip.startMs;
     this.loadAt(this.index, 1, true, this.resumeAtMs, true, () => this.settleMissing(id, known));
     this.renewedOnce = true;
   }
@@ -379,7 +366,7 @@ export class PlayerEngine {
 
   // Marcando ou ouvindo um trecho, nada é gravado: o ponto do aparelho continua o de antes.
   private persist(): void {
-    if (this.session !== null || this.clip !== null || this.holdSave) return;
+    if (!this.mode.canSave()) return;
     if (this.userId === null || this.status === 'empty' || this.status === 'missing' || this.index < 0) return;
     this.deps.store.save({
       userId: this.userId,
@@ -461,7 +448,7 @@ export class PlayerEngine {
     onNone: () => void,
   ): void {
     const generation = ++this.generation;
-    this.holdSave = false;
+    this.mode.holdSave = false;
     this.wantsPlay = autoplay;
     this.ended = false;
     this.renewedOnce = false;
@@ -538,11 +525,11 @@ export class PlayerEngine {
   // O áudio (ou todos os da fila) não existe mais: guarda o título que já se conhecia, solta o elemento e some do aparelho.
   private settleMissing(variantId: string, known: NowPlaying | null): void {
     // Com trecho ou sessão (ou o ponto de outro áudio preservado), o guardado não é deste áudio: não se apaga.
-    const keepSaved = this.session !== null || this.clip !== null || this.holdSave;
+    const keepSaved = !this.mode.canSave();
     this.generation++;
     this.attempt++;
-    this.clip = null;
-    this.clearWatch();
+    this.mode.clip = null;
+    this.watch.clear();
     this.queue = [variantId];
     this.index = 0;
     this.item = null;
@@ -582,7 +569,7 @@ export class PlayerEngine {
     if (autoplay) {
       this.setStatus('loading');
       this.invokePlay();
-      this.armWatch();
+      this.watch.arm();
     } else {
       this.setStatus('paused');
     }
@@ -662,7 +649,7 @@ export class PlayerEngine {
   private fail(positionMs: number): void {
     this.resumeAtMs = positionMs;
     this.wantsPlay = false;
-    this.clearWatch();
+    this.watch.clear();
     this.setStatus('failed');
     this.element.pause();
     this.persist();
@@ -677,7 +664,7 @@ export class PlayerEngine {
     this.renewedOnce = false;
     this.ended = false;
     this.setStatus('playing');
-    this.armWatch();
+    this.watch.arm();
     this.notifyTimeline();
   }
 
@@ -688,11 +675,11 @@ export class PlayerEngine {
   // Pausa vinda de fora (fone, ligação, sistema). Ao acabar, o navegador também dispara `pause`, antes do `ended`.
   private onPause(): void {
     if (this.endingClip || this.status !== 'playing' || this.element.ended) return;
-    if (this.clip !== null) {
+    if (this.mode.clip !== null) {
       this.endClip();
       return;
     }
-    this.clearWatch();
+    this.watch.clear();
     this.wantsPlay = false;
     this.setStatus('paused');
     this.persist();
@@ -703,11 +690,11 @@ export class PlayerEngine {
     const finished = this.item;
     if (this.status === 'empty' || finished === null) return;
     // O trecho que vai até o fim do áudio termina aqui, antes de a fila andar.
-    if (this.clip !== null) {
+    if (this.mode.clip !== null) {
       this.endClip();
       return;
     }
-    this.clearWatch();
+    this.watch.clear();
     const now = this.now;
     // Segue para o próximo que exista; no fim da fila, para.
     if (this.index + 1 < this.queue.length) {
@@ -741,9 +728,9 @@ export class PlayerEngine {
   }
 
   private closeInternal(): void {
-    this.clip = null;
-    this.session = null;
-    this.clearWatch();
+    this.mode.clip = null;
+    this.mode.session = null;
+    this.watch.clear();
     this.generation++;
     this.attempt++;
     this.queue = [];
@@ -771,15 +758,15 @@ export class PlayerEngine {
   // sessão toca na velocidade dela; fora, a 1×. Só o áudio da sessão vale dentro dela.
   playClip(variantId: string, startMs: number, endMs: number): void {
     if (!(endMs > startMs) || startMs < 0) return;
-    if (this.session !== null && this.queue[this.index] !== variantId) return;
+    if (this.mode.session !== null && this.queue[this.index] !== variantId) return;
     const same = this.item?.variantId === variantId && this.status !== 'failed' && this.status !== 'missing';
-    const prior = this.clip;
+    const prior = this.mode.clip;
     const inherit = same && prior?.variantId === variantId ? prior : null;
     const returnMs = !same ? null : inherit !== null ? inherit.returnMs : this.getPositionMs();
     const returnEnded = inherit !== null ? inherit.returnEnded : same && this.ended;
-    this.clearWatch();
+    this.watch.clear();
     // O trecho é registrado antes de carregar: a carga não pode gravar o ponto do aparelho.
-    this.clip = { variantId, startMs, endMs, returnMs, returnEnded };
+    this.mode.clip = { variantId, startMs, endMs, returnMs, returnEnded };
     if (!same) {
       this.queue = [variantId];
       this.index = 0;
@@ -795,7 +782,7 @@ export class PlayerEngine {
       this.setStatus('loading');
       this.invokePlay();
     }
-    this.armWatch();
+    this.watch.arm();
     this.notifyPosition();
     this.notifyTimeline();
   }
@@ -805,8 +792,8 @@ export class PlayerEngine {
   enterMarking(variantId: string, rate = 1): void {
     if (!Number.isFinite(rate)) return;
     this.cancelClip();
-    this.clearWatch();
-    this.session = { rate: clampRate(rate), limitMs: null, onReached: null };
+    this.watch.clear();
+    this.mode.session = { rate: clampRate(rate), limitMs: null, onReached: null };
     this.wantsPlay = false;
     this.queue = [variantId];
     this.index = 0;
@@ -827,11 +814,11 @@ export class PlayerEngine {
 
   // Desliga: pausa, volta a 1×, fica no começo e só então grava o novo estado.
   exitMarking(): void {
-    if (this.session === null) return;
+    if (this.mode.session === null) return;
     this.cancelClip();
-    this.clearWatch();
-    this.holdSave = false;
-    this.session = null;
+    this.watch.clear();
+    this.mode.holdSave = false;
+    this.mode.session = null;
     this.wantsPlay = false;
     this.resumeAtMs = 0;
     if (this.item !== null && this.status !== 'failed') {
@@ -856,13 +843,13 @@ export class PlayerEngine {
   // hora; sem limite, `onReached` avisa quando o áudio acaba. O limite vale até ser alcançado ou trocado por outro
   // `playFrom`, inclusive se pausar e continuar.
   playFrom(startMs: number, options: { limitMs?: number; onReached?: (positionMs: number) => void } = {}): void {
-    const session = this.session;
+    const session = this.mode.session;
     const id = this.queue[this.index];
     if (session === null || id === undefined || this.status === 'empty') return;
     session.limitMs = options.limitMs ?? null;
     session.onReached = options.onReached ?? null;
     const target = Math.max(0, startMs);
-    this.clearWatch();
+    this.watch.clear();
     if (this.item === null && this.status !== 'failed' && this.status !== 'missing') {
       // A carga anterior ainda não respondeu: a nova a substitui, e vale o ponto mais recente.
       this.loadAt(this.index, 1, true, target, false, () => this.settleMissing(id, this.now));
@@ -877,23 +864,23 @@ export class PlayerEngine {
     this.ended = false;
     this.writePosition(Math.min(target, this.item.durationMs));
     this.resume();
-    this.armWatch();
+    this.watch.arm();
     this.notifyPosition();
     this.notifyTimeline();
   }
 
   // Velocidade da sessão: vale já para o que toca e para cada áudio carregado depois.
   setMarkingRate(rate: number): void {
-    if (this.session === null || !Number.isFinite(rate)) return;
-    this.session.rate = clampRate(rate);
+    if (this.mode.session === null || !Number.isFinite(rate)) return;
+    this.mode.session.rate = clampRate(rate);
     this.applyRate();
     this.commit();
-    this.armWatch();
+    this.watch.arm();
     this.notifyTimeline();
   }
 
   private currentRate(): number {
-    return this.session?.rate ?? 1;
+    return this.mode.rate();
   }
 
   private applyRate(): void {
@@ -906,68 +893,35 @@ export class PlayerEngine {
 
   // A sessão acaba sem pausar nem voltar (tocar outra coisa): só a velocidade volta a 1×.
   private endSession(): void {
-    if (this.session === null) return;
-    this.session = null;
+    if (this.mode.session === null) return;
+    this.mode.session = null;
     this.applyRate();
   }
 
   private cancelClip(): void {
-    this.clip = null;
-    this.clearWatch();
+    this.mode.clip = null;
+    this.watch.clear();
   }
 
-  // Onde o áudio deve parar: o fim do trecho, ou o limite da sessão.
-  private watchEnd(): number | null {
-    return this.clip?.endMs ?? this.session?.limitMs ?? null;
-  }
-
-  private clearWatch(): void {
-    if (this.watchHandle === null) return;
-    this.deps.timers.clearTimeout(this.watchHandle);
-    this.watchHandle = null;
-  }
-
-  // Temporizador de parada: com a página escondida não há quadros. Ele olha a posição de verdade quando dispara, porque o
-  // áudio pode estar carregando (anda menos que o relógio) e porque a velocidade muda o tempo que falta.
-  // `stalled`: o áudio não andou desde a última espera (travado carregando); espera mais para não girar à toa.
-  private armWatch(stalled = false): void {
-    this.clearWatch();
-    const end = this.watchEnd();
-    if (end === null || !this.wantsPlay || this.item === null || this.status === 'failed') return;
-    const position = this.getPositionMs();
-    const remaining = (end - position) / this.currentRate();
-    this.watchHandle = this.deps.timers.setTimeout(
-      () => {
-        this.watchHandle = null;
-        if (!this.checkWatch()) this.armWatch(this.getPositionMs() <= position);
-      },
-      Math.max(stalled ? WATCH_STALLED_MS : WATCH_MIN_MS, remaining),
-    );
-  }
-
-  // Chegou ao fim do trecho ou ao limite? Chamado a cada quadro e pelo temporizador.
-  private checkWatch(): boolean {
-    const end = this.watchEnd();
-    if (end === null || !this.wantsPlay || this.item === null || this.status === 'failed') return false;
-    if (this.getPositionMs() < end) return false;
-    if (this.clip !== null) {
+  // O áudio chegou ao fim do trecho ou ao limite da sessão (a vigilância confere a posição).
+  private onWatchReached(): void {
+    if (this.mode.clip !== null) {
       this.endClip();
-      return true;
+      return;
     }
     const position = this.getPositionMs();
-    this.clearWatch();
+    this.watch.clear();
     this.wantsPlay = false;
     this.setStatus('paused');
     this.element.pause();
     this.notifyPosition();
     this.notifyTimeline();
     this.reachSessionLimit(position);
-    return true;
   }
 
   // Avisa a tela uma vez só; o limite some junto com o aviso.
   private reachSessionLimit(positionMs: number): void {
-    const session = this.session;
+    const session = this.mode.session;
     if (session === null) return;
     const callback = session.onReached;
     session.limitMs = null;
@@ -977,9 +931,9 @@ export class PlayerEngine {
 
   // O trecho acabou (fim, pausa, fim do áudio): pausa e, se o áudio era o mesmo, volta ao ponto de antes. Não grava nada.
   private endClip(): void {
-    const clip = this.clip;
+    const clip = this.mode.clip;
     if (clip === null) return;
-    this.clearWatch();
+    this.watch.clear();
     this.wantsPlay = false;
     if (this.item === null) {
       this.generation++;
@@ -991,10 +945,10 @@ export class PlayerEngine {
         this.writePosition(clip.returnMs);
         this.ended = clip.returnEnded;
       } else {
-        this.holdSave = true;
+        this.mode.holdSave = true;
       }
     }
-    this.clip = null;
+    this.mode.clip = null;
     this.setStatus('paused');
     this.notifyPosition();
     this.notifyTimeline();
@@ -1015,8 +969,8 @@ export class PlayerEngine {
       queue: this.queue,
       index: this.index,
       ended: this.ended,
-      marking: this.session !== null,
-      clip: this.clip !== null,
+      marking: this.mode.session !== null,
+      clip: this.mode.clip !== null,
       rate: this.currentRate(),
     };
     const previous = this.state;
@@ -1046,7 +1000,7 @@ export class PlayerEngine {
         this.rafHandle = null;
         this.notifyPosition();
         // Parar o trecho pode mudar o estado e desligar o laço; só segue se ainda é para rodar.
-        this.checkWatch();
+        this.watch.check();
         if (this.status === 'playing' && this.deps.visibility.isVisible() && this.rafHandle === null) {
           this.rafHandle = this.deps.raf(tick);
         }
