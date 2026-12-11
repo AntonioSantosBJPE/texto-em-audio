@@ -37,7 +37,9 @@ falha com foco (15 s) e anúncios (15 s). O axe da marcação repete o mesmo per
 - **Na entrega, só os arquivos afetados.** Mudança no motor do áudio, no apoio do e2e ou na casca do app roda os arquivos dessas áreas. A
   suíte inteira roda no CI do PR, que continua obrigatório para o merge.
 
-## Mudanças na arquitetura (a autorizar)
+## Mudanças na arquitetura
+
+Autorizadas pelo dono em 2026-12-11:
 
 1. §1, Testes: "rodando no CI e no fechamento de cada entrega" passa a "a suíte inteira roda no CI, em quatro grupos; na entrega, só os
    arquivos afetados".

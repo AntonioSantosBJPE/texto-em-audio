@@ -3,7 +3,7 @@
 Spec: [spec.md](spec.md). Implementador: Sonnet, um commit por tarefa.
 Verificação: Sonnet em contexto novo, ao final. Na máquina do dono, só os arquivos tocados; a suíte inteira roda no CI.
 
-Situação: aguardando o dono.
+Situação: aprovado pelo dono em 2026-12-11.
 
 - [ ] **T01** Divisão dos arquivos em grupos pela duração, com os tempos medidos no repositório.
   · feito quando: C-02 e C-03 no unitário · prova: C-02, C-03
@@ -24,4 +24,5 @@ Situação: aguardando o dono.
 
 ## Despachos
 
-- (vazio)
+- 2026-12-11: dono aprovou o plano, a suíte inteira só no CI e as duas mudanças na `arquitetura.md`.
+- Implementador (Sonnet) em T01 a T05.
