@@ -91,6 +91,39 @@ test('C-06: no mini-player, o mesmo erro e o mesmo retorno, com o foco no botão
   await expect(MINI(page).getByRole('button', { name: 'Pausar' })).toBeFocused();
 });
 
+// A rede cai devagar: dá tempo de pôr o foco no botão de tocar antes de a falha chegar.
+const dropAudioNetworkSlowly = (page: Page) =>
+  page.route(
+    (url) => url.origin !== new URL(page.url()).origin && url.pathname.includes('/audio/'),
+    async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      await route.abort('connectionfailed').catch(() => undefined);
+    },
+  );
+
+test('C-16: a falha que chega com o foco no botão de tocar leva o foco a "Tentar de novo", no cartão e no mini', async ({
+  page,
+  consoleGuard,
+}) => {
+  consoleGuard.allow(ALLOW);
+  await login(page);
+  const { id } = await pausedAt(page, 'Foco na falha');
+
+  await dropAudioNetworkSlowly(page);
+  await page.goto(`/textos/${id}/editar?passo=3`);
+  const toggle = card(page).locator('[data-player-toggle]');
+  await toggle.focus();
+  await expect(card(page).getByRole('alert')).toHaveText('Não foi possível tocar o áudio.', { timeout: 15_000 });
+  await expect(card(page).getByRole('button', { name: 'Tentar de novo' })).toBeFocused();
+  await page.unrouteAll();
+
+  await dropAudioNetworkSlowly(page);
+  await page.goto('/textos');
+  await MINI(page).locator('[data-mini-toggle]').focus();
+  await expect(MINI(page).getByRole('alert')).toHaveText('Falha ao tocar', { timeout: 15_000 });
+  await expect(MINI(page).getByRole('button', { name: 'Tentar de novo' })).toBeFocused();
+});
+
 for (const size of [
   { width: 1280, height: 800 },
   { width: 390, height: 844 },

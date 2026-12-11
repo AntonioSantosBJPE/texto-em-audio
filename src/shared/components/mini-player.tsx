@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { Pause, Play, RotateCw, SkipForward, X } from 'lucide-react';
 import { type ReactNode, useLayoutEffect, useRef } from 'react';
+import { useFocusRescue } from '@/shared/audio/use-focus-rescue';
 import { useMobileMiniVisible } from '@/shared/audio/use-mini-player-visible';
 import { usePlayer, usePlayerPosition, usePlayerState } from '@/shared/audio/use-player';
 import { formatDuration } from '@/shared/lib/format-duration';
@@ -110,6 +111,13 @@ function useControls(root: React.RefObject<HTMLElement | null>) {
   const { status } = usePlayerState();
   const rescue = useRef(false);
   const retryHasFocus = useRef(false);
+  // A falha tira o botão de tocar de cena; o foco que estava nele vai para "Tentar de novo" (ou "Fechar", se o áudio sumiu).
+  useFocusRescue(
+    root,
+    status === 'failed' || status === 'missing' ? status : null,
+    (kind) =>
+      root.current?.querySelector<HTMLElement>(kind === 'failed' ? '[data-mini-retry]' : '[data-mini-close]') ?? null,
+  );
   useLayoutEffect(() => {
     if (!rescue.current || status === 'failed') return;
     rescue.current = false;
@@ -122,6 +130,7 @@ function useControls(root: React.RefObject<HTMLElement | null>) {
   return {
     player,
     retryProps: {
+      'data-mini-retry': '',
       onFocus: () => {
         retryHasFocus.current = true;
       },
@@ -188,6 +197,7 @@ function CloseButton({ layout, controls }: ControlsProps) {
       variant="ghost"
       size="icon"
       aria-label="Fechar o player"
+      data-mini-close=""
       className={cn(ICON_BUTTON, layout === 'bar' ? 'size-11' : 'size-[26px] -mt-1 -mr-1')}
       onClick={controls.close}
     >

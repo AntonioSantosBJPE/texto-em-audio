@@ -2,6 +2,7 @@ import { Pause, Play } from 'lucide-react';
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
 import type { VariantAudio } from '@/domain/audio';
 import { useRegisterCard } from '@/shared/audio/card-presence';
+import { useFocusRescue } from '@/shared/audio/use-focus-rescue';
 import { usePlayer, usePlayerState } from '@/shared/audio/use-player';
 import { formatDuration } from '@/shared/lib/format-duration';
 import { formatSize } from '@/shared/lib/format-size';
@@ -56,6 +57,11 @@ export function PlayerCard({
     retryHasFocus.current = false;
   }, [failed]);
 
+  // A falha tira a onda, o tocar e os ±5 s de cena; o foco que estava neles vai para "Tentar de novo".
+  const controls = useRef<HTMLDivElement>(null);
+  const retry = useRef<HTMLButtonElement>(null);
+  useFocusRescue(controls, failed ? 'failed' : null, () => retry.current);
+
   const play = () => {
     if (!player) return;
     if (mine) player.toggle();
@@ -80,6 +86,7 @@ export function PlayerCard({
           </p>
           <div className="flex flex-wrap gap-2">
             <Button
+              ref={retry}
               variant="outline"
               size="sm"
               className={TOUCH}
@@ -99,7 +106,7 @@ export function PlayerCard({
           </div>
         </>
       ) : (
-        <>
+        <div ref={controls} className="contents">
           {!firstLoad && (
             <WaveSlider peaks={audio.peaks} durationMs={audio.durationMs} active={mine} ended={mine && state.ended} />
           )}
@@ -142,7 +149,7 @@ export function PlayerCard({
               Carregando…
             </span>
           )}
-        </>
+        </div>
       )}
       {rejection}
     </>

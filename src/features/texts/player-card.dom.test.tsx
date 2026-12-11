@@ -194,4 +194,28 @@ describe('C-16: a onda por teclado', () => {
     await userEvent.click(retry);
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Pausar' }));
   });
+
+  it.each(['toggle', 'slider'] as const)('a falha com o foco em %s leva o foco a "Tentar de novo"', async (focus) => {
+    const { rig, start, slider } = setup();
+    await start();
+    (focus === 'toggle' ? screen.getByRole('button', { name: 'Pausar' }) : slider()).focus();
+    await act(async () => rig.element.fail());
+    await act(settle);
+    await act(async () => rig.element.fail());
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Tentar de novo' }));
+  });
+
+  it('a falha não rouba o foco de quem está em outro lugar', async () => {
+    const { rig, start } = setup();
+    await start();
+    const elsewhere = document.createElement('input');
+    document.body.append(elsewhere);
+    screen.getByRole('button', { name: 'Pausar' }).focus();
+    elsewhere.focus();
+    await act(async () => rig.element.fail());
+    await act(settle);
+    await act(async () => rig.element.fail());
+    expect(document.activeElement).toBe(elsewhere);
+    elsewhere.remove();
+  });
 });

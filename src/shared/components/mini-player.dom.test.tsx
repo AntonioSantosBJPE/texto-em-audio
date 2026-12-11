@@ -273,6 +273,58 @@ describe('C-16: teclado, foco e anúncios', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Pausar' }));
   });
 
+  it.each(['bar', 'side', 'collapsed'] as const)(
+    'a falha com o foco no botão de tocar leva o foco a "Tentar de novo" (%s)',
+    async (layout) => {
+      const { rig, playing } = await setup(layout);
+      await playing();
+      screen.getByRole('button', { name: 'Pausar' }).focus();
+      await act(async () => rig.element.fail());
+      await act(settle);
+      await act(async () => rig.element.fail());
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Tentar de novo' }));
+    },
+  );
+
+  it('o áudio sumir com o foco no botão de tocar leva o foco a "Fechar"', async () => {
+    const { rig, playing } = await setup();
+    await playing();
+    screen.getByRole('button', { name: 'Pausar' }).focus();
+    rig.catalog.delete('a');
+    await act(async () => rig.element.fail());
+    await act(settle);
+    expect(screen.getByRole('alert').textContent).toBe('Este áudio não existe mais');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Fechar o player' }));
+  });
+
+  it('quem tirou o foco do botão de propósito (para o body) não o tem de volta na falha', async () => {
+    const { rig, playing } = await setup();
+    await playing();
+    const toggle = screen.getByRole('button', { name: 'Pausar' });
+    toggle.focus();
+    toggle.blur();
+    await act(settle);
+    await act(async () => rig.element.fail());
+    await act(settle);
+    await act(async () => rig.element.fail());
+    expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeTruthy();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('a falha não rouba o foco de quem está em outro lugar', async () => {
+    const { rig, playing } = await setup();
+    await playing();
+    const elsewhere = document.createElement('input');
+    document.body.append(elsewhere);
+    screen.getByRole('button', { name: 'Pausar' }).focus();
+    elsewhere.focus();
+    await act(async () => rig.element.fail());
+    await act(settle);
+    await act(async () => rig.element.fail());
+    expect(document.activeElement).toBe(elsewhere);
+    elsewhere.remove();
+  });
+
   it('o tempo não está em região viva; só carregando e falha são anunciados', async () => {
     const { rig, playing, region } = await setup();
     await playing();
