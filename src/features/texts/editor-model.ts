@@ -39,6 +39,10 @@ export type VariantState = {
   id?: string | undefined;
   label: string;
   fullTranslation: string;
+  // O áudio a que os tempos das frases pertencem (o que a variante tinha quando a tela abriu ou salvou pela última vez).
+  audioFileId: string | null;
+  // O servidor descartou os tempos no último Salvar porque eram de outro áudio; a tela avisa e limpa a marca.
+  timingsDiscarded?: boolean | undefined;
   // `text`: colando ou editando o texto completo; `list`: ajustando as frases.
   mode: 'text' | 'list';
   text: string;
@@ -65,6 +69,7 @@ export const emptyVariant = (label = ''): VariantState => ({
   key: newId(),
   label,
   fullTranslation: '',
+  audioFileId: null,
   mode: 'text',
   text: '',
   sentences: [],
@@ -97,6 +102,7 @@ export function valuesFromSource(source: EditorSource): EditorValues {
       id: variant.id,
       label: variant.label,
       fullTranslation: variant.fullTranslation,
+      audioFileId: variant.audioFileId,
       mode: variant.sentences.length > 0 ? 'list' : 'text',
       text: '',
       sentences: variant.sentences.map((item) => ({ key: newId(), ...item })),
@@ -205,6 +211,7 @@ function cloneVariant(source: VariantState, label: string): VariantState {
     key: newId(),
     label,
     fullTranslation: source.fullTranslation,
+    audioFileId: null,
     mode: source.mode,
     text: source.text,
     sentences: source.sentences.map((item) => ({
@@ -312,6 +319,7 @@ export function toInput(values: EditorValues, base: { id: string; revision: numb
     tags: values.tags,
     variants: values.variants.map((variant) => ({
       ...(variant.id === undefined ? {} : { id: variant.id }),
+      audioFileId: variant.audioFileId,
       label: variant.label,
       fullTranslation: variant.fullTranslation,
       sentences: variant.sentences.map((item) => ({
@@ -437,13 +445,28 @@ export function clearSuggestions(variants: VariantState[], sent: readonly Varian
 
 // A resposta do servidor traz os IDs de variantes e frases na ordem em que foram enviadas. Aplica-os na tela
 // de agora casando pela chave local, sem tocar no resto: o que foi digitado durante o envio fica como está.
-export function applyServerIds(current: EditorValues, sent: EditorValues, saved: TextDocument): EditorValues {
+// `discarded` são as variantes (pelo ID gravado) cujos tempos o servidor não guardou por serem de outro áudio: os
+// tempos enviados saem da tela e a variante guarda o aviso, junto do áudio atual que o servidor informou.
+export function applyServerIds(
+  current: EditorValues,
+  sent: EditorValues,
+  saved: TextDocument,
+  discarded: readonly string[] = [],
+): EditorValues {
   const variantIds = new Map<string, string>();
+  const audioIds = new Map<string, string | null>();
   const sentenceIds = new Map<string, string>();
+  const droppedKeys = new Set<string>();
+  const droppedVariants = new Set<string>();
   sent.variants.forEach((variant, index) => {
     const document = saved.variants[index];
     if (document === undefined) return;
     variantIds.set(variant.key, document.id);
+    audioIds.set(variant.key, document.audioFileId);
+    if (discarded.includes(document.id)) {
+      droppedVariants.add(variant.key);
+      for (const item of variant.sentences) droppedKeys.add(item.key);
+    }
     variant.sentences.forEach((item, position) => {
       const savedSentence = document.sentences[position];
       if (savedSentence !== undefined) sentenceIds.set(item.key, savedSentence.id);
@@ -454,7 +477,13 @@ export function applyServerIds(current: EditorValues, sent: EditorValues, saved:
     variants: current.variants.map((variant) => ({
       ...variant,
       id: variantIds.get(variant.key) ?? variant.id,
-      sentences: variant.sentences.map((item) => ({ ...item, id: sentenceIds.get(item.key) ?? item.id })),
+      audioFileId: audioIds.has(variant.key) ? (audioIds.get(variant.key) ?? null) : variant.audioFileId,
+      ...(droppedVariants.has(variant.key) ? { timingsDiscarded: true } : {}),
+      sentences: variant.sentences.map((item) => ({
+        ...item,
+        id: sentenceIds.get(item.key) ?? item.id,
+        ...(droppedKeys.has(item.key) ? { startMs: null, endMs: null } : {}),
+      })),
     })),
   };
 }

@@ -20,6 +20,7 @@ export function savedText(overrides: Partial<TextDocument> = {}): TextDocument {
         id: newId(),
         label: '',
         fullTranslation: '',
+        audioFileId: null,
         sentences: [
           {
             id: newId(),
@@ -63,6 +64,7 @@ export function echoSaved(input: SaveTextInput, number = 1): TextDocument {
       id: variant.id ?? newId(),
       label: variant.label.trim(),
       fullTranslation: variant.fullTranslation,
+      audioFileId: variant.audioFileId,
       sentences: variant.sentences.map((item) => ({
         id: item.id ?? newId(),
         original: item.original.trim(),

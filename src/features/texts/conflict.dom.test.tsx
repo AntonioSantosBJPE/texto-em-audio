@@ -48,6 +48,7 @@ beforeEach(() => {
       {
         id: mine.variants[0]?.id ?? '',
         label: '',
+        audioFileId: null,
         fullTranslation: '',
         sentences: [
           {
@@ -67,7 +68,7 @@ beforeEach(() => {
     const input = data as SaveTextInput;
     sent.push(input);
     if (input.revision !== theirs.revision) return { status: 'conflict', currentRevision: theirs.revision };
-    return { status: 'saved', text: echoSaved(input) };
+    return { status: 'saved', text: echoSaved(input), timingsDiscarded: [] };
   });
   load.mockResolvedValue({ status: 'found', text: theirs, userTags: [] });
 });

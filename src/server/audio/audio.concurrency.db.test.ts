@@ -193,6 +193,7 @@ describe('áudio (gravações simultâneas)', () => {
         variants: ['A', 'B'].map((label) => ({
           label,
           fullTranslation: '',
+          audioFileId: null,
           sentences: [{ original: 'One.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null }],
         })),
       }),
@@ -266,6 +267,7 @@ describe('áudio (gravações simultâneas)', () => {
           variants: ['A', 'B'].map((label) => ({
             label,
             fullTranslation: '',
+            audioFileId: null,
             sentences: [
               { original: 'One.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null },
             ],

@@ -61,7 +61,7 @@ beforeEach(() => {
   renders.rows = 0;
   send.mockImplementation(async ({ data }) => {
     sent.push(data as SaveTextInput);
-    return { status: 'saved', text: echoSaved(data as SaveTextInput) };
+    return { status: 'saved', text: echoSaved(data as SaveTextInput), timingsDiscarded: [] };
   });
 });
 afterEach(() => {

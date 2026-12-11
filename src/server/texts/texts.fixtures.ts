@@ -13,6 +13,7 @@ export function draft(overrides: Partial<TextInput> = {}): TextInput {
     tags: [],
     variants: [
       {
+        audioFileId: null,
         label: '',
         fullTranslation: '',
         sentences: [
@@ -39,6 +40,7 @@ export function asInput(doc: TextDocument, overrides: Partial<TextInput> = {}): 
     tags: [...doc.tags],
     variants: doc.variants.map((variant) => ({
       id: variant.id,
+      audioFileId: variant.audioFileId,
       label: variant.label,
       fullTranslation: variant.fullTranslation,
       sentences: variant.sentences.map((item) => ({ ...item })),

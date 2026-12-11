@@ -7,7 +7,7 @@ import type { Phase, TextInput } from '@/domain/texts';
 import { newId } from '@/shared/lib/id';
 import type { StorageAdapter } from '../storage/storage';
 import { type Executor, saveText } from '../texts/texts';
-import { audioFile, textTable, textVariant } from './schema';
+import { audioFile, sentence, textTable, textVariant } from './schema';
 
 type SeedText = {
   title: string;
@@ -23,12 +23,16 @@ type SeedText = {
     fullTranslation?: string;
     // Arquivo de seed/audio; sem ele a variante fica sem áudio (é o caso "falta áudio").
     audio?: string;
+    // Frases marcadas no áudio, a partir da primeira, pelos blocos do manifest: 'all' ou quantas. Sem isto, com áudio, é
+    // o caso "falta marcação".
+    marked?: 'all' | number;
   }[];
   archived?: true;
 };
 
-// Conteúdo fictício e original, só para desenvolvimento. Cobre os casos da lista: completo (The Corner Bakery e
-// The Lost Key), falta o áudio de uma variante (A Rainy Saturday) e sem frases (The Night Market).
+// Conteúdo fictício e original, só para desenvolvimento. Cobre os casos da lista: completo (The Corner Bakery), falta a
+// marcação (The Lost Key), falta o áudio de uma variante e marcação pela metade na outra (A Rainy Saturday) e sem
+// frases (The Night Market).
 const SEED_TEXTS: SeedText[] = [
   {
     title: 'The Corner Bakery',
@@ -49,6 +53,7 @@ const SEED_TEXTS: SeedText[] = [
         fullTranslation:
           'Toda manhã, Nina vai a pé até a padaria da esquina. O padeiro, o Sr. Alves, sempre sorri para ela.\n\nEla compra dois pãezinhos e um café pequeno. Depois se senta junto à janela e vê a rua acordar.',
         audio: 'exemplo-1.mp3',
+        marked: 'all',
       },
     ],
   },
@@ -70,6 +75,7 @@ const SEED_TEXTS: SeedText[] = [
         fullTranslation:
           'Está chovendo, então ficamos em casa. Eu estou lendo um livro e meu irmão está jogando xadrez.\n\nNão nos importamos com o tempo. É um bom dia para tomar sopa!',
         audio: 'exemplo-2.m4a',
+        marked: 2,
       },
       {
         label: 'Com contrações',
@@ -123,6 +129,7 @@ function toInput(seed: SeedText): TextInput {
     notes: seed.notes,
     tags: seed.tags,
     variants: seed.variants.map((variant) => ({
+      audioFileId: null,
       label: variant.label,
       fullTranslation: variant.fullTranslation ?? '',
       sentences: divideText(variant.text).map((sentence, index) => ({
@@ -135,7 +142,13 @@ function toInput(seed: SeedText): TextInput {
 }
 
 type SeedAudio = { storage: StorageAdapter; dir: string };
-type ManifestTrack = { id: string; files: string[]; durationMs: number; peaks: number[] };
+type ManifestTrack = {
+  id: string;
+  files: string[];
+  durationMs: number;
+  peaks: number[];
+  blocks?: { index: number; startMs: number; endMs: number }[];
+};
 
 const MIME = { mp3: 'audio/mpeg', m4a: 'audio/mp4' } as const;
 
@@ -146,8 +159,43 @@ function readTrack(dir: string, fileName: string): { track: ManifestTrack; bytes
   return { track, bytes: readFileSync(join(dir, fileName)) };
 }
 
-// Completa os áudios que faltam, inclusive em texto já semeado. Variante que já tem áudio (inclusive um que o usuário
-// enviou) não é tocada.
+// Marca as primeiras frases da variante com os fins dos blocos do manifest; cada uma começa onde a anterior acabou.
+// Só onde a variante ainda não tem nenhum tempo e o áudio ligado é o do seed (mesmo nome e duração): marcação de quem
+// já marcou, ou áudio que a pessoa trocou, não é tocado.
+async function seedMarks(
+  db: Executor,
+  seedVariant: SeedText['variants'][number],
+  variantId: string,
+  track: ManifestTrack,
+) {
+  const { marked } = seedVariant;
+  if (marked === undefined) return false;
+  const [linked] = await db
+    .select({ fileName: audioFile.fileName, durationMs: audioFile.durationMs })
+    .from(textVariant)
+    .innerJoin(audioFile, eq(audioFile.id, textVariant.audioFileId))
+    .where(eq(textVariant.id, variantId));
+  if (!linked || linked.fileName !== seedVariant.audio || linked.durationMs !== track.durationMs) return false;
+  const rows = await db
+    .select({ id: sentence.id, startMs: sentence.startMs })
+    .from(sentence)
+    .where(eq(sentence.variantId, variantId))
+    .orderBy(asc(sentence.position));
+  if (rows.some((row) => row.startMs !== null)) return false;
+  const count = Math.min(marked === 'all' ? rows.length : marked, rows.length, track.blocks?.length ?? 0);
+  let start = 0;
+  for (const [position, row] of rows.slice(0, count).entries()) {
+    const end = track.blocks?.[position]?.endMs;
+    if (end === undefined) break;
+    // biome-ignore lint/performance/noAwaitInLoops: poucas frases, uma de cada vez
+    await db.update(sentence).set({ startMs: start, endMs: end }).where(eq(sentence.id, row.id));
+    start = end;
+  }
+  return count > 0;
+}
+
+// Completa os áudios e as marcações que faltam, inclusive em texto já semeado. Variante que já tem áudio (inclusive um
+// que o usuário enviou) não é tocada.
 async function seedAudio(db: Executor, userId: string, seed: SeedText, textId: string, audio: SeedAudio) {
   const variants = await db
     .select({ id: textVariant.id, audioFileId: textVariant.audioFileId })
@@ -155,34 +203,39 @@ async function seedAudio(db: Executor, userId: string, seed: SeedText, textId: s
     .where(eq(textVariant.textId, textId))
     .orderBy(asc(textVariant.position));
   let added = 0;
+  let marks = 0;
   for (const [index, variant] of variants.entries()) {
-    const fileName = seed.variants[index]?.audio;
-    if (fileName === undefined || variant.audioFileId !== null) continue;
-    const extension = extensionOf(fileName);
-    if (extension === null) throw new Error(`Áudio de seed ${fileName} com extensão inválida`);
+    const seedVariant = seed.variants[index];
+    const fileName = seedVariant?.audio;
+    if (seedVariant === undefined || fileName === undefined) continue;
     const { track, bytes } = readTrack(audio.dir, fileName);
-    if (bytes.byteLength > AUDIO_MAX_BYTES) throw new Error(`Áudio de seed ${fileName} passa de 50 MB`);
-    const id = newId();
-    const storageKey = `audio/${userId}/${id}.${extension}`;
-    // biome-ignore lint/performance/noAwaitInLoops: poucos arquivos, um de cada vez
-    await audio.storage.put(storageKey, bytes, MIME[extension]);
-    await db.transaction(async (tx) => {
-      await tx.insert(audioFile).values({
-        id,
-        userId,
-        storageKey,
-        fileName,
-        mimeType: MIME[extension],
-        sizeBytes: bytes.byteLength,
-        durationMs: track.durationMs,
-        status: 'ready',
-        peaks: track.peaks,
+    if (variant.audioFileId === null) {
+      const extension = extensionOf(fileName);
+      if (extension === null) throw new Error(`Áudio de seed ${fileName} com extensão inválida`);
+      if (bytes.byteLength > AUDIO_MAX_BYTES) throw new Error(`Áudio de seed ${fileName} passa de 50 MB`);
+      const id = newId();
+      const storageKey = `audio/${userId}/${id}.${extension}`;
+      // biome-ignore lint/performance/noAwaitInLoops: poucos arquivos, um de cada vez
+      await audio.storage.put(storageKey, bytes, MIME[extension]);
+      await db.transaction(async (tx) => {
+        await tx.insert(audioFile).values({
+          id,
+          userId,
+          storageKey,
+          fileName,
+          mimeType: MIME[extension],
+          sizeBytes: bytes.byteLength,
+          durationMs: track.durationMs,
+          status: 'ready',
+          peaks: track.peaks,
+        });
+        await tx.update(textVariant).set({ audioFileId: id }).where(eq(textVariant.id, variant.id));
       });
-      await tx.update(textVariant).set({ audioFileId: id }).where(eq(textVariant.id, variant.id));
-    });
-    added++;
+      added++;
+    }
+    if (await seedMarks(db, seedVariant, variant.id, track)) marks++;
   }
-  return added;
+  return { added, marks };
 }
 
 // Idempotente: texto de mesmo título da conta é pulado, então rodar de novo não duplica nada. Com `audio`, as variantes
@@ -191,7 +244,7 @@ export async function seedTexts(
   db: Executor,
   userId: string,
   audio?: SeedAudio,
-): Promise<{ created: number; existing: number; audios: number }> {
+): Promise<{ created: number; existing: number; audios: number; marked: number }> {
   const present = new Map(
     (
       await db.select({ id: textTable.id, title: textTable.title }).from(textTable).where(eq(textTable.userId, userId))
@@ -199,6 +252,7 @@ export async function seedTexts(
   );
   let created = 0;
   let audios = 0;
+  let marked = 0;
   // Em sequência: cada texto recebe o número seguinte.
   for (const seed of SEED_TEXTS) {
     let textId = present.get(seed.title);
@@ -214,7 +268,11 @@ export async function seedTexts(
       textId = input.id;
       created++;
     }
-    if (audio) audios += await seedAudio(db, userId, seed, textId, audio);
+    if (audio) {
+      const done = await seedAudio(db, userId, seed, textId, audio);
+      audios += done.added;
+      marked += done.marks;
+    }
   }
-  return { created, existing: SEED_TEXTS.length - created, audios };
+  return { created, existing: SEED_TEXTS.length - created, audios, marked };
 }

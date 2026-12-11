@@ -224,3 +224,25 @@ export function adjustStart<T extends Timed>(sentences: readonly T[], index: num
     changed: startMs !== sentence.startMs,
   };
 }
+
+// ---- Validação do que chega ao servidor ----
+
+// `half`: só um dos tempos; `order`: fora de `0 ≤ início < fim`; `overlap`: começa antes de a marcada anterior acabar;
+// `duration`: termina depois do fim do áudio (só conferido quando a duração é conhecida).
+export type TimingProblem = 'half' | 'order' | 'overlap' | 'duration';
+
+export function findTimingProblem(sentences: readonly Timed[], durationMs?: number): TimingProblem | null {
+  let previousEnd = 0;
+  for (const sentence of sentences) {
+    if (sentence.startMs === null && sentence.endMs === null) continue;
+    if (sentence.startMs === null || sentence.endMs === null) return 'half';
+    if (!(sentence.startMs >= 0 && sentence.startMs < sentence.endMs)) return 'order';
+    if (sentence.startMs < previousEnd) return 'overlap';
+    if (durationMs !== undefined && sentence.endMs > durationMs) return 'duration';
+    previousEnd = sentence.endMs;
+  }
+  return null;
+}
+
+export const hasTimings = (sentences: readonly Timed[]) =>
+  sentences.some((sentence) => sentence.startMs !== null || sentence.endMs !== null);

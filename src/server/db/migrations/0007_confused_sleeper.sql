@@ -1,0 +1,2 @@
+ALTER TABLE "sentence" DROP CONSTRAINT "sentence_timing_check";--> statement-breakpoint
+ALTER TABLE "sentence" ADD CONSTRAINT "sentence_timing_check" CHECK (("sentence"."start_ms" is null) = ("sentence"."end_ms" is null) and ("sentence"."start_ms" is null or ("sentence"."start_ms" >= 0 and "sentence"."start_ms" < "sentence"."end_ms")));

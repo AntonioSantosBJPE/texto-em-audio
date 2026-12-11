@@ -19,7 +19,9 @@ const { TextEditor } = await import('./text-editor');
 const send = vi.mocked(server.saveText);
 const listAudios = vi.mocked(audioServer.getTextAudios);
 
-type Reply = { status: 'saved'; text: TextDocument } | { status: 'conflict'; currentRevision: number };
+type Reply =
+  | { status: 'saved'; text: TextDocument; timingsDiscarded: string[] }
+  | { status: 'conflict'; currentRevision: number };
 type Call = { input: SaveTextInput; reply: (reply?: Reply) => void; fail: () => void };
 let calls: Call[];
 let finished: number;
@@ -31,7 +33,7 @@ function stubSend() {
         const input = data as SaveTextInput;
         calls.push({
           input,
-          reply: (reply) => resolve(reply ?? { status: 'saved', text: echoSaved(input) }),
+          reply: (reply) => resolve(reply ?? { status: 'saved', text: echoSaved(input), timingsDiscarded: [] }),
           fail: () => reject(new Error('rede')),
         });
       }),
@@ -235,8 +237,8 @@ describe('C-13: o passo 3 e a barra', () => {
     const first = newId();
     const two = savedText({
       variants: [
-        { id: first, label: 'A', fullTranslation: '', sentences: [] },
-        { id: newId(), label: 'B', fullTranslation: '', sentences: [] },
+        { id: first, label: 'A', audioFileId: null, fullTranslation: '', sentences: [] },
+        { id: newId(), label: 'B', audioFileId: null, fullTranslation: '', sentences: [] },
       ],
     });
     listAudios.mockResolvedValue([{ ...audioOf(two), variantId: first }]);

@@ -1,4 +1,5 @@
 import { and, asc, count, desc, eq, inArray, notExists, notInArray, type SQL, sql } from 'drizzle-orm';
+import { findTimingProblem, hasTimings } from '@/domain/marking';
 import { isLanguage, type Language } from '@/domain/settings';
 import { incompleteReason } from '@/domain/text-list';
 import { parseSearchTerm, type SearchTerm } from '@/domain/text-search';
@@ -14,7 +15,7 @@ import {
 import { newId } from '@/shared/lib/id';
 import { type AudioRef, audioOfVariantsLeaving, removeAudioFiles } from '../audio/audio';
 import type { Db } from '../db/client';
-import { sentence, tag, textTable, textTag, textVariant } from '../db/schema';
+import { audioFile, sentence, tag, textTable, textTag, textVariant } from '../db/schema';
 import { normalizeSql } from '../db/schema/search-normalize';
 import { readSettings } from '../settings/settings';
 import type { StorageAdapter } from '../storage/storage';
@@ -24,7 +25,10 @@ import { lockUser } from './lock';
 export type Executor = Pick<Db, 'select' | 'insert' | 'update' | 'delete' | 'execute' | 'transaction'>;
 
 export type SaveTextResult =
-  | { status: 'saved'; text: TextDocument }
+  // `timingsDiscarded`: IDs das variantes cujos tempos vinham de outro áudio e não foram gravados.
+  | { status: 'saved'; text: TextDocument; timingsDiscarded: string[] }
+  // Tempos que o servidor não aceita (pela metade, fora de ordem, sobrepostos, além do áudio, sem áudio): nada gravado.
+  | { status: 'invalid' }
   | { status: 'conflict'; currentRevision: number }
   | { status: 'not-found' };
 
@@ -79,6 +83,7 @@ async function loadDocument(db: Executor, row: TextRow): Promise<TextDocument> {
         id: variant.id,
         label: variant.label,
         fullTranslation: variant.fullTranslation,
+        audioFileId: variant.audioFileId,
         sentences: sentences
           .filter((item) => item.variantId === variant.id)
           .map((item) => ({
@@ -232,12 +237,39 @@ function sameContent(current: TextDocument, input: TextInput): boolean {
   );
 }
 
-async function writeVariantsAndSentences(db: Executor, textId: string, input: TextInput): Promise<AudioRef[]> {
+class InvalidTimingError extends Error {}
+
+type WrittenVariants = { released: AudioRef[]; timingsDiscarded: string[] };
+
+// Os tempos de uma variante são do áudio que ela tem agora. Roda sob a trava do usuário, a mesma de quem confirma um
+// áudio: ou o áudio já mudou e os tempos vindos do antigo caem aqui, ou o Salvar entra primeiro e a confirmação apaga.
+// Devolve os tempos a gravar e se foram descartados; tempo inválido lança e a transação desfaz tudo.
+function resolveTimings(
+  variant: VariantDraft,
+  current: { audioFileId: string | null; durationMs: number | null } | undefined,
+): { sentences: VariantDraft['sentences']; discarded: boolean } {
+  if (!hasTimings(variant.sentences)) return { sentences: variant.sentences, discarded: false };
+  // Variante nova ou sem áudio não tem a que prender tempo.
+  if (current === undefined || current.audioFileId === null || variant.audioFileId === null) {
+    throw new InvalidTimingError();
+  }
+  if (findTimingProblem(variant.sentences) !== null) throw new InvalidTimingError();
+  if (variant.audioFileId !== current.audioFileId) {
+    return { sentences: variant.sentences.map((item) => ({ ...item, startMs: null, endMs: null })), discarded: true };
+  }
+  if (findTimingProblem(variant.sentences, current.durationMs ?? undefined) !== null) throw new InvalidTimingError();
+  return { sentences: variant.sentences, discarded: false };
+}
+
+async function writeVariantsAndSentences(db: Executor, textId: string, input: TextInput): Promise<WrittenVariants> {
   const existingVariants = await db
-    .select({ id: textVariant.id })
+    .select({ id: textVariant.id, audioFileId: textVariant.audioFileId, durationMs: audioFile.durationMs })
     .from(textVariant)
+    .leftJoin(audioFile, eq(audioFile.id, textVariant.audioFileId))
     .where(eq(textVariant.textId, textId));
   const ownedVariants = new Set(existingVariants.map((row) => row.id));
+  const currentAudio = new Map(existingVariants.map((row) => [row.id, row]));
+  const timingsDiscarded: string[] = [];
   const sentenceOwner = new Map<string, string>();
   if (ownedVariants.size > 0) {
     const owned = await db
@@ -263,7 +295,9 @@ async function writeVariantsAndSentences(db: Executor, textId: string, input: Te
       position: variantPosition,
       fullTranslation: variant.fullTranslation,
     });
-    variant.sentences.forEach((item, position) => {
+    const timings = resolveTimings(variant, keepVariant ? currentAudio.get(variantId) : undefined);
+    if (timings.discarded) timingsDiscarded.push(variantId);
+    timings.sentences.forEach((item, position) => {
       const keep = item.id !== undefined && sentenceOwner.get(item.id) === variantId && !usedSentences.has(item.id);
       const sentenceId = keep && item.id !== undefined ? item.id : newId();
       usedSentences.add(sentenceId);
@@ -323,7 +357,7 @@ async function writeVariantsAndSentences(db: Executor, textId: string, input: Te
         },
       });
   }
-  return released;
+  return { released, timingsDiscarded };
 }
 
 // Tag sem texto some. Roda sob a trava do usuário, então nenhum outro salvamento está ligando a tag agora.
@@ -369,55 +403,61 @@ export async function saveText(
   storage?: StorageAdapter,
 ): Promise<SaveTextResult> {
   let released: AudioRef[] = [];
-  const result = await db.transaction(async (tx): Promise<SaveTextResult> => {
-    await lockUser(tx, userId);
-    const [existing] = await tx
-      .select()
-      .from(textTable)
-      .where(and(eq(textTable.id, input.id), eq(textTable.userId, userId)))
-      .for('update');
-
-    const fields = {
-      title: input.title,
-      sourceUrl: input.sourceUrl,
-      language: input.language,
-      translationLanguage: input.translationLanguage,
-      notes: input.notes,
-    };
-    let row: TextRow;
-    if (!existing) {
-      if (input.revision !== 0) return { status: 'not-found' };
-      const [next] = await tx
-        .select({ value: sql<number>`coalesce(max(${textTable.number}), 0) + 1` })
+  const result = await db
+    .transaction(async (tx): Promise<SaveTextResult> => {
+      await lockUser(tx, userId);
+      const [existing] = await tx
+        .select()
         .from(textTable)
-        .where(eq(textTable.userId, userId));
-      const [created] = await tx
-        .insert(textTable)
-        .values({ id: input.id, userId, number: next?.value ?? 1, ...fields })
-        .onConflictDoNothing({ target: textTable.id })
-        .returning();
-      // O ID já existe e é de outro usuário: responde como inexistente.
-      if (!created) return { status: 'not-found' };
-      row = created;
-    } else if (existing.revision !== input.revision) {
-      const current = await loadDocument(tx, existing);
-      return sameContent(current, input)
-        ? { status: 'saved', text: current }
-        : { status: 'conflict', currentRevision: existing.revision };
-    } else {
-      const [updated] = await tx
-        .update(textTable)
-        .set({ ...fields, revision: existing.revision + 1 })
-        .where(eq(textTable.id, existing.id))
-        .returning();
-      if (!updated) throw new Error('text sumiu durante a transação');
-      row = updated;
-    }
+        .where(and(eq(textTable.id, input.id), eq(textTable.userId, userId)))
+        .for('update');
 
-    released = await writeVariantsAndSentences(tx, row.id, input);
-    await writeTags(tx, userId, row.id, input.tags);
-    return { status: 'saved', text: await loadDocument(tx, row) };
-  });
+      const fields = {
+        title: input.title,
+        sourceUrl: input.sourceUrl,
+        language: input.language,
+        translationLanguage: input.translationLanguage,
+        notes: input.notes,
+      };
+      let row: TextRow;
+      if (!existing) {
+        if (input.revision !== 0) return { status: 'not-found' };
+        const [next] = await tx
+          .select({ value: sql<number>`coalesce(max(${textTable.number}), 0) + 1` })
+          .from(textTable)
+          .where(eq(textTable.userId, userId));
+        const [created] = await tx
+          .insert(textTable)
+          .values({ id: input.id, userId, number: next?.value ?? 1, ...fields })
+          .onConflictDoNothing({ target: textTable.id })
+          .returning();
+        // O ID já existe e é de outro usuário: responde como inexistente.
+        if (!created) return { status: 'not-found' };
+        row = created;
+      } else if (existing.revision !== input.revision) {
+        const current = await loadDocument(tx, existing);
+        return sameContent(current, input)
+          ? { status: 'saved', text: current, timingsDiscarded: [] }
+          : { status: 'conflict', currentRevision: existing.revision };
+      } else {
+        const [updated] = await tx
+          .update(textTable)
+          .set({ ...fields, revision: existing.revision + 1 })
+          .where(eq(textTable.id, existing.id))
+          .returning();
+        if (!updated) throw new Error('text sumiu durante a transação');
+        row = updated;
+      }
+
+      const written = await writeVariantsAndSentences(tx, row.id, input);
+      released = written.released;
+      await writeTags(tx, userId, row.id, input.tags);
+      return { status: 'saved', text: await loadDocument(tx, row), timingsDiscarded: written.timingsDiscarded };
+    })
+    .catch((error: unknown): SaveTextResult => {
+      if (error instanceof InvalidTimingError) return { status: 'invalid' };
+      throw error;
+    });
   if (storage) await removeAudioFiles(db, storage, released);
   return result;
 }

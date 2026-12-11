@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { newId } from '@/shared/lib/id';
 import { type Auth, createAuth } from '../auth/create-auth';
@@ -53,8 +53,8 @@ describe('seedTexts', () => {
   });
 
   it('cria 5 textos fictícios (um incompleto e um arquivado), um com duas variantes, e não duplica na segunda rodada', async () => {
-    expect(await seedTexts(getDb(), userId)).toEqual({ created: 5, existing: 0, audios: 0 });
-    expect(await seedTexts(getDb(), userId)).toEqual({ created: 0, existing: 5, audios: 0 });
+    expect(await seedTexts(getDb(), userId)).toEqual({ created: 5, existing: 0, audios: 0, marked: 0 });
+    expect(await seedTexts(getDb(), userId)).toEqual({ created: 0, existing: 5, audios: 0, marked: 0 });
     const texts = await listTexts(getDb(), userId);
     expect(texts.map((text) => [text.number, text.phase]).sort()).toEqual([
       [1, 'new'],
@@ -102,7 +102,7 @@ describe('seedTexts', () => {
   it('um texto já presente é pulado e os outros entram', async () => {
     await seedTexts(getDb(), userId);
     await getDb().delete(textTable).where(eq(textTable.title, 'The Lost Key'));
-    expect(await seedTexts(getDb(), userId)).toEqual({ created: 1, existing: 4, audios: 0 });
+    expect(await seedTexts(getDb(), userId)).toEqual({ created: 1, existing: 4, audios: 0, marked: 0 });
     expect(await listTexts(getDb(), userId)).toHaveLength(5);
   });
 
@@ -117,6 +117,7 @@ describe('seedTexts', () => {
         created: 5,
         existing: 0,
         audios: 3,
+        marked: 2,
       });
       expect(await reasons()).toEqual({
         'The Corner Bakery': null,
@@ -160,6 +161,7 @@ describe('seedTexts', () => {
         created: 0,
         existing: 5,
         audios: 0,
+        marked: 0,
       });
       expect((await getDb().select().from(audioFile)).map((row) => row.id).sort()).toEqual(before);
       expect(storage.objects.size).toBe(3);
@@ -173,8 +175,108 @@ describe('seedTexts', () => {
         created: 0,
         existing: 5,
         audios: 3,
+        marked: 2,
       });
       expect((await reasons())['The Corner Bakery']).toBeNull();
+    });
+
+    describe('marcação do seed', () => {
+      const timesOf = async (title: string) => {
+        const rows = await getDb()
+          .select({ startMs: sentence.startMs, endMs: sentence.endMs })
+          .from(sentence)
+          .innerJoin(textVariant, eq(textVariant.id, sentence.variantId))
+          .innerJoin(textTable, eq(textTable.id, textVariant.textId))
+          .where(eq(textTable.title, title))
+          .orderBy(textVariant.position, sentence.position);
+        return rows.map((row) => [row.startMs, row.endMs]);
+      };
+
+      it('um texto todo marcado, um pela metade e um com áudio e sem marcação', async () => {
+        await seedTexts(getDb(), userId, { storage: createMemoryStorage(), dir: SEED_DIR });
+        expect(await timesOf('The Corner Bakery')).toEqual([
+          [0, 1200],
+          [1200, 3600],
+          [3600, 5700],
+          [5700, 8300],
+        ]);
+        // A primeira variante pela metade; a segunda, sem áudio, sem marcação.
+        expect(await timesOf('A Rainy Saturday')).toEqual([
+          [0, 1000],
+          [1000, 2900],
+          [null, null],
+          [null, null],
+          [null, null],
+          [null, null],
+          [null, null],
+          [null, null],
+        ]);
+        expect((await timesOf('The Lost Key')).every(([start, end]) => start === null && end === null)).toBe(true);
+      });
+
+      it('banco já semeado só com áudio recebe os tempos que faltam, sem sobrescrever marcação existente', async () => {
+        const storage = createMemoryStorage();
+        await seedTexts(getDb(), userId, { storage, dir: SEED_DIR });
+        // A pessoa refez a marcação do primeiro texto e apagou a do segundo.
+        await getDb()
+          .update(sentence)
+          .set({ startMs: 10, endMs: 20 })
+          .where(
+            eq(
+              sentence.id,
+              (
+                await getDb()
+                  .select({ id: sentence.id })
+                  .from(sentence)
+                  .innerJoin(textVariant, eq(textVariant.id, sentence.variantId))
+                  .innerJoin(textTable, eq(textTable.id, textVariant.textId))
+                  .where(and(eq(textTable.title, 'The Corner Bakery'), eq(sentence.position, 0)))
+              )[0]?.id ?? '',
+            ),
+          );
+        const before = await timesOf('The Corner Bakery');
+        const again = await seedTexts(getDb(), userId, { storage, dir: SEED_DIR });
+        expect(again.marked).toBe(0);
+        expect(await timesOf('The Corner Bakery')).toEqual(before);
+        expect(before[0]).toEqual([10, 20]);
+      });
+
+      it('texto semeado antes da marcação (só áudio) recebe os tempos', async () => {
+        await seedTexts(getDb(), userId);
+        const storage = createMemoryStorage();
+        const result = await seedTexts(getDb(), userId, { storage, dir: SEED_DIR });
+        expect(result.marked).toBe(2);
+        expect((await timesOf('The Corner Bakery')).every(([start]) => start !== null)).toBe(true);
+      });
+
+      it('o áudio que o usuário enviou no lugar do seed não recebe tempo', async () => {
+        await seedTexts(getDb(), userId);
+        const [variant] = await getDb()
+          .select({ id: textVariant.id })
+          .from(textVariant)
+          .innerJoin(textTable, eq(textTable.id, textVariant.textId))
+          .where(eq(textTable.title, 'The Corner Bakery'));
+        const mine = newId();
+        await getDb()
+          .insert(audioFile)
+          .values({
+            id: mine,
+            userId,
+            storageKey: `audio/${userId}/${mine}.mp3`,
+            fileName: 'meu.mp3',
+            mimeType: 'audio/mpeg',
+            sizeBytes: 10,
+            durationMs: 1000,
+            status: 'ready',
+            peaks: new Array(1000).fill(1),
+          });
+        await getDb()
+          .update(textVariant)
+          .set({ audioFileId: mine })
+          .where(eq(textVariant.id, variant?.id ?? ''));
+        await seedTexts(getDb(), userId, { storage: createMemoryStorage(), dir: SEED_DIR });
+        expect((await timesOf('The Corner Bakery')).every(([start]) => start === null)).toBe(true);
+      });
     });
 
     it('não troca o áudio que o usuário já enviou', async () => {

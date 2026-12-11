@@ -30,7 +30,9 @@ const server = await import('./texts.server');
 const { TextEditor } = await import('./text-editor');
 const send = vi.mocked(server.saveText);
 
-type Reply = { status: 'saved'; text: TextDocument } | { status: 'conflict'; currentRevision: number };
+type Reply =
+  | { status: 'saved'; text: TextDocument; timingsDiscarded: string[] }
+  | { status: 'conflict'; currentRevision: number };
 type Call = { input: SaveTextInput; reply: (reply?: Reply) => void; fail: () => void };
 let calls: Call[];
 let setStepOutside: (step: Step) => void;
@@ -43,7 +45,7 @@ function stubSend() {
         const input = data as SaveTextInput;
         calls.push({
           input,
-          reply: (reply) => resolve(reply ?? { status: 'saved', text: echoSaved(input) }),
+          reply: (reply) => resolve(reply ?? { status: 'saved', text: echoSaved(input), timingsDiscarded: [] }),
           fail: () => reject(new Error('rede')),
         });
       }),
@@ -94,6 +96,7 @@ function textWith(overrides: Partial<TextDocument['variants'][number]> = {}, ext
       {
         id: newId(),
         label: '',
+        audioFileId: null,
         fullTranslation: '',
         sentences: SENTENCES.map(([original, endsParagraph]) => ({
           id: newId(),
@@ -174,6 +177,7 @@ describe('C-06: os dois passos são um documento só', () => {
       id: newId(),
       label: 'B',
       fullTranslation: '',
+      audioFileId: null,
       sentences: [
         {
           id: newId(),
@@ -346,6 +350,7 @@ describe('C-09: Salvar com erro no outro passo leva ao campo certo', () => {
       id: newId(),
       label: 'B',
       fullTranslation: '',
+      audioFileId: null,
       sentences: [
         {
           id: newId(),
@@ -472,6 +477,7 @@ describe('C-14: contagens e estados', () => {
     text.variants.push({
       id: newId(),
       label: 'B',
+      audioFileId: null,
       fullTranslation: '',
       sentences: [
         {
@@ -643,6 +649,7 @@ describe('C-11: distribuir, editar uma sugerida, desfazer e salvar', () => {
     text.variants.push({
       id: newId(),
       label: 'B',
+      audioFileId: null,
       fullTranslation: '',
       sentences: [
         {

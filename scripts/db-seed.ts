@@ -19,8 +19,10 @@ try {
     accessKeyId: env.S3_ACCESS_KEY_ID,
     secretAccessKey: env.S3_SECRET_ACCESS_KEY,
   });
-  const { created, existing, audios } = await seedTexts(db, found.user.id, { storage, dir: 'seed/audio' });
-  out(`Textos de exemplo: ${created} criados, ${existing} já existiam; áudios enviados: ${audios}`);
+  const { created, existing, audios, marked } = await seedTexts(db, found.user.id, { storage, dir: 'seed/audio' });
+  out(
+    `Textos de exemplo: ${created} criados, ${existing} já existiam; áudios enviados: ${audios}; variantes marcadas: ${marked}`,
+  );
 } finally {
   await close();
 }

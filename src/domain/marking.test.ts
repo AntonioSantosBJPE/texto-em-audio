@@ -4,6 +4,7 @@ import {
   adjustStart,
   closeAtLimit,
   currentGap,
+  findTimingProblem,
   isStartAdjustable,
   markedCount,
   markNext,
@@ -268,5 +269,24 @@ describe('C-01: ajuste do início nos limites', () => {
 
   it('encostado na anterior não se ajusta', () => {
     expect(adjustStart(make('0-1000', '1000-2000'), 1, 100).changed).toBe(false);
+  });
+});
+
+describe('C-04: tempo que o servidor recusa', () => {
+  const t = (...spec: (string | null)[]) => make(...spec);
+  it('aceita sem tempo, pela metade da lista e tudo marcado', () => {
+    expect(findTimingProblem(t(null, null))).toBeNull();
+    expect(findTimingProblem(t('0-1000', null, '2000-3000'))).toBeNull();
+    expect(findTimingProblem(t('0-1000', '1000-2000'), 2000)).toBeNull();
+  });
+  it('recusa um tempo só, fora de ordem, sobreposto e além da duração', () => {
+    expect(findTimingProblem([{ startMs: 0, endMs: null }])).toBe('half');
+    expect(findTimingProblem([{ startMs: null, endMs: 10 }])).toBe('half');
+    expect(findTimingProblem(t('500-500'))).toBe('order');
+    expect(findTimingProblem(t('500-400'))).toBe('order');
+    expect(findTimingProblem([{ startMs: -1, endMs: 5 }])).toBe('order');
+    expect(findTimingProblem(t('0-1000', '999-2000'))).toBe('overlap');
+    expect(findTimingProblem(t('1000-2000', '0-500'))).toBe('overlap');
+    expect(findTimingProblem(t('0-1000', '1000-2001'), 2000)).toBe('duration');
   });
 });

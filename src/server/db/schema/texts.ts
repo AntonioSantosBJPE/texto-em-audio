@@ -122,7 +122,7 @@ export const sentence = pgTable(
     index('sentence_original_search_trgm_idx').using('gin', table.originalSearch.op('gin_trgm_ops')),
     check(
       'sentence_timing_check',
-      sql`(${table.startMs} is null and ${table.endMs} is null) or (${table.startMs} >= 0 and ${table.startMs} < ${table.endMs})`,
+      sql`(${table.startMs} is null) = (${table.endMs} is null) and (${table.startMs} is null or (${table.startMs} >= 0 and ${table.startMs} < ${table.endMs}))`,
     ),
   ],
 );

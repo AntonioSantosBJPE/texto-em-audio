@@ -32,6 +32,7 @@ describe('áudio (banco)', () => {
       variants: Array.from({ length: variants }, (_, index) => ({
         label: `V${index}`,
         fullTranslation: '',
+        audioFileId: null,
         sentences: [{ original: 'One.', endsParagraph: true, translation: '', note: '', startMs: null, endMs: null }],
       })),
     });
@@ -419,7 +420,7 @@ describe('áudio (banco)', () => {
       const empty = await saveText(
         getDb(),
         me,
-        draft({ title: 'Vazio', variants: [{ label: '', fullTranslation: '', sentences: [] }] }),
+        draft({ title: 'Vazio', variants: [{ label: '', audioFileId: null, fullTranslation: '', sentences: [] }] }),
         storage,
       );
       if (empty.status !== 'saved') throw new Error('salvar');

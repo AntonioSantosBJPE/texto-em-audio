@@ -73,8 +73,8 @@ beforeEach(() => {
   text = savedText({
     title: 'Oliver Grant',
     variants: [
-      { id: A, label: 'Sem contrações', fullTranslation: '', sentences: [] },
-      { id: B, label: 'Com contrações', fullTranslation: '', sentences: [] },
+      { id: A, label: 'Sem contrações', audioFileId: null, fullTranslation: '', sentences: [] },
+      { id: B, label: 'Com contrações', audioFileId: null, fullTranslation: '', sentences: [] },
     ],
   });
   serverAudios = [audioFor(A), audioFor(B)];
@@ -185,7 +185,7 @@ describe('C-13: apagar variante e mudar o título', () => {
   it('o áudio da variante apagada para só depois do Salvar responder', async () => {
     const pending = await deleteTabA();
     expect(snapshot()?.status).toBe('playing');
-    await act(async () => pending.reply({ status: 'saved', text: echoSaved(pending.input) }));
+    await act(async () => pending.reply({ status: 'saved', text: echoSaved(pending.input), timingsDiscarded: [] }));
     expect(snapshot()?.status).toBe('empty');
   });
 
@@ -205,7 +205,7 @@ describe('C-13: apagar variante e mudar o título', () => {
     await u.click(screen.getByRole('button', { name: 'Salvar' }));
     await waitFor(() => expect(saves).toHaveLength(1));
     const pending = saves[0] as (typeof saves)[number];
-    await act(async () => pending.reply({ status: 'saved', text: echoSaved(pending.input) }));
+    await act(async () => pending.reply({ status: 'saved', text: echoSaved(pending.input), timingsDiscarded: [] }));
     expect(snapshot()).toMatchObject({ status: 'playing', variantId: A });
   });
 
@@ -220,7 +220,7 @@ describe('C-13: apagar variante e mudar o título', () => {
     const pending = saves[0] as (typeof saves)[number];
     rig.catalog.set(A, audio(A, { title: 'Oliver Grant!' }));
     await act(async () => {
-      pending.reply({ status: 'saved', text: echoSaved(pending.input) });
+      pending.reply({ status: 'saved', text: echoSaved(pending.input), timingsDiscarded: [] });
       await settle();
     });
     await waitFor(() => expect(snapshot()?.current?.title).toBe('Oliver Grant!'));

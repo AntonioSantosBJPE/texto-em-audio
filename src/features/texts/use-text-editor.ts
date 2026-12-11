@@ -318,7 +318,10 @@ export function useTextEditor({ source, onSaved, step, onStepChange }: EditorOpt
       }
       form.setFieldValue(
         'variants',
-        clearSuggestions(applyServerIds(form.state.values, withTag, response.text).variants, withTag.variants),
+        clearSuggestions(
+          applyServerIds(form.state.values, withTag, response.text, response.timingsDiscarded).variants,
+          withTag.variants,
+        ),
       );
       const clean = edits.current === startEdits;
       dispatch({

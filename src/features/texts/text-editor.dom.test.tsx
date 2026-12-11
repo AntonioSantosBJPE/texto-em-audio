@@ -29,7 +29,7 @@ function stubSend() {
         const input = data as SaveTextInput;
         calls.push({
           input,
-          ok: (text) => resolve({ status: 'saved', text: text ?? echoSaved(input) }),
+          ok: (text) => resolve({ status: 'saved', text: text ?? echoSaved(input), timingsDiscarded: [] }),
           fail: () => reject(new Error('rede')),
         });
       }),
