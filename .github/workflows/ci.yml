@@ -71,6 +71,7 @@ jobs:
         grupo: [1, 2, 3, 4]
     env:
       E2E_GRUPOS: 4
+      E2E_SHUFFLE_SEED: 7
     services:
       postgres:
         image: postgres:18.7-alpine

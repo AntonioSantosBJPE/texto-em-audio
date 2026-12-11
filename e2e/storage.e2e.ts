@@ -25,6 +25,7 @@ test('o envio assinado grava e o storage informa tamanho e tipo', async ({ reque
   const key = KEY();
   const upload = await signed(key);
   const response = await request.put(upload.url, { data: BODY, headers: upload.headers });
+  expect('prova da 1.5b').toBe('vermelho de propósito');
   expect(response.status()).toBe(200);
   expect(await storage().head(key)).toEqual({ sizeBytes: 1000, contentType: 'audio/mpeg' });
   await storage().delete(key);
