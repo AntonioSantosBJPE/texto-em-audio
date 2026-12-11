@@ -25,6 +25,7 @@ const make = (...spec: (string | null)[]): Timed[] =>
   });
 const times = (sentences: readonly Timed[]) =>
   sentences.map((s) => (s.startMs === null ? null : `${s.startMs}-${s.endMs}`));
+const empty = { startMs: null, endMs: null };
 const tap = (positionMs: number, extra: { offsetMs?: number; rate?: number } = {}) => ({
   positionMs,
   offsetMs: extra.offsetMs ?? 0,
@@ -166,6 +167,11 @@ describe('C-01: fechar ao chegar ao limite e "faltam N"', () => {
     expect(times(result.sentences)).toEqual(['0-1000', '1000-3000', '3000-4000']);
   });
 
+  it('fecha com buraco de exatamente 0,2 s e não fecha com 0,199 s', () => {
+    expect(times(closeAtLimit(make('0-9800', null), [0], DURATION).sentences)).toEqual(['0-9800', '9800-10000']);
+    expect(closeAtLimit(make('0-9801', null), [0], DURATION).changed).toBe(false);
+  });
+
   it('faltando duas ou mais, nada é inventado', () => {
     const sentences = make('0-1000', null, null);
     const result = closeAtLimit(sentences, [0], DURATION);
@@ -182,6 +188,7 @@ describe('C-01: desfazer e recomeçar', () => {
     const b = markNext(a.sentences, a.undo, tap(3500));
     const undone = undoMark(b.sentences, b.undo, DURATION);
     expect(times(undone?.sentences ?? [])).toEqual(['0-2000', null, null]);
+    expect(undone?.sentences[1]).toEqual(empty);
     expect(undone).toMatchObject({ index: 1, seekMs: 2000, undo: [0] });
   });
 
@@ -191,6 +198,7 @@ describe('C-01: desfazer e recomeçar', () => {
     const first = undoMark(b.sentences, b.undo, DURATION);
     const second = undoMark(first?.sentences ?? [], first?.undo ?? [], DURATION);
     expect(times(second?.sentences ?? [])).toEqual([null, null, null]);
+    expect(second?.sentences).toEqual([empty, empty, empty]);
     expect(second).toMatchObject({ index: 0, seekMs: 0, undo: [] });
     expect(undoMark(second?.sentences ?? [], second?.undo ?? [], DURATION)).toBeNull();
   });
@@ -205,12 +213,13 @@ describe('C-01: desfazer e recomeçar', () => {
   it('sem marca feita agora, apaga a da última frase marcada, e a atual passa a ser a primeira sem tempo', () => {
     const undone = undoMark(make('0-1000', null, '2000-3000', '3000-4000'), [], DURATION);
     expect(times(undone?.sentences ?? [])).toEqual(['0-1000', null, '2000-3000', null]);
+    expect(undone?.sentences[3]).toEqual(empty);
     expect(undone).toMatchObject({ index: 1, seekMs: 1000 });
   });
 
   it('ignora da pilha o que já não está marcado', () => {
     const undone = undoMark(make('0-1000', null), [0, 1], DURATION);
-    expect(times(undone?.sentences ?? [])).toEqual([null, null]);
+    expect(undone?.sentences).toEqual([empty, empty]);
     expect(undone?.undo).toEqual([]);
   });
 
@@ -219,7 +228,7 @@ describe('C-01: desfazer e recomeçar', () => {
   });
 
   it('recomeçar apaga todos os tempos', () => {
-    expect(times(restart(make('0-1000', '1000-2000', null)))).toEqual([null, null, null]);
+    expect(restart(make('0-1000', '1000-2000', null))).toEqual([empty, empty, empty]);
   });
 });
 
@@ -243,6 +252,7 @@ describe('C-01: ajuste do fim nos limites', () => {
   it('não ultrapassa o início da seguinte quando há espaço entre elas', () => {
     const spaced = make('0-1000', '1500-2500');
     expect(times(adjustEnd(spaced, 0, 500, DURATION).sentences)).toEqual(['0-1500', '1500-2500']);
+    expect(adjustEnd(spaced, 0, 501, DURATION).changed).toBe(false);
     expect(adjustEnd(spaced, 0, 600, DURATION).changed).toBe(false);
   });
 
