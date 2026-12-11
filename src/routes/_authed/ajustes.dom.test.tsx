@@ -5,6 +5,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 // Bordas: o cliente de auth (rede) e a navegação. A tela de Ajustes é trocada por um botão que só chama `onSignOut`,
 // porque o que a rota decide é a ordem: encerrar a sessão e só depois ir ao login.
 const signOut = vi.fn<() => Promise<unknown>>();
+const playerSignOut = vi.fn();
+vi.mock('@/shared/audio/player', () => ({ getPlayer: () => ({ signOut: playerSignOut }) }));
 vi.mock('@/features/auth/auth-client', () => ({ authClient: { signOut } }));
 vi.mock('@/features/settings/settings-page', () => ({
   SettingsPage: ({ onSignOut }: { onSignOut: () => Promise<void> }) => (
@@ -24,6 +26,7 @@ afterEach(() => {
   cleanup();
   signOut.mockReset();
   assign.mockReset();
+  playerSignOut.mockReset();
 });
 
 it('Sair encerra a sessão e só depois volta ao login', async () => {
@@ -31,9 +34,9 @@ it('Sair encerra a sessão e só depois volta ao login', async () => {
   let finishSignOut: () => void = () => {};
   signOut.mockImplementation(
     () =>
-      new Promise<void>((resolve) => {
+      new Promise<{ error: null }>((resolve) => {
         order.push('signOut');
-        finishSignOut = resolve;
+        finishSignOut = () => resolve({ error: null });
       }),
   );
   assign.mockImplementation((url) => {
@@ -48,4 +51,24 @@ it('Sair encerra a sessão e só depois volta ao login', async () => {
   finishSignOut();
   await waitFor(() => expect(assign).toHaveBeenCalled());
   expect(order).toEqual(['signOut', 'assign /login']);
+});
+
+async function clickSignOut() {
+  const Page = Route.options.component;
+  if (!Page) throw new Error('A rota Ajustes não define componente');
+  render(<Page />);
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Sair' }));
+  await waitFor(() => expect(assign).toHaveBeenCalled());
+}
+
+it('Sair que valeu fecha o player e apaga o guardado', async () => {
+  signOut.mockResolvedValue({ data: { success: true }, error: null });
+  await clickSignOut();
+  expect(playerSignOut).toHaveBeenCalledTimes(1);
+});
+
+it('Sair que o servidor recusou (erro devolvido, não lançado) não fecha o player', async () => {
+  signOut.mockResolvedValue({ data: null, error: { status: 500, message: 'falhou' } });
+  await clickSignOut();
+  expect(playerSignOut).not.toHaveBeenCalled();
 });
