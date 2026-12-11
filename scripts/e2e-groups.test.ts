@@ -1,54 +1,75 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { filePattern, groupLoad, listE2eFiles, parseDurations, splitGroups } from './e2e-groups';
+import { filePattern, groupLoad, listE2eFiles, missingDurations, parseDurations, splitGroups } from './e2e-groups';
 
 const durations = (await import('./e2e-durations.json', { with: { type: 'json' } })).default as Record<string, number>;
 const files = listE2eFiles();
 
+// Lógica com dados fixos; sobre os arquivos reais só propriedades que valem para qualquer lista (nada aqui exige editar
+// o JSON ao acrescentar, apagar ou renomear um e2e).
+const FIXED: Record<string, number> = { a: 50, b: 40, c: 30, d: 20, e: 10, f: 5, g: 5 };
+const FIXED_FILES = Object.keys(FIXED);
+
 describe('splitGroups', () => {
   it.each([1, 2, 3, 4, 5])('com %i grupos, cada arquivo entra uma vez só', (total) => {
-    const groups = splitGroups(files, durations, total);
+    const groups = splitGroups(FIXED_FILES, FIXED, total);
     expect(groups).toHaveLength(total);
-    expect(groups.flat().sort()).toEqual([...files].sort());
+    expect(groups.flat().sort()).toEqual([...FIXED_FILES].sort());
+  });
+
+  it.each([1, 2, 3, 4, 5])('com %i grupos e os arquivos reais, cada um entra uma vez só', (total) => {
+    expect(splitGroups(files, durations, total).flat().sort()).toEqual([...files].sort());
   });
 
   it('nenhum grupo fica vazio com 4 grupos', () => {
-    for (const group of splitGroups(files, durations, 4)) expect(group.length).toBeGreaterThan(0);
+    for (const group of splitGroups(FIXED_FILES, FIXED, 4)) expect(group.length).toBeGreaterThan(0);
+    for (const group of splitGroups(files, durations, Math.min(4, files.length)))
+      expect(group.length).toBeGreaterThan(0);
   });
 
   it('a diferença entre o grupo mais pesado e o mais leve cabe no maior arquivo', () => {
-    const biggest = Math.max(...files.map((file) => durations[file] ?? 0));
     for (const total of [2, 3, 4, 5]) {
-      const loads = splitGroups(files, durations, total).map((group) => groupLoad(group, files, durations));
-      expect(Math.max(...loads) - Math.min(...loads)).toBeLessThanOrEqual(biggest);
+      const loads = splitGroups(FIXED_FILES, FIXED, total).map((group) => groupLoad(group, FIXED_FILES, FIXED));
+      expect(Math.max(...loads) - Math.min(...loads)).toBeLessThanOrEqual(50);
     }
   });
 
+  it('o guloso põe o maior primeiro no grupo mais leve', () => {
+    expect(splitGroups(FIXED_FILES, FIXED, 2)).toEqual([
+      ['a', 'd', 'e'],
+      ['b', 'c', 'f', 'g'],
+    ]);
+  });
+
   it('é determinístico, qualquer que seja a ordem da lista', () => {
+    expect(splitGroups([...FIXED_FILES].reverse(), FIXED, 4)).toEqual(splitGroups(FIXED_FILES, FIXED, 4));
     expect(splitGroups([...files].reverse(), durations, 4)).toEqual(splitGroups(files, durations, 4));
   });
 
   it('arquivo novo, sem duração, entra num grupo com a duração média', () => {
-    const withNew = [...files, 'arquivo-novo'];
-    const groups = splitGroups(withNew, durations, 4);
+    const withNew = [...FIXED_FILES, 'novo'];
+    const groups = splitGroups(withNew, FIXED, 4);
     expect(groups.flat().sort()).toEqual([...withNew].sort());
-    const known = files.map((file) => durations[file] ?? 0);
-    const mean = known.reduce((sum, value) => sum + value, 0) / known.length;
-    const group = groups.find((candidate) => candidate.includes('arquivo-novo')) ?? [];
-    const withoutNew = group.filter((file) => file !== 'arquivo-novo');
-    expect(groupLoad(group, withNew, durations)).toBeCloseTo(groupLoad(withoutNew, withNew, durations) + mean, 5);
+    const mean = 160 / 7;
+    const group = groups.find((candidate) => candidate.includes('novo')) ?? [];
+    const withoutNew = group.filter((file) => file !== 'novo');
+    expect(groupLoad(group, withNew, FIXED)).toBeCloseTo(groupLoad(withoutNew, withNew, FIXED) + mean, 5);
+  });
+
+  it('arquivo real sem duração no JSON ainda entra uma vez só', () => {
+    const withNew = [...files, 'arquivo-novo-sem-duracao'];
+    expect(splitGroups(withNew, durations, 4).flat().sort()).toEqual([...withNew].sort());
   });
 
   it('duração de arquivo que não existe mais é ignorada', () => {
-    const stale = { ...durations, 'arquivo-apagado': 9999 };
-    const groups = splitGroups(files, stale, 4);
-    expect(groups.flat()).not.toContain('arquivo-apagado');
-    expect(groups.map((group) => group.length)).toEqual(splitGroups(files, durations, 4).map((group) => group.length));
+    const stale = { ...FIXED, apagado: 9999 };
+    expect(splitGroups(FIXED_FILES, stale, 4)).toEqual(splitGroups(FIXED_FILES, FIXED, 4));
+    expect(splitGroups(files, { ...durations, apagado: 9999 }, 4).flat()).not.toContain('apagado');
   });
 
-  it('o JSON de durações cobre os arquivos que existem hoje', () => {
-    expect(files.filter((file) => durations[file] === undefined)).toEqual([]);
+  it('missingDurations lista só os arquivos sem duração', () => {
+    expect(missingDurations(['a', 'novo'], { a: 1, apagado: 2 })).toEqual(['novo']);
   });
 });
 
@@ -124,9 +145,21 @@ describe('linha de comando', () => {
   });
 
   it('com semente, embaralha e deixa o 0-seed de fora', () => {
-    const seeded = cli(['1', '4'], { E2E_SHUFFLE_SEED: '7' }).stdout.trim().split('\n');
-    expect(seeded).toContain('--shuffle=7');
-    expect(seeded).not.toContain(filePattern('0-seed'));
-    expect(cli(['1', '4']).stdout).toContain(filePattern('0-seed'));
+    const plain = [1, 2, 3, 4].map((group) =>
+      cli([String(group), '4'])
+        .stdout.trim()
+        .split('\n'),
+    );
+    const seeded = [1, 2, 3, 4].map((group) =>
+      cli([String(group), '4'], { E2E_SHUFFLE_SEED: '7' })
+        .stdout.trim()
+        .split('\n'),
+    );
+    for (const lines of seeded) expect(lines).toContain('--shuffle=7');
+    expect(seeded.flat()).not.toContain(filePattern('0-seed'));
+    // Fora o 0-seed (e a semente), nada muda de grupo.
+    expect(seeded.map((lines) => lines.filter((line) => !line.startsWith('--')).sort())).toEqual(
+      plain.map((lines) => lines.filter((line) => line !== filePattern('0-seed')).sort()),
+    );
   });
 });

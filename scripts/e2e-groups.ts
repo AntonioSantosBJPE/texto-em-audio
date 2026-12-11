@@ -40,6 +40,10 @@ export function splitGroups(files: string[], durations: Durations, total: number
   return groups.map((group) => group.files.sort());
 }
 
+export function missingDurations(files: string[], durations: Durations): string[] {
+  return files.filter((file) => durations[file] === undefined);
+}
+
 export function groupLoad(group: string[], files: string[], durations: Durations): number {
   const seconds = secondsOf(files, durations);
   return group.reduce((sum, file) => sum + seconds(file), 0);
@@ -107,7 +111,12 @@ if (import.meta.main) {
     const index = Number(first);
     const total = Number(second);
     if (!Number.isInteger(index) || !Number.isInteger(total) || index < 1 || index > total) fail(USAGE);
-    const group = splitGroups(listE2eFiles(), readDurations(), total)[index - 1] ?? [];
+    const files = listE2eFiles();
+    const durations = readDurations();
+    const missing = missingDurations(files, durations);
+    // Só avisa: o arquivo novo entra com a duração média, e o JSON se regrava com `regravar`.
+    if (missing.length > 0) process.stderr.write(`aviso: sem duração em ${DURATIONS_FILE}: ${missing.join(', ')}\n`);
+    const group = splitGroups(files, durations, total)[index - 1] ?? [];
     // Sem arquivo o Playwright rodaria a suíte inteira: um grupo vazio tem que falhar.
     if (group.length === 0) fail(`o grupo ${index} de ${total} ficou sem arquivos`);
     // Ordem diferente da alfabética (C-05): o Playwright sempre roda os arquivos em ordem alfabética (não há como
