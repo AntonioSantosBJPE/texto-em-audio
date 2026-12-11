@@ -152,6 +152,10 @@ frase nem cards de escuta.
 - A duração vem da leitura do arquivo e pode diferir alguns centésimos do que o player informa. Em MP3 de taxa variável, o salto para
   o início de um trecho pode errar um pouco.
 - O e2e roda no Chromium. A precisão do toque no iPhone fica para o teste do fim do MVP.
+- A URL do modo não leva a variante: com duas variantes, recarregar marcando abre a primeira. As marcas vão sempre para a variante
+  aberta. No computador, a tela de marcação não diz qual é, como no protótipo.
+- Se a consulta de áudios falhar, o passo 3 aparece como se a variante não tivesse áudio, sem aviso de erro (já era assim na 1.3).
+- A parada do trecho com a aba escondida foi medida com a visibilidade simulada, não com a limitação real do navegador.
 
 ## Mudanças na arquitetura
 

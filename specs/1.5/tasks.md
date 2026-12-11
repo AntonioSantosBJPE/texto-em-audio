@@ -40,11 +40,11 @@ Situação: aprovado pelo dono em 2026-12-11.
   · feito quando: C-16 e o resto de C-20 · prova: C-16, C-20
 - [x] **T14** Foco, anúncios, axe, capturas e medida com 200 frases.
   · feito quando: C-21 a C-23 · prova: C-21 a C-23
-- [ ] **T15** Verificação da fase 3.
+- [x] **T15** Verificação da fase 3.
 
 ## Fechamento
 
-- [ ] **T16** Conformance (Haiku) e percurso no navegador sobre o build, em `http://localhost:45173` (orquestrador).
+- [x] **T16** Conformance (Haiku) e percurso no navegador sobre o build, em `http://localhost:45173` (orquestrador).
   · feito quando: achados corrigidos ou em "Limites conhecidos" · prova: registro abaixo
 - [ ] **T17** Lições, backlog, `gitleaks git --redact`, push e PR com CI verde. Merge só com o "sim" do dono.
 
@@ -52,24 +52,24 @@ Situação: aprovado pelo dono em 2026-12-11.
 
 | Critério | Prova | Estado |
 |---|---|---|
-| C-01 | `src/domain/marking.test.ts` (marcar, desconto a 0,75× e 1×, mínimo, fechar, buracos, desfazer, recomeçar, ajuste nos limites); 6 mutações derrubam o teste | fase 1 feita, a verificar |
-| C-02 | `src/domain/sentences.test.ts` ("C-02: tempos nas operações") e `src/features/texts/editor-model.test.ts` ("C-02: tempos no editor") | fase 1 feita, a verificar |
-| C-03 | `src/server/texts/timings.db.test.ts` ("C-03: salvar e ler") | fase 1 feita, a verificar |
-| C-04 | `src/server/texts/timings.db.test.ts` ("C-04"), `src/features/texts/schemas.test.ts`, `src/domain/marking.test.ts` ("C-04") | fase 1 feita, a verificar |
-| C-05 | `src/server/audio/audio.db.test.ts` ("C-05 (1.5)"); tirar o apagar da confirmação derruba 2 testes, apagar também ao repetir derruba 1 | fase 1 feita, a verificar |
-| C-06 | `src/server/audio/audio.concurrency.db.test.ts` ("C-06", conexões reais, as duas ordens); sem o apagar na confirmação cai a ordem "Salvar primeiro", sem o descarte no Salvar cai a ordem "confirmação primeiro" | fase 1 feita, a verificar |
-| C-07 | `src/domain/text-list.test.ts`, `src/server/texts/timings.db.test.ts` ("C-07"), `src/server/settings/settings.db.test.ts`, `src/features/settings/settings.server.db.test.ts`, `src/domain/settings.test.ts` | fase 1 feita, a verificar |
-| C-08 | `src/shared/audio/player-clip.test.ts` (aba à vista e escondida, velocidade, cancelamentos, corrida com a primeira chamada pendente, falha de rede) e `player-marking.test.ts` (limite da sessão); 30 mutações manuais no motor e na Media Session, todas derrubam teste; medido no Chromium (estouro do fim do trecho: -0,4 a 3,3 ms) | fase 2 feita, a verificar |
-| C-09 | `player-marking.test.ts` ("C-09: velocidade") e `media-session.test.ts` ("C-09: Media Session na sessão de marcação") | fase 2 feita, a verificar |
-| C-10 | unitário: `player-marking.test.ts` e `player-clip.test.ts` ("C-10"); o e2e é da T12 | fase 2 feita (unitário); e2e na fase 3: `e2e/marcacao-url.e2e.ts` ("C-10": `tea.player.v1` intacto ao marcar, ouvir trecho e recarregar no modo) | fase 3 feita, a verificar |
-| C-11 | `e2e/marcacao-desktop.e2e.ts` (fluxo inteiro com Espaço a 1×, fins dentro de 300 ms dos blocos) e DOM em `marking-step.dom.test.tsx` | fase 3 feita, a verificar |
-| C-12 | `e2e/marcacao-desktop.e2e.ts` (desvio medido 0,9, 0,7 e 0,5 ms em 0,75× tecla, 0,75× clique e 1× tecla); mutação: tirar a leitura no `pointerdown` derruba 2 testes DOM | fase 3 feita, a verificar |
-| C-13 | DOM e e2e (Espaço em "Pausar" focado, repetição e toque duplo contam uma vez, diálogo aberto bloqueia Espaço e Z, abre pausado); 6 mutações (pointerdown, ignorar clique, preventDefault, repeat, diálogo, Ctrl/Meta) derrubam teste | fase 3 feita, a verificar |
-| C-14 | `e2e/marcacao-celular.e2e.ts` (toque real por CDP, 390x844; desvio 0,6 e 0,1 ms; botão >= 80 px, alvos >= 44 px, sem rolagem horizontal, sem barra inferior) | fase 3 feita, a verificar |
-| C-15 | `e2e/marcacao-desktop.e2e.ts` (continuar da frase N, falta ao fim do áudio, buraco no meio, desfazer após completar) e DOM | fase 3 feita, a verificar |
-| C-17 | `e2e/marcacao-desktop.e2e.ts` (rede cortada: alerta, "Tentar de novo", marcas e "Mudanças não salvas" mantidas) e DOM | fase 3 feita, a verificar |
-| C-18 | `e2e/marcacao.e2e.ts` ("Ouvir trecho" para no fim, máximo medido 3,898 s para fim 3,9 s; ajuste fino move a vizinha e Salvar persiste) | fase 3 feita, a verificar |
-| C-19 | `e2e/marcacao-url.e2e.ts` e `e2e/marcacao-celular.e2e.ts` (mini-player some marcando e volta pausado em "Tocar"); mutação: tirar `state.marking` do mini-player derruba o e2e | fase 3 feita, a verificar |
+| C-01 | `src/domain/marking.test.ts` (marcar, desconto a 0,75× e 1×, mínimo, fechar, buracos, desfazer, recomeçar, ajuste nos limites); 6 mutações derrubam o teste | verificado |
+| C-02 | `src/domain/sentences.test.ts` ("C-02: tempos nas operações") e `src/features/texts/editor-model.test.ts` ("C-02: tempos no editor") | verificado |
+| C-03 | `src/server/texts/timings.db.test.ts` ("C-03: salvar e ler") | verificado |
+| C-04 | `src/server/texts/timings.db.test.ts` ("C-04"), `src/features/texts/schemas.test.ts`, `src/domain/marking.test.ts` ("C-04") | verificado |
+| C-05 | `src/server/audio/audio.db.test.ts` ("C-05 (1.5)"); tirar o apagar da confirmação derruba 2 testes, apagar também ao repetir derruba 1 | verificado |
+| C-06 | `src/server/audio/audio.concurrency.db.test.ts` ("C-06", conexões reais, as duas ordens); sem o apagar na confirmação cai a ordem "Salvar primeiro", sem o descarte no Salvar cai a ordem "confirmação primeiro" | verificado |
+| C-07 | `src/domain/text-list.test.ts`, `src/server/texts/timings.db.test.ts` ("C-07"), `src/server/settings/settings.db.test.ts`, `src/features/settings/settings.server.db.test.ts`, `src/domain/settings.test.ts` | verificado |
+| C-08 | `src/shared/audio/player-clip.test.ts` (aba à vista e escondida, velocidade, cancelamentos, corrida com a primeira chamada pendente, falha de rede) e `player-marking.test.ts` (limite da sessão); 30 mutações manuais no motor e na Media Session, todas derrubam teste; medido no Chromium (estouro do fim do trecho: -0,4 a 3,3 ms) | verificado |
+| C-09 | `player-marking.test.ts` ("C-09: velocidade") e `media-session.test.ts` ("C-09: Media Session na sessão de marcação") | verificado |
+| C-10 | unitário: `player-marking.test.ts` e `player-clip.test.ts` ("C-10"); o e2e é da T12 | fase 2 feita (unitário); e2e na fase 3: `e2e/marcacao-url.e2e.ts` ("C-10": `tea.player.v1` intacto ao marcar, ouvir trecho e recarregar no modo) | verificado |
+| C-11 | `e2e/marcacao-desktop.e2e.ts` (fluxo inteiro com Espaço a 1×, fins dentro de 300 ms dos blocos) e DOM em `marking-step.dom.test.tsx` | verificado |
+| C-12 | `e2e/marcacao-desktop.e2e.ts` (desvio medido 0,9, 0,7 e 0,5 ms em 0,75× tecla, 0,75× clique e 1× tecla); mutação: tirar a leitura no `pointerdown` derruba 2 testes DOM | verificado |
+| C-13 | DOM e e2e (Espaço em "Pausar" focado, repetição e toque duplo contam uma vez, diálogo aberto bloqueia Espaço e Z, abre pausado); 6 mutações (pointerdown, ignorar clique, preventDefault, repeat, diálogo, Ctrl/Meta) derrubam teste | verificado |
+| C-14 | `e2e/marcacao-celular.e2e.ts` (toque real por CDP, 390x844; desvio 0,6 e 0,1 ms; botão >= 80 px, alvos >= 44 px, sem rolagem horizontal, sem barra inferior) | verificado |
+| C-15 | `e2e/marcacao-desktop.e2e.ts` (continuar da frase N, falta ao fim do áudio, buraco no meio, desfazer após completar) e DOM | verificado |
+| C-17 | `e2e/marcacao-desktop.e2e.ts` (rede cortada: alerta, "Tentar de novo", marcas e "Mudanças não salvas" mantidas) e DOM | verificado |
+| C-18 | `e2e/marcacao.e2e.ts` ("Ouvir trecho" para no fim, máximo medido 3,898 s para fim 3,9 s; ajuste fino move a vizinha e Salvar persiste) | verificado |
+| C-19 | `e2e/marcacao-url.e2e.ts` e `e2e/marcacao-celular.e2e.ts` (mini-player some marcando e volta pausado em "Tocar"); mutação: tirar `state.marking` do mini-player derruba o e2e | verificado |
 | C-20 | passo 3 e marcação: `marking-step.dom.test.tsx`, `e2e/marcacao-url.e2e.ts` (URL, Voltar, recarregar, retorno ao passo 3); axe e capturas ficam para a verificação | T10 a T13: Ajustes (`settings-page.dom.test.tsx`, `e2e/marcacao-ajustes.e2e.ts`: o desconto novo vale na marca seguinte, as antigas ficam, ida a Ajustes e volta sem recarregar), lista após salvar (`marking-step.dom.test.tsx`, `marcacao-ajustes.e2e.ts`); axe e capturas em C-22. Mutação: tirar o desconto do editor, `staleTime` de 60 s no loader e a invalidação da lista derrubam as provas | verificado |
 | C-16 | `e2e/marcacao-abas.e2e.ts` (duas abas reais: conflito com cada escolha; áudio trocado em outra aba, texto salvo e tempos descartados no banco; sair por menu, Voltar e beforeunload; trocar na mesma aba pergunta e não avisa "outra aba"). Mutação: `loadSaved`/`saveMine` vazios, trava de saída desligada e descarte do servidor desligado derrubam os testes | verificado |
 | C-21 | `e2e/marcacao-foco.e2e.ts` (foco por teclado ao entrar, sair, desfazer com o botão desabilitado, concluir, recomeçar com confirmar e cancelar, falha; marcas não anunciadas, fim, falta e falha anunciados). Mutação: tirar `focusableWhenDisabled`, o foco do diálogo, o foco de saída, `role=status` na contagem e `role=alert` da falha derrubam os testes | verificado |
@@ -88,3 +88,11 @@ Situação: aprovado pelo dono em 2026-12-11.
 - Verificador da fase 2: 2 bloqueios (depois de um trecho, o ponto guardado não voltava a ser gravado; áudio que sumiu no trecho
   apagava o ponto de outro áudio) e 4 correções, resolvidos em `6ba3e26` e reverificados. O motor foi dividido em `f0bf4d5`.
 - Fase 3: implementador novo (Sonnet) em T10 a T12; outro em T13 e T14.
+- Verificador da fase 3 (contexto novo): nenhum critério falhou; 1 bloqueio (teste de foco instável, por foco inicial em
+  `requestAnimationFrame`), 3 provas que faltavam e 2 comportamentos (Enter segurado marcava em série; Salvar valia na descida
+  do ponteiro). Corrigidos em `61d59d3`. A reverificação achou 1 bloqueio novo, criado pela correção: passo 3 escondido para
+  sempre com a consulta de áudios falhando. Corrigido em `cced978`, com teste e mutação.
+- Conformance (Haiku): cor solta na onda, separador sobrando no título e página rolando no celular ao abrir pela URL, corrigidos.
+- Percurso no navegador do harness (build, `http://localhost:45173`): 1280 escuro e 390 claro. Marcar com espaço, Z tocando,
+  toque duplo em 143 ms ignorado, áudio que acaba com 2 frases faltando, continuar, última frase fechando sozinha, rede cortada
+  ao salvar, salvar de novo, tempos contíguos no banco, Ajustes e mini-player pausado. Console sem erros.
