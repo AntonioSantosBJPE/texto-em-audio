@@ -9,7 +9,9 @@ import {
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { configurePlayer, getPlayer, resetPlayer } from '@/shared/audio/player';
+import { audio, createRig, settle } from '@/shared/audio/player-test-kit';
 import { AppShell } from '@/shared/components/app-shell/app-shell';
 import { readSidebarCookie } from '@/shared/lib/sidebar';
 import { axeViolations } from '@/shared/lib/test/axe';
@@ -33,6 +35,12 @@ function makeRouter(initialCollapsed: boolean, path = '/textos') {
       page('/textos/arquivados', 'Arquivados'),
       page('/textos/novo', 'Novo texto'),
       page('/textos/$textId/editar', 'Editar texto'),
+      createRoute({
+        getParentRoute: () => root,
+        path: '/foco',
+        staticData: { focusMode: true },
+        component: () => <h1>Tela de foco</h1>,
+      }),
     ]),
     history: createMemoryHistory({ initialEntries: [path] }),
   });
@@ -53,7 +61,10 @@ beforeEach(() => {
   // biome-ignore lint/suspicious/noDocumentCookie: limpa o cookie entre testes
   document.cookie = 'sidebar=; path=/; max-age=0';
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetPlayer();
+});
 
 it('menu lateral tem os quatro itens e marca o atual com aria-current', async () => {
   await renderShell(false, '/ouvir');
@@ -157,4 +168,53 @@ it('em /textos/arquivados o item "Textos" continua marcado e a barra de baixo ap
     .filter((l) => l.getAttribute('aria-current') === 'page');
   expect(current.map((l) => l.textContent)).toEqual(['Textos']);
   expect(within(bottom()).getAllByRole('link')).toHaveLength(4);
+});
+
+describe('modo foco: a rota pede e a casca esconde a navegação', () => {
+  async function withAudio(path: string) {
+    const rig = createRig([audio('a', { title: 'Oliver Grant', textId: 'texto-1' })]);
+    configurePlayer(rig.fetchPlayable, { ...rig.deps });
+    const router = makeRouter(false, path);
+    await router.load();
+    render(<RouterProvider router={router} />);
+    const player = getPlayer();
+    await act(async () => {
+      player?.prepare('a');
+      await settle();
+      player?.play(['a']);
+      rig.element.loaded();
+      rig.element.startPlayback();
+      await settle();
+    });
+    return router;
+  }
+
+  it('numa rota de foco não há menu, barra inferior nem mini-player, mesmo com áudio tocando', async () => {
+    await withAudio('/foco');
+    expect(screen.getByRole('heading', { name: 'Tela de foco' })).toBeTruthy();
+    expect(screen.queryByRole('navigation', { name: 'Menu lateral' })).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Barra inferior' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Player' })).toBeNull();
+    expect(getPlayer()?.getSnapshot().status).toBe('playing');
+  });
+
+  it('ao sair da rota de foco, o menu, a barra e o mini-player voltam', async () => {
+    const router = await withAudio('/foco');
+    await act(async () => {
+      await router.navigate({ to: '/textos' });
+    });
+    expect(sidebar()).toBeTruthy();
+    expect(bottom()).toBeTruthy();
+    expect(screen.getAllByRole('region', { name: 'Player' }).length).toBeGreaterThan(0);
+  });
+
+  it('as outras rotas, o cadastro entre elas, seguem como antes', async () => {
+    await withAudio('/textos');
+    expect(sidebar()).toBeTruthy();
+    expect(bottom()).toBeTruthy();
+    cleanup();
+    await renderShell(false, '/textos/novo');
+    expect(sidebar()).toBeTruthy();
+    expect(screen.queryByRole('navigation', { name: 'Barra inferior' })).toBeNull();
+  });
 });
