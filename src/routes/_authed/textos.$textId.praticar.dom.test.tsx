@@ -7,12 +7,14 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StudySentence, StudyText, StudyTextResult, StudyVariant } from '@/domain/study';
 import { configurePlayer, getPlayer, resetPlayer } from '@/shared/audio/player';
 import { audio, createRig, type Rig, settle, variantId } from '@/shared/audio/player-test-kit';
+import { configureListenQueue, getListenQueue, resetListenQueue } from '@/shared/listen/listen';
+import type { QueuedListen } from '@/shared/listen/listen-queue';
 
 const server = vi.hoisted(() => ({ getStudyText: vi.fn() }));
 vi.mock('@/features/study/study.server', () => server);
@@ -104,9 +106,23 @@ const byIndex = (n: number) => document.querySelector(`[data-sentence="${n - 1}"
 const lit = () => [1, 2, 3, 4].filter((n) => byIndex(n)?.getAttribute('aria-current') === 'true');
 const looped = () => [1, 2, 3, 4].filter((n) => byIndex(n)?.hasAttribute('data-loop'));
 
+let sent: QueuedListen[];
+let deliver: () => Promise<{ status: 'recorded' | 'rejected' }>;
+
 beforeEach(() => {
   server.getStudyText.mockReset();
+  // A fila de escutas: guarda no aparelho e envia pelo que o teste decidir (rede fora, resposta pendente).
+  window.localStorage.clear();
+  resetListenQueue();
+  sent = [];
+  deliver = async () => ({ status: 'recorded' });
+  configureListenQueue(async (item) => {
+    sent.push(item);
+    return deliver();
+  });
+  getListenQueue()?.signIn('usuario-1');
   rig = createRig([1, 2].map((n) => audio(variantId(n), { textId: TEXT_ID })));
+  rig.element.durationSeconds = 36;
   configurePlayer(rig.fetchPlayable, { ...rig.deps });
 });
 afterEach(() => {
@@ -401,5 +417,293 @@ describe('C-10: modos e saída', () => {
   it('o contador mostra o total de escutas do texto', async () => {
     await open();
     expect(screen.getByRole('status').textContent).toBe('23escutas');
+  });
+});
+
+// Faz o áudio andar como o navegador: de 2 em 2 s, com um `timeupdate` por passo (nunca por quadro).
+async function listenFor(seconds: number) {
+  for (let done = 0; done < seconds; done += 2) {
+    el().advance(Math.min(2, seconds - done));
+    el().emit('timeupdate');
+  }
+  await act(settle);
+}
+const finish = () =>
+  act(async () => {
+    el().finish();
+    await settle();
+  });
+const position = () => getPlayer()?.getPositionMs() ?? -1;
+const listenCount = () => screen.getByRole('status').textContent;
+
+async function start(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(playButton());
+  await sound();
+}
+
+describe('C-04: a passada vira escuta', () => {
+  it('tocar até o fim conta uma escuta (a 0,75× também): sobe o contador, envia uma vez e volta ao começo parado', async () => {
+    const user = userEvent.setup();
+    deliver = () => new Promise(() => undefined);
+    await open();
+    await start(user);
+    await listenFor(36);
+    await finish();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ textId: TEXT_ID, variantId: variantId(1) });
+    expect(listenCount()).toBe('24escutas');
+    expect(position()).toBe(0);
+    expect(el().paused).toBe(true);
+    expect(playButton().getAttribute('aria-label')).toBe('Tocar');
+    expect(lit()).toEqual([]);
+  });
+
+  it('a 1× também; a passada seguinte parte do zero e conta de novo, sem somar com a anterior', async () => {
+    const user = userEvent.setup();
+    deliver = () => new Promise(() => undefined);
+    await open(study({ defaultPlaybackRate: 1 }));
+    await start(user);
+    await listenFor(36);
+    await finish();
+    expect(sent).toHaveLength(1);
+    // Segunda passada: só 10 s tocados, menos de 80%. O que a primeira cobriu não vale aqui.
+    await start(user);
+    await listenFor(10);
+    await finish();
+    expect(sent).toHaveLength(1);
+    expect(listenCount()).toBe('24escutas');
+  });
+
+  it('com a maior parte pulada não conta', async () => {
+    const user = userEvent.setup();
+    await open();
+    await start(user);
+    await listenFor(4);
+    await act(async () => getPlayer()?.seekTo(30_000));
+    await listenFor(6);
+    await finish();
+    expect(sent).toHaveLength(0);
+    expect(listenCount()).toBe('23escutas');
+    expect(position()).toBe(0);
+  });
+
+  it('com o laço ligado o tempo todo não conta, e a passada só termina quando a pessoa o desliga e segue até o fim', async () => {
+    const user = userEvent.setup();
+    await open();
+    await user.click(sentenceButton(2));
+    await sound();
+    await user.click(loopButton());
+    for (let round = 0; round < 6; round++) {
+      // biome-ignore lint/performance/noAwaitInLoops: cada volta do laço depende da anterior
+      await listenFor(2);
+      await seekTo(4.01);
+      await sound();
+    }
+    expect(sent).toHaveLength(0);
+    await user.click(loopButton());
+    // O laço cobriu só a frase 2: pular para perto do fim e terminar não chega aos 80%.
+    await act(async () => getPlayer()?.seekTo(30_000));
+    await listenFor(6);
+    await finish();
+    expect(sent).toHaveLength(0);
+  });
+
+  it('laço ligado só no meio conta (D16): o que foi coberto vale, repetir não soma de novo', async () => {
+    const user = userEvent.setup();
+    await open();
+    await start(user);
+    await listenFor(4);
+    await user.keyboard('r');
+    expect(looped()).toEqual([3]);
+    for (let round = 0; round < 3; round++) {
+      // biome-ignore lint/performance/noAwaitInLoops: cada volta do laço depende da anterior
+      await listenFor(2);
+      await seekTo(6.01);
+      await sound();
+    }
+    await user.keyboard('r');
+    expect(looped()).toEqual([]);
+    await listenFor(30);
+    await finish();
+    expect(sent).toHaveLength(1);
+  });
+
+  it('a escuta mora na fila do aparelho: sem rede ela sobe no contador e fica guardada', async () => {
+    const user = userEvent.setup();
+    deliver = async () => {
+      throw new Error('sem rede');
+    };
+    await open();
+    await start(user);
+    await listenFor(36);
+    await finish();
+    expect(listenCount()).toBe('24escutas');
+    const stored = Object.entries(window.localStorage).find(([key]) => key.includes('listen-queue'));
+    expect(JSON.parse(stored?.[1] ?? '[]')).toHaveLength(1);
+    // O aviso discreto só vem com mais de 1 h na fila.
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+  });
+});
+
+describe('C-09: tela bloqueada (a página escondida, sem laço de quadros)', () => {
+  it('a passada continua sendo medida e conta, mesmo sem nenhum quadro', async () => {
+    const user = userEvent.setup();
+    await open();
+    await start(user);
+    await listenFor(6);
+    rig.setVisible(false);
+    expect(getPlayer()?.getSnapshot().status).toBe('playing');
+    await listenFor(30);
+    expect(rig.pendingFrames()).toBe(0);
+    await finish();
+    expect(sent).toHaveLength(1);
+  });
+});
+
+describe('C-11: textos incompletos e outras telas', () => {
+  it('sem áudio: aviso com "Enviar áudio" na variante da URL, sem controles de som e sem mexer no motor', async () => {
+    await open(study({ variants: [variant(1, { audioFileId: null, audioDurationMs: null })] }));
+    expect(screen.getByRole('heading', { name: 'Este texto ainda não tem áudio' })).toBeTruthy();
+    const link = screen.getByRole('link', { name: 'Enviar áudio' });
+    expect(link.getAttribute('href')).toBe(`/textos/${TEXT_ID}/editar?passo=3`);
+    expect(screen.queryByRole('button', { name: /^(Tocar|Pausar)$/ })).toBeNull();
+    expect(screen.getByRole('navigation', { name: 'Modo' })).toBeTruthy();
+    expect(getPlayer()?.getSnapshot().marking).toBe(false);
+    expect(rig.fetchPlayable).not.toHaveBeenCalled();
+  });
+
+  it('marcação parcial: toca e conta; a frase sem tempo não acende', async () => {
+    const user = userEvent.setup();
+    const sentences = [1, 2, 3, 4].map((n) => (n === 4 ? sentence(n, { startMs: null, endMs: null }) : sentence(n)));
+    await open(study({ variants: [variant(1, { sentences })] }));
+    expect(screen.getByRole('note').textContent).toContain('Falta marcar 1 de 4 frases');
+    await start(user);
+    await listenFor(36);
+    await finish();
+    expect(sent).toHaveLength(1);
+  });
+
+  it('uma frase só: toca, acende e conta', async () => {
+    const user = userEvent.setup();
+    rig = createRig([audio(variantId(1), { textId: TEXT_ID, durationMs: 8000 })]);
+    rig.element.durationSeconds = 8;
+    configurePlayer(rig.fetchPlayable, { ...rig.deps });
+    await open(study({ variants: [variant(1, { audioDurationMs: 8000, sentences: [sentence(1, { endMs: 8000 })] })] }));
+    expect(screen.getAllByRole('button', { name: 'Original 1' })).toHaveLength(1);
+    await start(user);
+    await listenFor(2);
+    await frame();
+    expect(lit()).toEqual([1]);
+    await listenFor(6);
+    await finish();
+    expect(sent).toHaveLength(1);
+    // Sem outra frase, "próxima" não faz nada.
+    await user.keyboard('{ArrowRight}');
+    expect(position()).toBe(0);
+  });
+
+  it('sem frases: o aviso com "Adicionar frases"', async () => {
+    await open(study({ variants: [variant(1, { sentences: [] })] }));
+    expect(screen.getByRole('link', { name: 'Adicionar frases' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Tocar' })).toBeNull();
+  });
+
+  it('não encontrado: o aviso e o caminho de volta; o que tocava para', async () => {
+    server.getStudyText.mockResolvedValue({ status: 'not-found' });
+    await renderAt(base);
+    expect(await screen.findByText('Texto não encontrado')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Voltar para Textos' })).toBeTruthy();
+    expect(getPlayer()?.getSnapshot().marking).toBe(false);
+  });
+
+  it('variante que não existe na URL abre a primeira e a URL se corrige', async () => {
+    const { router } = await open(study(), `${base}?variante=${variantId(9)}`);
+    await act(settle);
+    expect((router.state.location.search as { variante?: string }).variante).toBeUndefined();
+    expect(screen.getByRole('button', { name: 'Original 1' })).toBeTruthy();
+  });
+});
+
+describe('C-12: falha e demora', () => {
+  it('o texto falhando: aviso, "Tentar de novo" busca outra vez e mostra a tela', async () => {
+    server.getStudyText.mockRejectedValueOnce(new Error('sem rede'));
+    server.getStudyText.mockResolvedValue(found(study()));
+    await renderAt(base);
+    expect(await screen.findByText('Não foi possível carregar o texto')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(await screen.findByRole('button', { name: 'Original 1' })).toBeTruthy();
+    expect(server.getStudyText).toHaveBeenCalledTimes(2);
+  });
+
+  it('o texto demorando: o esqueleto no formato da tela, nunca página vazia, e depois a tela', async () => {
+    let release: (result: StudyTextResult) => void = () => undefined;
+    server.getStudyText.mockReturnValue(new Promise<StudyTextResult>((resolve) => (release = resolve)));
+    const queryClient = new QueryClient();
+    const root = createRootRoute({ component: Outlet });
+    const route = createRoute({
+      ...(PracticeRoute.options as object),
+      getParentRoute: () => root,
+      path: '/textos/$textId/praticar',
+      pendingMs: 0,
+    } as never);
+    const router = createRouter({
+      routeTree: root.addChildren([route]),
+      history: createMemoryHistory({ initialEntries: [base] }),
+      context: { queryClient },
+    } as never);
+    render(
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole('status', { name: 'Carregando o texto' })).toBeTruthy();
+    await act(async () => release(found(study())));
+    expect(await screen.findByRole('button', { name: 'Original 1' })).toBeTruthy();
+    expect(screen.queryByRole('status', { name: 'Carregando o texto' })).toBeNull();
+  });
+
+  it('o áudio falhando: aviso, o texto segue lá e "Tentar de novo" carrega, com o foco no botão de tocar', async () => {
+    const user = userEvent.setup();
+    rig.failNextFetch();
+    await open();
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Não foi possível tocar. Confira a conexão.');
+    expect(screen.getByRole('button', { name: 'Original 3' })).toBeTruthy();
+    await user.click(within(alert).getByRole('button', { name: 'Tentar de novo' }));
+    el().loaded();
+    await sound();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(getPlayer()?.getSnapshot().status).toBe('playing');
+    expect(document.activeElement).toBe(playButton());
+  });
+
+  it('o áudio demorando: o botão só mostra "Carregando" depois de 0,3 s, e o resto da tela segue', async () => {
+    const user = userEvent.setup();
+    await open();
+    const slow = rig.hold();
+    await user.click(playButton());
+    expect(playButton().getAttribute('aria-busy')).toBeNull();
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 380)));
+    expect(playButton().getAttribute('aria-label')).toBe('Carregando');
+    expect(screen.getByRole('button', { name: 'Original 2' })).toBeTruthy();
+    await act(async () => {
+      slow.release([audio(variantId(1), { textId: TEXT_ID })]);
+      await settle();
+    });
+    el().loaded();
+    await sound();
+    expect(playButton().getAttribute('aria-label')).toBe('Pausar');
+  });
+
+  it('áudio apagado: aviso sem "Tentar de novo", o texto continua', async () => {
+    const user = userEvent.setup();
+    rig = createRig([]);
+    configurePlayer(rig.fetchPlayable, { ...rig.deps });
+    await open();
+    await user.click(playButton());
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Este áudio não existe mais.');
+    expect(within(alert).queryByRole('button')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Original 2' })).toBeTruthy();
   });
 });

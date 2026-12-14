@@ -1,15 +1,16 @@
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { type RefObject, useEffect, useMemo, useRef } from 'react';
 import { firstTimedIndex } from '@/domain/practice';
 import { resolveVariantIndex, type StudyText, type StudyVariant, variantParam } from '@/domain/study';
 import { getPlayer } from '@/shared/audio/player';
 import { useStableCallback } from '@/shared/lib/use-stable-callback';
+import { getListenQueue } from '@/shared/listen/listen';
 import { useListenCount } from '@/shared/listen/use-listen-queue';
 import { DetailNotFound } from './detail-states';
 import { PlayFailure } from './play-failure';
-import { Dock, NoAudio, PartialNotice, PracticeTopBar, Reading } from './practice-parts';
-import { studyTextQueryOptions } from './queries';
+import { Dock, NoAudio, PartialNotice, PracticeTopBar, QueueNotice, Reading } from './practice-parts';
+import { studyKeys, studyTextQueryOptions } from './queries';
 import { NoSentences } from './unravel-parts';
 import { FocusFrame } from './unravel-states';
 import { useCurrentSentence, usePractice } from './use-practice';
@@ -42,6 +43,18 @@ function useFollowSentence(scroller: RefObject<HTMLDivElement | null>, lit: numb
   }, [scroller, lit]);
 }
 
+// O servidor confirmou a escuta: a consulta do texto busca o total novo (o contador não desce enquanto isso, ver `useListenCount`).
+function useRefreshOnDelivery(textId: string) {
+  const queryClient = useQueryClient();
+  useEffect(
+    () =>
+      getListenQueue()?.onDelivered((item) => {
+        if (item.textId === textId) void queryClient.invalidateQueries({ queryKey: studyKeys.text(textId) });
+      }),
+    [queryClient, textId],
+  );
+}
+
 function Session({
   text,
   variant,
@@ -54,11 +67,11 @@ function Session({
   const sentences = variant.sentences;
   const scroller = useRef<HTMLDivElement>(null);
   const count = useListenCount(text.id, text.listens.total);
-  const onAudioEnd = useStableCallback(() => {
-    // A passada acabou: o áudio volta ao começo, parado.
-    getPlayer()?.seekTo(0);
+  const onListen = useStableCallback(() => {
+    getListenQueue()?.enqueue({ textId: text.id, variantId: variant.id });
   });
-  const practice = usePractice({ variant, initialRate: text.defaultPlaybackRate, onAudioEnd });
+  const practice = usePractice({ variant, initialRate: text.defaultPlaybackRate, onListen });
+  useRefreshOnDelivery(text.id);
   const current = useCurrentSentence(sentences);
   // Antes do primeiro toque nada está aceso (o áudio parado no começo não é "tocando a frase 1").
   const lit = current !== null && (practice.playing || (getPlayer()?.getPositionMs() ?? 0) > 0) ? current : null;
@@ -92,6 +105,7 @@ function Session({
         variantLabel={variant.label}
         count={count}
       />
+      <QueueNotice textId={text.id} />
       <PartialNotice sentences={sentences} textId={text.id} variante={variante} />
       {(practice.failed || practice.missing) && (
         <PlayFailure

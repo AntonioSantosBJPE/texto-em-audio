@@ -20,6 +20,8 @@ export async function resetTexts() {
   await client.connect();
   try {
     const owner = `(select id from "user" where email = '${E2E_USER.email}')`;
+    // Texto com escuta não se apaga (FK); o e2e começa limpo, escutas incluídas.
+    await client.query(`delete from listen where user_id = ${owner}`);
     await client.query(`delete from text where user_id = ${owner}`);
     await client.query(`delete from tag where user_id = ${owner}`);
   } finally {
@@ -108,5 +110,17 @@ export async function readVariantTimings(title: string): Promise<Record<string, 
       byLabel[row.label] = list;
     }
     return byLabel;
+  });
+}
+
+// As escutas gravadas do texto (a passada do Praticar chega aqui pela fila do aparelho).
+export async function countListens(title: string): Promise<number> {
+  return withClient(async (client, owner) => {
+    const result = await client.query(
+      `select count(*)::int as total from listen l join text t on t.id = l.text_id
+       where t.title = $1 and t.user_id = ${owner}`,
+      [title],
+    );
+    return result.rows[0].total;
   });
 }

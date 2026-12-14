@@ -21,7 +21,7 @@ Situação: plano aprovado pelo dono em 14/12/2026; fase 1 em andamento.
   · feito quando: DOM cobre rede fora, recarregar e troca de conta · prova: C-03
 - [x] **T04** Tela Praticar: texto, karaokê, clique, barra de frases, laço, velocidade, teclado, seletor de modos (também no Desvendar).
   · feito quando: confere com o protótipo e o e2e vigia o console · prova: C-05 a C-08, C-10
-- [ ] **T05** Passada e escuta na tela: medir pelo elemento de áudio, contar no fim, tela bloqueada, estados incompletos, falha e demora.
+- [x] **T05** Passada e escuta na tela: medir pelo elemento de áudio, contar no fim, tela bloqueada, estados incompletos, falha e demora.
   · feito quando: mutações derrubam os testes de contagem · prova: C-04, C-09, C-11, C-12
 - [ ] **T06** E2E do Praticar (`praticar*.e2e.ts`): dois usuários, rede fora, aba escondida, 200 frases; tabela dos e2e. PR em
   rascunho.
@@ -29,6 +29,8 @@ Situação: plano aprovado pelo dono em 14/12/2026; fase 1 em andamento.
 - [ ] **T07** Verificação da fase 1, com mutação.
 
 ## Fase 2: o que lê as escutas e Ajustes
+
+Só começa com a autorização do dono, pedida ao fim da fase 1 (14/12/2026).
 
 - [ ] **T08** Detalhe: "Praticar" e contador. Lista: contador, "Estudados recentemente". Seed com escutas.
   · feito quando: confere com o protótipo · prova: C-13, C-14, C-17

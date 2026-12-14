@@ -9,6 +9,7 @@ import { formatDuration } from '@/shared/lib/format-duration';
 import { originState } from '@/shared/lib/history-state';
 import { useCssVar } from '@/shared/lib/use-css-var';
 import { cn } from '@/shared/lib/utils';
+import { useListenQueueState } from '@/shared/listen/use-listen-queue';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import {
   DropdownMenu,
@@ -441,6 +442,22 @@ export function PartialNotice({
         Marcar frases
       </Link>
     </div>
+  );
+}
+
+// D6: o aviso só aparece quando a escuta espera há mais de 1 h; antes disso ela sobe no contador e vai sozinha.
+export function QueueNotice({ textId }: { textId: string }) {
+  const { stale, pendingByText } = useListenQueueState();
+  const waiting = pendingByText[textId] ?? 0;
+  if (!stale || waiting === 0) return null;
+  return (
+    <p
+      role="status"
+      className="mx-5 mt-1.5 text-center text-[12.5px] text-muted-foreground desk:mx-auto desk:w-[calc(100%-48px)] desk:max-w-[62ch]"
+    >
+      {waiting === 1 ? '1 escuta ainda não foi enviada.' : `${waiting} escutas ainda não foram enviadas.`} Vai quando a
+      conexão voltar.
+    </p>
   );
 }
 

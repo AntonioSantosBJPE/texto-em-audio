@@ -3,7 +3,9 @@ import {
   type AudioElementLike,
   EMPTY_PLAYER_STATE,
   type NowPlaying,
+  PLAYED_MAX_STEP_MS,
   type PlayableAudio,
+  type PlayedEvent,
   type PlayerDeps,
   type PlayerState,
   type PlayerStatus,
@@ -27,6 +29,9 @@ export class PlayerEngine {
   private readonly listeners = new Set<Listener>();
   private readonly positionListeners = new Set<Listener>();
   private readonly timelineListeners = new Set<Listener>();
+  private readonly playedListeners = new Set<(event: PlayedEvent) => void>();
+  // Onde o último `timeupdate` viu o áudio tocando; `null` parado, pulando ou sem fonte.
+  private playedFromMs: number | null = null;
   private readonly cache = new Map<string, PlayableAudio>();
   private readonly inflight = new Map<string, Promise<PlayableAudio | null>>();
   // Sobe quando o áudio de uma variante muda ou some: resposta que já estava a caminho deixa de valer para o cache.
@@ -74,10 +79,33 @@ export class PlayerEngine {
       reached: () => this.onWatchReached(),
     });
     this.handlers = [
-      ['playing', () => this.onPlaying()],
+      [
+        'playing',
+        () => {
+          this.playedFromMs = this.elementMs();
+          this.onPlaying();
+        },
+      ],
       ['waiting', () => this.onWaiting()],
-      ['pause', () => this.onPause()],
-      ['ended', () => this.onEnded()],
+      [
+        'pause',
+        () => {
+          this.recordPlayed();
+          this.playedFromMs = null;
+          this.onPause();
+        },
+      ],
+      [
+        'ended',
+        () => {
+          // O último pedaço entra na conta antes de a tela saber que acabou.
+          this.recordPlayed(this.item?.durationMs);
+          this.playedFromMs = null;
+          this.onEnded();
+        },
+      ],
+      ['timeupdate', () => this.recordPlayed()],
+      ['seeking', () => (this.playedFromMs = this.playedFromMs === null ? null : this.elementMs())],
       ['error', () => this.onError()],
       ['loadedmetadata', () => this.onLoadedMetadata()],
     ];
@@ -116,6 +144,30 @@ export class PlayerEngine {
   };
 
   getRate = (): number => this.currentRate();
+
+  // O que tocou, trecho a trecho, para quem conta escutas. Vem dos eventos do elemento: continua com a aba escondida.
+  subscribePlayed = (listener: (event: PlayedEvent) => void): (() => void) => {
+    this.playedListeners.add(listener);
+    return () => this.playedListeners.delete(listener);
+  };
+
+  private elementMs(): number {
+    return Math.round(this.element.currentTime * 1000);
+  }
+
+  // Soma o que tocou desde a última leitura. Avanço fora de 0..2,5 s é salto (pulo, carga) e só muda o ponto de partida.
+  private recordPlayed(untilMs?: number): void {
+    const from = this.playedFromMs;
+    const item = this.item;
+    if (from === null || item === null) return;
+    const to = untilMs ?? this.elementMs();
+    this.playedFromMs = to;
+    const step = to - from;
+    if (step <= 0 || step > PLAYED_MAX_STEP_MS) return;
+    for (const listener of [...this.playedListeners]) {
+      listener({ variantId: item.variantId, span: { startMs: from, endMs: to }, durationMs: item.durationMs });
+    }
+  }
 
   // Comandos ---------------------------------------------------------------------------------------------------------
 
@@ -560,6 +612,7 @@ export class PlayerEngine {
     this.now = toNowPlaying(item);
     this.cache.set(item.variantId, item);
     this.metadataReady = false;
+    this.playedFromMs = null;
     this.pendingSeekMs = startMs > 0 ? startMs : null;
     this.resumeAtMs = 0;
     this.ended = false;
@@ -719,6 +772,8 @@ export class PlayerEngine {
   }
 
   private writePosition(ms: number): void {
+    // Pular não é tocar: o próximo trecho parte do ponto novo.
+    if (this.playedFromMs !== null) this.playedFromMs = ms;
     if (this.metadataReady) {
       this.element.currentTime = ms / 1000;
       this.pendingSeekMs = null;
@@ -743,6 +798,7 @@ export class PlayerEngine {
     this.pendingSeekMs = null;
     this.resumeAtMs = 0;
     this.metadataReady = false;
+    this.playedFromMs = null;
     // O estado vai a "vazio" antes de soltar o elemento: qualquer evento tardio dele (erro, pausa) é ignorado.
     this.setStatus('empty');
     this.releaseElement();

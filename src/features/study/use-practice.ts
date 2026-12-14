@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { addPlayedSpan, EMPTY_PASS, type ListenPass, passCounts } from '@/domain/listen';
 import {
   currentSentenceIndex,
   firstTimedIndex,
@@ -49,13 +50,13 @@ function useAfter(on: boolean, ms: number): boolean {
 type Options = {
   variant: StudyVariant;
   initialRate: PlaybackRate;
-  // O áudio chegou ao fim (o motor já está parado nele): quem conta a escuta decide o que fazer e volta ao começo.
-  onAudioEnd: () => void;
+  // A passada chegou ao fim cobrindo o bastante (D2, D3): guarda a escuta.
+  onListen: () => void;
 };
 
 // Controla o motor de áudio para o Praticar: sessão com velocidade e tom preservado, tocar de um ponto, laço de uma frase.
 // A tela só pede (tocar, pular, repetir); o som vem do elemento do motor, único no app.
-export function usePractice({ variant, initialRate, onAudioEnd }: Options) {
+export function usePractice({ variant, initialRate, onListen }: Options) {
   const sentences = variant.sentences;
   const state = usePlayerState();
   const [rate, setRateState] = useState<PlaybackRate>(initialRate);
@@ -64,6 +65,14 @@ export function usePractice({ variant, initialRate, onAudioEnd }: Options) {
   // A pessoa pediu para tocar: o "carregando" e o botão de pausa só valem depois do pedido, não na carga da sessão.
   const [requested, setRequested] = useState(false);
   const loopRef = useRef<number | null>(null);
+  // O que tocou nesta passada, vindo do elemento de áudio (continua com a tela bloqueada); zera ao chegar ao fim.
+  const pass = useRef<ListenPass>(EMPTY_PASS);
+  useEffect(() => {
+    pass.current = EMPTY_PASS;
+    return getPlayer()?.subscribePlayed((event) => {
+      if (event.variantId === variant.id) pass.current = addPlayedSpan(pass.current, event.span, event.durationMs);
+    });
+  }, [variant.id]);
   const rateRef = useRef(rate);
 
   // Entra na sessão: carrega este áudio pausado, na velocidade inicial (o que tocava antes já foi pausado pela tela, que
@@ -88,7 +97,11 @@ export function usePractice({ variant, initialRate, onAudioEnd }: Options) {
     if (player === null) return;
     if (player.getSnapshot().ended) {
       setRequested(false);
-      onAudioEnd();
+      // Passada completa: conta se cobriu o bastante, para e volta ao começo; a próxima parte do zero (D3, D15).
+      const counts = passCounts(pass.current, variant.audioDurationMs ?? 0);
+      pass.current = EMPTY_PASS;
+      if (counts) onListen();
+      player.seekTo(0);
       return;
     }
     const looping = timedAt(loopRef.current);

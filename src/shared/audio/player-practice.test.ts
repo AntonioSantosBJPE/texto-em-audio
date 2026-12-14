@@ -90,3 +90,109 @@ describe('sessão do Praticar (mesma da marcação, sem pausar ao esconder)', ()
     expect(reached).toHaveReturnedWith(true);
   });
 });
+
+describe('o que tocou, medido pelo elemento de áudio', () => {
+  async function listening() {
+    const ctx = await practicing({ keepPlayingHidden: true });
+    const played: { startMs: number; endMs: number }[] = [];
+    ctx.engine.subscribePlayed((event) => {
+      expect(event.variantId).toBe(ID);
+      expect(event.durationMs).toBe(36_000);
+      played.push(event.span);
+    });
+    return { ...ctx, played };
+  }
+  // O navegador avança o áudio e avisa com `timeupdate`.
+  const play = (el: ReturnType<typeof createRig>['element'], seconds: number) => {
+    el.advance(seconds);
+    el.emit('timeupdate');
+  };
+
+  it('cada `timeupdate` soma o trecho que andou, mesmo sem nenhum quadro (aba escondida)', async () => {
+    const { rig, engine, el, played } = await listening();
+    engine.playFrom(0);
+    el.startPlayback();
+    rig.setVisible(false);
+    play(el, 0.25);
+    play(el, 0.25);
+    play(el, 0.25);
+    expect(rig.pendingFrames()).toBe(0);
+    expect(played).toEqual([
+      { startMs: 0, endMs: 250 },
+      { startMs: 250, endMs: 500 },
+      { startMs: 500, endMs: 750 },
+    ]);
+  });
+
+  it('pular não soma: o trecho seguinte parte do ponto novo (buraco), pelo pedido ou pelo evento do navegador', async () => {
+    const { engine, el, played } = await listening();
+    engine.playFrom(0);
+    el.startPlayback();
+    play(el, 0.25);
+    engine.seekTo(10_000);
+    play(el, 0.25);
+    // O navegador também avisa `seeking` quando o salto vem de fora (mini-player, fone).
+    el.currentTime = 20;
+    el.emit('seeking');
+    play(el, 0.25);
+    expect(played).toEqual([
+      { startMs: 0, endMs: 250 },
+      { startMs: 10_000, endMs: 10_250 },
+      { startMs: 20_000, endMs: 20_250 },
+    ]);
+  });
+
+  it('um salto sem `seeking` (maior que o avanço possível) também não conta', async () => {
+    const { engine, el, played } = await listening();
+    engine.playFrom(0);
+    el.startPlayback();
+    play(el, 0.25);
+    play(el, 12);
+    play(el, 0.25);
+    expect(played).toEqual([
+      { startMs: 0, endMs: 250 },
+      { startMs: 12_250, endMs: 12_500 },
+    ]);
+  });
+
+  it('pausar soma o resto, e parado nada soma', async () => {
+    const { engine, el, played } = await listening();
+    engine.playFrom(1000);
+    el.startPlayback();
+    el.advance(0.4);
+    engine.pause();
+    expect(played).toEqual([{ startMs: 1000, endMs: 1400 }]);
+    el.emit('timeupdate');
+    el.advance(1);
+    el.emit('timeupdate');
+    expect(played).toHaveLength(1);
+  });
+
+  it('o fim do áudio soma o último trecho antes de avisar que acabou', async () => {
+    const { engine, el, played } = await listening();
+    const seen: number[] = [];
+    engine.playFrom(35_500, { onReached: () => seen.push(played.length) });
+    el.startPlayback();
+    play(el, 0.25);
+    el.finish();
+    expect(played.at(-1)?.endMs).toBeGreaterThanOrEqual(35_750);
+    // O aviso do fim já encontra o trecho contado.
+    expect(seen).toEqual([played.length]);
+  });
+
+  it('o laço soma só o que tocou dentro da frase', async () => {
+    const { rig, engine, el, played } = await listening();
+    engine.playFrom(2000, { limitMs: 3000, onReached: () => engine.playFrom(2000, { limitMs: 3000 }) });
+    el.startPlayback();
+    play(el, 0.5);
+    play(el, 0.5);
+    el.currentTime = 3.02;
+    rig.runFrame();
+    el.startPlayback();
+    play(el, 0.5);
+    const covered = played.reduce((sum, span) => sum + (span.endMs - span.startMs), 0);
+    expect(covered).toBeLessThanOrEqual(1020 + 500 + 20);
+    expect(Math.min(...played.map((span) => span.startMs))).toBeGreaterThanOrEqual(2000);
+    expect(Math.max(...played.map((span) => span.endMs))).toBeLessThanOrEqual(3020);
+  });
+});
