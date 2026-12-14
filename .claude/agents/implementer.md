@@ -19,6 +19,7 @@ o `tasks.md` e os IDs das tarefas do lote.
 - Um commit por tarefa, só com o gate verde (`pnpm gate`; o pre-commit roda gitleaks e o gate).
   Nunca `--no-verify`.
 - Commit em Conventional Commits, em português, terminando com a linha `Co-Authored-By` do seu modelo.
+- O `tasks.md` acompanha o andamento: marque a tarefa `[x]` no próprio commit que a conclui, nunca só no fim do lote.
 - Teste novo prova comportamento: pergunte "este teste falharia se o comportamento estivesse errado?".
 - Provas com arquivo temporário (erro de tipo, import proibido, segredo falso): sempre desfeitas
   antes do commit. Confira com `git status`.
@@ -32,4 +33,3 @@ o `tasks.md` e os IDs das tarefas do lote.
 - Commits (hash e assunto), um por tarefa.
 - Tabela dos critérios do lote: critério, prova que rodou, resultado.
 - Desvios do plano e o motivo; lacunas ou contradições achadas.
-- Marque as tarefas `[x]` no `tasks.md` só no último commit do lote.

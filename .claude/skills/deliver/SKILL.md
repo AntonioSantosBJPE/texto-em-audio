@@ -22,6 +22,8 @@ Decisões só com o dono. O porquê do fluxo está em `arquitetura.md` §7.
    em Despachos. Tarefa mecânica de instrução fechada pode ir ao Haiku.
 6. **Conferência.** Leia o relatório: commits, tabela de critérios, desvios. Rode `pnpm gate:all`
    no fim. Confira o que o relatório afirma (`git log`, `git status`), não confie só no texto.
+   O `tasks.md` tem de bater com o `git log` (cada tarefa feita marcada `[x]` no próprio commit); registre os
+   commits do lote em Despachos.
 7. **Verificação.** `verifier` (Sonnet, contexto novo) ao fim da entrega (grande: de cada fase);
    `conformance` (Haiku) sobre o diff e, quando houver tela,
    comparação das capturas do Playwright com o protótipo.
