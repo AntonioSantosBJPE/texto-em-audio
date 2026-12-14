@@ -25,7 +25,7 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 - **Aconteceu:** o teste "teclas não valem com a lista aberta" fechava a lista sem querer; na máquina, a animação de saída mantinha o
   diálogo no DOM e o teste passava; no CI, caiu. É a mesma família da lição da 1.2c (axe medido no meio de uma transição).
 - **Mudar:** afirmar o estado depois de cada ação (o diálogo segue aberto e focado), nunca contar com a duração de uma animação.
-  Segunda ocorrência: candidata a regra em `.claude/rules/testing.md`, com o ok do dono.
+  Segunda ocorrência: virou regra em `.claude/rules/testing.md` com o ok do dono (2026-12-14).
 
 ### 2026-12-14 · 1.6 · `style` inline só reprovou no navegador
 
