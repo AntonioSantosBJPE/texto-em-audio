@@ -58,3 +58,5 @@ Situação: plano aprovado pelo dono em 11/12/2026; fase 1 em andamento.
 - 11/12: T01 a T03 ao implementer (Sonnet): `e638cd4`, `285bc27`, `4271ceb`
 - 11/12: T04 e T05 ao implementer (Sonnet): `1b8142c`, `6358b43`
 - 14/12: T06 ao implementer (Sonnet)
+- 14/12: T06 ao implementer (Sonnet): `688dbaa`, `0271c7b`. PR #23 em rascunho
+- 14/12: T07 ao verifier (Sonnet)
