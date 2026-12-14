@@ -10,11 +10,33 @@ import { cn } from '@/shared/lib/utils';
 import { Badge } from '@/shared/ui/badge';
 import { buttonVariants } from '@/shared/ui/button';
 
+// As classes vão por extenso (o Tailwind só gera o que lê) e a cor por classe, não por `style=`: o atributo vindo do HTML
+// do servidor é barrado pela CSP (`style-src 'self'`).
 const STEPS = [
-  { label: 'Desvendar', color: 'var(--phase-desvendar)' },
-  { label: 'Praticar', color: 'var(--phase-praticar)' },
-  { label: 'Dominar', color: 'var(--phase-dominar)' },
-  { label: 'Concluído', color: 'var(--phase-concluido)' },
+  {
+    label: 'Desvendar',
+    dot: 'border-phase-desvendar',
+    fill: 'bg-phase-desvendar',
+    ring: 'shadow-[0_0_0_5px_color-mix(in_oklab,var(--phase-desvendar)_22%,transparent)]',
+  },
+  {
+    label: 'Praticar',
+    dot: 'border-phase-praticar',
+    fill: 'bg-phase-praticar',
+    ring: 'shadow-[0_0_0_5px_color-mix(in_oklab,var(--phase-praticar)_22%,transparent)]',
+  },
+  {
+    label: 'Dominar',
+    dot: 'border-phase-dominar',
+    fill: 'bg-phase-dominar',
+    ring: 'shadow-[0_0_0_5px_color-mix(in_oklab,var(--phase-dominar)_22%,transparent)]',
+  },
+  {
+    label: 'Concluído',
+    dot: 'border-phase-concluido',
+    fill: 'bg-phase-concluido',
+    ring: 'shadow-[0_0_0_5px_color-mix(in_oklab,var(--phase-concluido)_22%,transparent)]',
+  },
 ] as const;
 
 // A trilha das quatro fases com a atual em destaque; o "Novo" ainda não entrou em nenhuma.
@@ -29,7 +51,6 @@ function Stepper({ phase }: { phase: Phase }) {
           <li
             key={step.label}
             aria-current={current ? 'step' : undefined}
-            style={{ '--c': step.color } as React.CSSProperties}
             className={cn(
               'relative flex flex-1 flex-col items-center gap-2 text-center text-xs font-medium text-muted-foreground',
               index > 0 &&
@@ -41,9 +62,10 @@ function Stepper({ phase }: { phase: Phase }) {
             <span
               aria-hidden
               className={cn(
-                'relative z-[1] size-4 rounded-full border-2 border-(--c) bg-card',
-                done && 'bg-(--c)',
-                current && 'shadow-[0_0_0_5px_color-mix(in_oklab,var(--c)_22%,transparent)]',
+                'relative z-[1] size-4 rounded-full border-2 bg-card',
+                step.dot,
+                done && step.fill,
+                current && step.ring,
               )}
             />
             {step.label}
@@ -295,11 +317,12 @@ export function VariantTabs({
   currentId: string;
   onSelect: (id: string) => void;
 }) {
-  const columns = variants.length === 3 ? 1 : 2;
   return (
     <fieldset
-      style={{ '--cols': columns } as React.CSSProperties}
-      className="m-0 mt-3.5 grid min-w-0 grid-cols-[repeat(var(--cols),minmax(0,1fr))] gap-[3px] rounded-[10px] border-0 bg-muted p-[3px] desk:max-w-[380px]"
+      className={cn(
+        'm-0 mt-3.5 grid min-w-0 gap-[3px] rounded-[10px] border-0 bg-muted p-[3px] desk:max-w-[380px]',
+        variants.length === 3 ? 'grid-cols-[minmax(0,1fr)]' : 'grid-cols-[repeat(2,minmax(0,1fr))]',
+      )}
     >
       <legend className="sr-only">Variante</legend>
       {variants.map((variant) => {

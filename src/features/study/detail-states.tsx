@@ -3,18 +3,19 @@ import { LoadFailure } from '@/shared/components/load-failure';
 import { cn } from '@/shared/lib/utils';
 import { buttonVariants } from '@/shared/ui/button';
 
-function Block({ h, w = '100%' }: { h: number; w?: string }) {
-  return <i className="mb-2.5 block rounded-lg bg-muted" style={{ height: h, width: w }} />;
+// Tamanho por classe, nunca por `style=`: o atributo vindo do HTML do servidor é barrado pela CSP (`style-src 'self'`).
+function Block({ size }: { size: string }) {
+  return <i className={`mb-2.5 block rounded-lg bg-muted ${size}`} />;
 }
 
 // Enquanto o texto não chega: o formato da tela, nunca uma página vazia.
 export function DetailSkeleton() {
   return (
     <div role="status" aria-label="Carregando o texto" aria-busy="true" className="grid content-start">
-      <Block h={16} w="40%" />
-      <Block h={34} w="80%" />
-      <Block h={150} />
-      <Block h={60} />
+      <Block size="h-4 w-2/5" />
+      <Block size="h-[34px] w-4/5" />
+      <Block size="h-[150px] w-full" />
+      <Block size="h-[60px] w-full" />
     </div>
   );
 }
