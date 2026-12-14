@@ -41,7 +41,7 @@ Situação: plano aprovado pelo dono em 11/12/2026; fase 1 em andamento.
 
 ## Fechamento
 
-- [ ] **T13** Conformance (Haiku) e percurso no navegador sobre o build, em `http://localhost:45173` (orquestrador): 1280 e 390 px, claro
+- [x] **T13** Conformance (Haiku) e percurso no navegador sobre o build, em `http://localhost:45173` (orquestrador): 1280 e 390 px, claro
   e escuro, teclado, falha de rede e console.
   · feito quando: achados corrigidos e reverificados, ou em "Limites" · prova: C-26
 - [ ] **T14** Lições, backlog, `pnpm gate:all`, `gitleaks git --redact` e PR com CI verde. Merge só com o "sim" do dono; depois, apagar a
@@ -51,7 +51,9 @@ Situação: plano aprovado pelo dono em 11/12/2026; fase 1 em andamento.
 
 | Critério | Prova | Estado |
 |---|---|---|
-| C-01 a C-26 | | pendente |
+| C-01 a C-10 | DOM, banco e `e2e/detalhe-*.e2e.ts`; verificação da fase 1 com mutação | ok |
+| C-11 a C-25 | DOM, `e2e/desvendar*.e2e.ts` (200 frases: mediana 43 ms, p95 54 ms); verificação da fase 2 com mutação | ok |
+| C-26 | gate em cada commit; `gate:all`; CI do PR; percurso no build sem erro de console fora da rede cortada de propósito | ver PR |
 
 ## Despachos
 
@@ -65,3 +67,8 @@ Situação: plano aprovado pelo dono em 11/12/2026; fase 1 em andamento.
 - 14/12: T12 ao verifier (Sonnet): 2 bloqueios (e2e instável; sessão conferida em toda troca de frase) e 1 "deveria corrigir".
   Corrigidos em `1298670`, `f80a557`, `9b8cbb4`, `039740d`; reverificados sem bloqueio. CI verde
 - 14/12: T13 à conformance (Haiku) e percurso no navegador (orquestrador)
+- 14/12: T13: percurso no build (1280 escuro, 390 claro, teclado, rede cortada, "Textos" com filtro, lista e fim no celular) achou a
+  ordem dos títulos das notas e o separador solto no cabeçalho do celular; a conformance, o ícone da tradução. Corrigidos em `c493cb9`,
+  reverificados. Textos fora do protótipo mantidos e levados ao dono: "Você chegou ao fim da única frase" e o aviso de áudio apagado
+  (o mesmo da marcação)
+- 14/12: T14: lições, `gate:all`, PR
