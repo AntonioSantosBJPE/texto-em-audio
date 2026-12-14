@@ -365,6 +365,29 @@ describe('C-18: estados', () => {
     expect(server.getStudyText).toHaveBeenCalledTimes(2);
   });
 
+  it('o cabeçalho nunca fica com o separador solto: sem rótulo diz "Desvendar", com rótulo o celular mostra só o rótulo', async () => {
+    await open(study({ variants: [variant(1, { label: '' })] }));
+    const bare = screen.getByText(/^#002 ·/);
+    expect(bare.textContent).toBe('#002 · Desvendar');
+    expect(bare.querySelector('.max-desk\\:hidden')).toBeNull();
+    cleanup();
+
+    await open(study({ variants: [variant(1, { label: 'Sem contrações' })] }));
+    const labelled = screen.getByText(/^#002 ·/);
+    expect(labelled.textContent).toBe('#002 · Desvendar · Sem contrações');
+    expect(labelled.querySelector('.max-desk\\:hidden')?.textContent).toBe('Desvendar · ');
+  });
+
+  it('o botão da tradução usa sempre o ícone de olho, só o texto muda', async () => {
+    await open();
+    const icon = () => showButton().querySelector('svg')?.getAttribute('class');
+    const before = icon();
+    expect(before).toContain('lucide-eye');
+    await userEvent.click(showButton());
+    expect(showButton().textContent).toBe('Esconder tradução');
+    expect(icon()).toBe(before);
+  });
+
   it('título e número aparecem; a lista tem todas as frases, com a atual marcada', async () => {
     await open(study(), `${base}?frase=2`);
     expect(screen.getByText(/#002 · /)).toBeTruthy();

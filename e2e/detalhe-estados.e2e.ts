@@ -170,8 +170,8 @@ test.describe('C-05: notas em Markdown', () => {
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     const notes = page.locator(`#${await toggle.getAttribute('aria-controls')}`);
 
-    // O "#" do texto nunca vira h1: abaixo do título e do "Frases", como h3.
-    await expect(notes.getByRole('heading', { level: 3, name: 'Foco do texto' })).toBeVisible();
+    // O "#" do texto nunca vira h1: abaixo do título, como h2 (o "##" é h3, logo abaixo do "Notas do texto").
+    await expect(notes.getByRole('heading', { level: 2, name: 'Foco do texto' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     await expect(notes.locator('strong')).toHaveText('ponto');
     await expect(notes.locator('em')).toHaveText('ênfase');

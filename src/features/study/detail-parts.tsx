@@ -212,7 +212,7 @@ export function NotesCard({ notes }: { notes: string }) {
         inert={!open}
         className={cn(!open && 'max-h-[42px] overflow-hidden [mask-image:linear-gradient(#000_50%,transparent)]')}
       >
-        <MarkdownNotes>{notes}</MarkdownNotes>
+        <MarkdownNotes firstHeadingLevel={2}>{notes}</MarkdownNotes>
       </div>
     </section>
   );

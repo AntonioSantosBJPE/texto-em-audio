@@ -230,9 +230,23 @@ describe('C-04: cada estado do protótipo', () => {
     await userEvent.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(body.hasAttribute('inert')).toBe(false);
-    expect(within(body).getByRole('heading', { level: 3, name: 'Foco' })).toBeTruthy();
+    expect(within(body).getByRole('heading', { level: 2, name: 'Foco' })).toBeTruthy();
     await userEvent.click(toggle);
     expect(body.hasAttribute('inert')).toBe(true);
+  });
+
+  it('a ordem dos títulos da página não pula nível, com notas que começam em `##`', async () => {
+    server.getStudyText.mockResolvedValue(
+      found(study({ notes: '## Sobre o texto\n\nUm.\n\n# Foco\n\n## Fundo\n\nDois.' })),
+    );
+    await renderAt(base);
+    await userEvent.click(screen.getByRole('button', { name: /Notas do texto/ }));
+    const levels = screen.getAllByRole('heading').map((heading) => Number(heading.tagName.slice(1)));
+    expect(levels[0]).toBe(1);
+    expect(levels.length).toBeGreaterThan(3);
+    levels.forEach((level, index) => {
+      if (index > 0) expect(level).toBeLessThanOrEqual((levels[index - 1] ?? 0) + 1);
+    });
   });
 
   it('número, idiomas, fonte em outra aba, tags e o idioma de cada texto em `lang`', async () => {

@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Volume2 } from 'lucide-react';
+import { Eye, Volume2 } from 'lucide-react';
 import { type ReactNode, useId, useRef } from 'react';
 import { usePlayerPosition } from '@/shared/audio/use-player';
 import { MarkdownNotes } from '@/shared/components/markdown-notes';
@@ -89,7 +89,7 @@ export function SentencePanel({
         </Button>
         {hasTranslation && (
           <Button type="button" variant="outline" size="sm" className="max-desk:min-h-11" onClick={onToggleReveal}>
-            {revealed ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+            <Eye aria-hidden />
             {revealed ? 'Esconder tradução' : 'Mostrar tradução'}
           </Button>
         )}

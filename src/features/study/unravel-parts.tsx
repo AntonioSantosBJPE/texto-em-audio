@@ -78,8 +78,14 @@ export function TopBar({
       <div className="flex min-w-0 flex-1 flex-col text-center desk:flex-row desk:items-baseline desk:gap-2.5 desk:text-left">
         <small className="block truncate font-mono text-[10.5px] font-medium text-muted-foreground uppercase desk:order-last desk:text-[11px]">
           #{String(number).padStart(3, '0')} ·{' '}
-          <span className="max-desk:hidden">Desvendar{variantLabel === '' ? '' : ' · '}</span>
-          {variantLabel}
+          {variantLabel === '' ? (
+            'Desvendar'
+          ) : (
+            <>
+              <span className="max-desk:hidden">Desvendar · </span>
+              {variantLabel}
+            </>
+          )}
         </small>
         <h1 lang={language} className="m-0 truncate font-read text-[15px] leading-tight font-medium desk:text-[17px]">
           {title}
