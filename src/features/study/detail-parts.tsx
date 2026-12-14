@@ -171,9 +171,12 @@ export function Stats({ sentenceCount, audioDurationMs }: { sentenceCount: numbe
         { value: String(sentenceCount), label: 'frases' },
         { value: audioDurationMs === null ? '–' : formatDuration(audioDurationMs), label: 'de áudio' },
       ].map((item) => (
-        <div key={item.label} className="rounded-xl border border-border bg-card px-2.5 pt-2.5 pb-[9px]">
-          <dd className="m-0 font-read text-xl leading-[1.1] font-medium">{item.value}</dd>
+        <div
+          key={item.label}
+          className="flex flex-col-reverse rounded-xl border border-border bg-card px-2.5 pt-2.5 pb-[9px]"
+        >
           <dt className="font-mono text-[10.5px] font-medium text-muted-foreground">{item.label}</dt>
+          <dd className="m-0 font-read text-xl leading-[1.1] font-medium">{item.value}</dd>
         </div>
       ))}
     </dl>
@@ -213,11 +216,13 @@ export function NotesCard({ notes }: { notes: string }) {
   );
 }
 
-function hostOf(url: string): string {
+// Só endereço http(s) vira link (defesa na leitura: o que veio do banco não é confiável); o resto não aparece.
+function safeHost(url: string): string | null {
   try {
-    return new URL(url).hostname.replace(/^www\./, '');
+    const parsed = new URL(url);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.hostname.replace(/^www\./, '') : null;
   } catch {
-    return url;
+    return null;
   }
 }
 
@@ -231,6 +236,7 @@ export function DetailHeader({
     id: string;
     number: number;
     title: string;
+    language: string;
     sourceUrl: string | null;
     tags: string[];
     archived: boolean;
@@ -240,6 +246,7 @@ export function DetailHeader({
   variante: string | undefined;
   back: ReactNode;
 }) {
+  const sourceHost = text.sourceUrl === null ? null : safeHost(text.sourceUrl);
   return (
     <header className="min-w-0">
       <div className="mb-2 flex items-center justify-between gap-2.5">
@@ -254,7 +261,7 @@ export function DetailHeader({
           #{String(text.number).padStart(3, '0')} · {languages}
           {text.archived ? ' · arquivado' : ''}
         </span>
-        {text.sourceUrl !== null && (
+        {text.sourceUrl !== null && sourceHost !== null && (
           <>
             <span aria-hidden>·</span>
             <a
@@ -264,13 +271,16 @@ export function DetailHeader({
               className="inline-flex items-center gap-1 rounded-sm normal-case underline underline-offset-[3px] max-desk:min-h-11"
             >
               <ExternalLink aria-hidden className="size-[13px]" />
-              {hostOf(text.sourceUrl)}
+              {sourceHost}
               <span className="sr-only"> (abre em outra aba)</span>
             </a>
           </>
         )}
       </p>
-      <h1 className="mt-1.5 mb-2.5 font-read text-[32px] leading-[1.1] font-medium tracking-[-0.02em] [overflow-wrap:anywhere] desk:text-[40px]">
+      <h1
+        lang={text.language}
+        className="mt-1.5 mb-2.5 font-read text-[32px] leading-[1.1] font-medium tracking-[-0.02em] [overflow-wrap:anywhere] desk:text-[40px]"
+      >
         {text.title}
       </h1>
       {text.tags.length > 0 && (

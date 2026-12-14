@@ -51,16 +51,24 @@ function sentenceViews(variant: StudyVariant): SentenceView[] {
 }
 
 // Falhou ao tocar a frase: o aviso fica no alto da lista e o resto da tela continua.
-function PlayFailure({ onRetry }: { onRetry: () => void }) {
+function PlayFailure({ missing, onRetry }: { missing: boolean; onRetry: () => void }) {
   return (
     <div
       role="alert"
       className="mb-2 flex flex-wrap items-center justify-between gap-2.5 rounded-[10px] border border-destructive/45 px-3 py-[9px] text-[13.5px]"
     >
-      <span>Não foi possível tocar. Confira a conexão.</span>
-      <Button variant="outline" size="sm" className="max-desk:min-h-11" onClick={onRetry}>
-        Tentar de novo
-      </Button>
+      {missing ? (
+        <span>
+          <b>Este áudio não existe mais.</b> Envie outro na edição do texto.
+        </span>
+      ) : (
+        <>
+          <span>Não foi possível tocar. Confira a conexão.</span>
+          <Button variant="outline" size="sm" className="max-desk:min-h-11" onClick={onRetry}>
+            Tentar de novo
+          </Button>
+        </>
+      )}
     </div>
   );
 }
@@ -112,6 +120,8 @@ function StudyDetail({ text, variante }: { text: StudyText; variante: string | u
   const playingId =
     clip && picked !== null && player.status !== 'failed' && player.status !== 'missing' ? picked : null;
   const failed = clip && picked !== null && player.status === 'failed';
+  // O áudio foi apagado: o motor solta o trecho (`clip` volta a falso), então o aviso vem da variante e do status.
+  const missing = picked !== null && player.status === 'missing' && player.variantId === variant?.id;
 
   function play(sentenceId: string) {
     const sentence = variant?.sentences.find((item) => item.id === sentenceId);
@@ -162,7 +172,7 @@ function StudyDetail({ text, variante }: { text: StudyText; variante: string | u
             hasAudio={variant.audioFileId !== null}
             playingId={playingId}
             onPlay={play}
-            error={failed ? <PlayFailure onRetry={retry} /> : null}
+            error={failed || missing ? <PlayFailure missing={missing} onRetry={retry} /> : null}
           />
         </div>
       )}

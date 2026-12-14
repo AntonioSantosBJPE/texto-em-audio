@@ -246,6 +246,27 @@ describe('C-04: cada estado do protótipo', () => {
     expect(screen.getByText('casa')).toBeTruthy();
     expect(screen.getByText('Original 1').getAttribute('lang')).toBe('en');
     expect(screen.getByText('Tradução 1').getAttribute('lang')).toBe('pt-BR');
+    expect(screen.getByRole('heading', { level: 1 }).getAttribute('lang')).toBe('en');
+  });
+
+  it.each(['javascript:alert(1)', 'data:text/html,x', 'texto sem endereço'])(
+    'fonte que não é http(s) (%s) não vira link nem aparece',
+    async (sourceUrl) => {
+      server.getStudyText.mockResolvedValue(found(study({ sourceUrl })));
+      const { container } = await renderAt(base);
+      await screen.findByRole('heading', { level: 1 });
+      expect(container.querySelector('a[target="_blank"]')).toBeNull();
+      expect(container.innerHTML).not.toContain('javascript:');
+    },
+  );
+
+  it('os números vêm depois do rótulo na ordem do documento (dt antes de dd)', async () => {
+    server.getStudyText.mockResolvedValue(found(study()));
+    const { container } = await renderAt(base);
+    await screen.findByRole('heading', { level: 1 });
+    const terms = [...container.querySelectorAll('dl dt')];
+    expect(terms.map((term) => term.textContent)).toEqual(['frases', 'de áudio']);
+    for (const term of terms) expect(term.nextElementSibling?.tagName).toBe('DD');
   });
 
   it('a lista traz original, tradução, o ponto de "tem nota" e o tempo; só tem nota quem tem', async () => {
@@ -394,6 +415,23 @@ describe('C-06: tocar numa frase ouve só ela', () => {
   });
 });
 
+describe('C-06: áudio apagado', () => {
+  it('tocar numa frase cujo áudio não existe mais mostra o aviso, sem "Tentar de novo"', async () => {
+    rig = createRig([]);
+    configurePlayer(rig.fetchPlayable, { ...rig.deps });
+    server.getStudyText.mockResolvedValue(found(study()));
+    await renderAt(base);
+    await act(async () => {
+      screen.getByRole('button', { name: /^Original 2/ }).click();
+      await settle();
+    });
+    expect(getPlayer()?.getSnapshot().status).toBe('missing');
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Este áudio não existe mais.');
+    expect(within(alert).queryByRole('button')).toBeNull();
+  });
+});
+
 describe('C-20: o texto falhando, demorando e não encontrado', () => {
   it('demorando: a tela de carregando, nunca vazia; ao chegar, o texto', async () => {
     const slow = deferred<StudyTextResult>();
@@ -504,6 +542,23 @@ describe('C-09: "Textos" no topo', () => {
     });
     await userEvent.click(await screen.findByRole('button', { name: 'Variante 2' }));
     await waitFor(() => expect(router.state.location.search).toEqual({ variante: variantId(2) }));
+    await userEvent.click(screen.getByRole('link', { name: 'Textos' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/textos'));
+    expect(router.state.location.search).toEqual({ busca: 'chuva' });
+  });
+
+  it('corrigir uma variante estranha também mantém a origem: "Textos" volta à lista com os filtros', async () => {
+    server.getStudyText.mockResolvedValue(found(study({ variants: [variant(1), variant(2)] })));
+    const { router } = await renderAt('/textos?busca=chuva');
+    await act(async () => {
+      await router.navigate({
+        to: '/textos/$textId',
+        params: { textId: TEXT_ID },
+        search: { variante: 'lixo' },
+        state: { fromList: true },
+      } as never);
+    });
+    await waitFor(() => expect(router.state.location.search).toEqual({}));
     await userEvent.click(screen.getByRole('link', { name: 'Textos' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/textos'));
     expect(router.state.location.search).toEqual({ busca: 'chuva' });
