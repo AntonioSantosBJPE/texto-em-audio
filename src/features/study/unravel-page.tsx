@@ -77,6 +77,8 @@ function Session({
   function goTo(next: number) {
     latest.current = next;
     stop();
+    // Voltar à frase em que a tradução estava aberta não a reabre: ao trocar, ela se esconde nos dois sentidos.
+    setRevealedId(null);
     setEnded(false);
     void navigate({
       to: '/textos/$textId/desvendar',

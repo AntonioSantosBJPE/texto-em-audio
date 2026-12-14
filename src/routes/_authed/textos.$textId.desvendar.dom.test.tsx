@@ -264,6 +264,18 @@ describe('C-17: a tradução escondida', () => {
     expect(translation().textContent).toBe('Tradução 2');
   });
 
+  it('ir e voltar à frase em que a tradução estava aberta a mostra escondida', async () => {
+    const user = userEvent.setup();
+    await open(study(), `${base}?frase=2`);
+    await user.click(showButton());
+    expect(isInaccessible(translation())).toBe(false);
+    await user.click(next());
+    await screen.findByText('Original 3', { selector: 'p' });
+    await user.click(previous());
+    await screen.findByText('Original 2', { selector: 'p' });
+    expect(isInaccessible(translation())).toBe(true);
+  });
+
   it('o idioma de cada texto vai em `lang`: original, tradução e título', async () => {
     await open();
     expect(screen.getByText('Original 1', { selector: 'p' }).getAttribute('lang')).toBe('en');
