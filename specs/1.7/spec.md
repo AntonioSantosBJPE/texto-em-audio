@@ -4,7 +4,7 @@ Porte: grande (o backlog dizia médio) · Cumpre: arquitetura.md §2 (`listen`, 
 §3 (Reprodução, Escuta), §4 (Estado, otimista no contador), §5 (Gravação) e ideia.md §3 (Praticar, Contagem) · Protótipos:
 `design/telas/hoje-praticar.html`, `design/telas/detalhe-texto.html` e `design/telas/textos-login-ajustes.html`, blocos "Entrega 1.7"
 
-Situação: aguardando o dono (protótipos, spec, plano e as recomendações D1 a D14).
+Situação: aguardando o dono (protótipos, spec, plano e as recomendações D1 a D18).
 
 ## Objetivo
 
@@ -37,6 +37,10 @@ passada completa vira uma escuta guardada no servidor, que aparece no Praticar, 
 | D11 | Texto incompleto no Praticar | **Sem áudio:** "Praticar" desligado no Detalhe com o motivo, e a URL direta mostra o aviso com "Enviar áudio". **Marcação parcial:** toca e conta escuta; frase sem tempo não acende nem é clicável (como a D4 da 1.6), e o aviso de marcação parcial fica no topo |
 | D12 | Tradução no Praticar (pendência da 1.6) | **Nenhuma.** Praticar é ler e ouvir (ideia §3). A tradução por frase está no Desvendar. A tradução completa continua sem tela; se fizer falta, entra no Detalhe numa entrega de praticidade |
 | D13 | "Estudados recentemente" | Ordena pela **última escuta** do texto. Textos sem escuta vão para o fim, na ordem de "Recentes". Na 1.9 a sessão de estudo passa a contar também |
+| D15 | Passada que não chega a 80% | **Termina em silêncio:** para e volta ao começo, sem aviso. Um "não contou" a cada passada incompleta vira ruído |
+| D16 | Laço ligado no meio da passada | **Conta o que foi coberto** (D2). Repetir uma frase no meio e seguir até o fim conta; só o laço do começo ao fim não chega a 80% |
+| D17 | Zero escutas | O Detalhe mostra "0 escutas" (é o lugar do número); a lista não mostra nada, para o cartão não encher de zeros |
+| D18 | Detalhe até a 1.8 | Fica "Novo", com a trilha vazia e "Começar a desvendar", ao lado de "23 escutas". Parece contraditório, mas é o que a D4 da 1.6 decidiu: a fase só muda a mão, na 1.8 |
 | D14 | "Apagar" com escuta | O item do menu fica **desligado com o motivo** ("Tem escutas. Dá para arquivar.") e o servidor recusa também, na mesma transação que confere as escutas. Escuta que chega para um texto já apagado é descartada sem erro e sai da fila |
 
 ## Decisões
