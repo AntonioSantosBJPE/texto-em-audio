@@ -62,4 +62,5 @@ Só começa com a autorização do dono, pedida ao fim da fase 1 (14/12/2026).
 
 - 14/12: T01 a T03 ao implementer (Sonnet): `2892fd1`, `e53e893`, `b9ecbc1`
 - 14/12: T04 e T05 ao implementer (Sonnet): `38f1fb8`, `d7606eb`, `f4b0072`
-- 14/12: correções da conferência (ponto salvo do outro áudio, seletor no Desvendar, C-12 do áudio no e2e, aviso da fila) e T06 ao implementer (Sonnet)
+- 14/12: correções da conferência (ponto salvo do outro áudio, seletor no Desvendar, C-12 do áudio no e2e, aviso da fila) e T06 ao implementer (Sonnet): `7137e5e` a `d134ab8`. PR #24 em rascunho, CI verde
+- 14/12: T07 ao verifier (Sonnet)
