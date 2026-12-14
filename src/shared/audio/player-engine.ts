@@ -1,4 +1,4 @@
-import { clampRate, PlaybackMode } from './player-mode';
+import { clampRate, PlaybackMode, type PriorAudio } from './player-mode';
 import {
   type AudioElementLike,
   EMPTY_PLAYER_STATE,
@@ -851,11 +851,19 @@ export class PlayerEngine {
     if (!Number.isFinite(rate)) return;
     this.cancelClip();
     this.watch.clear();
+    // Só o Praticar devolve o áudio de antes; a marcação segue como na 1.5.
+    const loaded = this.status !== 'empty' && this.status !== 'missing' && this.index >= 0;
+    const prior =
+      options.keepPlayingHidden === true && loaded
+        ? { queue: [...this.queue], index: this.index, positionMs: this.ended ? 0 : this.getPositionMs() }
+        : null;
     this.mode.session = {
       rate: clampRate(rate),
       limitMs: null,
       onReached: null,
       pauseWhenHidden: options.keepPlayingHidden !== true,
+      prior,
+      touched: false,
     };
     this.wantsPlay = false;
     this.queue = [variantId];
@@ -877,13 +885,21 @@ export class PlayerEngine {
 
   // Desliga: pausa, volta a 1×, fica no começo e só então grava o novo estado.
   exitMarking(): void {
-    if (this.mode.session === null) return;
+    const session = this.mode.session;
+    if (session === null) return;
     this.cancelClip();
     this.watch.clear();
     this.mode.holdSave = false;
     this.mode.session = null;
     this.wantsPlay = false;
     this.resumeAtMs = 0;
+    const prior = session.prior;
+    if (prior !== null && !session.touched) {
+      this.restorePrior(prior);
+      return;
+    }
+    // O Praticar tocou por cima de outro áudio: como o trecho do Desvendar, o ponto guardado segue o de antes.
+    if (prior !== null && prior.queue[prior.index] !== this.queue[this.index]) this.mode.holdSave = true;
     if (this.item !== null && this.status !== 'failed') {
       this.element.pause();
       this.ended = false;
@@ -902,6 +918,25 @@ export class PlayerEngine {
     this.notifyTimeline();
   }
 
+  // Entrou e saiu sem tocar: o áudio de antes volta ao mini-player, pausado no mesmo ponto (o guardado nunca mudou).
+  private restorePrior(prior: PriorAudio): void {
+    const id = prior.queue[prior.index] ?? '';
+    this.queue = [...prior.queue];
+    this.index = prior.index;
+    if (this.item?.variantId === id && this.status !== 'failed') {
+      this.element.pause();
+      this.ended = false;
+      this.writePosition(prior.positionMs);
+      this.applyRate();
+      this.setStatus('paused');
+    } else {
+      this.loadAt(prior.index, 1, false, prior.positionMs, false, () => this.settleMissing(id, null));
+    }
+    this.applyRate();
+    this.notifyPosition();
+    this.notifyTimeline();
+  }
+
   // Na sessão: toca a partir de `startMs`. Com `limitMs` o áudio para sozinho ali e `onReached` recebe a posição lida na
   // hora; sem limite, `onReached` avisa quando o áudio acaba. O limite vale até ser alcançado ou trocado por outro
   // `playFrom`, inclusive se pausar e continuar.
@@ -911,6 +946,7 @@ export class PlayerEngine {
     if (session === null || id === undefined || this.status === 'empty') return;
     session.limitMs = options.limitMs ?? null;
     session.onReached = options.onReached ?? null;
+    session.touched = true;
     const target = Math.max(0, startMs);
     this.watch.clear();
     if (this.item === null && this.status !== 'failed' && this.status !== 'missing') {

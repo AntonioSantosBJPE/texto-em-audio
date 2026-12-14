@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PlayerEngine } from './player-engine';
+import { PLAYER_STORAGE_KEY } from './player-store';
 import { audio, createRig, settle, variantId } from './player-test-kit';
 
 const ID = variantId(1);
@@ -194,5 +195,50 @@ describe('o que tocou, medido pelo elemento de áudio', () => {
     expect(covered).toBeLessThanOrEqual(1020 + 500 + 20);
     expect(Math.min(...played.map((span) => span.startMs))).toBeGreaterThanOrEqual(2000);
     expect(Math.max(...played.map((span) => span.endMs))).toBeLessThanOrEqual(3020);
+  });
+});
+
+// O mini-player tocava o áudio 2 a 12 s e a tela o pausou (como `useScreenAudio`); depois entra o Praticar no áudio 1.
+describe('áudio de antes ao entrar e sair do Praticar', () => {
+  const [A, B] = [variantId(1), variantId(2)] as [string, string];
+  const stored = (rig: ReturnType<typeof createRig>) => JSON.parse(rig.storage.data.get(PLAYER_STORAGE_KEY) ?? 'null');
+
+  async function enteredAfterListening() {
+    const rig = createRig([A, B].map((id) => audio(id, { durationMs: 36_000 })));
+    const engine = new PlayerEngine(rig.deps);
+    engine.signIn('usuario-1');
+    engine.prepare(B);
+    await settle();
+    engine.play([A, B], 1);
+    rig.element.loaded();
+    rig.element.startPlayback();
+    rig.element.currentTime = 12;
+    await settle();
+    engine.pause();
+    engine.flush();
+    engine.enterMarking(A, 1, { keepPlayingHidden: true });
+    await settle();
+    rig.element.loaded();
+    return { rig, engine, el: rig.element };
+  }
+
+  it('entrar e sair sem tocar devolve o áudio de antes, no mesmo ponto', async () => {
+    const { rig, engine, el } = await enteredAfterListening();
+    engine.exitMarking();
+    await settle();
+    el.loaded();
+    expect(engine.getSnapshot()).toMatchObject({ status: 'paused', variantId: B, marking: false });
+    expect(engine.getPositionMs()).toBe(12_000);
+    expect(stored(rig)).toMatchObject({ variantIds: [A, B], index: 1, positionMs: 12_000 });
+  });
+
+  it('se tocou, o ponto guardado segue o de antes (como o trecho do Desvendar)', async () => {
+    const { rig, engine, el } = await enteredAfterListening();
+    engine.playFrom(0);
+    el.startPlayback();
+    engine.pause();
+    engine.exitMarking();
+    engine.flush();
+    expect(stored(rig)).toMatchObject({ variantIds: [A, B], index: 1, positionMs: 12_000 });
   });
 });

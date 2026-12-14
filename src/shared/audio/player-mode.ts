@@ -18,7 +18,12 @@ export type MarkSession = {
   onReached: ((positionMs: number) => void) | null;
   // A marcação pausa ao esconder a página (o dedo não está mais ali); o Praticar segue tocando com a tela bloqueada.
   pauseWhenHidden: boolean;
+  // Só o Praticar: o que estava carregado ao entrar (para devolver ao mini-player se a sessão não tocou nada) e se tocou.
+  prior: PriorAudio | null;
+  touched: boolean;
 };
+
+export type PriorAudio = { queue: string[]; index: number; positionMs: number };
 
 export const clampRate = (rate: number) => Math.min(MARK_MAX_RATE, Math.max(MARK_MIN_RATE, rate));
 
