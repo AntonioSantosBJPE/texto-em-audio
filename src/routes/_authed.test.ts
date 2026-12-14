@@ -17,11 +17,15 @@ beforeEach(() => {
 type Location = { pathname: string; searchStr: string };
 async function runBeforeLoad(location: Location = { pathname: '/', searchStr: '' }) {
   const { Route } = await import('@/routes/_authed');
-  const beforeLoad = Route.options.beforeLoad as unknown as (ctx: { location: Location }) => Promise<{
+  const beforeLoad = Route.options.beforeLoad as unknown as (ctx: {
+    location: Location;
+    context: object;
+    matches: object[];
+  }) => Promise<{
     user: typeof USER;
     sidebarCollapsed: boolean;
   }>;
-  return beforeLoad({ location });
+  return beforeLoad({ location, context: { checked: { user: null } }, matches: [] });
 }
 
 async function sidebarCollapsedFor(cookie: string | undefined) {

@@ -130,8 +130,8 @@ da lista, do mini-player e do fim do cadastro. Não há tabela nem migração.
 
 - Se uma frase é dividida ou apagada em outra aba, o número na URL passa a apontar para a vizinha.
 - O recarregar no painel de fim volta à última frase.
-- Trocar de frase não busca o texto, mas a checagem de sessão da casca (`_authed.beforeLoad`) roda em toda navegação, inclusive na troca de
-  frase. Pular essa checagem mexeria na autenticação de todas as telas.
+- Trocar de frase (ou qualquer troca só de busca na mesma tela) não confere a sessão de novo: uma sessão que vença com a tela aberta só
+  é notada na próxima rota ou server function (a proteção dos dados é o middleware `authed`, arquitetura §6).
 - Como na 1.5, depois de ouvir a frase de outro texto, o áudio que tocava antes sai do mini-player.
 
 ## Mudanças na arquitetura (autorizadas em 11/12/2026, aplicadas)

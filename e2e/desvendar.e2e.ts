@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { login } from './support/auth';
 import { resetSettings, resetTexts } from './support/db';
+import { E2E_USER } from './support/env';
 import { expect, test } from './support/fixtures';
 import { detailUrl, makeText } from './support/study';
 import { expectSentence, next, pathOf, previous, readPhase, search, sentenceText, unravelUrl } from './support/unravel';
@@ -100,10 +101,28 @@ test.describe('C-12: a URL guarda a frase', () => {
     await expect(page.getByRole('heading', { name: 'Você chegou ao fim das 4 frases' })).toBeVisible();
     await page.getByRole('button', { name: 'Ver de novo' }).click();
     await expectSentence(page, 1);
-    // Trocar de frase não busca o texto: nenhuma resposta do servidor traz frase, tradução ou título. (A casca confere a sessão
-    // a cada navegação; essa resposta não leva dado do texto.)
+    // Trocar de frase não vai ao servidor: nenhuma resposta traz frase, tradução ou título, e a casca não confere a sessão de
+    // novo (a resposta dessa conferência leva o e-mail da conta).
     const answers = await bodies();
-    expect(answers.filter((body) => /Frase \d|Sem servidor|Tradução/.test(body))).toEqual([]);
+    expect(
+      answers.filter((body) => /Frase \d|Sem servidor|Tradução/.test(body) || body.includes(E2E_USER.email)),
+    ).toEqual([]);
+  });
+
+  test('com o servidor fora do ar, trocar de frase continua funcionando', async ({ page }) => {
+    await login(page);
+    const { id } = await makeText(page, 'Rede caída', { sentences: 3 });
+    await page.goto(unravelUrl(id));
+    await expectSentence(page, 1);
+    await page.route('**/_serverFn/**', (route) => route.abort());
+    await next(page).click();
+    await expectSentence(page, 2);
+    await page.keyboard.press('ArrowRight');
+    await expectSentence(page, 3);
+    await page.keyboard.press('ArrowLeft');
+    await expectSentence(page, 2);
+    expect(search(page)).toEqual({ frase: '2' });
+    await expect(page.getByText('Não foi possível carregar a página')).toHaveCount(0);
   });
 
   test('frase inválida, além do fim e variante apagada: a URL passa a dizer o que a tela mostra', async ({ page }) => {
