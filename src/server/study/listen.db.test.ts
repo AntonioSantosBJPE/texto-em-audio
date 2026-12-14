@@ -34,8 +34,13 @@ describe('gravar escuta (banco)', () => {
     return result.text;
   }
   const rows = () => getDb().select().from(listen);
-  const input = (textId: string, variantId: string, overrides: Partial<{ id: string; listenedAt: Date }> = {}) => ({
+  const input = (
+    textId: string,
+    variantId: string,
+    overrides: Partial<{ id: string; userId: string; listenedAt: Date }> = {},
+  ) => ({
     id: newId(),
+    userId: me,
     textId,
     variantId,
     listenedAt: new Date(NOW.getTime() - 1000),
@@ -152,13 +157,26 @@ describe('gravar escuta (banco)', () => {
     it('ID que já é de outra conta não grava nem sobrescreve', async () => {
       const mine = await save(me);
       const theirs = await save(other);
-      const item = input(theirs.id, theirs.variants[0]?.id ?? '');
+      const item = input(theirs.id, theirs.variants[0]?.id ?? '', { userId: other });
       await recordListen(getDb(), other, item, NOW);
-      const result = await recordListen(getDb(), me, { ...item, textId: mine.id }, NOW);
+      const result = await recordListen(getDb(), me, { ...item, userId: me, textId: mine.id }, NOW);
       expect(result).toEqual({ status: 'recorded' });
       const all = await rows();
       expect(all).toHaveLength(1);
       expect(all[0]).toMatchObject({ userId: other, textId: theirs.id });
+    });
+  });
+
+  describe('C-03: conta trocada em outra aba', () => {
+    it('sessão de outra conta que a da fila: não grava e responde wrong_account (a fila guarda o item)', async () => {
+      const mine = await save(me);
+      const item = input(mine.id, mine.variants[0]?.id ?? '', { userId: me });
+      // A fila é de `me`; a sessão do cookie já é de `other`.
+      expect(await recordListen(getDb(), other, item, NOW)).toEqual({ status: 'wrong_account' });
+      expect(await rows()).toHaveLength(0);
+      // A dona, com a sessão certa, grava o mesmo item.
+      expect(await recordListen(getDb(), me, item, NOW)).toEqual({ status: 'recorded' });
+      expect(await rows()).toHaveLength(1);
     });
   });
 

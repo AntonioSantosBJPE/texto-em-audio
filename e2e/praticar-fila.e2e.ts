@@ -119,4 +119,57 @@ test.describe('C-03: a fila de escutas no aparelho', () => {
       await removeSecondUser();
     }
   });
+
+  test('conta trocada em outra aba: a escuta da fila não se perde e vai quando a dona volta', async ({
+    page,
+    context,
+    consoleGuard,
+  }) => {
+    consoleGuard.allow(FAILED);
+    await removeSecondUser();
+    createSecondUser();
+    const queued = () =>
+      page.evaluate(() =>
+        Object.keys(window.localStorage)
+          .filter((key) => key.startsWith('tea.listen-queue.v1.'))
+          .reduce((sum, key) => sum + (JSON.parse(window.localStorage.getItem(key) ?? '[]') as unknown[]).length, 0),
+      );
+    try {
+      await openAndFinishPass(page, 'Fila com troca em outra aba');
+      await expect(counter(page)).toHaveText(/^1\s*escuta/);
+      expect(await queued()).toBe(1);
+
+      // Outra aba, mesmo navegador (mesmo cookie): sai da primeira conta e entra a segunda.
+      const other = await context.newPage();
+      // A outra aba também abre como a primeira conta: sem isto ela mesma entregaria a fila (com a sessão certa).
+      await cutListens(other);
+      await other.setExtraHTTPHeaders({ 'x-forwarded-for': '10.250.250.10' });
+      await other.goto('/ajustes');
+      await other.getByRole('button', { name: 'Sair' }).click();
+      await expect(other).toHaveURL(/\/login$/);
+      await other.goto('/login');
+      await other.getByLabel('E-mail').fill(SECOND_USER.email);
+      await other.getByLabel('Senha', { exact: true }).fill(SECOND_USER.password);
+      await other.getByRole('button', { name: 'Entrar' }).click();
+      await other.waitForURL((url) => !url.pathname.startsWith('/login'));
+
+      // A primeira aba ainda acha que é a primeira conta; a rede volta e ela tenta enviar com o cookie da segunda.
+      await restoreListens(page);
+      await comesBack(page);
+      await page.waitForLoadState('networkidle');
+      await expect.poll(queued).toBe(1);
+      expect(await countListens('Fila com troca em outra aba')).toBe(0);
+
+      // A dona volta (na outra aba) e esta aba, recarregada, entrega o que guardou.
+      await other.goto('/ajustes');
+      await other.getByRole('button', { name: 'Sair' }).click();
+      await expect(other).toHaveURL(/\/login$/);
+      await login(other);
+      await page.reload();
+      await expect.poll(() => countListens('Fila com troca em outra aba'), { timeout: 10_000 }).toBe(1);
+      await expect.poll(queued).toBe(0);
+    } finally {
+      await removeSecondUser();
+    }
+  });
 });

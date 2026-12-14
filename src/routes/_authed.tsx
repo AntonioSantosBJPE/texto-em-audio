@@ -16,7 +16,7 @@ import { configureListenQueue, getListenQueue } from '@/shared/listen/listen';
 // leem o motor uma vez só. No servidor `getPlayer()` é `null` e isto não cria nada.
 configurePlayer((variantIds) => getPlayableAudios({ data: { variantIds } }));
 // Idem a fila de escutas: ela guarda no aparelho e reenvia; só a raiz sabe qual server function usar.
-configureListenQueue((item) => recordStudyListen({ data: item }));
+configureListenQueue((item, userId) => recordStudyListen({ data: { ...item, userId } }));
 
 // Preferência de interface, não dado do usuário: leitura direta do cookie, sem server function.
 const readCollapsed = createIsomorphicFn()

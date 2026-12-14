@@ -6,7 +6,6 @@ import { configureListenQueue, getListenQueue, resetListenQueue } from './listen
 import {
   LISTEN_FLUSH_INTERVAL_MS,
   LISTEN_QUEUE_KEY_PREFIX,
-  LISTEN_STALE_AFTER_MS,
   ListenQueue,
   type QueuedListen,
   type SendListen,
@@ -65,6 +64,73 @@ beforeEach(() => {
 });
 
 describe('C-03: fila de escutas no aparelho', () => {
+  it('conta trocada em outra aba: o item fica, esta aba para de enviar e a dona envia depois', async () => {
+    const calls: { id: string; userId: string }[] = [];
+    const send: SendListen = async (item, userId) => {
+      calls.push({ id: item.id, userId });
+      return { status: 'wrong_account' };
+    };
+    const page = new EventTarget();
+    const queue = makeQueue(send, page);
+    queue.signIn(ME);
+    const stop = queue.start();
+    const id = queue.enqueue(input);
+    await queue.flush();
+    expect(calls).toEqual([{ id: id ?? '', userId: ME }]);
+    expect(stored(ME).map((item) => item.id)).toEqual([id]);
+    expect(queue.getSnapshot().pending).toBe(1);
+
+    // Parou: nem o tique, nem a rede de volta, nem outra escuta mandam de novo enquanto a conta da aba é a errada.
+    page.dispatchEvent(new Event('online'));
+    tick.callback?.();
+    await queue.flush();
+    expect(calls).toHaveLength(1);
+    stop();
+
+    // A dona abre o app com a sessão certa (outra instância, o mesmo aparelho): envia e esvazia.
+    const server = fakeServer();
+    const owner = makeQueue(server.send);
+    owner.signIn(ME);
+    await owner.flush();
+    expect([...server.recorded.keys()]).toEqual([id]);
+    expect(stored(ME)).toEqual([]);
+  });
+
+  it('duas abas no mesmo storage: enqueue não apaga o que a outra aba gravou', () => {
+    const offline = fakeServer();
+    offline.state.online = false;
+    const tabA = makeQueue(offline.send);
+    const tabB = makeQueue(offline.send);
+    tabA.signIn(ME);
+    tabB.signIn(ME);
+    const a = tabA.enqueue(input);
+    const b = tabB.enqueue(input);
+    expect(stored(ME).map((item) => item.id)).toEqual([a, b]);
+  });
+
+  it('duas abas: ao confirmar um envio, não apaga o que a outra aba gravou no meio', async () => {
+    const gate = deferred<{ status: 'recorded' }>();
+    let first = true;
+    const sendA: SendListen = () => {
+      if (!first) return Promise.reject(new Error('rede fora'));
+      first = false;
+      return gate.promise;
+    };
+    const offline = fakeServer();
+    offline.state.online = false;
+    const tabA = makeQueue(sendA);
+    const tabB = makeQueue(offline.send);
+    tabA.signIn(ME);
+    tabB.signIn(ME);
+    const a = tabA.enqueue(input);
+    const b = tabB.enqueue(input);
+    // A aba A já está com o envio de `a` em voo quando a aba B grava `b`.
+    gate.resolve({ status: 'recorded' });
+    await tabA.flush();
+    expect(stored(ME).map((item) => item.id)).toEqual([b]);
+    expect(a).not.toBe(b);
+  });
+
   it('com a rede fora a escuta fica na fila, no aparelho; ao voltar a rede é enviada uma vez só', async () => {
     const server = fakeServer();
     server.state.online = false;
@@ -268,7 +334,11 @@ describe('C-03: fila de escutas no aparelho', () => {
     queue.enqueue(input);
     await queue.flush();
     expect(queue.getSnapshot().stale).toBe(false);
-    clock += LISTEN_STALE_AFTER_MS;
+    // Limites em número literal (1 h = 3 600 000 ms), não pela constante: trocar a constante tem de derrubar o teste.
+    clock += 59 * 60_000;
+    tick.callback?.();
+    expect(queue.getSnapshot().stale).toBe(false);
+    clock += 60_000;
     tick.callback?.();
     expect(queue.getSnapshot().stale).toBe(false);
     clock += 1;
@@ -280,6 +350,24 @@ describe('C-03: fila de escutas no aparelho', () => {
     await queue.flush();
     expect(queue.getSnapshot().stale).toBe(false);
     stop();
+  });
+
+  it('item com ID que o servidor recusaria (não v7) é descartado na leitura e não trava os seguintes', async () => {
+    const good: QueuedListen = {
+      id: newId(),
+      textId: TEXT,
+      variantId: VARIANT,
+      listenedAt: '2026-12-14T11:00:00.000Z',
+    };
+    const adulterated = { ...good, id: crypto.randomUUID() };
+    window.localStorage.setItem(`${LISTEN_QUEUE_KEY_PREFIX}${ME}`, JSON.stringify([adulterated, good]));
+    const server = fakeServer();
+    const queue = makeQueue(server.send);
+    queue.signIn(ME);
+    expect(queue.getSnapshot().pending).toBe(1);
+    await queue.flush();
+    expect([...server.recorded.keys()]).toEqual([good.id]);
+    expect(stored(ME)).toEqual([]);
   });
 
   it('sem conta, enqueue não guarda nada', () => {
@@ -328,7 +416,7 @@ describe('C-03: contador otimista (D6)', () => {
   it('sobe na hora com a rede fora e não desce quando a fila esvazia antes do servidor responder', async () => {
     const server = fakeServer();
     server.state.online = false;
-    configureListenQueue((item) => server.send(item));
+    configureListenQueue(server.send);
     const queue = getListenQueue();
     if (!queue) throw new Error('fila ausente');
     queue.signIn(ME);
@@ -357,7 +445,7 @@ describe('C-03: contador otimista (D6)', () => {
   it('só conta a fila do próprio texto', async () => {
     const server = fakeServer();
     server.state.online = false;
-    configureListenQueue((item) => server.send(item));
+    configureListenQueue(server.send);
     const queue = getListenQueue();
     if (!queue) throw new Error('fila ausente');
     queue.signIn(ME);

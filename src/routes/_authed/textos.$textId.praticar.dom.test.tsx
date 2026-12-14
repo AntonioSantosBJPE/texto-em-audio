@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StudySentence, StudyText, StudyTextResult, StudyVariant } from '@/domain/study';
 import { configurePlayer, getPlayer, resetPlayer } from '@/shared/audio/player';
 import { audio, createRig, type Rig, settle, variantId } from '@/shared/audio/player-test-kit';
+import { newId } from '@/shared/lib/id';
 import { configureListenQueue, getListenQueue, resetListenQueue } from '@/shared/listen/listen';
 import type { QueuedListen } from '@/shared/listen/listen-queue';
 
@@ -107,7 +108,7 @@ const lit = () => [1, 2, 3, 4].filter((n) => byIndex(n)?.getAttribute('aria-curr
 const looped = () => [1, 2, 3, 4].filter((n) => byIndex(n)?.hasAttribute('data-loop'));
 
 let sent: QueuedListen[];
-let deliver: () => Promise<{ status: 'recorded' | 'rejected' }>;
+let deliver: () => Promise<{ status: 'recorded' | 'rejected' | 'wrong_account' }>;
 
 beforeEach(() => {
   server.getStudyText.mockReset();
@@ -556,7 +557,7 @@ describe('D6: aviso da fila parada', () => {
       'tea.listen-queue.v1.usuario-1',
       JSON.stringify([
         {
-          id: crypto.randomUUID(),
+          id: newId(),
           textId: TEXT_ID,
           variantId: variantId(1),
           listenedAt: new Date(Date.now() - ageMs).toISOString(),

@@ -58,7 +58,13 @@ describe('server function de gravar escuta', () => {
     textId = saved.text.id;
     variantId = saved.text.variants[0]?.id ?? '';
   });
-  const valid = () => ({ id: newId(), textId, variantId, listenedAt: new Date().toISOString() });
+  const valid = () => ({
+    id: newId(),
+    userId: current.userId,
+    textId,
+    variantId,
+    listenedAt: new Date().toISOString(),
+  });
   const count = async () => (await getDb().select().from(listen)).length;
 
   it('C-02: sem sessão responde 401 e não grava', async () => {
@@ -86,7 +92,7 @@ describe('server function de gravar escuta', () => {
       ['horário só com a data', () => ({ ...valid(), listenedAt: '2026-01-01' })],
       ['fase vinda do cliente', () => ({ ...valid(), phase: 'done' })],
       ['origem vinda do cliente', () => ({ ...valid(), source: 'playlist' })],
-      ['userId do cliente', () => ({ ...valid(), userId: 'outro' })],
+      ['userId que não é UUID', () => ({ ...valid(), userId: 'outro' })],
       ['sem corpo', () => undefined],
     ];
     it.each(invalid)('%s', async (_name, make) => {
@@ -95,6 +101,12 @@ describe('server function de gravar escuta', () => {
       expect(status(outcome)).toBeUndefined();
       expect(await count()).toBe(0);
     });
+  });
+
+  it('C-03: userId esperado de outra conta que a da sessão: passa na validação e não grava', async () => {
+    const data = { ...valid(), userId: newId() };
+    expect((await execute(recordStudyListen, data)).error).toBeUndefined();
+    expect(await count()).toBe(0);
   });
 
   it('o texto de outra conta passa na validação e não grava', async () => {

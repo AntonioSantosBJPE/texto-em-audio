@@ -8,8 +8,13 @@ import { z } from 'zod';
 export type QueuedListen = { id: string; textId: string; variantId: string; listenedAt: string };
 
 // `recorded`: o servidor tem a escuta (ou a descartou de propósito, D14). `rejected`: o horário do aparelho está à frente do
-// servidor; a escuta fica na fila e passa quando o relógio do servidor alcança.
-export type SendListen = (item: QueuedListen) => Promise<{ status: 'recorded' | 'rejected' }>;
+// servidor; a escuta fica na fila e passa quando o relógio do servidor alcança. `wrong_account`: a sessão já é de outra conta
+// (trocada em outra aba): a escuta fica na fila e esta aba para de enviar até a conta dela ser a dona. `userId` é a conta
+// que esta aba acha que está no app.
+export type SendListen = (
+  item: QueuedListen,
+  userId: string,
+) => Promise<{ status: 'recorded' | 'rejected' | 'wrong_account' }>;
 
 export const LISTEN_FLUSH_INTERVAL_MS = 30_000;
 export const LISTEN_STALE_AFTER_MS = 60 * 60 * 1000;
@@ -41,7 +46,8 @@ export type ListenQueueDeps = {
 };
 
 const itemSchema = z.strictObject({
-  id: z.uuid(),
+  // v7 como o servidor exige: item com outro ID seria recusado para sempre e travaria a fila.
+  id: z.uuid({ version: 'v7' }),
   textId: z.uuid(),
   variantId: z.uuid(),
   listenedAt: z.iso.datetime({ offset: true }),
@@ -71,6 +77,8 @@ export class ListenQueue {
   #state: ListenQueueState = EMPTY_LISTEN_QUEUE_STATE;
   #inFlight: Promise<void> | null = null;
   #drainingFor: string | null = null;
+  // A sessão é de outra conta: não adianta enviar. Só uma conta nova no app (`signIn` com outro ID) libera.
+  #wrongAccount = false;
   readonly #subscribers = new Set<() => void>();
   readonly #deliveredListeners = new Set<(item: QueuedListen) => void>();
   #timer: unknown = null;
@@ -84,6 +92,7 @@ export class ListenQueue {
   signIn(userId: string): void {
     if (this.#userId !== userId) {
       this.#userId = userId;
+      this.#wrongAccount = false;
       this.#items = this.#read();
       this.#publish();
     }
@@ -92,6 +101,7 @@ export class ListenQueue {
 
   signOut(): void {
     this.#userId = null;
+    this.#wrongAccount = false;
     this.#items = [];
     this.#publish();
   }
@@ -116,7 +126,7 @@ export class ListenQueue {
   // Tenta enviar tudo, um por vez, na ordem. Uma só rodada por vez; parar na primeira falha (rede fora) poupa as outras.
   flush(): Promise<void> {
     const userId = this.#userId;
-    if (userId === null) return Promise.resolve();
+    if (userId === null || this.#wrongAccount) return Promise.resolve();
     if (this.#drainingFor !== null) {
       const running = this.#inFlight ?? Promise.resolve();
       // Rodada de outra conta ainda terminando: esta conta espera ela sair e então envia a sua.
@@ -136,15 +146,19 @@ export class ListenQueue {
         this.#items = this.#read();
         const next = this.#items.find((item) => !skipped.has(item.id));
         if (!next) break;
-        let status: 'recorded' | 'rejected';
+        let status: 'recorded' | 'rejected' | 'wrong_account';
         try {
           // biome-ignore lint/performance/noAwaitInLoops: um envio por vez, na ordem; a primeira falha para a rodada
-          status = (await this.#deps.send(next)).status;
+          status = (await this.#deps.send(next, userId)).status;
         } catch {
           break;
         }
         // A conta mudou durante o envio: o que foi feito vale para o servidor, mas esta fila já não é a ativa.
         if (this.#userId !== userId) return;
+        if (status === 'wrong_account') {
+          this.#wrongAccount = true;
+          break;
+        }
         if (status === 'rejected') {
           skipped.add(next.id);
           continue;

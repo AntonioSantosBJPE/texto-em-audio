@@ -256,4 +256,13 @@ describe('áudio de antes ao entrar e sair do Praticar', () => {
     engine.flush();
     expect(stored(rig)).toMatchObject({ variantIds: [A, B], index: 1, positionMs: 12_000 });
   });
+
+  it('se tocou, o áudio da sessão fica no lugar do de antes (não volta o do mini-player)', async () => {
+    const { engine, el } = await enteredAfterListening();
+    engine.playFrom(0);
+    el.startPlayback();
+    engine.pause();
+    engine.exitMarking();
+    expect(engine.getSnapshot()).toMatchObject({ variantId: A, marking: false });
+  });
 });
