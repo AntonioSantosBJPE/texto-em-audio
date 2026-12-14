@@ -23,7 +23,7 @@ Situação: plano aprovado pelo dono em 11/12/2026; fase 1 em andamento.
 - [x] **T05** Caminhos: cartão, arquivados, mini-player, "Concluir", `variante` na edição e volta com filtros. Ajustar os e2e que abriam a
   edição pelo cartão.
   · feito quando: e2e afetados verdes · prova: C-08, C-09, C-10
-- [ ] **T06** E2E do Detalhe (`detalhe*.e2e.ts`), dois usuários, e a tabela de `.claude/rules/testing.md`. Abrir o PR em rascunho.
+- [x] **T06** E2E do Detalhe (`detalhe*.e2e.ts`), dois usuários, e a tabela de `.claude/rules/testing.md`. Abrir o PR em rascunho.
   · feito quando: CI do rascunho verde · prova: C-05 a C-10, C-20, C-23
 - [ ] **T07** Verificação da fase 1, com mutação.
 

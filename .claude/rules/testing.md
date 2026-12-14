@@ -33,6 +33,7 @@ O porquê está em `arquitetura.md` §1 (Testes) e §7 (Verificação).
   | Player, mini-player, `src/shared/audio` | `player`, `player-lifecycle`, `player-network`, `player-shell`, e todos os de marcação |
   | Envio e armazenamento de áudio (`src/server/audio`, `src/server/storage`) | `audio`, `audio-m4a`, `audio-upload`, `storage` |
   | Lista de textos e busca | `lista`, `lista-busca`, `fluxo` |
+  | Detalhe do texto (`src/features/study`, `src/server/study`, rotas `textos.$textId`), caminhos até ele (cartão, mini-player, "Concluir") | `detalhe-estados`, `detalhe-audio`, `detalhe-variantes`, `detalhe-caminhos`, `detalhe-falha`, `lista`, `player-shell` |
   | Cadastro e edição de texto, variantes | `cadastro`, `fluxo`, `traducoes`, `audio` |
   | Ajustes | `ajustes`, `fluxo` |
   | Autenticação, `_authed`, `src/server/auth` | `login`, `cadastro`, `shell` |
