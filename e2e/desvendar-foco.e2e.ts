@@ -82,6 +82,11 @@ test.describe('C-16: teclado com o foco de verdade', () => {
     await page.keyboard.press('ArrowLeft');
     await expectSentence(page, 2);
 
+    // Com Ctrl, Alt ou Meta o atalho do app não vale. Com o foco num botão, o navegador ainda pode ativá-lo (Ctrl+Espaço
+    // solto sobre "Próxima" clica nele): é a ativação nativa do botão, não o atalho, e o app não a impede. Por isso as
+    // combinações valem aqui com o foco num ponto neutro, o corpo da página.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await expect(page.locator('body')).toBeFocused();
     for (const combo of ['Control+ArrowRight', 'Alt+ArrowRight', 'Meta+ArrowRight', 'Control+t', 'Control+Space']) {
       // biome-ignore lint/performance/noAwaitInLoops: uma combinação de cada vez
       await page.keyboard.press(combo);
@@ -96,10 +101,18 @@ test.describe('C-16: teclado com o foco de verdade', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: /^Frase 1 de 4, abrir a lista$/ }).click();
     await expect(page.getByRole('dialog', { name: 'Frases' })).toBeVisible();
-    for (const key of ['ArrowRight', 'Space', 't']) {
-      // biome-ignore lint/performance/noAwaitInLoops: uma tecla de cada vez
+    // O foco inicial fica em "Fechar", e o espaço o acionaria (é o botão, não o atalho): o foco vai para o próprio diálogo, onde
+    // nenhuma tecla ativa algo, e cada tecla confere que o diálogo segue aberto e que nada agiu por trás.
+    const dialog = page.getByRole('dialog', { name: 'Frases' });
+    await dialog.focus();
+    await expect(dialog).toBeFocused();
+    for (const key of ['ArrowRight', 'ArrowLeft', 'Space', 't']) {
+      // biome-ignore lint/performance/noAwaitInLoops: uma tecla de cada vez, conferindo depois de cada uma
       await page.keyboard.press(key);
+      await expect(dialog).toBeVisible();
+      await expect(dialog).toBeFocused();
     }
+    expect(await plays(page)).toBe(0);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expectSentence(page, 1);
