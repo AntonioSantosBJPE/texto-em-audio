@@ -26,7 +26,7 @@ Situação: plano aprovado pelo dono em 14/12/2026; fase 1 em andamento.
 - [x] **T06** E2E do Praticar (`praticar*.e2e.ts`): dois usuários, rede fora, aba escondida, 200 frases; tabela dos e2e. PR em
   rascunho.
   · feito quando: CI do rascunho verde · prova: C-03 a C-12
-- [ ] **T07** Verificação da fase 1, com mutação.
+- [x] **T07** Verificação da fase 1, com mutação.
 
 ## Fase 2: o que lê as escutas e Ajustes
 
@@ -54,7 +54,7 @@ Só começa com a autorização do dono, pedida ao fim da fase 1 (14/12/2026).
 
 | Critério | Prova | Estado |
 |---|---|---|
-| C-01 a C-12 | unitário, banco, DOM e `e2e/praticar*.e2e.ts`; verificação da fase 1 com mutação | pendente |
+| C-01 a C-12 | unitário, banco, DOM e `e2e/praticar*.e2e.ts`; verificação da fase 1 com mutação | ok |
 | C-13 a C-19 | banco, DOM e e2e da lista, do Detalhe e de Ajustes; verificação da fase 2 com mutação | pendente |
 | C-20 | gate em cada commit; `gate:all`; CI do PR; percurso no build | pendente |
 
@@ -65,4 +65,5 @@ Só começa com a autorização do dono, pedida ao fim da fase 1 (14/12/2026).
 - 14/12: correções da conferência (ponto salvo do outro áudio, seletor no Desvendar, C-12 do áudio no e2e, aviso da fila) e T06 ao implementer (Sonnet): `7137e5e` a `d134ab8`. PR #24 em rascunho, CI verde
 - 14/12: T07 ao verifier (Sonnet): sem bloqueio; 1 "deveria corrigir" (escuta perdida na troca de conta por outra aba) e
   observações da fila e do motor de volta ao implementer. Apagar com escuta antes da T09, C-09 simulado e o teto de 2,5 s em "Limites"
-- 14/12: correções da T07: `b276d74`, CI verde; reverificação ao verifier (Sonnet)
+- 14/12: correções da T07: `b276d74`, CI verde; reverificação ao verifier (Sonnet): sem bloqueio; o teste
+  enganoso da server function corrigido pelo Haiku em `7e79406`. Fase 1 fechada; fase 2 aguarda o dono
