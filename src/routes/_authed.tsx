@@ -4,15 +4,19 @@ import { getCookie } from '@tanstack/react-start/server';
 import { useEffect } from 'react';
 import { getSessionUser } from '@/features/auth/session.server';
 import { getPlayableAudios } from '@/features/player/player.server';
+import { recordStudyListen } from '@/features/study/study.server';
 import { configurePlayer, getPlayer } from '@/shared/audio/player';
 import { AppShell } from '@/shared/components/app-shell/app-shell';
 import { AppError } from '@/shared/components/load-failure';
 import { readConfirmedUser, rememberUser } from '@/shared/lib/confirmed-user';
 import { parseSidebar, readSidebarCookie } from '@/shared/lib/sidebar';
+import { configureListenQueue, getListenQueue } from '@/shared/listen/listen';
 
 // O motor do player não conhece o servidor: a raiz do app diz como buscar as URLs. Antes do primeiro render, porque os hooks
 // leem o motor uma vez só. No servidor `getPlayer()` é `null` e isto não cria nada.
 configurePlayer((variantIds) => getPlayableAudios({ data: { variantIds } }));
+// Idem a fila de escutas: ela guarda no aparelho e reenvia; só a raiz sabe qual server function usar.
+configureListenQueue((item) => recordStudyListen({ data: item }));
 
 // Preferência de interface, não dado do usuário: leitura direta do cookie, sem server function.
 const readCollapsed = createIsomorphicFn()
@@ -45,6 +49,16 @@ function AuthedLayout() {
   // Conta nova (ou outra aba trocou de conta) para o áudio; a mesma conta volta pausada no ponto guardado.
   useEffect(() => {
     getPlayer()?.signIn(user.id);
+  }, [user.id]);
+  // A fila de escutas é desta conta; ao abrir o app e a cada 30 s ela reenvia o que ficou para trás (spec 1.7, D6).
+  useEffect(() => {
+    const queue = getListenQueue();
+    queue?.signIn(user.id);
+    const stop = queue?.start();
+    return () => {
+      stop?.();
+      queue?.signOut();
+    };
   }, [user.id]);
   // Depois de hidratar o usuário vem do servidor: sem isto a primeira troca de busca confere a sessão à toa.
   useEffect(() => {

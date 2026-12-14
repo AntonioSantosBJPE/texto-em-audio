@@ -13,11 +13,11 @@ Situação: plano aprovado pelo dono em 14/12/2026; fase 1 em andamento.
 
 ## Fase 1: escuta e Praticar
 
-- [ ] **T01** Regra pura da passada em `src/domain` (trechos tocados, duração, 80%).
+- [x] **T01** Regra pura da passada em `src/domain` (trechos tocados, duração, 80%).
   · feito quando: casos de borda cobertos e mutação manual derruba os testes · prova: C-01
-- [ ] **T02** Migração (`listen`, `default_playback_rate`), server function de gravar escuta e leitura das escutas no texto.
+- [x] **T02** Migração (`listen`, `default_playback_rate`), server function de gravar escuta e leitura das escutas no texto.
   · feito quando: banco cobre duplicada, outra conta, apagado e futuro · prova: C-02
-- [ ] **T03** Fila de escutas no aparelho: envio, reenvio, por conta, contador otimista.
+- [x] **T03** Fila de escutas no aparelho: envio, reenvio, por conta, contador otimista.
   · feito quando: DOM cobre rede fora, recarregar e troca de conta · prova: C-03
 - [ ] **T04** Tela Praticar: texto, karaokê, clique, barra de frases, laço, velocidade, teclado, seletor de modos (também no Desvendar).
   · feito quando: confere com o protótipo e o e2e vigia o console · prova: C-05 a C-08, C-10
