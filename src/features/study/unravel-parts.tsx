@@ -31,12 +31,14 @@ function Counter({ current, total, onOpen }: CounterView) {
   return (
     <button
       type="button"
-      aria-label={`Frase ${current} de ${total}, abrir a lista`}
       aria-haspopup="dialog"
       onClick={onOpen}
       className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3.5 font-mono text-[13px] font-medium text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring desk:hidden"
     >
-      {current} / {total}
+      <span aria-hidden>
+        {current} / {total}
+      </span>
+      <span className="sr-only">{`Frase ${current} de ${total}, abrir a lista`}</span>
       <ChevronDown aria-hidden className="size-3.5" />
     </button>
   );

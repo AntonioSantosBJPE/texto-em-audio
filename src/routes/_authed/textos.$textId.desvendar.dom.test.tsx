@@ -154,7 +154,8 @@ describe('C-11: passar pelas frases, terminar e ver de novo', () => {
   it('o contador diz a posição e, no fim, a barra do alto chega a 100% sem contador', async () => {
     const user = userEvent.setup();
     await open();
-    expect(screen.getByRole('button', { name: 'Frase 1 de 4, abrir a lista' }).textContent).toBe('1 / 4');
+    const counter = screen.getByRole('button', { name: 'Frase 1 de 4, abrir a lista' });
+    expect(within(counter).getByText('1 / 4').textContent).toBe('1 / 4');
     await user.click(next());
     expect(await screen.findByRole('button', { name: 'Frase 2 de 4, abrir a lista' })).toBeTruthy();
     // Duas setas antes de a URL andar: cada uma conta, e a quarta frase é a última.
