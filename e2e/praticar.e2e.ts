@@ -176,4 +176,17 @@ test.describe('C-10: modos e saída', () => {
     await page.getByRole('link', { name: 'Voltar ao texto' }).click();
     await expect(page).toHaveURL(new RegExp(`/textos/${id}$`));
   });
+
+  test('no computador o seletor fica centralizado no topo, igual nas duas telas', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page, 'Praticar centralizado');
+    const centerOffset = async () => {
+      const box = await modes(page).boundingBox();
+      return Math.abs((box?.x ?? 0) + (box?.width ?? 0) / 2 - 640);
+    };
+    expect(await centerOffset()).toBeLessThan(2);
+    await modes(page).getByRole('link', { name: 'Desvendar' }).click();
+    await expect(modes(page).getByRole('link', { name: 'Desvendar' })).toHaveAttribute('aria-current', 'page');
+    expect(await centerOffset()).toBeLessThan(2);
+  });
 });
