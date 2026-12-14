@@ -1,0 +1,562 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from '@tanstack/react-router';
+import { act, cleanup, fireEvent, isInaccessible, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { StudySentence, StudyText, StudyTextResult, StudyVariant } from '@/domain/study';
+import { configurePlayer, getPlayer, resetPlayer } from '@/shared/audio/player';
+import { audio, createRig, type Rig, settle, variantId } from '@/shared/audio/player-test-kit';
+import { axeViolations } from '@/shared/lib/test/axe';
+
+const server = vi.hoisted(() => ({ getStudyText: vi.fn() }));
+vi.mock('@/features/study/study.server', () => server);
+const { Route: UnravelRoute } = await import('./textos.$textId.desvendar');
+
+const TEXT_ID = '019f0000-0000-7000-8000-00000000aaaa';
+let rig: Rig;
+
+function sentence(n: number, overrides: Partial<StudySentence> = {}): StudySentence {
+  return {
+    id: `019f0000-0000-7000-8000-0000000b${String(n).padStart(4, '0')}`,
+    original: `Original ${n}`,
+    endsParagraph: false,
+    translation: `Tradução ${n}`,
+    note: '',
+    startMs: (n - 1) * 2000,
+    endMs: n * 2000,
+    ...overrides,
+  };
+}
+
+function variant(n: number, overrides: Partial<StudyVariant> = {}): StudyVariant {
+  return {
+    id: variantId(n),
+    label: `Variante ${n}`,
+    audioFileId: `arquivo-${n}`,
+    audioDurationMs: 24_000,
+    sentences: [1, 2, 3, 4].map((item) => sentence(item)),
+    ...overrides,
+  };
+}
+
+function study(overrides: Partial<StudyText> = {}): StudyText {
+  return {
+    id: TEXT_ID,
+    number: 2,
+    title: 'A Rainy Saturday',
+    sourceUrl: null,
+    language: 'en',
+    translationLanguage: 'pt-BR',
+    phase: 'new',
+    notes: '',
+    tags: [],
+    archived: false,
+    variants: [variant(1)],
+    ...overrides,
+  };
+}
+
+const found = (text: StudyText): StudyTextResult => ({ status: 'found', text });
+
+async function renderAt(url: string) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
+  const root = createRootRoute({ component: Outlet });
+  const unravel = createRoute({
+    ...(UnravelRoute.options as object),
+    getParentRoute: () => root,
+    path: '/textos/$textId/desvendar',
+  } as never);
+  const router = createRouter({
+    routeTree: root.addChildren([
+      unravel,
+      createRoute({ getParentRoute: () => root, path: '/textos/$textId', component: () => <p>Detalhe</p> }),
+      createRoute({ getParentRoute: () => root, path: '/textos/$textId/editar', component: () => <p>Cadastro</p> }),
+      createRoute({ getParentRoute: () => root, path: '/textos', component: () => <p>Lista</p> }),
+    ]),
+    history: createMemoryHistory({ initialEntries: [url] }),
+    context: { queryClient },
+  } as never);
+  await router.load();
+  const view = render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return { router, queryClient, ...view };
+}
+
+const base = `/textos/${TEXT_ID}/desvendar`;
+const next = () => screen.getByRole('button', { name: /^(Próxima|Concluir)$/ });
+const previous = () => screen.getByRole('button', { name: 'Anterior' });
+const listenButton = () => screen.getByRole('button', { name: /^(Ouvir|Carregando…)$/ });
+const showButton = () => screen.getByRole('button', { name: /tradução$/ });
+const translation = () => document.querySelector('[data-translation]') as HTMLElement;
+const sentenceText = () => screen.getByText(/^Original \d$/, { selector: 'p' }).textContent;
+const search = (router: { state: { location: { search: unknown } } }) => router.state.location.search;
+
+beforeEach(() => {
+  server.getStudyText.mockReset();
+  rig = createRig([1, 2].map((n) => audio(variantId(n), { textId: TEXT_ID })));
+  configurePlayer(rig.fetchPlayable, { ...rig.deps });
+});
+afterEach(() => {
+  cleanup();
+  resetPlayer();
+});
+
+async function open(text: StudyText = study(), url = base) {
+  server.getStudyText.mockResolvedValue(found(text));
+  return renderAt(url);
+}
+
+describe('C-11: passar pelas frases, terminar e ver de novo', () => {
+  it('Próxima passa uma a uma; na última vira "Concluir" e mostra o fim; "Ver de novo" volta à primeira', async () => {
+    const user = userEvent.setup();
+    await open();
+    expect(sentenceText()).toBe('Original 1');
+    await user.click(next());
+    expect(await screen.findByText('Original 2', { selector: 'p' })).toBeTruthy();
+    await user.click(next());
+    expect(await screen.findByText('Original 3', { selector: 'p' })).toBeTruthy();
+    await user.click(next());
+    expect(await screen.findByText('Original 4', { selector: 'p' })).toBeTruthy();
+    expect(next().textContent).toBe('Concluir');
+    await user.click(next());
+    expect(screen.getByRole('heading', { level: 2, name: 'Você chegou ao fim das 4 frases' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Ouvir' })).toBeNull();
+    // A seta do alto e o botão do aviso levam ao mesmo lugar.
+    const backs = screen.getAllByRole('link', { name: 'Voltar ao texto' });
+    expect(backs.map((link) => link.getAttribute('href'))).toEqual([`/textos/${TEXT_ID}`, `/textos/${TEXT_ID}`]);
+    await user.click(screen.getByRole('button', { name: 'Ver de novo' }));
+    expect(await screen.findByText('Original 1', { selector: 'p' })).toBeTruthy();
+    expect(screen.queryByText(/chegou ao fim/)).toBeNull();
+    // A fase do texto não muda nem é pedida de novo: a tela só lê.
+    expect(server.getStudyText).toHaveBeenCalledTimes(1);
+    expect(Object.keys(server)).toEqual(['getStudyText']);
+  });
+
+  it('o fim de um texto com uma frase só fala no singular', async () => {
+    const user = userEvent.setup();
+    await open(study({ variants: [variant(1, { sentences: [sentence(1)] })] }));
+    expect(next().textContent).toBe('Concluir');
+    expect(previous().getAttribute('aria-disabled')).toBe('true');
+    await user.click(next());
+    expect(screen.getByRole('heading', { level: 2, name: 'Você chegou ao fim da única frase' })).toBeTruthy();
+  });
+
+  it('o contador diz a posição e, no fim, a barra do alto chega a 100% sem contador', async () => {
+    const user = userEvent.setup();
+    await open();
+    expect(screen.getByRole('button', { name: 'Frase 1 de 4, abrir a lista' }).textContent).toBe('1 / 4');
+    await user.click(next());
+    expect(await screen.findByRole('button', { name: 'Frase 2 de 4, abrir a lista' })).toBeTruthy();
+    // Duas setas antes de a URL andar: cada uma conta, e a quarta frase é a última.
+    act(() => {
+      for (const _ of [1, 2]) fireEvent.keyDown(window, { key: 'ArrowRight', code: 'ArrowRight' });
+    });
+    expect(await screen.findByText('Original 4', { selector: 'p' })).toBeTruthy();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.queryByRole('button', { name: /abrir a lista/ })).toBeNull();
+  });
+});
+
+describe('C-12: a URL guarda a frase', () => {
+  it('a primeira não escreve nada; trocar escreve o número, sem empilhar e sem buscar no servidor', async () => {
+    const user = userEvent.setup();
+    const { router } = await open();
+    const length = router.history.length;
+    expect(search(router)).toEqual({});
+    await user.click(next());
+    await waitFor(() => expect(search(router)).toEqual({ frase: 2 }));
+    await user.click(next());
+    await waitFor(() => expect(search(router)).toEqual({ frase: 3 }));
+    await user.click(previous());
+    await user.click(previous());
+    await waitFor(() => expect(search(router)).toEqual({}));
+    expect(router.history.length).toBe(length);
+    expect(server.getStudyText).toHaveBeenCalledTimes(1);
+  });
+
+  it('abre na frase da URL; recarregar (abrir o mesmo endereço) mantém', async () => {
+    await open(study(), `${base}?frase=3`);
+    expect(sentenceText()).toBe('Original 3');
+    cleanup();
+    await open(study(), `${base}?frase=3`);
+    expect(sentenceText()).toBe('Original 3');
+  });
+
+  it.each([
+    ['zero', '0', 'Original 1', {}],
+    ['texto', 'abc', 'Original 1', {}],
+    ['negativa', '-2', 'Original 1', {}],
+    ['além do fim', '99', 'Original 4', { frase: 4 }],
+    ['a primeira por extenso', '1', 'Original 1', {}],
+  ])('frase %s: abre a certa e a URL passa a dizer o que a tela mostra', async (_name, raw, shown, expected) => {
+    const { router } = await open(study(), `${base}?frase=${raw}`);
+    expect(sentenceText()).toBe(shown);
+    await waitFor(() => expect(search(router)).toEqual(expected));
+  });
+
+  it('variante apagada abre a primeira variante na primeira frase, e a URL perde os dois', async () => {
+    const two = study({ variants: [variant(1), variant(2, { label: 'Outra' })] });
+    const { router } = await open(two, `${base}?variante=${variantId(9)}&frase=3`);
+    expect(sentenceText()).toBe('Original 1');
+    await waitFor(() => expect(search(router)).toEqual({}));
+  });
+
+  it('a variante da URL vale e é mantida ao trocar de frase; "Voltar" leva ao Detalhe nessa variante', async () => {
+    const user = userEvent.setup();
+    const two = study({ variants: [variant(1), variant(2, { label: 'Outra' })] });
+    const { router } = await open(two, `${base}?variante=${variantId(2)}`);
+    await user.click(next());
+    await waitFor(() => expect(search(router)).toEqual({ variante: variantId(2), frase: 2 }));
+    const back = screen.getByRole('link', { name: 'Voltar ao texto' });
+    expect(back.getAttribute('href')).toBe(`/textos/${TEXT_ID}?variante=${variantId(2)}`);
+    await user.click(back);
+    expect(await screen.findByText('Detalhe')).toBeTruthy();
+  });
+});
+
+describe('C-17: a tradução escondida', () => {
+  it('começa borrada, fora da leitura de tela e da seleção; o botão, T e o clique mostram', async () => {
+    const user = userEvent.setup();
+    await open();
+    expect(isInaccessible(translation())).toBe(true);
+    expect(translation().className).toContain('select-none');
+    expect(translation().className).toContain('blur-');
+    expect(screen.queryByText('Tradução 1', { selector: '[data-translation=shown]' })).toBeNull();
+    await user.click(showButton());
+    expect(isInaccessible(translation())).toBe(false);
+    expect(translation().className).not.toContain('blur-');
+    expect(showButton().textContent).toBe('Esconder tradução');
+    await user.click(showButton());
+    expect(isInaccessible(translation())).toBe(true);
+    await user.keyboard('t');
+    expect(isInaccessible(translation())).toBe(false);
+    await user.keyboard('T');
+    expect(isInaccessible(translation())).toBe(true);
+    await user.click(translation());
+    expect(isInaccessible(translation())).toBe(false);
+    // Clicar na já revelada não a esconde (seria perder o que se selecionava).
+    await user.click(translation());
+    expect(isInaccessible(translation())).toBe(false);
+  });
+
+  it('volta a se esconder ao trocar de frase, nos dois sentidos', async () => {
+    const user = userEvent.setup();
+    await open(study(), `${base}?frase=2`);
+    await user.click(showButton());
+    await user.click(next());
+    await screen.findByText('Original 3', { selector: 'p' });
+    expect(isInaccessible(translation())).toBe(true);
+    await user.click(showButton());
+    await user.click(previous());
+    await screen.findByText('Original 2', { selector: 'p' });
+    expect(isInaccessible(translation())).toBe(true);
+    expect(translation().textContent).toBe('Tradução 2');
+  });
+
+  it('o idioma de cada texto vai em `lang`: original, tradução e título', async () => {
+    await open();
+    expect(screen.getByText('Original 1', { selector: 'p' }).getAttribute('lang')).toBe('en');
+    expect(translation().getAttribute('lang')).toBe('pt-BR');
+    expect(screen.getByRole('heading', { level: 1, name: 'A Rainy Saturday' }).getAttribute('lang')).toBe('en');
+  });
+});
+
+describe('C-18: estados', () => {
+  it('sem tradução: nada para revelar, só o aviso', async () => {
+    await open(study({ variants: [variant(1, { sentences: [sentence(1, { translation: '  ' })] })] }));
+    expect(screen.getByText('Esta frase ainda não tem tradução.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /tradução$/ })).toBeNull();
+    expect(document.querySelector('[data-translation]')).toBeNull();
+    await userEvent.keyboard('t');
+    expect(screen.getByText('Esta frase ainda não tem tradução.')).toBeTruthy();
+  });
+
+  it('sem nota o bloco não aparece; com nota ela é Markdown, com títulos abaixo do título da página', async () => {
+    await open(
+      study({
+        variants: [variant(1, { sentences: [sentence(1), sentence(2, { note: '# Foco\n\nUm **ponto**.\n- a' })] })],
+      }),
+    );
+    expect(screen.queryByRole('heading', { name: 'Nota' })).toBeNull();
+    await userEvent.keyboard('{ArrowRight}');
+    const note = await screen.findByRole('heading', { level: 2, name: 'Nota' });
+    const box = note.closest('section') as HTMLElement;
+    expect(within(box).getByRole('heading', { level: 3, name: 'Foco' })).toBeTruthy();
+    expect(within(box).getByText('ponto').tagName).toBe('STRONG');
+    expect(within(box).getByRole('listitem').textContent).toBe('a');
+  });
+
+  it('sem tempo: "Ouvir" desligado com o motivo, sem tocar; o resto funciona', async () => {
+    const user = userEvent.setup();
+    await open(study({ variants: [variant(1, { sentences: [sentence(1, { startMs: null, endMs: null })] })] }));
+    const button = listenButton();
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    const why = screen.getByText('Esta frase ainda não foi marcada no áudio.');
+    expect(button.getAttribute('aria-describedby')).toBe(why.id);
+    await user.click(button);
+    await user.keyboard(' ');
+    expect(rig.fetchPlayable).not.toHaveBeenCalled();
+    expect(getPlayer()?.getSnapshot().status).toBe('empty');
+    await user.click(showButton());
+    expect(isInaccessible(translation())).toBe(false);
+  });
+
+  it('sem áudio: "Ouvir" desligado com o motivo; dá para ler e trocar de frase', async () => {
+    const user = userEvent.setup();
+    await open(study({ variants: [variant(1, { audioFileId: null, audioDurationMs: null })] }));
+    expect(listenButton().getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByText('Ainda não há áudio para ouvir.')).toBeTruthy();
+    await user.click(listenButton());
+    expect(rig.fetchPlayable).not.toHaveBeenCalled();
+    await user.click(next());
+    expect(await screen.findByText('Original 2', { selector: 'p' })).toBeTruthy();
+  });
+
+  it('sem frases: o aviso com "Adicionar frases" (na variante da URL) e "Voltar ao texto"', async () => {
+    const empty = variant(2, { sentences: [], audioFileId: null, audioDurationMs: null });
+    const { router } = await open(study({ variants: [variant(1), empty] }), `${base}?variante=${empty.id}`);
+    expect(screen.getByRole('heading', { level: 1, name: 'Este texto ainda não tem frases' })).toBeTruthy();
+    const add = screen.getByRole('link', { name: 'Adicionar frases' });
+    expect(add.getAttribute('href')).toBe(`/textos/${TEXT_ID}/editar?variante=${empty.id}`);
+    expect(screen.getByRole('link', { name: 'Voltar ao texto' }).getAttribute('href')).toBe(
+      `/textos/${TEXT_ID}?variante=${empty.id}`,
+    );
+    await waitFor(() => expect(search(router)).toEqual({ variante: empty.id }));
+  });
+
+  it('não encontrado: o aviso e o caminho de volta, sem diferenciar a causa', async () => {
+    server.getStudyText.mockResolvedValue({ status: 'not-found' });
+    await renderAt(base);
+    expect(screen.getByRole('heading', { level: 1, name: 'Texto não encontrado' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Voltar para Textos' }).getAttribute('href')).toBe('/textos');
+  });
+
+  it('falhando: aviso, "Tentar de novo" busca outra vez e mostra a frase, com a saída para a lista', async () => {
+    server.getStudyText.mockRejectedValueOnce(new Error('sem rede'));
+    server.getStudyText.mockResolvedValue(found(study()));
+    await renderAt(base);
+    expect(await screen.findByText('Não foi possível carregar o texto')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Voltar para Textos' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(await screen.findByText('Original 1', { selector: 'p' })).toBeTruthy();
+    expect(server.getStudyText).toHaveBeenCalledTimes(2);
+  });
+
+  it('título e número aparecem; a lista tem todas as frases, com a atual marcada', async () => {
+    await open(study(), `${base}?frase=2`);
+    expect(screen.getByText(/#02 · /)).toBeTruthy();
+    const list = within(screen.getByRole('complementary', { name: 'Frases' }));
+    expect(list.getAllByRole('button')).toHaveLength(4);
+    expect(list.getByRole('button', { name: /Original 2/ }).getAttribute('aria-current')).toBe('true');
+    expect(list.getByRole('button', { name: /Original 3/ }).getAttribute('aria-current')).toBeNull();
+  });
+});
+
+describe('C-16: teclado', () => {
+  async function listened() {
+    rig.element.loaded();
+    await act(settle);
+  }
+
+  it.each([
+    ['em "Próxima"', () => next()],
+    ['em "Anterior"', () => previous()],
+    ['no link "Voltar ao texto"', () => screen.getByRole('link', { name: 'Voltar ao texto' })],
+    ['no corpo da página', () => document.body],
+  ])('espaço ouve onde quer que esteja o foco: %s', async (_name, where) => {
+    const user = userEvent.setup();
+    await open();
+    const spot = where();
+    if (spot === document.body) (document.activeElement as HTMLElement | null)?.blur();
+    else spot.focus();
+    await user.keyboard(' ');
+    await listened();
+    expect(rig.fetchPlayable).toHaveBeenCalledTimes(1);
+    expect(getPlayer()?.getSnapshot()).toMatchObject({ clip: true, variantId: variantId(1) });
+  });
+
+  it('o espaço não aperta também o botão focado: depois de clicar em "Próxima", espaço ouve e a frase não anda', async () => {
+    const user = userEvent.setup();
+    await open();
+    await user.click(next());
+    await screen.findByText('Original 2', { selector: 'p' });
+    await user.keyboard(' ');
+    await listened();
+    expect(sentenceText()).toBe('Original 2');
+    expect(rig.element.currentTime).toBe(2);
+  });
+
+  it('o espaço é barrado também ao soltar, para o botão focado não clicar sozinho', async () => {
+    await open();
+    next().focus();
+    expect(fireEvent.keyDown(next(), { key: ' ', code: 'Space' })).toBe(false);
+    expect(fireEvent.keyUp(next(), { key: ' ', code: 'Space' })).toBe(false);
+    expect(fireEvent.keyUp(next(), { key: ' ', code: 'Space', ctrlKey: true })).toBe(true);
+  });
+
+  it('Enter aciona o botão focado (e só ele)', async () => {
+    const user = userEvent.setup();
+    await open();
+    next().focus();
+    await user.keyboard('{Enter}');
+    expect(await screen.findByText('Original 2', { selector: 'p' })).toBeTruthy();
+    showButton().focus();
+    await user.keyboard('{Enter}');
+    expect(isInaccessible(translation())).toBe(false);
+    expect(rig.fetchPlayable).not.toHaveBeenCalled();
+  });
+
+  it('setas trocam de frase e param nas pontas; T mostra a tradução', async () => {
+    const user = userEvent.setup();
+    await open();
+    await user.keyboard('{ArrowLeft}');
+    expect(sentenceText()).toBe('Original 1');
+    await user.keyboard('{ArrowRight}{ArrowRight}');
+    expect(await screen.findByText('Original 3', { selector: 'p' })).toBeTruthy();
+    await user.keyboard('{ArrowLeft}');
+    expect(await screen.findByText('Original 2', { selector: 'p' })).toBeTruthy();
+    await user.keyboard('t');
+    expect(isInaccessible(translation())).toBe(false);
+  });
+
+  it.each([
+    ['Ctrl', '{Control>}', '{/Control}'],
+    ['Alt', '{Alt>}', '{/Alt}'],
+    ['Meta', '{Meta>}', '{/Meta}'],
+  ])('com %s apertada nada acontece', async (_name, down, up) => {
+    const user = userEvent.setup();
+    await open();
+    await user.keyboard(`${down}{ArrowRight}${up}`);
+    await user.keyboard(`${down}t${up}`);
+    await user.keyboard(`${down} ${up}`);
+    expect(sentenceText()).toBe('Original 1');
+    expect(isInaccessible(translation())).toBe(true);
+    expect(rig.fetchPlayable).not.toHaveBeenCalled();
+  });
+
+  it('com a lista aberta (diálogo) as teclas não valem, e fechada voltam a valer', async () => {
+    const user = userEvent.setup();
+    await open();
+    await user.click(screen.getByRole('button', { name: /abrir a lista/ }));
+    const dialog = await screen.findByRole('dialog');
+    await user.keyboard('{ArrowRight}t ');
+    expect(sentenceText()).toBe('Original 1');
+    expect(isInaccessible(translation())).toBe(true);
+    expect(rig.fetchPlayable).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole('button', { name: 'Fechar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await user.keyboard('{ArrowRight}');
+    expect(await screen.findByText('Original 2', { selector: 'p' })).toBeTruthy();
+  });
+
+  it('com o painel de fim: ← volta à última frase; → e T não fazem nada', async () => {
+    const user = userEvent.setup();
+    await open(study(), `${base}?frase=4`);
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByText(/chegou ao fim/)).toBeTruthy();
+    await user.keyboard('{ArrowRight}t ');
+    expect(screen.getByText(/chegou ao fim/)).toBeTruthy();
+    expect(rig.fetchPlayable).not.toHaveBeenCalled();
+    await user.keyboard('{ArrowLeft}');
+    expect(sentenceText()).toBe('Original 4');
+  });
+});
+
+describe('C-24: foco e anúncio', () => {
+  it('trocar de frase com os botões mantém o foco neles, inclusive na primeira e na última', async () => {
+    const user = userEvent.setup();
+    await open();
+    previous().focus();
+    await user.keyboard('{Enter}');
+    expect(document.activeElement).toBe(previous());
+    next().focus();
+    await user.keyboard('{Enter}{Enter}{Enter}');
+    expect(sentenceText()).toBe('Original 4');
+    expect(document.activeElement).toBe(next());
+    expect(next().textContent).toBe('Concluir');
+  });
+
+  it('terminar leva o foco ao aviso de fim; "Ver de novo" leva a "Ouvir"', async () => {
+    const user = userEvent.setup();
+    await open(study(), `${base}?frase=4`);
+    next().focus();
+    await user.keyboard('{Enter}');
+    const heading = screen.getByRole('heading', { level: 2, name: /chegou ao fim/ });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    await user.click(screen.getByRole('button', { name: 'Ver de novo' }));
+    await waitFor(() => expect(document.activeElement).toBe(listenButton()));
+  });
+
+  it('a lista do celular: abre pelo contador, escolhe uma frase e o foco volta ao contador', async () => {
+    const user = userEvent.setup();
+    await open();
+    const counter = screen.getByRole('button', { name: 'Frase 1 de 4, abrir a lista' });
+    await user.click(counter);
+    const dialog = await screen.findByRole('dialog', { name: 'Frases' });
+    expect(within(dialog).getAllByRole('button', { name: /Original/ })).toHaveLength(4);
+    await user.click(within(dialog).getByRole('button', { name: /Original 3/ }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(await screen.findByText('Original 3', { selector: 'p' })).toBeTruthy();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Frase 3 de 4, abrir a lista' })),
+    );
+  });
+
+  it('a lista fechada sem escolher devolve o foco ao contador', async () => {
+    const user = userEvent.setup();
+    await open();
+    const counter = screen.getByRole('button', { name: /abrir a lista/ });
+    await user.click(counter);
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(counter));
+  });
+
+  it('a lista do computador: escolher uma frase mantém o foco no item', async () => {
+    const user = userEvent.setup();
+    await open();
+    const list = within(screen.getByRole('complementary', { name: 'Frases' }));
+    const item = list.getByRole('button', { name: /Original 3/ });
+    await user.click(item);
+    await screen.findByText('Original 3', { selector: 'p' });
+    expect(document.activeElement).toBe(item);
+    expect(item.getAttribute('aria-current')).toBe('true');
+  });
+
+  it('a frase nova é anunciada numa região viva sempre montada', async () => {
+    const user = userEvent.setup();
+    await open();
+    const live = screen.getByRole('status');
+    expect(live.textContent).toBe('Frase 1 de 4: Original 1');
+    await user.click(next());
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Frase 2 de 4: Original 2'));
+    expect(screen.getByRole('status')).toBe(live);
+    expect(live.querySelector('[lang=en]')?.textContent).toBe('Original 2');
+  });
+});
+
+describe('axe', () => {
+  it('sem violações na frase, com a lista aberta e no fim', async () => {
+    const user = userEvent.setup();
+    const withNote = study({
+      variants: [variant(1, { sentences: [sentence(1, { note: '# Foco\n\n- um\n- dois' }), sentence(2)] })],
+    });
+    const { container } = await open(withNote);
+    expect(await axeViolations(container)).toEqual([]);
+    await user.click(showButton());
+    expect(await axeViolations(container)).toEqual([]);
+    await user.click(next());
+    await user.click(next());
+    expect(await axeViolations(container)).toEqual([]);
+  });
+});
