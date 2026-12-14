@@ -35,7 +35,7 @@ Situação: plano aprovado pelo dono em 11/12/2026; fase 1 em andamento.
   · feito quando: confere com o protótipo · prova: C-11, C-12, C-16, C-17, C-18
 - [x] **T10** Áudio: ouvir a frase, parar ao trocar e ao sair, pausar ao entrar, corridas, falha e demora.
   · feito quando: mutações derrubam os testes de corrida · prova: C-13, C-14, C-15, C-21
-- [ ] **T11** E2E do Desvendar (`desvendar*.e2e.ts`): duas abas, dois usuários, foco, axe, 200 frases; tabela dos e2e e capturas.
+- [x] **T11** E2E do Desvendar (`desvendar*.e2e.ts`): duas abas, dois usuários, foco, axe, 200 frases; tabela dos e2e e capturas.
   · feito quando: CI do PR verde · prova: C-20, C-22 a C-25
 - [ ] **T12** Verificação da fase 2, com mutação.
 
