@@ -37,7 +37,7 @@ Situação: plano aprovado pelo dono em 11/12/2026; fase 1 em andamento.
   · feito quando: mutações derrubam os testes de corrida · prova: C-13, C-14, C-15, C-21
 - [x] **T11** E2E do Desvendar (`desvendar*.e2e.ts`): duas abas, dois usuários, foco, axe, 200 frases; tabela dos e2e e capturas.
   · feito quando: CI do PR verde · prova: C-20, C-22 a C-25
-- [ ] **T12** Verificação da fase 2, com mutação.
+- [x] **T12** Verificação da fase 2, com mutação.
 
 ## Fechamento
 
@@ -62,4 +62,6 @@ Situação: plano aprovado pelo dono em 11/12/2026; fase 1 em andamento.
 - 14/12: T07: verifier sem bloqueio; 2 "deveria corrigir" e observações corrigidos em `f3eb019`, reverificados sem achados. CI do rascunho verde
 - 14/12: T08 a T10 ao implementer (Sonnet): `d617835`, `43b2a31`, `16c36ba`, `0e7190f`
 - 14/12: T11 ao implementer (Sonnet), com a origem "veio da lista" através do Desvendar: `55911a2` a `64d58d3`
-- 14/12: T12 ao verifier (Sonnet)
+- 14/12: T12 ao verifier (Sonnet): 2 bloqueios (e2e instável; sessão conferida em toda troca de frase) e 1 "deveria corrigir".
+  Corrigidos em `1298670`, `f80a557`, `9b8cbb4`, `039740d`; reverificados sem bloqueio. CI verde
+- 14/12: T13 à conformance (Haiku) e percurso no navegador (orquestrador)
