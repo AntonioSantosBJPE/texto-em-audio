@@ -545,6 +545,39 @@ describe('C-04: a passada vira escuta', () => {
   });
 });
 
+describe('D6: aviso da fila parada', () => {
+  // Uma escuta deste texto que não saiu há `ageMs` (a rede está fora, então ela continua na fila).
+  async function openWithStuckListen(ageMs: number) {
+    deliver = async () => {
+      throw new Error('sem rede');
+    };
+    getListenQueue()?.signOut();
+    window.localStorage.setItem(
+      'tea.listen-queue.v1.usuario-1',
+      JSON.stringify([
+        {
+          id: crypto.randomUUID(),
+          textId: TEXT_ID,
+          variantId: variantId(1),
+          listenedAt: new Date(Date.now() - ageMs).toISOString(),
+        },
+      ]),
+    );
+    getListenQueue()?.signIn('usuario-1');
+    await open();
+  }
+
+  it('com uma escuta esperando há mais de 1 h, a tela avisa quantas faltam enviar', async () => {
+    await openWithStuckListen(61 * 60 * 1000);
+    expect(screen.getByText(/1 escuta ainda não foi enviada\./)).toBeTruthy();
+  });
+
+  it('com menos de 1 h na fila, nenhum aviso', async () => {
+    await openWithStuckListen(59 * 60 * 1000);
+    expect(screen.queryByText(/ainda não foi enviada/)).toBeNull();
+  });
+});
+
 describe('C-09: tela bloqueada (a página escondida, sem laço de quadros)', () => {
   it('a passada continua sendo medida e conta, mesmo sem nenhum quadro', async () => {
     const user = userEvent.setup();
