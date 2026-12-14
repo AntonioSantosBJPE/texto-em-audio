@@ -88,6 +88,9 @@ test.describe('C-22: duas abas de verdade, com o Desvendar aberto na outra', () 
     await page.getByRole('button', { name: 'Ações do texto Texto apagado' }).click();
     await page.getByRole('menuitem', { name: 'Apagar' }).click();
     await page.getByRole('button', { name: 'Apagar texto' }).click();
+    // Com o diálogo aberto o fundo sai da árvore de acessibilidade: o link já "some" para o getByRole com o delete ainda no ar.
+    // O diálogo só fecha depois da resposta do servidor.
+    await expect(page.getByRole('alertdialog')).toBeHidden();
     await expect(page.getByRole('link', { name: 'Texto apagado' })).toHaveCount(0);
 
     // A aba antiga ainda mostra o que carregou: troca de frase e, ao ouvir, avisa sem quebrar.

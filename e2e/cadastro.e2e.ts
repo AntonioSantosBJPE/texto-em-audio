@@ -173,6 +173,9 @@ test.describe('C-14: texto apagado ou arquivado em outra aba', () => {
     await other.getByRole('button', { name: 'Ações do texto Texto que some' }).click();
     await other.getByRole('menuitem', { name: 'Apagar' }).click();
     await other.getByRole('button', { name: 'Apagar texto' }).click();
+    // Com o diálogo aberto o fundo sai da árvore de acessibilidade: o link já "some" para o getByRole com o delete ainda no ar.
+    // O diálogo só fecha depois da resposta do servidor.
+    await expect(other.getByRole('alertdialog')).toBeHidden();
     await expect(other.getByRole('link', { name: 'Texto que some' })).toHaveCount(0);
     expect(await countTexts()).toBe(0);
 

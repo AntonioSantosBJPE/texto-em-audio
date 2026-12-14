@@ -191,6 +191,9 @@ test.describe('C-13: duas abas, uma em cada passo', () => {
     await other.getByRole('button', { name: 'Ações do texto Vai sumir' }).click();
     await other.getByRole('menuitem', { name: 'Apagar' }).click();
     await other.getByRole('button', { name: 'Apagar texto' }).click();
+    // Com o diálogo aberto o fundo sai da árvore de acessibilidade: o link já "some" para o getByRole com o delete ainda no ar.
+    // O diálogo só fecha depois da resposta do servidor.
+    await expect(other.getByRole('alertdialog')).toBeHidden();
     await expect(other.getByRole('link', { name: 'Vai sumir' })).toHaveCount(0);
 
     await translation(page, 1).fill('Ainda aqui');
