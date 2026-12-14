@@ -84,6 +84,9 @@ function Session({
       search: { variante, frase: sentenceParam(next) },
       replace: true,
       state: true,
+      // O roteador devolveria a lista de frases à rolagem da entrada anterior (a mesma chave, com `state: true`) e a frase
+      // atual sairia da vista.
+      resetScroll: false,
     });
   }
 
