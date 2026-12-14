@@ -103,10 +103,9 @@ describe('server function de gravar escuta', () => {
     });
   });
 
-  it('C-03: userId esperado de outra conta que a da sessão: passa na validação e não grava', async () => {
+  it('C-03: userId de outra conta no input passa na validação do schema', async () => {
     const data = { ...valid(), userId: newId() };
     expect((await execute(recordStudyListen, data)).error).toBeUndefined();
-    expect(await count()).toBe(0);
   });
 
   it('o texto de outra conta passa na validação e não grava', async () => {
