@@ -12,6 +12,27 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 
 ## Lições
 
+### 2026-12-14 · 1.6 · A URL andou antes da tela, e os testes DOM não viam
+
+- **Aconteceu:** a casca conferia a sessão no servidor a cada troca de frase. Com a rede lenta, a URL já dizia "frase 2" enquanto a
+  tela mostrava a 1, e o áudio da frase antiga seguia tocando; sem rede, a tela de erro substituía a frase. Os testes DOM trocam URL e
+  tela juntas, e o e2e de "não chama o servidor" conferia só o conteúdo das respostas, não as chamadas.
+- **Mudar:** tela com estado na URL testa a troca com o `beforeLoad` atrasado e com a rede fora; "não chama o servidor" conta as
+  chamadas.
+
+### 2026-12-14 · 1.6 · E2E passou na máquina por causa de uma animação de saída
+
+- **Aconteceu:** o teste "teclas não valem com a lista aberta" fechava a lista sem querer; na máquina, a animação de saída mantinha o
+  diálogo no DOM e o teste passava; no CI, caiu. É a mesma família da lição da 1.2c (axe medido no meio de uma transição).
+- **Mudar:** afirmar o estado depois de cada ação (o diálogo segue aberto e focado), nunca contar com a duração de uma animação.
+  Segunda ocorrência: virou regra em `.claude/rules/testing.md` com o ok do dono (2026-12-14).
+
+### 2026-12-14 · 1.6 · `style` inline só reprovou no navegador
+
+- **Aconteceu:** a trilha das fases, as abas e o esqueleto escreviam `style=` no HTML do servidor. Gate e testes DOM passaram; só o
+  primeiro e2e com a CSP de verdade (`style-src 'self'`) acusou.
+- **Mudar:** tela nova tem e2e com o console vigiado desde a primeira tarefa de tela, não só no fechamento.
+
 ### 2026-12-11 · 1.5b · Medir antes mudou o plano
 
 - **Aconteceu:** a ideia era paralelo com banco e porta próprios na máquina. A medida mostrou que 85% do tempo era teste em fila e que o

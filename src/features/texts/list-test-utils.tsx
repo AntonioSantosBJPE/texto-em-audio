@@ -52,6 +52,7 @@ export async function renderScreens(
         component: () => <p>Cadastro novo</p>,
       }),
       createRoute({ getParentRoute: () => root, path: '/textos/$textId/editar', component: () => <p>Cadastro</p> }),
+      createRoute({ getParentRoute: () => root, path: '/textos/$textId', component: () => <p>Detalhe</p> }),
     ]),
     history: createMemoryHistory({ initialEntries: [url] }),
   });

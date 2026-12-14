@@ -89,11 +89,11 @@ function Title({ layout }: { layout: Layout }) {
       {current === null ? (
         name
       ) : (
-        // O título leva ao passo do áudio no cadastro do texto.
+        // O título leva ao Detalhe do texto, na variante que toca (o Detalhe tira o parâmetro se ela for a primeira).
         <Link
-          to="/textos/$textId/editar"
+          to="/textos/$textId"
           params={{ textId: current.textId }}
-          search={{ passo: 3 }}
+          search={{ variante: current.variantId }}
           className="block rounded-sm focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {name}

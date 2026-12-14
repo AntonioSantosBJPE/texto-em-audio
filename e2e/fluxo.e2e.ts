@@ -52,6 +52,7 @@ test('C-19: cadastrar, dividir, salvar, recarregar, ver na lista e reabrir (sem 
   await expect(card).toContainText('3 frases');
 
   await page.getByRole('link', { name: 'The Corner Bakery' }).click();
+  await page.getByRole('link', { name: 'Editar', exact: true }).click();
   await expect(page).toHaveURL(EDIT_URL);
   await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue('The Corner Bakery');
   await expect(page.getByRole('button', { name: /^03 Then she sits/ })).toBeVisible();

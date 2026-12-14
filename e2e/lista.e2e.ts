@@ -37,7 +37,7 @@ test('primeiro uso: convite para cadastrar o primeiro texto', async ({ page }) =
   await expect(page).toHaveURL(/\/textos\/novo$/);
 });
 
-test('lista: mais recente primeiro, cartão leva à edição, e o estado novo aparece depois de salvar', async ({
+test('lista: mais recente primeiro, cartão leva ao Detalhe, "Editar" à edição, e o estado novo aparece depois de salvar', async ({
   page,
 }) => {
   await login(page);
@@ -54,8 +54,11 @@ test('lista: mais recente primeiro, cartão leva à edição, e o estado novo ap
   await expect(cards.nth(1)).toContainText('3 frases');
   await expect(cards.nth(1)).toContainText('casa');
 
-  // O cartão inteiro abre a edição (clique fora do título), e depois de mudar e salvar a lista traz o novo.
+  // O cartão inteiro abre o Detalhe (clique fora do título); "Editar" leva à edição e, depois de salvar, a lista traz o novo.
   await cards.nth(1).click({ position: { x: 250, y: 50 } });
+  await expect(page).toHaveURL(/\/textos\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole('heading', { name: 'Primeiro texto', level: 1 })).toBeVisible();
+  await page.getByRole('link', { name: 'Editar', exact: true }).click();
   await expect(page).toHaveURL(EDIT_URL);
   await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue('Primeiro texto');
   await page.getByRole('textbox', { name: 'Título' }).fill('Primeiro, renomeado');
@@ -151,7 +154,7 @@ test('voltar à lista mostra o texto que outra aba criou depois (a lista nunca v
 });
 
 for (const [name, open, heading] of [
-  ['a edição', (page: Page) => page.getByRole('link', { name: 'Texto que abre' }).click(), 'Editar texto'],
+  ['o detalhe', (page: Page) => page.getByRole('link', { name: 'Texto que abre' }).click(), 'Texto que abre'],
   ['o texto novo', (page: Page) => page.getByRole('link', { name: 'Novo texto' }).click(), 'Novo texto'],
 ] as const) {
   test(`falha de rede ao abrir ${name}: mensagem em português e "Tentar de novo" carrega`, async ({

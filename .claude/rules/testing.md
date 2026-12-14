@@ -24,6 +24,9 @@ O porquê está em `arquitetura.md` §1 (Testes) e §7 (Verificação).
   segunda acontecer. Confirme por mutação: tire a proteção, veja o teste cair, desfaça. O relatório diz qual foi.
 - Erro que aparece uma vez (teste instável, erro no console, espera extra para passar) é reproduzido e explicado
   antes de mexer no teste. Guarde a saída; se não reproduzir, relate, não contorne.
+- Nenhum teste depende da duração de uma animação ou transição. Depois de cada ação, afirme o estado esperado (o diálogo
+  segue aberto e focado, a cor final); a medição espera as animações terminarem (`animationsSettled`), sem espera fixa.
+  Lições da 1.2c e da 1.6: na máquina rápida passou, no CI caiu.
 - E2E na máquina: `pnpm e2e e2e/<arquivo>.e2e.ts` roda só aquele arquivo (o argumento é uma expressão regular sobre o
   caminho; terminando em `.e2e.ts` ele casa um arquivo só). Na entrega, rode só os arquivos do que mudou:
 
@@ -33,6 +36,8 @@ O porquê está em `arquitetura.md` §1 (Testes) e §7 (Verificação).
   | Player, mini-player, `src/shared/audio` | `player`, `player-lifecycle`, `player-network`, `player-shell`, e todos os de marcação |
   | Envio e armazenamento de áudio (`src/server/audio`, `src/server/storage`) | `audio`, `audio-m4a`, `audio-upload`, `storage` |
   | Lista de textos e busca | `lista`, `lista-busca`, `fluxo` |
+  | Detalhe do texto (`src/features/study`, `src/server/study`, rotas `textos.$textId`), caminhos até ele (cartão, mini-player, "Concluir") | `detalhe-estados`, `detalhe-audio`, `detalhe-variantes`, `detalhe-caminhos`, `detalhe-falha`, `desvendar` (o link para o Desvendar e a origem), `lista`, `player-shell` |
+  | Desvendar (`src/features/study/unravel-*`, rota `textos.$textId.desvendar`, modo foco da casca) | `desvendar`, `desvendar-audio`, `desvendar-foco`, `desvendar-falha`, `desvendar-abas`, `desvendar-axe`, `desvendar-200`, `detalhe-caminhos`, `shell` |
   | Cadastro e edição de texto, variantes | `cadastro`, `fluxo`, `traducoes`, `audio` |
   | Ajustes | `ajustes`, `fluxo` |
   | Autenticação, `_authed`, `src/server/auth` | `login`, `cadastro`, `shell` |

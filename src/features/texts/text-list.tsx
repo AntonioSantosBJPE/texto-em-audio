@@ -6,11 +6,11 @@ import { filterTexts, sortTexts } from '@/domain/text-list';
 import { PHASES, type Phase, type TextSummary } from '@/domain/texts';
 import { LoadFailure } from '@/shared/components/load-failure';
 import { NoticeRegion, useNotice } from '@/shared/components/notice-region';
+import { PHASE_INFO } from '@/shared/lib/phases';
 import { cn } from '@/shared/lib/utils';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { type DeleteTarget, DeleteTextDialog } from './delete-text-dialog';
 import { PhaseFilter, SearchField, SortMenu, TagFilter } from './list-controls';
-import { PHASE_INFO } from './phases';
 import { searchQueryOptions, searchTermKey, textsQueryOptions } from './queries';
 import { type CardActions, cardLinkId, TextCard } from './text-card';
 import { useListState } from './use-list-state';
@@ -105,10 +105,12 @@ export function CardList({
   texts,
   actions,
   dim,
+  fromList,
 }: {
   texts: readonly TextSummary[];
   actions: CardActions;
   dim?: boolean;
+  fromList?: boolean;
 }) {
   return (
     <ul
@@ -119,7 +121,7 @@ export function CardList({
       )}
     >
       {texts.map((text) => (
-        <TextCard key={text.id} text={text} actions={actions} />
+        <TextCard key={text.id} text={text} actions={actions} fromList={fromList === true} />
       ))}
     </ul>
   );
@@ -282,7 +284,7 @@ export function TextList() {
           </EmptyPanel>
         </div>
       ) : (
-        <CardList texts={shown} actions={cardActions} dim={dim} />
+        <CardList texts={shown} actions={cardActions} dim={dim} fromList />
       )}
 
       <ArchivedLink count={archivedCount} />

@@ -48,7 +48,7 @@ test.describe('C-13: ?passo=3', () => {
 });
 
 test.describe('C-12: "Próximo: áudio" e "Concluir"', () => {
-  test('o passo 2 leva ao 3 e "Concluir" volta à lista sem perguntar', async ({ page }) => {
+  test('o passo 2 leva ao 3 e "Concluir" abre o Detalhe sem perguntar', async ({ page }) => {
     await login(page);
     await createText(page, 'Do passo 2 ao 3');
     await stepButton(page, 2).click();
@@ -57,7 +57,8 @@ test.describe('C-12: "Próximo: áudio" e "Concluir"', () => {
     await expect(page).toHaveURL(STEP3_URL);
     await expect(stepButton(page, 3)).toHaveAttribute('aria-current', 'step');
     await page.getByRole('button', { name: 'Concluir' }).click();
-    await expect(page).toHaveURL(/\/textos$/);
+    await expect(page).toHaveURL(/\/textos\/[0-9a-f-]{36}$/);
+    await expect(page.getByRole('heading', { name: 'Do passo 2 ao 3', level: 1 })).toBeVisible();
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
   });
 
@@ -68,7 +69,7 @@ test.describe('C-12: "Próximo: áudio" e "Concluir"', () => {
     await title(page).fill('Concluir salvando II');
     await stepButton(page, 3).click();
     await page.getByRole('button', { name: 'Concluir' }).click();
-    await expect(page).toHaveURL(/\/textos$/);
-    await expect(page.getByRole('link', { name: 'Concluir salvando II' })).toBeVisible();
+    await expect(page).toHaveURL(/\/textos\/[0-9a-f-]{36}$/);
+    await expect(page.getByRole('heading', { name: 'Concluir salvando II', level: 1 })).toBeVisible();
   });
 });

@@ -1,0 +1,269 @@
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  nextSentenceIndex,
+  previousSentenceIndex,
+  resolveStudyPosition,
+  type StudyText,
+  type StudyVariant,
+  sentenceParam,
+  variantParam,
+} from '@/domain/study';
+import { useStableCallback } from '@/shared/lib/use-stable-callback';
+import { DetailNotFound } from './detail-states';
+import { PlayFailure } from './play-failure';
+import { studyTextQueryOptions } from './queries';
+import {
+  EndPanel,
+  KeysHint,
+  NoSentences,
+  SentenceSheet,
+  SideList,
+  StepButtons,
+  ThinProgress,
+  TopBar,
+} from './unravel-parts';
+import { SentencePanel } from './unravel-sentence';
+import { FocusFrame } from './unravel-states';
+import { useScreenAudio, useSentenceAudio } from './use-sentence-audio';
+import { useUnravelKeys } from './use-unravel-keys';
+
+type FocusTarget = 'end' | 'listen';
+
+function Session({
+  text,
+  variant,
+  index,
+  variante,
+}: {
+  text: StudyText;
+  variant: StudyVariant;
+  index: number;
+  // O que a URL deve dizer sobre a variante (a primeira fica de fora).
+  variante: string | undefined;
+}) {
+  const navigate = useNavigate();
+  const total = variant.sentences.length;
+  const sentence = variant.sentences[index] as StudyVariant['sentences'][number];
+  const [ended, setEnded] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  // A tradução volta a se esconder sozinha ao trocar de frase: guarda de qual frase foi revelada, não "sim ou não".
+  const [revealedId, setRevealedId] = useState<string | null>(null);
+  const endHeading = useRef<HTMLHeadingElement>(null);
+  const focusAfter = useRef<FocusTarget | null>(null);
+  const audio = useSentenceAudio(variant, sentence);
+  const items = useMemo(
+    () => variant.sentences.map((item) => ({ id: item.id, original: item.original })),
+    [variant.sentences],
+  );
+
+  // Depois de a tela refazer-se, o foco vai para onde o controle que o tinha deixou de existir.
+  useEffect(() => {
+    const target = focusAfter.current;
+    if (target === null) return;
+    focusAfter.current = null;
+    if (target === 'end') endHeading.current?.focus();
+    else document.querySelector<HTMLElement>('[data-listen]')?.focus();
+  });
+
+  // A frase pedida por último: a URL só muda depois da navegação, e duas teclas seguidas não podem pedir a mesma frase.
+  const latest = useRef(index);
+  useEffect(() => {
+    latest.current = index;
+  }, [index]);
+
+  const { stop } = audio;
+  function goTo(next: number) {
+    latest.current = next;
+    stop();
+    // Voltar à frase em que a tradução estava aberta não a reabre: ao trocar, ela se esconde nos dois sentidos.
+    setRevealedId(null);
+    setEnded(false);
+    void navigate({
+      to: '/textos/$textId/desvendar',
+      params: { textId: text.id },
+      search: { variante, frase: sentenceParam(next) },
+      replace: true,
+      state: true,
+      // O roteador devolveria a lista de frases à rolagem da entrada anterior (a mesma chave, com `state: true`) e a frase
+      // atual sairia da vista.
+      resetScroll: false,
+    });
+  }
+
+  const next = useStableCallback(() => {
+    if (ended) return;
+    const to = nextSentenceIndex(latest.current, total);
+    if (to !== null) {
+      goTo(to);
+      return;
+    }
+    focusAfter.current = 'end';
+    stop();
+    setEnded(true);
+  });
+  const previous = useStableCallback(() => {
+    if (ended) {
+      focusAfter.current = 'listen';
+      setEnded(false);
+      return;
+    }
+    const to = previousSentenceIndex(latest.current);
+    if (to !== null) goTo(to);
+  });
+  const toggleReveal = useStableCallback(() => {
+    if (ended || sentence.translation.trim() === '') return;
+    setRevealedId((id) => (id === sentence.id ? null : sentence.id));
+  });
+  const listen = useStableCallback(() => {
+    if (!ended) audio.listen();
+  });
+  useUnravelKeys({ listen, reveal: toggleReveal, previous, next });
+
+  function pick(to: number) {
+    setSheetOpen(false);
+    if (to === index) setEnded(false);
+    else goTo(to);
+  }
+
+  function again() {
+    focusAfter.current = 'listen';
+    goTo(0);
+  }
+
+  const position = ended ? total : index + 1;
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <TopBar
+        textId={text.id}
+        variante={variante}
+        number={text.number}
+        title={text.title}
+        language={text.language}
+        variantLabel={variant.label}
+        counter={ended ? null : { current: position, total, onOpen: () => setSheetOpen(true) }}
+      />
+      <ThinProgress percent={(position / total) * 100} className="mx-4 mt-0.5 desk:hidden" />
+      <div className="grid flex-1 desk:grid-cols-[320px_minmax(0,1fr)]">
+        <SideList
+          items={items}
+          currentIndex={ended ? null : index}
+          position={position}
+          language={text.language}
+          onPick={pick}
+        />
+        <div className="flex min-w-0 flex-col px-5 pt-1.5 desk:items-center desk:px-14 desk:pt-10 desk:pb-10">
+          <div className="flex w-full max-w-[640px] flex-1 flex-col">
+            {/* Frase nova anunciada: a região viva está sempre montada, só o conteúdo muda. */}
+            <p role="status" className="sr-only">
+              {ended ? '' : `Frase ${position} de ${total}: `}
+              {ended ? '' : <span lang={text.language}>{sentence.original}</span>}
+            </p>
+            {ended ? (
+              <EndPanel total={total} textId={text.id} variante={variante} onAgain={again} headingRef={endHeading} />
+            ) : (
+              <>
+                <SentencePanel
+                  sentence={{
+                    original: sentence.original,
+                    translation: sentence.translation,
+                    note: sentence.note,
+                    language: text.language,
+                    translationLanguage: text.translationLanguage,
+                  }}
+                  listen={{
+                    blockedReason: audio.reason,
+                    busy: audio.busy,
+                    onListen: audio.listen,
+                    alert:
+                      audio.failed || audio.missing ? (
+                        <PlayFailure missing={audio.missing} onRetry={audio.retry} className="mb-3.5" />
+                      ) : null,
+                    clip: { startMs: sentence.startMs ?? 0, endMs: sentence.endMs ?? 0, playing: audio.playing },
+                  }}
+                  revealed={revealedId === sentence.id}
+                  onToggleReveal={toggleReveal}
+                  onReveal={() => setRevealedId(sentence.id)}
+                />
+                <StepButtons isFirst={index === 0} isLast={index === total - 1} onPrevious={previous} onNext={next} />
+                <KeysHint />
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+      <SentenceSheet
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
+        items={items}
+        currentIndex={ended ? null : index}
+        language={text.language}
+        onPick={pick}
+      />
+    </div>
+  );
+}
+
+function StudyUnravel({
+  text,
+  variante,
+  frase,
+}: {
+  text: StudyText;
+  variante: string | undefined;
+  frase: number | undefined;
+}) {
+  const navigate = useNavigate();
+  const ids = useMemo(() => text.variants.map((variant) => variant.id), [text.variants]);
+  const position = resolveStudyPosition(
+    text.variants.map((variant) => ({ id: variant.id, sentenceCount: variant.sentences.length })),
+    { variant: variante, sentence: frase },
+  );
+  const variant = position === null ? undefined : text.variants[position.variantIndex];
+  const index = position?.sentenceIndex ?? null;
+  const canonicalVariant = variant === undefined ? undefined : variantParam(ids, variant.id);
+  const canonicalSentence = index === null ? undefined : sentenceParam(index);
+
+  // Valor estranho, variante apagada, frase além do fim ou escrita à toa: a URL passa a dizer o que a tela mostra, sem empilhar.
+  useEffect(() => {
+    if (variante === canonicalVariant && frase === canonicalSentence) return;
+    void navigate({
+      to: '/textos/$textId/desvendar',
+      params: { textId: text.id },
+      search: { variante: canonicalVariant, frase: canonicalSentence },
+      replace: true,
+      state: true,
+    });
+  }, [variante, frase, canonicalVariant, canonicalSentence, navigate, text.id]);
+
+  if (variant === undefined || index === null) {
+    return (
+      <FocusFrame>
+        <NoSentences textId={text.id} variante={canonicalVariant} />
+      </FocusFrame>
+    );
+  }
+  return <Session key={variant.id} text={text} variant={variant} index={index} variante={canonicalVariant} />;
+}
+
+export function UnravelPage({
+  textId,
+  variante,
+  frase,
+}: {
+  textId: string;
+  variante: string | undefined;
+  frase: number | undefined;
+}) {
+  const { data } = useSuspenseQuery(studyTextQueryOptions(textId));
+  useScreenAudio();
+  if (data.status === 'not-found') {
+    return (
+      <FocusFrame>
+        <DetailNotFound />
+      </FocusFrame>
+    );
+  }
+  return <StudyUnravel text={data.text} variante={variante} frase={frase} />;
+}

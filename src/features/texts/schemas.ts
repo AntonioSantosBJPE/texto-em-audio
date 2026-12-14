@@ -138,6 +138,8 @@ export const editorSearch = z.object({
     .catch(undefined),
   // `?passo=3&modo=marcar`: o modo de marcar, dentro do passo 3. Qualquer outro valor é ignorado.
   modo: z.literal('marcar').optional().catch(undefined),
+  // `?variante=<id>`: a variante aberta (o id do servidor; omitido na primeira). Outro valor abre a primeira.
+  variante: z.string().min(1).max(100).optional().catch(undefined),
 });
 
 // O servidor confere de novo os limites que o navegador já conferiu (arquivo, duração e onda).

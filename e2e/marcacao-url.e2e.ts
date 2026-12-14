@@ -128,11 +128,6 @@ test.describe('C-19: o mini-player some marcando e volta ao sair', () => {
     await waitAudio(page, 0.5);
     await page.goto('/textos');
     await expect(page.getByRole('region', { name: 'Player' }).first()).toBeVisible();
-    await page
-      .getByRole('link', { name: /Mini/ })
-      .first()
-      .click()
-      .catch(() => undefined);
     await page.goto(`/textos/${id}/editar?passo=3`);
     await enterMarking(page);
     await expect(page.getByRole('region', { name: 'Player' })).toHaveCount(0);

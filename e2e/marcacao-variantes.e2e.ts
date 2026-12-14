@@ -36,7 +36,7 @@ test.describe('duas variantes', () => {
     await page.getByRole('button', { name: 'Criar variante' }).click();
     await page.getByRole('button', { name: 'Salvar', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Salvo' })).toBeVisible();
-    await page.goto(`${page.url()}?passo=3`);
+    await page.goto(`${page.url().split('?')[0]}?passo=3`);
 
     // Áudio da segunda.
     await page.getByRole('button', { name: /^Curta/ }).click();
@@ -61,7 +61,7 @@ test.describe('duas variantes', () => {
     expect(both.Longa).toEqual(first.Longa);
     expect(both.Curta?.filter(([start]) => start !== null)).toHaveLength(2);
 
-    // Recarregar com o modo pedido: abre a primeira variante (a URL não guarda qual era), com as marcas dela.
+    // Recarregar com o modo pedido: abre a primeira variante (a URL pedida não traz `variante`), com as marcas dela.
     await page.goto(`${page.url().split('?')[0]}?passo=3&modo=marcar`);
     await expect(page.getByRole('button', { name: 'Voltar ao passo 3' })).toBeVisible();
     await expect(mainButton(page)).toContainText('Continuar da frase 2');

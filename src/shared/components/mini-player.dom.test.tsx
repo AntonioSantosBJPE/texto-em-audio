@@ -41,7 +41,7 @@ async function setup(layout: Layout = 'bar') {
     ),
   });
   const page = createRoute({ getParentRoute: () => root, path: '/', component: () => null });
-  const editor = createRoute({ getParentRoute: () => root, path: '/textos/$textId/editar', component: () => null });
+  const editor = createRoute({ getParentRoute: () => root, path: '/textos/$textId', component: () => null });
   const router = createRouter({
     routeTree: root.addChildren([page, editor]),
     history: createMemoryHistory({ initialEntries: ['/'] }),
@@ -157,12 +157,12 @@ describe('C-15: mini-player, cada estado do protótipo', () => {
     expect(within(region()).getByRole('button', { name: 'Próximo' }).getAttribute('aria-disabled')).toBe('true');
   });
 
-  it('o título leva ao passo do áudio do texto', async () => {
+  it('o título leva ao Detalhe do texto, na variante que toca', async () => {
     const { playing, region, router } = await setup();
     await playing();
     await userEvent.click(within(region()).getByRole('link', { name: /Oliver Grant/ }));
-    expect(router.state.location.pathname).toBe('/textos/texto-1/editar');
-    expect(router.state.location.search).toEqual({ passo: 3 });
+    expect(router.state.location.pathname).toBe('/textos/texto-1');
+    expect(router.state.location.search).toEqual({ variante: 'a' });
   });
 
   it('no celular não aparece quando o cartão do mesmo áudio está na tela, e volta quando sai', async () => {

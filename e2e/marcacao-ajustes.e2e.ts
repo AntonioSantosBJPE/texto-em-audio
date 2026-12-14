@@ -93,7 +93,7 @@ test.describe('C-20: a lista se atualiza depois de salvar a marcação', () => {
     const card = page.getByRole('listitem').filter({ hasText: 'Lista viva' });
     await expect(card).toContainText('Incompleto · falta marcação');
     await card.getByRole('link', { name: 'Lista viva' }).click();
-    await page.locator('#wizard-step-3').click();
+    await page.getByRole('link', { name: 'Marcar frases' }).click();
     await enterMarking(page, 'Continuar da frase 4');
     await page.getByRole('button', { name: '1×' }).click();
     await page.keyboard.press('Space');

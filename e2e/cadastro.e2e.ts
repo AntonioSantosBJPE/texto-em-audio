@@ -173,6 +173,9 @@ test.describe('C-14: texto apagado ou arquivado em outra aba', () => {
     await other.getByRole('button', { name: 'Ações do texto Texto que some' }).click();
     await other.getByRole('menuitem', { name: 'Apagar' }).click();
     await other.getByRole('button', { name: 'Apagar texto' }).click();
+    // Com o diálogo aberto o fundo sai da árvore de acessibilidade: o link já "some" para o getByRole com o delete ainda no ar.
+    // O diálogo só fecha depois da resposta do servidor.
+    await expect(other.getByRole('alertdialog')).toBeHidden();
     await expect(other.getByRole('link', { name: 'Texto que some' })).toHaveCount(0);
     expect(await countTexts()).toBe(0);
 
@@ -237,10 +240,11 @@ test('reabrir um texto para editar mostra a versão atual do servidor, não a do
   await other.close();
 });
 
-// Abre o texto pela lista (histórico: lista, edição), com a outra aba salvando depois.
+// Abre o texto pela lista (histórico: lista, Detalhe, edição), com a outra aba salvando depois.
 async function openFromList(page: Page, title: string) {
   await page.getByRole('link', { name: 'Textos', exact: true }).first().click();
   await page.getByRole('link', { name: title, exact: true }).click();
+  await page.getByRole('link', { name: 'Editar', exact: true }).click();
   await expect(page).toHaveURL(EDIT_URL);
   await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue(title);
 }

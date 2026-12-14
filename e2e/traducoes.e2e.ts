@@ -108,7 +108,9 @@ test.describe('C-08: ?passo=2', () => {
     }
   });
 
-  test('o menu "⋯" da lista e dos arquivados leva ao passo 2; o cartão abre o passo 1', async ({ page }) => {
+  test('o menu "⋯" da lista e dos arquivados leva ao passo 2; o cartão abre o Detalhe e "Editar" o passo 1', async ({
+    page,
+  }) => {
     await createLoggedIn(page, 'Menu das traduções');
     await page.goto('/textos');
     await page.getByRole('button', { name: 'Ações do texto Menu das traduções' }).click();
@@ -118,6 +120,8 @@ test.describe('C-08: ?passo=2', () => {
 
     await page.goto('/textos');
     await page.getByRole('link', { name: 'Menu das traduções' }).click();
+    await expect(page).toHaveURL(/\/textos\/[0-9a-f-]{36}$/);
+    await page.getByRole('link', { name: 'Editar', exact: true }).click();
     await expect(page).toHaveURL(EDIT_URL);
     await expect(stepButton(page, 1)).toHaveAttribute('aria-current', 'step');
 
@@ -187,6 +191,9 @@ test.describe('C-13: duas abas, uma em cada passo', () => {
     await other.getByRole('button', { name: 'Ações do texto Vai sumir' }).click();
     await other.getByRole('menuitem', { name: 'Apagar' }).click();
     await other.getByRole('button', { name: 'Apagar texto' }).click();
+    // Com o diálogo aberto o fundo sai da árvore de acessibilidade: o link já "some" para o getByRole com o delete ainda no ar.
+    // O diálogo só fecha depois da resposta do servidor.
+    await expect(other.getByRole('alertdialog')).toBeHidden();
     await expect(other.getByRole('link', { name: 'Vai sumir' })).toHaveCount(0);
 
     await translation(page, 1).fill('Ainda aqui');
@@ -375,6 +382,7 @@ test.describe('abrir pela lista com a resposta do servidor atrasada', () => {
     // Com a resposta pendente a tela não abre (nem com o texto do cache, nem como "novo"),.
     await expect(page.getByRole('textbox', { name: 'Título' })).toHaveCount(0);
     release();
+    await page.getByRole('link', { name: 'Editar', exact: true }).click();
     await expect(title(page)).toHaveValue('Abertura');
     await title(page).fill('Abertura digitada');
     await page.waitForLoadState('networkidle');

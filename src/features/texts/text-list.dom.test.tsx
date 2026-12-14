@@ -44,7 +44,9 @@ describe('lista de textos', () => {
       incompleteReason: 'sentences',
     });
     await renderWith(TextList, [first, second]);
-    const links = screen.getAllByRole('link').filter((link) => link.getAttribute('href')?.endsWith('/editar'));
+    const links = screen
+      .getAllByRole('link')
+      .filter((link) => /^\/textos\/(?!novo|arquivados)[^/]+$/.test(link.getAttribute('href') ?? ''));
     expect(links.map((link) => link.textContent)).toEqual(['The Lost Key', 'A Rainy Saturday']);
     const [card1, card2] = screen.getAllByRole('listitem');
     expect(card1?.textContent).toContain('012');
@@ -82,11 +84,11 @@ describe('lista de textos', () => {
     expect(card?.textContent).toContain('4 frases');
   });
 
-  it('cada cartão tem um link com o título como nome, para a edição do texto', async () => {
+  it('cada cartão tem um link com o título como nome, para o Detalhe do texto', async () => {
     const text = summary({ title: 'Kate from Leeds' });
     await renderWith(TextList, [text]);
     const link = screen.getByRole('link', { name: 'Kate from Leeds' });
-    expect(link.getAttribute('href')).toBe(`/textos/${text.id}/editar`);
+    expect(link.getAttribute('href')).toBe(`/textos/${text.id}`);
     expect(within(screen.getByRole('listitem')).getAllByRole('link')).toHaveLength(1);
   });
 
@@ -354,7 +356,7 @@ describe('campo de busca e URL', () => {
       await u.type(screen.getByRole('textbox', { name: 'Buscar textos' }), 'ra');
       expect(router.state.location.search).toEqual({});
       await u.click(screen.getByRole('link', { name: 'Sun' }));
-      await waitFor(() => expect(router.state.location.pathname).toMatch(/editar$/));
+      await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/textos\/[^/]+$/));
       router.history.back();
       await waitFor(() => expect(router.state.location.pathname).toBe('/textos'));
       expect(router.state.location.search).toEqual({ busca: 'ra' });

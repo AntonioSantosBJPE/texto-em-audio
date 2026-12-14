@@ -50,6 +50,9 @@ export function TextEditorPage() {
   const modo = useRouterState({
     select: (state) => editorSearch.parse((state.resolvedLocation ?? state.location).search).modo,
   });
+  const variante = useRouterState({
+    select: (state) => editorSearch.parse((state.resolvedLocation ?? state.location).search).variante,
+  });
   const marking = step === 3 && modo === 'marcar';
   const navigate = useNavigate();
   const router = useRouter();
@@ -75,6 +78,23 @@ export function TextEditorPage() {
     dirty.current = value;
   }, []);
 
+  // A aba de variante aberta na tela vai para a URL, no mesmo passo e modo, sem empilhar no histórico.
+  const changeVariant = useCallback(
+    (next: string | undefined) => {
+      if (textId === undefined) return;
+      void navigate({
+        to: '/textos/$textId/editar',
+        params: { textId },
+        search: (previous: Record<string, unknown>) => {
+          const { variante: _old, ...rest } = previous;
+          return next === undefined ? rest : { ...rest, variante: next };
+        },
+        replace: true,
+      });
+    },
+    [navigate, textId],
+  );
+
   if ('status' in data && data.status === 'not-found') return <NotFound />;
   const source: EditorSource =
     'status' in data && data.status === 'found'
@@ -89,7 +109,7 @@ export function TextEditorPage() {
     return navigate({
       to: '/textos/$textId/editar',
       params: { textId: target },
-      search: next === 1 ? {} : { passo: next },
+      search: { ...(next === 1 ? {} : { passo: next }), ...(variante === undefined ? {} : { variante }) },
       replace: options.replace === true,
     });
   }
@@ -110,19 +130,28 @@ export function TextEditorPage() {
     const params = { textId };
     if (on) {
       markingPushed.current = true;
-      void navigate({ to: '/textos/$textId/editar', params, search: { passo: 3, modo: 'marcar' } });
+      void navigate({
+        to: '/textos/$textId/editar',
+        params,
+        search: { passo: 3, modo: 'marcar', ...(variante === undefined ? {} : { variante }) },
+      });
     } else if (markingPushed.current && options.replace !== true) {
       markingPushed.current = false;
       router.history.back();
     } else {
-      void navigate({ to: '/textos/$textId/editar', params, search: { passo: 3 }, replace: true });
+      void navigate({
+        to: '/textos/$textId/editar',
+        params,
+        search: { passo: 3, ...(variante === undefined ? {} : { variante }) },
+        replace: true,
+      });
     }
   }
 
-  // "Concluir": o que foi gravado já não pede aviso ao sair.
+  // "Concluir": o que foi gravado já não pede aviso ao sair, e o próximo passo é estudar: abre o Detalhe do texto.
   function finish() {
     dirty.current = false;
-    void navigate({ to: '/textos' });
+    void navigate({ to: '/textos/$textId', params: { textId: textId ?? session.id } });
   }
 
   return (
@@ -140,6 +169,8 @@ export function TextEditorPage() {
         marking={marking}
         onMarkingChange={changeMarking}
         markOffsetMs={'status' in data && data.status === 'found' ? data.markOffsetMs : undefined}
+        variantId={variante}
+        onVariantChange={changeVariant}
         onDirtyChange={trackDirty}
         uploadGuard={uploads}
       />

@@ -140,9 +140,11 @@ type EditorOptions = {
   // O passo aberto e o pedido para trocar: o Salvar leva a pessoa ao passo do campo com erro.
   step: Step;
   onStepChange: (step: Step) => void;
+  // A variante que a URL pediu (o id do servidor): abre nela; um id que não existe abre a primeira.
+  initialVariantId?: string | undefined;
 };
 
-export function useTextEditor({ source, onSaved, step, onStepChange }: EditorOptions) {
+export function useTextEditor({ source, onSaved, step, onStepChange, initialVariantId }: EditorOptions) {
   const queryClient = useQueryClient();
   const [textId] = useState(() => sourceId(source));
   const [initial] = useState(() => valuesFromSource(source));
@@ -166,7 +168,13 @@ export function useTextEditor({ source, onSaved, step, onStepChange }: EditorOpt
   // O idioma da tradução que o servidor tem (ou o de abertura, num texto novo): o aviso do passo 1 compara com ele.
   const [savedTranslationLanguage, setSavedTranslationLanguage] = useState(initial.translationLanguage);
   const [errors, setErrors] = useState<EditorErrors>(EMPTY_ERRORS);
-  const [currentKey, setCurrentKey] = useState(() => initial.variants[0]?.key ?? '');
+  const [currentKey, setCurrentKey] = useState(
+    () =>
+      (initialVariantId === undefined ? undefined : initial.variants.find((variant) => variant.id === initialVariantId))
+        ?.key ??
+      initial.variants[0]?.key ??
+      '',
+  );
   const [focusRequest, setFocusRequest] = useState<{ target: FocusTarget; n: number } | undefined>();
   // Conta as mudanças feitas pela pessoa, sem redesenhar: o envio compara antes e depois para saber se algo mudou
   // enquanto a resposta não chegava.

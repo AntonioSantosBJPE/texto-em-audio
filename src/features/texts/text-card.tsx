@@ -1,12 +1,11 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { memo } from 'react';
 import type { TextSummary } from '@/domain/texts';
-import { cn } from '@/shared/lib/utils';
+import { PhaseBars } from '@/shared/components/phase-bars';
+import { FROM_LIST_STATE } from '@/shared/lib/history-state';
+import { PHASE_INFO } from '@/shared/lib/phases';
 import { Badge } from '@/shared/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu';
-import { PHASE_INFO } from './phases';
-
-const BAR_COLORS = ['bg-phase-desvendar', 'bg-phase-praticar', 'bg-phase-dominar', 'bg-phase-concluido'] as const;
 
 export const cardLinkId = (id: string) => `text-link-${id}`;
 export const cardActionsId = (id: string) => `text-actions-${id}`;
@@ -20,16 +19,6 @@ const INCOMPLETE_LABEL = {
 export function sentencesLabel(count: number): string {
   if (count === 0) return 'sem frases';
   return count === 1 ? '1 frase' : `${count} frases`;
-}
-
-function PhaseBars({ filled }: { filled: number }) {
-  return (
-    <div aria-hidden className="flex gap-[3px] max-desk:hidden">
-      {BAR_COLORS.map((color, index) => (
-        <i key={color} className={cn('h-[5px] w-[18px] rounded-[2px] bg-muted', index < filled && color)} />
-      ))}
-    </div>
-  );
 }
 
 export type CardActions = {
@@ -81,7 +70,16 @@ function ActionsMenu({ text, actions }: { text: TextSummary; actions: CardAction
   );
 }
 
-export const TextCard = memo(function TextCard({ text, actions }: { text: TextSummary; actions: CardActions }) {
+export const TextCard = memo(function TextCard({
+  text,
+  actions,
+  fromList = false,
+}: {
+  text: TextSummary;
+  actions: CardActions;
+  // Aberto pela lista com busca e filtros: o Detalhe sabe voltar a ela (a lista de arquivados não tem filtros).
+  fromList?: boolean;
+}) {
   const phase = PHASE_INFO[text.phase];
   return (
     <li className="relative grid grid-cols-[30px_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-1.5 rounded-xl border border-border bg-card p-3 transition-colors hover:border-foreground/30 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-ring desk:grid-cols-[34px_minmax(0,1fr)_auto] desk:gap-x-3 desk:rounded-[14px] desk:px-4 desk:py-3.5">
@@ -91,8 +89,9 @@ export const TextCard = memo(function TextCard({ text, actions }: { text: TextSu
       <h2 className="m-0 min-w-0 font-read [overflow-wrap:anywhere] text-[17px] leading-[1.2] font-medium desk:pt-[3px] desk:text-[19px] desk:leading-[1.25]">
         <Link
           id={cardLinkId(text.id)}
-          to="/textos/$textId/editar"
+          to="/textos/$textId"
           params={{ textId: text.id }}
+          {...(fromList ? { state: FROM_LIST_STATE } : {})}
           className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-[inherit] after:content-['']"
         >
           {text.title}
