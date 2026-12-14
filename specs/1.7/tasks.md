@@ -1,0 +1,61 @@
+# 1.7: tarefas
+
+Spec: [spec.md](spec.md). Implementador: Sonnet, um commit por tarefa, gate verde em cada um.
+Cada fase termina com o verificador (Sonnet, contexto novo, em primeiro plano, com tudo commitado). A fase seguinte só começa com os
+achados resolvidos e reverificados.
+
+Para todos os agentes: testes com `VITEST_MAX_WORKERS=6 nice -n 19`, uma suíte por vez, sem carga artificial. E2E na máquina só dos
+arquivos afetados (`.claude/rules/testing.md`). Antes de mutar, commit ou cópia do arquivo; nunca `git checkout` sobre trabalho não
+commitado. Nenhum texto de terceiros nem dado pessoal. Tela nova tem e2e com o console vigiado desde a primeira tarefa de tela
+(lição da 1.6).
+
+Situação: aguardando o "sim" do dono no plano.
+
+## Fase 1: escuta e Praticar
+
+- [ ] **T01** Regra pura da passada em `src/domain` (trechos tocados, duração, 80%).
+  · feito quando: casos de borda cobertos e mutação manual derruba os testes · prova: C-01
+- [ ] **T02** Migração (`listen`, `default_playback_rate`), server function de gravar escuta e leitura das escutas no texto.
+  · feito quando: banco cobre duplicada, outra conta, apagado e futuro · prova: C-02
+- [ ] **T03** Fila de escutas no aparelho: envio, reenvio, por conta, contador otimista.
+  · feito quando: DOM cobre rede fora, recarregar e troca de conta · prova: C-03
+- [ ] **T04** Tela Praticar: texto, karaokê, clique, barra de frases, laço, velocidade, teclado, seletor de modos (também no Desvendar).
+  · feito quando: confere com o protótipo e o e2e vigia o console · prova: C-05 a C-08, C-10
+- [ ] **T05** Passada e escuta na tela: medir pelo elemento de áudio, contar no fim, tela bloqueada, estados incompletos, falha e demora.
+  · feito quando: mutações derrubam os testes de contagem · prova: C-04, C-09, C-11, C-12
+- [ ] **T06** E2E do Praticar (`praticar*.e2e.ts`): dois usuários, rede fora, aba escondida, 200 frases; tabela dos e2e. PR em
+  rascunho.
+  · feito quando: CI do rascunho verde · prova: C-03 a C-12
+- [ ] **T07** Verificação da fase 1, com mutação.
+
+## Fase 2: o que lê as escutas e Ajustes
+
+- [ ] **T08** Detalhe: "Praticar" e contador. Lista: contador, "Estudados recentemente". Seed com escutas.
+  · feito quando: confere com o protótipo · prova: C-13, C-14, C-17
+- [ ] **T09** Apagar só sem escuta: servidor na transação, menu desligado com o motivo.
+  · feito quando: banco e e2e de duas abas · prova: C-15
+- [ ] **T10** Ajustes: velocidade padrão.
+  · feito quando: salva sozinha e vale no Praticar · prova: C-16
+- [ ] **T11** E2E da fase 2 e capturas.
+  · feito quando: CI do PR verde · prova: C-13 a C-19
+- [ ] **T12** Verificação da fase 2, com mutação.
+
+## Fechamento
+
+- [ ] **T13** Conformance (Haiku) e percurso no navegador sobre o build (orquestrador): 1280 e 390 px, claro e escuro, teclado, falha
+  de rede, aba escondida e console.
+  · feito quando: achados corrigidos e reverificados, ou em "Limites" · prova: C-20
+- [ ] **T14** Lições, backlog, `pnpm gate:all`, `gitleaks git --redact` e PR com CI verde. Merge só com o "sim" do dono; depois, apagar a
+  branch local e a remota.
+
+## Checagens
+
+| Critério | Prova | Estado |
+|---|---|---|
+| C-01 a C-12 | unitário, banco, DOM e `e2e/praticar*.e2e.ts`; verificação da fase 1 com mutação | pendente |
+| C-13 a C-19 | banco, DOM e e2e da lista, do Detalhe e de Ajustes; verificação da fase 2 com mutação | pendente |
+| C-20 | gate em cada commit; `gate:all`; CI do PR; percurso no build | pendente |
+
+## Despachos
+
+- (vazio)
