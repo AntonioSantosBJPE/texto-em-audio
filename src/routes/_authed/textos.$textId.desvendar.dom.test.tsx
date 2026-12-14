@@ -721,6 +721,58 @@ describe('C-14: corridas com a URL do áudio pendente', () => {
   });
 });
 
+describe('C-14: a frase ou a variante muda por fora do app (a URL anda antes da tela, outra aba)', () => {
+  const twoVariants = () => study({ variants: [variant(1), variant(2, { label: 'Outra' })] });
+  const navigateTo = (router: Awaited<ReturnType<typeof open>>['router'], search: object) =>
+    act(async () => {
+      await router.navigate({ to: '/textos/$textId/desvendar', params: { textId: TEXT_ID }, search } as never);
+    });
+
+  it('a URL troca a frase sem passar pelos botões: o som que tocava para', async () => {
+    const user = userEvent.setup();
+    const { router } = await open();
+    await user.click(listenButton());
+    rig.element.loaded();
+    rig.element.startPlayback();
+    await act(settle);
+    expect(getPlayer()?.getSnapshot()).toMatchObject({ status: 'playing', clip: true });
+    await navigateTo(router, { frase: 2 });
+    expect(sentenceText()).toBe('Original 2');
+    expect(rig.element.paused).toBe(true);
+    expect(getPlayer()?.getSnapshot()).toMatchObject({ status: 'paused', clip: false });
+  });
+
+  it('a URL troca a frase com a resposta pendente: nada toca quando ela chega', async () => {
+    const user = userEvent.setup();
+    const { router } = await open();
+    const slow = rig.hold();
+    await user.click(listenButton());
+    expect(getPlayer()?.getSnapshot().status).toBe('loading');
+    await navigateTo(router, { frase: 2 });
+    await act(async () => {
+      slow.release([audio(variantId(1), { textId: TEXT_ID })]);
+      await settle();
+    });
+    rig.element.loaded();
+    expect(rig.element.playCalls).toBe(0);
+    expect(getPlayer()?.getSnapshot().clip).toBe(false);
+  });
+
+  it('a variante muda (a tela se refaz): o som que tocava para', async () => {
+    const user = userEvent.setup();
+    const { router } = await open(twoVariants());
+    await user.click(listenButton());
+    rig.element.loaded();
+    rig.element.startPlayback();
+    await act(settle);
+    expect(getPlayer()?.getSnapshot()).toMatchObject({ status: 'playing', clip: true });
+    await navigateTo(router, { variante: variantId(2) });
+    await screen.findByText('Original 1', { selector: 'p' });
+    expect(getPlayer()?.getSnapshot().clip).toBe(false);
+    expect(rig.element.paused).toBe(true);
+  });
+});
+
 describe('C-15: entrar com outro áudio tocando', () => {
   const OTHER = variantId(7);
   async function playOther() {
@@ -755,6 +807,30 @@ describe('C-15: entrar com outro áudio tocando', () => {
       await router.navigate({ to: '/textos' });
     });
     expect(getPlayer()?.getSnapshot()).toMatchObject({ status: 'paused', variantId: OTHER });
+  });
+
+  it('entrar com o outro áudio ainda carregando também pausa', async () => {
+    rig = createRig([
+      audio(OTHER, { textId: 'outro-texto', title: 'Outro texto' }),
+      audio(variantId(1), { textId: TEXT_ID }),
+    ]);
+    configurePlayer(rig.fetchPlayable, { ...rig.deps });
+    const player = getPlayer();
+    player?.signIn('usuario-1');
+    await act(async () => {
+      player?.prepare(OTHER);
+      await settle();
+      player?.play([OTHER]);
+      await settle();
+    });
+    expect(player?.getSnapshot().status).toBe('loading');
+    const before = rig.element.playCalls;
+    await open();
+    expect(getPlayer()?.getSnapshot().status).toBe('paused');
+    rig.element.loaded();
+    await act(settle);
+    expect(rig.element.playCalls).toBe(before);
+    expect(getPlayer()?.getSnapshot().status).not.toBe('playing');
   });
 
   it('com nada tocando, entrar não mexe no áudio', async () => {

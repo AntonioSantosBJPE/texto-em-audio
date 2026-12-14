@@ -56,6 +56,11 @@ export function useSentenceAudio(variant: StudyVariant, sentence: StudySentence)
   const active = mine && player.clip;
   const slow = useAfter(active && player.status === 'loading', BUSY_AFTER_MS);
 
+  // O trecho é desta frase: quando a frase exibida muda de fato (a URL pode andar antes da tela, e a tela troca sozinha de
+  // variante) ou a tela sai, o som para, venha a troca de onde vier.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: o efeito só deve rodar quando a frase ou a variante mudam
+  useEffect(() => stopClip, [sentence.id, variant.id]);
+
   const listen = useCallback(() => {
     if (reason !== null || startMs === null || endMs === null) return;
     setPickedId(sentence.id);
