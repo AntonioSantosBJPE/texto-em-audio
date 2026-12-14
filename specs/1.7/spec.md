@@ -101,7 +101,7 @@ passada completa vira uma escuta guardada no servidor, que aparece no Praticar, 
 - **C-03** Fila: escuta com a rede fora aparece no contador, é enviada quando a rede volta e uma vez só; recarregar com a fila cheia
   envia; outra conta não envia a fila da anterior (DOM e e2e).
 - **C-04** Praticar de ponta a ponta: tocar até o fim conta uma escuta no banco e no topo; a 0,75× também; com a maior parte pulada, não
-  conta; com o laço ligado o tempo todo, não conta (e2e com o áudio curto do seed).
+  conta; com o laço ligado o tempo todo, não conta; laço ligado só no meio, conta (D16) (e2e com o áudio curto do seed).
 - **C-05** Karaokê: a frase que toca fica destacada e acompanha o áudio com folga de 100 ms; clicar numa frase e na barra pula e toca;
   frase sem tempo não acende nem é clicável (e2e).
 - **C-06** Laço: repete a frase; anterior, próxima e clique levam o laço; desligar segue o texto (e2e).
