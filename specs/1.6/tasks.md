@@ -29,11 +29,11 @@ Situação: plano aprovado pelo dono em 11/12/2026; fase 1 em andamento.
 
 ## Fase 2: Desvendar
 
-- [ ] **T08** Modo foco na casca: rota que esconde menu, barra e mini-player, pronta para a 1.7 e a 1.8.
+- [x] **T08** Modo foco na casca: rota que esconde menu, barra e mini-player, pronta para a 1.7 e a 1.8.
   · feito quando: o cadastro e a marcação continuam iguais · prova: C-19
-- [ ] **T09** Tela Desvendar: frase, tradução, nota, lista, fim, URL e atalhos.
+- [x] **T09** Tela Desvendar: frase, tradução, nota, lista, fim, URL e atalhos.
   · feito quando: confere com o protótipo · prova: C-11, C-12, C-16, C-17, C-18
-- [ ] **T10** Áudio: ouvir a frase, parar ao trocar e ao sair, pausar ao entrar, corridas, falha e demora.
+- [x] **T10** Áudio: ouvir a frase, parar ao trocar e ao sair, pausar ao entrar, corridas, falha e demora.
   · feito quando: mutações derrubam os testes de corrida · prova: C-13, C-14, C-15, C-21
 - [ ] **T11** E2E do Desvendar (`desvendar*.e2e.ts`): duas abas, dois usuários, foco, axe, 200 frases; tabela dos e2e e capturas.
   · feito quando: CI do PR verde · prova: C-20, C-22 a C-25

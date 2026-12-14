@@ -354,7 +354,7 @@ describe('C-18: estados', () => {
 
   it('título e número aparecem; a lista tem todas as frases, com a atual marcada', async () => {
     await open(study(), `${base}?frase=2`);
-    expect(screen.getByText(/#02 · /)).toBeTruthy();
+    expect(screen.getByText(/#002 · /)).toBeTruthy();
     const list = within(screen.getByRole('complementary', { name: 'Frases' }));
     expect(list.getAllByRole('button')).toHaveLength(4);
     expect(list.getByRole('button', { name: /Original 2/ }).getAttribute('aria-current')).toBe('true');

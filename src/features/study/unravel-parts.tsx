@@ -72,7 +72,8 @@ export function TopBar({
       </Link>
       <div className="flex min-w-0 flex-1 flex-col text-center desk:flex-row desk:items-baseline desk:gap-2.5 desk:text-left">
         <small className="block truncate font-mono text-[10.5px] font-medium text-muted-foreground uppercase desk:order-last desk:text-[11px]">
-          #{pad(number)} · <span className="max-desk:hidden">Desvendar{variantLabel === '' ? '' : ' · '}</span>
+          #{String(number).padStart(3, '0')} ·{' '}
+          <span className="max-desk:hidden">Desvendar{variantLabel === '' ? '' : ' · '}</span>
           {variantLabel}
         </small>
         <h1 lang={language} className="m-0 truncate font-read text-[15px] leading-tight font-medium desk:text-[17px]">
@@ -215,7 +216,7 @@ export function StepButtons({
   onNext: () => void;
 }) {
   return (
-    <div className="sticky bottom-0 mt-auto flex items-center gap-2 border-t border-border bg-card px-4 pt-3 pb-5 desk:static desk:mt-6 desk:justify-end desk:gap-1.5 desk:border-0 desk:bg-transparent desk:p-0">
+    <div className="sticky bottom-0 mt-auto flex max-desk:-mx-5 items-center gap-2 border-t border-border bg-card px-4 pt-3 pb-5 desk:static desk:mt-6 desk:justify-end desk:gap-1.5 desk:border-0 desk:bg-transparent desk:p-0">
       <Button
         type="button"
         variant="ghost"
