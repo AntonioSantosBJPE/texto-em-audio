@@ -12,7 +12,6 @@ import { getPlayer } from '@/shared/audio/player';
 import { usePlayerState } from '@/shared/audio/use-player';
 import { cameFromList } from '@/shared/lib/history-state';
 import { LANGUAGE_LABELS } from '@/shared/lib/language-labels';
-import { Button } from '@/shared/ui/button';
 import {
   BackLink,
   DetailHeader,
@@ -26,6 +25,7 @@ import {
   VariantTabs,
 } from './detail-parts';
 import { DetailNotFound } from './detail-states';
+import { PlayFailure } from './play-failure';
 import { studyTextQueryOptions } from './queries';
 
 function needOf(variant: StudyVariant): Need | null {
@@ -48,29 +48,6 @@ function sentenceViews(variant: StudyVariant): SentenceView[] {
     // O motor só toca trecho com fim depois do início; sem áudio não há o que tocar.
     playable: hasAudio && sentence.startMs !== null && sentence.endMs !== null && sentence.endMs > sentence.startMs,
   }));
-}
-
-// Falhou ao tocar a frase: o aviso fica no alto da lista e o resto da tela continua.
-function PlayFailure({ missing, onRetry }: { missing: boolean; onRetry: () => void }) {
-  return (
-    <div
-      role="alert"
-      className="mb-2 flex flex-wrap items-center justify-between gap-2.5 rounded-[10px] border border-destructive/45 px-3 py-[9px] text-[13.5px]"
-    >
-      {missing ? (
-        <span>
-          <b>Este áudio não existe mais.</b> Envie outro na edição do texto.
-        </span>
-      ) : (
-        <>
-          <span>Não foi possível tocar. Confira a conexão.</span>
-          <Button variant="outline" size="sm" className="max-desk:min-h-11" onClick={onRetry}>
-            Tentar de novo
-          </Button>
-        </>
-      )}
-    </div>
-  );
 }
 
 function StudyDetail({ text, variante }: { text: StudyText; variante: string | undefined }) {

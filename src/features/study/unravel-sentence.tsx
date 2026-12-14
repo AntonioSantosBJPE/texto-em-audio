@@ -1,5 +1,6 @@
 import { Eye, EyeOff, Volume2 } from 'lucide-react';
 import { type ReactNode, useId, useRef } from 'react';
+import { usePlayerPosition } from '@/shared/audio/use-player';
 import { MarkdownNotes } from '@/shared/components/markdown-notes';
 import { useCssVar } from '@/shared/lib/use-css-var';
 import { cn } from '@/shared/lib/utils';
@@ -7,7 +8,11 @@ import { Button } from '@/shared/ui/button';
 
 // A barra fina sob a frase: acompanha o trecho que toca. A cor e a largura vão por classe e variável CSS, nunca por `style=`
 // (a CSP `style-src 'self'` barra o atributo vindo do HTML do servidor).
-export function ClipBar({ percent }: { percent: number }) {
+function ClipBar({ clip }: { clip: ClipView }) {
+  const position = usePlayerPosition(100);
+  const length = clip.endMs - clip.startMs;
+  const percent =
+    clip.playing && length > 0 ? Math.min(100, Math.max(0, ((position - clip.startMs) / length) * 100)) : 0;
   const ref = useRef<HTMLElement>(null);
   useCssVar(ref, '--clip', `${percent}%`);
   return (
@@ -26,9 +31,11 @@ export type ListenView = {
   onListen: () => void;
   // O aviso de falha ou de áudio apagado, quando houver.
   alert: ReactNode;
-  // Percentual do trecho já tocado (0 quando não toca).
-  percent: number;
+  clip: ClipView;
 };
+
+// O trecho da frase e se ele está tocando: a barra sob a frase acompanha.
+export type ClipView = { startMs: number; endMs: number; playing: boolean };
 
 export type SentenceView = {
   original: string;
@@ -64,7 +71,7 @@ export function SentencePanel({
       >
         {sentence.original}
       </p>
-      <ClipBar percent={listen.percent} />
+      <ClipBar clip={listen.clip} />
       <div className="mb-3.5 flex flex-wrap gap-2">
         <Button
           type="button"

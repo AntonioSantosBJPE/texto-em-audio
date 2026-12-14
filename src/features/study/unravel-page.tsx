@@ -12,6 +12,7 @@ import {
 } from '@/domain/study';
 import { useStableCallback } from '@/shared/lib/use-stable-callback';
 import { DetailNotFound } from './detail-states';
+import { PlayFailure } from './play-failure';
 import { studyTextQueryOptions } from './queries';
 import {
   EndPanel,
@@ -25,7 +26,7 @@ import {
 } from './unravel-parts';
 import { SentencePanel } from './unravel-sentence';
 import { FocusFrame } from './unravel-states';
-import { useSentenceAudio } from './use-sentence-audio';
+import { useScreenAudio, useSentenceAudio } from './use-sentence-audio';
 import { useUnravelKeys } from './use-unravel-keys';
 
 type FocusTarget = 'end' | 'listen';
@@ -72,8 +73,10 @@ function Session({
     latest.current = index;
   }, [index]);
 
+  const { stop } = audio;
   function goTo(next: number) {
     latest.current = next;
+    stop();
     setEnded(false);
     void navigate({
       to: '/textos/$textId/desvendar',
@@ -92,6 +95,7 @@ function Session({
       return;
     }
     focusAfter.current = 'end';
+    stop();
     setEnded(true);
   });
   const previous = useStableCallback(() => {
@@ -165,10 +169,13 @@ function Session({
                   }}
                   listen={{
                     blockedReason: audio.reason,
-                    busy: false,
+                    busy: audio.busy,
                     onListen: audio.listen,
-                    alert: null,
-                    percent: 0,
+                    alert:
+                      audio.failed || audio.missing ? (
+                        <PlayFailure missing={audio.missing} onRetry={audio.retry} className="mb-3.5" />
+                      ) : null,
+                    clip: { startMs: sentence.startMs ?? 0, endMs: sentence.endMs ?? 0, playing: audio.playing },
                   }}
                   revealed={revealedId === sentence.id}
                   onToggleReveal={toggleReveal}
@@ -245,6 +252,7 @@ export function UnravelPage({
   frase: number | undefined;
 }) {
   const { data } = useSuspenseQuery(studyTextQueryOptions(textId));
+  useScreenAudio();
   if (data.status === 'not-found') {
     return (
       <FocusFrame>

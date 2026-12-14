@@ -560,3 +560,294 @@ describe('axe', () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 });
+
+describe('C-13: "Ouvir" toca a frase e para no fim', () => {
+  async function ready() {
+    rig.element.loaded();
+    await act(settle);
+  }
+  const isPlaying = () => getPlayer()?.getSnapshot().status === 'playing';
+
+  it('toca do início da frase e para no fim dela; a barra acompanha e zera', async () => {
+    const user = userEvent.setup();
+    await open(study(), `${base}?frase=2`);
+    await user.click(listenButton());
+    await ready();
+    rig.element.startPlayback();
+    await act(settle);
+    expect(rig.element.currentTime).toBe(2);
+    expect(getPlayer()?.getSnapshot()).toMatchObject({ clip: true, variantId: variantId(1), status: 'playing' });
+    // Passou do fim da frase (4 s): para sozinho.
+    rig.element.currentTime = 4.1;
+    rig.fireTimeouts();
+    rig.runFrame();
+    await act(settle);
+    expect(getPlayer()?.getSnapshot()).toMatchObject({ clip: false, status: 'paused' });
+    expect(rig.element.paused).toBe(true);
+  });
+
+  it('apertar de novo recomeça a frase, sem pedir o áudio outra vez', async () => {
+    const user = userEvent.setup();
+    await open(study(), `${base}?frase=2`);
+    await user.click(listenButton());
+    await ready();
+    rig.element.startPlayback();
+    await act(settle);
+    rig.element.currentTime = 3.4;
+    await user.click(listenButton());
+    await act(settle);
+    expect(rig.element.currentTime).toBe(2);
+    expect(rig.fetchPlayable).toHaveBeenCalledTimes(1);
+    expect(getPlayer()?.getSnapshot().clip).toBe(true);
+  });
+
+  it('trocar de frase tocando para o som, e a frase nova não toca sozinha', async () => {
+    const user = userEvent.setup();
+    await open();
+    await user.click(listenButton());
+    await ready();
+    rig.element.startPlayback();
+    await act(settle);
+    expect(isPlaying()).toBe(true);
+    await user.click(next());
+    await screen.findByText('Original 2', { selector: 'p' });
+    expect(rig.element.paused).toBe(true);
+    expect(getPlayer()?.getSnapshot()).toMatchObject({ clip: false, status: 'paused' });
+    expect(rig.element.playCalls).toBe(1);
+  });
+
+  it('sair da tela tocando para o som', async () => {
+    const user = userEvent.setup();
+    const { router } = await open();
+    await user.click(listenButton());
+    await ready();
+    rig.element.startPlayback();
+    await act(settle);
+    await act(async () => {
+      await router.navigate({ to: '/textos' });
+    });
+    expect(await screen.findByText('Lista')).toBeTruthy();
+    expect(rig.element.paused).toBe(true);
+    expect(getPlayer()?.getSnapshot().status).not.toBe('playing');
+    expect(getPlayer()?.getSnapshot().clip).toBe(false);
+  });
+
+  it('terminar (painel de fim) tocando também para o som', async () => {
+    const user = userEvent.setup();
+    await open(study(), `${base}?frase=4`);
+    await user.click(listenButton());
+    await ready();
+    rig.element.startPlayback();
+    await act(settle);
+    await user.click(next());
+    expect(screen.getByText(/chegou ao fim/)).toBeTruthy();
+    expect(rig.element.paused).toBe(true);
+  });
+});
+
+describe('C-14: corridas com a URL do áudio pendente', () => {
+  const settled = (ms = 0) => act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+
+  it('trocar de frase e ouvir outra: com a primeira resposta pendente, só a última toca', async () => {
+    const user = userEvent.setup();
+    await open();
+    const slow = rig.hold();
+    await user.click(listenButton());
+    expect(getPlayer()?.getSnapshot()).toMatchObject({ status: 'loading', clip: true });
+    await user.click(next());
+    await screen.findByText('Original 2', { selector: 'p' });
+    await user.click(listenButton());
+    expect(rig.element.playCalls).toBe(0);
+    await act(async () => {
+      slow.release([audio(variantId(1), { textId: TEXT_ID })]);
+      await settle();
+    });
+    rig.element.loaded();
+    expect(rig.element.playCalls).toBe(1);
+    expect(rig.element.currentTime).toBe(2);
+    rig.element.startPlayback();
+    await settled();
+    expect(getPlayer()?.getSnapshot()).toMatchObject({ status: 'playing', clip: true });
+  });
+
+  it('trocar de frase sem ouvir outra: a resposta atrasada da frase anterior não toca', async () => {
+    const user = userEvent.setup();
+    await open();
+    const slow = rig.hold();
+    await user.click(listenButton());
+    await user.click(next());
+    await screen.findByText('Original 2', { selector: 'p' });
+    await act(async () => {
+      slow.release([audio(variantId(1), { textId: TEXT_ID })]);
+      await settle();
+    });
+    rig.element.loaded();
+    expect(rig.element.playCalls).toBe(0);
+    expect(getPlayer()?.getSnapshot()).toMatchObject({ status: 'paused', clip: false });
+  });
+
+  it('sair da tela com a resposta pendente: nada toca quando ela chega', async () => {
+    const user = userEvent.setup();
+    const { router } = await open();
+    const slow = rig.hold();
+    await user.click(listenButton());
+    expect(getPlayer()?.getSnapshot().status).toBe('loading');
+    await act(async () => {
+      await router.navigate({ to: '/textos' });
+    });
+    expect(await screen.findByText('Lista')).toBeTruthy();
+    await act(async () => {
+      slow.release([audio(variantId(1), { textId: TEXT_ID })]);
+      await settle();
+    });
+    rig.element.loaded();
+    expect(rig.element.playCalls).toBe(0);
+    expect(getPlayer()?.getSnapshot().status).not.toBe('playing');
+  });
+
+  it('terminar com a resposta pendente: nada toca quando ela chega', async () => {
+    const user = userEvent.setup();
+    await open(study(), `${base}?frase=4`);
+    const slow = rig.hold();
+    await user.click(listenButton());
+    await user.click(next());
+    await act(async () => {
+      slow.release([audio(variantId(1), { textId: TEXT_ID })]);
+      await settle();
+    });
+    rig.element.loaded();
+    expect(rig.element.playCalls).toBe(0);
+  });
+});
+
+describe('C-15: entrar com outro áudio tocando', () => {
+  const OTHER = variantId(7);
+  async function playOther() {
+    rig = createRig([
+      audio(OTHER, { textId: 'outro-texto', title: 'Outro texto' }),
+      audio(variantId(1), { textId: TEXT_ID }),
+    ]);
+    configurePlayer(rig.fetchPlayable, { ...rig.deps });
+    const player = getPlayer();
+    player?.signIn('usuario-1');
+    await act(async () => {
+      player?.prepare(OTHER);
+      await settle();
+      player?.play([OTHER]);
+      rig.element.loaded();
+      rig.element.startPlayback();
+      await settle();
+    });
+    rig.element.advance(12.5);
+    expect(player?.getSnapshot().status).toBe('playing');
+  }
+  const saved = () =>
+    JSON.parse(rig.storage.data.get('texto-em-audio:player') ?? rig.storage.data.values().next().value ?? 'null');
+
+  it('pausa ao entrar e guarda o ponto; o áudio continua carregado para o mini-player voltar ao sair', async () => {
+    await playOther();
+    const { router } = await open();
+    expect(rig.element.paused).toBe(true);
+    expect(getPlayer()?.getSnapshot()).toMatchObject({ status: 'paused', variantId: OTHER, clip: false });
+    expect(saved()).toMatchObject({ variantIds: [OTHER], positionMs: 12_500 });
+    await act(async () => {
+      await router.navigate({ to: '/textos' });
+    });
+    expect(getPlayer()?.getSnapshot()).toMatchObject({ status: 'paused', variantId: OTHER });
+  });
+
+  it('com nada tocando, entrar não mexe no áudio', async () => {
+    await open();
+    expect(getPlayer()?.getSnapshot().status).toBe('empty');
+    expect(rig.element.pauseCalls).toBe(0);
+  });
+
+  it('o aviso de não encontrado e o de falha também pausam (nenhuma tela do modo foco deixa som sem botão)', async () => {
+    await playOther();
+    server.getStudyText.mockResolvedValue({ status: 'not-found' });
+    await renderAt(base);
+    expect(rig.element.paused).toBe(true);
+  });
+});
+
+describe('C-21: áudio falhando, demorando e apagado', () => {
+  it('falhou: aviso, o resto da tela continua e "Tentar de novo" toca a frase, com o foco em "Ouvir"', async () => {
+    const user = userEvent.setup();
+    await open(study(), `${base}?frase=2`);
+    rig.failNextFetch();
+    await user.click(listenButton());
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Não foi possível tocar. Confira a conexão.');
+    await user.click(showButton());
+    expect(isInaccessible(translation())).toBe(false);
+    await user.click(within(alert).getByRole('button', { name: 'Tentar de novo' }));
+    rig.element.loaded();
+    rig.element.startPlayback();
+    await act(settle);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(rig.element.currentTime).toBe(2);
+    expect(getPlayer()?.getSnapshot()).toMatchObject({ status: 'playing', clip: true });
+    expect(document.activeElement).toBe(listenButton());
+  });
+
+  it('o aviso some ao trocar de frase, e trocar de frase continua possível com ele na tela', async () => {
+    const user = userEvent.setup();
+    await open();
+    rig.failNextFetch();
+    await user.click(listenButton());
+    await screen.findByRole('alert');
+    await user.click(next());
+    expect(await screen.findByText('Original 2', { selector: 'p' })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    await user.click(previous());
+    await screen.findByText('Original 1', { selector: 'p' });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('demorando: "Carregando…" só depois de 0,3 s; o resto da tela continua; ao chegar volta a "Ouvir"', async () => {
+    const user = userEvent.setup();
+    await open();
+    const slow = rig.hold();
+    await user.click(listenButton());
+    expect(listenButton().textContent).toBe('Ouvir');
+    expect(listenButton().getAttribute('aria-busy')).toBeNull();
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 380)));
+    expect(listenButton().textContent).toBe('Carregando…');
+    expect(listenButton().getAttribute('aria-busy')).toBe('true');
+    await user.click(showButton());
+    expect(isInaccessible(translation())).toBe(false);
+    await act(async () => {
+      slow.release([audio(variantId(1), { textId: TEXT_ID })]);
+      await settle();
+    });
+    rig.element.loaded();
+    rig.element.startPlayback();
+    await act(settle);
+    expect(listenButton().textContent).toBe('Ouvir');
+    expect(listenButton().getAttribute('aria-busy')).toBeNull();
+  });
+
+  it('áudio que chega logo nunca mostra "Carregando…"', async () => {
+    const user = userEvent.setup();
+    await open();
+    await user.click(listenButton());
+    rig.element.loaded();
+    rig.element.startPlayback();
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 380)));
+    expect(listenButton().textContent).toBe('Ouvir');
+  });
+
+  it('áudio apagado: aviso sem "Tentar de novo" (como no Detalhe), que some ao trocar de frase', async () => {
+    const user = userEvent.setup();
+    rig = createRig([]);
+    configurePlayer(rig.fetchPlayable, { ...rig.deps });
+    await open();
+    await user.click(listenButton());
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Este áudio não existe mais.');
+    expect(within(alert).queryByRole('button')).toBeNull();
+    await user.click(next());
+    await screen.findByText('Original 2', { selector: 'p' });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
