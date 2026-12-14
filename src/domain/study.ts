@@ -90,6 +90,9 @@ export type StudyVariant = {
   sentences: StudySentence[];
 };
 
+// As escutas do texto, somando as variantes (ideia §2): o total e a divisão por fase, na ordem das fases, só com as que têm escuta.
+export type StudyListens = { total: number; byPhase: { phase: Phase; count: number }[] };
+
 // Tudo o que o Detalhe e o Desvendar mostram de um texto, de uma vez só.
 export type StudyText = {
   id: string;
@@ -102,6 +105,7 @@ export type StudyText = {
   notes: string;
   tags: string[];
   archived: boolean;
+  listens: StudyListens;
   variants: StudyVariant[];
 };
 

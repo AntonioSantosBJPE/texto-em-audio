@@ -4,6 +4,9 @@
 
 export const LISTEN_COVERAGE_PERCENT = 80;
 
+// O horário da escuta vem do aparelho; o servidor recusa o que passa disto no futuro (arquitetura §5).
+export const LISTEN_FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
+
 // Trecho do áudio que tocou, em ms do áudio (não do relógio). `endMs` é exclusivo.
 export type PlayedSpan = { startMs: number; endMs: number };
 

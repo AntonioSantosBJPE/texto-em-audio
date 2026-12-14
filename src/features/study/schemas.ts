@@ -18,3 +18,12 @@ const sentenceSearch = z
   .catch(undefined);
 
 export const unravelSearch = z.object({ variante: variantSearch, frase: sentenceSearch });
+
+// A escuta que o aparelho guarda e envia (spec 1.7, D6). O ID é do aparelho (UUID v7); o horário é o do aparelho, e o
+// servidor confere que não passa de 5 min no futuro. `phase`, `source` e `userId` nunca vêm do cliente.
+export const recordListenInput = z.strictObject({
+  id: z.uuid({ version: 'v7' }),
+  textId: z.uuid(),
+  variantId: z.uuid(),
+  listenedAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
+});

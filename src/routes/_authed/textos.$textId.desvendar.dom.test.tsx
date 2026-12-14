@@ -58,6 +58,7 @@ function study(overrides: Partial<StudyText> = {}): StudyText {
     notes: '',
     tags: [],
     archived: false,
+    listens: { total: 0, byPhase: [] },
     variants: [variant(1)],
     ...overrides,
   };

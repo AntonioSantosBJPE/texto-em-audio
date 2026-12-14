@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { check, doublePrecision, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { user } from './auth';
 
 // Sem linha, valem os padrões do domínio; a linha nasce no primeiro salvamento.
@@ -13,6 +13,8 @@ export const userSettings = pgTable(
     defaultTranslationLanguage: text('default_translation_language').notNull().default('pt-BR'),
     dailyGoalMinutes: integer('daily_goal_minutes').notNull().default(20),
     markOffsetMs: integer('mark_offset_ms').notNull().default(150),
+    // Velocidade com que o Praticar abre (spec 1.7, D10); 0,5, 0,75, 0,9, 1 ou 1,25.
+    defaultPlaybackRate: doublePrecision('default_playback_rate').notNull().default(1),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .defaultNow()
@@ -24,6 +26,7 @@ export const userSettings = pgTable(
       'user_settings_mark_offset_check',
       sql`${table.markOffsetMs} between 0 and 500 and ${table.markOffsetMs} % 25 = 0`,
     ),
+    check('user_settings_playback_rate_check', sql`${table.defaultPlaybackRate} in (0.5, 0.75, 0.9, 1, 1.25)`),
   ],
 );
 

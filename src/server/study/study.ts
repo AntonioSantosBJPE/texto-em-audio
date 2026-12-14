@@ -1,8 +1,8 @@
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, count, eq, inArray } from 'drizzle-orm';
 import { isLanguage } from '@/domain/settings';
 import type { StudySentence, StudyTextResult, StudyVariant } from '@/domain/study';
 import { PHASES } from '@/domain/texts';
-import { audioFile, sentence, tag, textTable, textTag, textVariant } from '../db/schema';
+import { audioFile, listen, sentence, tag, textTable, textTag, textVariant } from '../db/schema';
 import type { Executor } from '../texts/texts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -52,6 +52,16 @@ export async function readStudyText(db: Executor, userId: string, id: string): P
     .where(eq(textTag.textId, row.id))
     .orderBy(asc(textTag.position));
 
+  const listenRows = await db
+    .select({ phase: listen.phase, count: count() })
+    .from(listen)
+    .where(and(eq(listen.textId, row.id), eq(listen.userId, userId)))
+    .groupBy(listen.phase);
+  const byPhase = PHASES.flatMap((candidate) => {
+    const found = listenRows.find((item) => item.phase === candidate);
+    return found ? [{ phase: candidate, count: found.count }] : [];
+  });
+
   const variants = variantRows.map((variant): StudyVariant => {
     // Áudio pronto sempre tem duração (check do banco); pendente fica sem.
     const ready = variant.audioDurationMs !== null;
@@ -88,6 +98,7 @@ export async function readStudyText(db: Executor, userId: string, id: string): P
       notes: row.notes,
       tags: tagRows.map((item) => item.name),
       archived: row.archivedAt !== null,
+      listens: { total: byPhase.reduce((sum, item) => sum + item.count, 0), byPhase },
       variants,
     },
   };
