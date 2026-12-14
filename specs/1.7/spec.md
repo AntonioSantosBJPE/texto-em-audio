@@ -4,7 +4,7 @@ Porte: grande (o backlog dizia médio) · Cumpre: arquitetura.md §2 (`listen`, 
 §3 (Reprodução, Escuta), §4 (Estado, otimista no contador), §5 (Gravação) e ideia.md §3 (Praticar, Contagem) · Protótipos:
 `design/telas/hoje-praticar.html`, `design/telas/detalhe-texto.html` e `design/telas/textos-login-ajustes.html`, blocos "Entrega 1.7"
 
-Situação: aguardando o dono (protótipos, spec, plano e as recomendações D1 a D18).
+Situação: aprovada pelo dono em 14/12/2026 (protótipos, spec, plano e as recomendações D1 a D18; "Praticar" abaixo da ação principal no celular).
 
 ## Objetivo
 
@@ -72,7 +72,7 @@ passada completa vira uma escuta guardada no servidor, que aparece no Praticar, 
 
 ### Detalhe
 
-- Ganha "Praticar" ao lado da ação principal (desligado sem áudio, com o motivo) e o contador de escutas (D7). A ação principal não
+- Ganha "Praticar" ao lado da ação principal no computador e abaixo dela no celular (desligado sem áudio, com o motivo) e o contador de escutas (D7). A ação principal não
   muda: a fase continua "Novo" até a 1.8.
 
 ### Lista de Textos

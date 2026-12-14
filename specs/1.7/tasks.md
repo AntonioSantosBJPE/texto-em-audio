@@ -9,7 +9,7 @@ arquivos afetados (`.claude/rules/testing.md`). Antes de mutar, commit ou cópia
 commitado. Nenhum texto de terceiros nem dado pessoal. Tela nova tem e2e com o console vigiado desde a primeira tarefa de tela
 (lição da 1.6).
 
-Situação: aguardando o "sim" do dono no plano.
+Situação: plano aprovado pelo dono em 14/12/2026; fase 1 em andamento.
 
 ## Fase 1: escuta e Praticar
 
@@ -58,4 +58,4 @@ Situação: aguardando o "sim" do dono no plano.
 
 ## Despachos
 
-- (vazio)
+- 14/12: T01 a T03 ao implementer (Sonnet)
