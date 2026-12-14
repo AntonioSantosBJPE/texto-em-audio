@@ -44,7 +44,7 @@ Situação: plano aprovado pelo dono em 11/12/2026; fase 1 em andamento.
 - [x] **T13** Conformance (Haiku) e percurso no navegador sobre o build, em `http://localhost:45173` (orquestrador): 1280 e 390 px, claro
   e escuro, teclado, falha de rede e console.
   · feito quando: achados corrigidos e reverificados, ou em "Limites" · prova: C-26
-- [ ] **T14** Lições, backlog, `pnpm gate:all`, `gitleaks git --redact` e PR com CI verde. Merge só com o "sim" do dono; depois, apagar a
+- [x] **T14** Lições, backlog, `pnpm gate:all`, `gitleaks git --redact` e PR com CI verde. Merge só com o "sim" do dono; depois, apagar a
   branch local e a remota.
 
 ## Checagens
@@ -71,4 +71,4 @@ Situação: plano aprovado pelo dono em 11/12/2026; fase 1 em andamento.
   ordem dos títulos das notas e o separador solto no cabeçalho do celular; a conformance, o ícone da tradução. Corrigidos em `c493cb9`,
   reverificados. Textos fora do protótipo mantidos e levados ao dono: "Você chegou ao fim da única frase" e o aviso de áudio apagado
   (o mesmo da marcação)
-- 14/12: T14: lições, `gate:all`, PR
+- 14/12: T14: lições, `gate:all`, PR #23 com CI verde; regra nova de animação em `testing.md` com o ok do dono; merge com o "sim" do dono
