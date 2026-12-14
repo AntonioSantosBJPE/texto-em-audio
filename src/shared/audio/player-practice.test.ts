@@ -181,6 +181,21 @@ describe('o que tocou, medido pelo elemento de áudio', () => {
     expect(seen).toEqual([played.length]);
   });
 
+  // Mantido o `recordPlayed` do `ended`: um navegador que o emitisse sem `pause` antes perderia o trecho final.
+  it('um `ended` sem `pause` antes ainda conta o trecho final', async () => {
+    const { engine, el, played } = await listening();
+    const seen: number[] = [];
+    engine.playFrom(35_500, { onReached: () => seen.push(played.length) });
+    el.startPlayback();
+    play(el, 0.25);
+    const before = played.length;
+    el.currentTime = 36;
+    el.emit('ended');
+    expect(played.length).toBe(before + 1);
+    expect(played.at(-1)).toEqual({ startMs: 35_750, endMs: 36_000 });
+    expect(seen).toEqual([played.length]);
+  });
+
   it('o laço soma só o que tocou dentro da frase', async () => {
     const { rig, engine, el, played } = await listening();
     engine.playFrom(2000, { limitMs: 3000, onReached: () => engine.playFrom(2000, { limitMs: 3000 }) });
