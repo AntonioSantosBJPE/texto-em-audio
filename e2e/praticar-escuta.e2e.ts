@@ -100,19 +100,32 @@ test.describe('C-04: a passada vira escuta (áudio de verdade)', () => {
 });
 
 test.describe('C-09: aba escondida', () => {
-  test('com a página escondida o áudio segue e a passada conta', async ({ page }) => {
+  test('com a página escondida e sem nenhum quadro de animação o áudio segue e a passada conta', async ({ page }) => {
+    // O Chromium sem janela nunca esconde a aba de verdade; o que a esconde tira é o laço de quadros. Aqui nenhum
+    // quadro é entregue depois que a página "esconde" (como na tela bloqueada): quem conta a passada é o elemento de áudio.
+    await page.addInitScript(() => {
+      const w = window as unknown as { __hidden: boolean };
+      w.__hidden = false;
+      const original = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (callback) => {
+        if (!w.__hidden) return original(callback);
+        return 0;
+      };
+    });
     await open(page, 'Escuta escondida');
     await faster(page);
     await playBtn(page).click();
     await expect(playBtn(page)).toHaveAccessibleName('Pausar');
     // Esconde a página como o navegador faz ao bloquear a tela: a propriedade e o evento.
     await page.evaluate(() => {
+      (window as unknown as { __hidden: boolean }).__hidden = true;
       Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
       document.dispatchEvent(new Event('visibilitychange'));
     });
     await expect.poll(async () => (await audioState(page)).paused, { timeout: 2_000 }).toBe(false);
     await expect.poll(() => countListens('Escuta escondida'), { timeout: 20_000 }).toBe(1);
     await page.evaluate(() => {
+      (window as unknown as { __hidden: boolean }).__hidden = false;
       Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
       document.dispatchEvent(new Event('visibilitychange'));
     });

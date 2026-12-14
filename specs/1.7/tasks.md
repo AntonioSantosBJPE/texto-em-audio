@@ -23,7 +23,7 @@ Situação: plano aprovado pelo dono em 14/12/2026; fase 1 em andamento.
   · feito quando: confere com o protótipo e o e2e vigia o console · prova: C-05 a C-08, C-10
 - [x] **T05** Passada e escuta na tela: medir pelo elemento de áudio, contar no fim, tela bloqueada, estados incompletos, falha e demora.
   · feito quando: mutações derrubam os testes de contagem · prova: C-04, C-09, C-11, C-12
-- [ ] **T06** E2E do Praticar (`praticar*.e2e.ts`): dois usuários, rede fora, aba escondida, 200 frases; tabela dos e2e. PR em
+- [x] **T06** E2E do Praticar (`praticar*.e2e.ts`): dois usuários, rede fora, aba escondida, 200 frases; tabela dos e2e. PR em
   rascunho.
   · feito quando: CI do rascunho verde · prova: C-03 a C-12
 - [ ] **T07** Verificação da fase 1, com mutação.
