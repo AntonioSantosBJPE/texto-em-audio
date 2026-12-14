@@ -63,4 +63,6 @@ Só começa com a autorização do dono, pedida ao fim da fase 1 (14/12/2026).
 - 14/12: T01 a T03 ao implementer (Sonnet): `2892fd1`, `e53e893`, `b9ecbc1`
 - 14/12: T04 e T05 ao implementer (Sonnet): `38f1fb8`, `d7606eb`, `f4b0072`
 - 14/12: correções da conferência (ponto salvo do outro áudio, seletor no Desvendar, C-12 do áudio no e2e, aviso da fila) e T06 ao implementer (Sonnet): `7137e5e` a `d134ab8`. PR #24 em rascunho, CI verde
-- 14/12: T07 ao verifier (Sonnet)
+- 14/12: T07 ao verifier (Sonnet): sem bloqueio; 1 "deveria corrigir" (escuta perdida na troca de conta por outra aba) e
+  observações da fila e do motor de volta ao implementer. Apagar com escuta antes da T09, C-09 simulado e o teto de 2,5 s em "Limites"
+- 14/12: correções da T07: `b276d74`, CI verde; reverificação ao verifier (Sonnet)
