@@ -25,7 +25,7 @@ Situação: plano aprovado pelo dono em 11/12/2026; fase 1 em andamento.
   · feito quando: e2e afetados verdes · prova: C-08, C-09, C-10
 - [x] **T06** E2E do Detalhe (`detalhe*.e2e.ts`), dois usuários, e a tabela de `.claude/rules/testing.md`. Abrir o PR em rascunho.
   · feito quando: CI do rascunho verde · prova: C-05 a C-10, C-20, C-23
-- [ ] **T07** Verificação da fase 1, com mutação.
+- [x] **T07** Verificação da fase 1, com mutação.
 
 ## Fase 2: Desvendar
 
@@ -60,3 +60,5 @@ Situação: plano aprovado pelo dono em 11/12/2026; fase 1 em andamento.
 - 14/12: T06 ao implementer (Sonnet)
 - 14/12: T06 ao implementer (Sonnet): `688dbaa`, `0271c7b`. PR #23 em rascunho
 - 14/12: T07 ao verifier (Sonnet)
+- 14/12: T07: verifier sem bloqueio; 2 "deveria corrigir" e observações corrigidos em `f3eb019`, reverificados sem achados. CI do rascunho verde
+- 14/12: T08 a T10 ao implementer (Sonnet)
