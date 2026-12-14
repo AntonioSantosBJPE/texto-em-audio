@@ -60,6 +60,7 @@ function study(overrides: Partial<StudyText> = {}): StudyText {
     tags: ['exemplo', 'casa'],
     archived: false,
     listens: { total: 0, byPhase: [] },
+    defaultPlaybackRate: 1,
     variants: [variant(1)],
     ...overrides,
   };

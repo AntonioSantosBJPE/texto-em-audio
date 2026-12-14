@@ -12,7 +12,13 @@ export type Clip = {
 };
 
 // Sessão de marcação: a velocidade vale só dentro dela. `limitMs` é onde o áudio para sozinho (o fim do buraco).
-export type MarkSession = { rate: number; limitMs: number | null; onReached: ((positionMs: number) => void) | null };
+export type MarkSession = {
+  rate: number;
+  limitMs: number | null;
+  onReached: ((positionMs: number) => void) | null;
+  // A marcação pausa ao esconder a página (o dedo não está mais ali); o Praticar segue tocando com a tela bloqueada.
+  pauseWhenHidden: boolean;
+};
 
 export const clampRate = (rate: number) => Math.min(MARK_MAX_RATE, Math.max(MARK_MIN_RATE, rate));
 

@@ -19,7 +19,7 @@ Situação: plano aprovado pelo dono em 14/12/2026; fase 1 em andamento.
   · feito quando: banco cobre duplicada, outra conta, apagado e futuro · prova: C-02
 - [x] **T03** Fila de escutas no aparelho: envio, reenvio, por conta, contador otimista.
   · feito quando: DOM cobre rede fora, recarregar e troca de conta · prova: C-03
-- [ ] **T04** Tela Praticar: texto, karaokê, clique, barra de frases, laço, velocidade, teclado, seletor de modos (também no Desvendar).
+- [x] **T04** Tela Praticar: texto, karaokê, clique, barra de frases, laço, velocidade, teclado, seletor de modos (também no Desvendar).
   · feito quando: confere com o protótipo e o e2e vigia o console · prova: C-05 a C-08, C-10
 - [ ] **T05** Passada e escuta na tela: medir pelo elemento de áudio, contar no fim, tela bloqueada, estados incompletos, falha e demora.
   · feito quando: mutações derrubam os testes de contagem · prova: C-04, C-09, C-11, C-12
@@ -59,3 +59,4 @@ Situação: plano aprovado pelo dono em 14/12/2026; fase 1 em andamento.
 ## Despachos
 
 - 14/12: T01 a T03 ao implementer (Sonnet): `2892fd1`, `e53e893`, `b9ecbc1`
+- 14/12: T04 e T05 ao implementer (Sonnet)

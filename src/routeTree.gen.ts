@@ -23,6 +23,7 @@ import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as AuthedTextosTextIdIndexRouteImport } from './routes/_authed/textos.$textId.index'
 import { Route as AuthedTextosTextIdDesvendarRouteImport } from './routes/_authed/textos.$textId.desvendar'
 import { Route as AuthedTextosTextIdEditarRouteImport } from './routes/_authed/textos.$textId.editar'
+import { Route as AuthedTextosTextIdPraticarRouteImport } from './routes/_authed/textos.$textId.praticar'
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
@@ -95,6 +96,12 @@ const AuthedTextosTextIdEditarRoute =
     path: '/$textId/editar',
     getParentRoute: () => AuthedTextosRoute,
   } as any)
+const AuthedTextosTextIdPraticarRoute =
+  AuthedTextosTextIdPraticarRouteImport.update({
+    id: '/$textId/praticar',
+    path: '/$textId/praticar',
+    getParentRoute: () => AuthedTextosRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
@@ -109,6 +116,7 @@ export interface FileRoutesByFullPath {
   '/textos/': typeof AuthedTextosIndexRoute
   '/textos/$textId/desvendar': typeof AuthedTextosTextIdDesvendarRoute
   '/textos/$textId/editar': typeof AuthedTextosTextIdEditarRoute
+  '/textos/$textId/praticar': typeof AuthedTextosTextIdPraticarRoute
   '/textos/$textId/': typeof AuthedTextosTextIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -123,6 +131,7 @@ export interface FileRoutesByTo {
   '/textos': typeof AuthedTextosIndexRoute
   '/textos/$textId/desvendar': typeof AuthedTextosTextIdDesvendarRoute
   '/textos/$textId/editar': typeof AuthedTextosTextIdEditarRoute
+  '/textos/$textId/praticar': typeof AuthedTextosTextIdPraticarRoute
   '/textos/$textId': typeof AuthedTextosTextIdIndexRoute
 }
 export interface FileRoutesById {
@@ -140,6 +149,7 @@ export interface FileRoutesById {
   '/_authed/textos/': typeof AuthedTextosIndexRoute
   '/_authed/textos/$textId/desvendar': typeof AuthedTextosTextIdDesvendarRoute
   '/_authed/textos/$textId/editar': typeof AuthedTextosTextIdEditarRoute
+  '/_authed/textos/$textId/praticar': typeof AuthedTextosTextIdPraticarRoute
   '/_authed/textos/$textId/': typeof AuthedTextosTextIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -157,6 +167,7 @@ export interface FileRouteTypes {
     | '/textos/'
     | '/textos/$textId/desvendar'
     | '/textos/$textId/editar'
+    | '/textos/$textId/praticar'
     | '/textos/$textId/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -171,6 +182,7 @@ export interface FileRouteTypes {
     | '/textos'
     | '/textos/$textId/desvendar'
     | '/textos/$textId/editar'
+    | '/textos/$textId/praticar'
     | '/textos/$textId'
   id:
     | '__root__'
@@ -187,6 +199,7 @@ export interface FileRouteTypes {
     | '/_authed/textos/'
     | '/_authed/textos/$textId/desvendar'
     | '/_authed/textos/$textId/editar'
+    | '/_authed/textos/$textId/praticar'
     | '/_authed/textos/$textId/'
   fileRoutesById: FileRoutesById
 }
@@ -297,6 +310,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedTextosTextIdEditarRouteImport
       parentRoute: typeof AuthedTextosRoute
     }
+    '/_authed/textos/$textId/praticar': {
+      id: '/_authed/textos/$textId/praticar'
+      path: '/$textId/praticar'
+      fullPath: '/textos/$textId/praticar'
+      preLoaderRoute: typeof AuthedTextosTextIdPraticarRouteImport
+      parentRoute: typeof AuthedTextosRoute
+    }
   }
 }
 
@@ -306,6 +326,7 @@ interface AuthedTextosRouteChildren {
   AuthedTextosIndexRoute: typeof AuthedTextosIndexRoute
   AuthedTextosTextIdDesvendarRoute: typeof AuthedTextosTextIdDesvendarRoute
   AuthedTextosTextIdEditarRoute: typeof AuthedTextosTextIdEditarRoute
+  AuthedTextosTextIdPraticarRoute: typeof AuthedTextosTextIdPraticarRoute
   AuthedTextosTextIdIndexRoute: typeof AuthedTextosTextIdIndexRoute
 }
 
@@ -315,6 +336,7 @@ const AuthedTextosRouteChildren: AuthedTextosRouteChildren = {
   AuthedTextosIndexRoute: AuthedTextosIndexRoute,
   AuthedTextosTextIdDesvendarRoute: AuthedTextosTextIdDesvendarRoute,
   AuthedTextosTextIdEditarRoute: AuthedTextosTextIdEditarRoute,
+  AuthedTextosTextIdPraticarRoute: AuthedTextosTextIdPraticarRoute,
   AuthedTextosTextIdIndexRoute: AuthedTextosTextIdIndexRoute,
 }
 

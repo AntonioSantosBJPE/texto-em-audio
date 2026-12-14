@@ -1,8 +1,9 @@
 import { and, asc, count, eq, inArray } from 'drizzle-orm';
+import { isPlaybackRate } from '@/domain/practice';
 import { isLanguage } from '@/domain/settings';
 import type { StudySentence, StudyTextResult, StudyVariant } from '@/domain/study';
 import { PHASES } from '@/domain/texts';
-import { audioFile, listen, sentence, tag, textTable, textTag, textVariant } from '../db/schema';
+import { audioFile, listen, sentence, tag, textTable, textTag, textVariant, userSettings } from '../db/schema';
 import type { Executor } from '../texts/texts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -62,6 +63,13 @@ export async function readStudyText(db: Executor, userId: string, id: string): P
     return found ? [{ phase: candidate, count: found.count }] : [];
   });
 
+  // Sem linha em `user_settings` vale o padrão (1×).
+  const [settingsRow] = await db
+    .select({ rate: userSettings.defaultPlaybackRate })
+    .from(userSettings)
+    .where(eq(userSettings.userId, userId));
+  const defaultPlaybackRate = isPlaybackRate(settingsRow?.rate) ? settingsRow.rate : 1;
+
   const variants = variantRows.map((variant): StudyVariant => {
     // Áudio pronto sempre tem duração (check do banco); pendente fica sem.
     const ready = variant.audioDurationMs !== null;
@@ -99,6 +107,7 @@ export async function readStudyText(db: Executor, userId: string, id: string): P
       tags: tagRows.map((item) => item.name),
       archived: row.archivedAt !== null,
       listens: { total: byPhase.reduce((sum, item) => sum + item.count, 0), byPhase },
+      defaultPlaybackRate,
       variants,
     },
   };

@@ -59,6 +59,7 @@ function study(overrides: Partial<StudyText> = {}): StudyText {
     tags: [],
     archived: false,
     listens: { total: 0, byPhase: [] },
+    defaultPlaybackRate: 1,
     variants: [variant(1)],
     ...overrides,
   };
@@ -223,6 +224,24 @@ describe('C-12: a URL guarda a frase', () => {
     expect(back.getAttribute('href')).toBe(`/textos/${TEXT_ID}?variante=${variantId(2)}`);
     await user.click(back);
     expect(await screen.findByText('Detalhe')).toBeTruthy();
+  });
+});
+
+describe('seletor de modos (1.7, D8)', () => {
+  it('Desvendar marcado e Praticar leva à mesma variante; trocar de frase não desmarca', async () => {
+    const user = userEvent.setup();
+    await open(study({ variants: [variant(1), variant(2)] }), `${base}?variante=${variantId(2)}`);
+    const nav = screen.getByRole('navigation', { name: 'Modo' });
+    const [unravel, practice] = [...nav.querySelectorAll('a')];
+    expect(unravel?.textContent).toBe('Desvendar');
+    expect(unravel?.getAttribute('aria-current')).toBe('page');
+    expect(practice?.textContent).toBe('Praticar');
+    expect(practice?.hasAttribute('aria-current')).toBe(false);
+    expect(practice?.getAttribute('href')).toBe(`/textos/${TEXT_ID}/praticar?variante=${variantId(2)}`);
+    await user.click(next());
+    expect(screen.getByRole('navigation', { name: 'Modo' }).querySelectorAll('a')[1]?.getAttribute('href')).toBe(
+      `/textos/${TEXT_ID}/praticar?variante=${variantId(2)}`,
+    );
   });
 });
 

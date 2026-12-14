@@ -1,3 +1,4 @@
+import type { PlaybackRate } from './practice';
 import type { Language } from './settings';
 import { type IncompleteReason, incompleteReason } from './text-list';
 import type { Phase } from './texts';
@@ -106,6 +107,8 @@ export type StudyText = {
   tags: string[];
   archived: boolean;
   listens: StudyListens;
+  // A velocidade com que o Praticar abre (Ajustes; D10 da 1.7).
+  defaultPlaybackRate: PlaybackRate;
   variants: StudyVariant[];
 };
 

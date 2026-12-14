@@ -180,3 +180,22 @@
 @theme {
   --breakpoint-desk: 621px;
 }
+
+/* O contador de escutas pulsa quando sobe (spec 1.7); sem movimento para quem pede menos. */
+@keyframes listen-bump {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@utility animate-bump {
+  animation: listen-bump 0.5s;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}

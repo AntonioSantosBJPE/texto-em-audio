@@ -84,7 +84,7 @@ export class PlayerEngine {
     for (const [type, handler] of this.handlers) this.element.addEventListener(type, handler);
     this.unsubscribeVisibility = deps.visibility.subscribe(() => {
       // Marcando, esconder a página (ou bloquear a tela) pausa: o dedo não está mais ali para marcar.
-      if (this.mode.session !== null && !deps.visibility.isVisible() && this.wantsPlay) this.pause();
+      if (this.mode.session?.pauseWhenHidden && !deps.visibility.isVisible() && this.wantsPlay) this.pause();
       this.syncLoop();
     });
   }
@@ -789,11 +789,18 @@ export class PlayerEngine {
 
   // Liga a sessão de marcação: carrega a variante sozinha na fila, pausada no começo, na velocidade pedida. Daqui em
   // diante nada é gravado no aparelho até `exitMarking`.
-  enterMarking(variantId: string, rate = 1): void {
+  // `keepPlayingHidden`: o Praticar usa a mesma sessão (velocidade, tocar de um ponto, parar num limite), mas não pausa ao
+  // esconder a página.
+  enterMarking(variantId: string, rate = 1, options: { keepPlayingHidden?: boolean } = {}): void {
     if (!Number.isFinite(rate)) return;
     this.cancelClip();
     this.watch.clear();
-    this.mode.session = { rate: clampRate(rate), limitMs: null, onReached: null };
+    this.mode.session = {
+      rate: clampRate(rate),
+      limitMs: null,
+      onReached: null,
+      pauseWhenHidden: options.keepPlayingHidden !== true,
+    };
     this.wantsPlay = false;
     this.queue = [variantId];
     this.index = 0;
@@ -867,6 +874,15 @@ export class PlayerEngine {
     this.watch.arm();
     this.notifyPosition();
     this.notifyTimeline();
+  }
+
+  // Troca só o limite da sessão (o laço do Praticar liga, desliga e muda de frase) sem mexer na posição.
+  setLimit(limitMs: number | null, onReached: ((positionMs: number) => void) | null = null): void {
+    const session = this.mode.session;
+    if (session === null) return;
+    session.limitMs = limitMs;
+    session.onReached = onReached;
+    this.watch.arm();
   }
 
   // Velocidade da sessão: vale já para o que toca e para cada áudio carregado depois.

@@ -7,6 +7,7 @@ import { cn } from '@/shared/lib/utils';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/shared/ui/dialog';
 import { Kbd } from '@/shared/ui/kbd';
+import { ModeSwitch } from './mode-switch';
 
 // A lista rola até a frase atual quando ela passa a ser a atual (a ausência do método é só do ambiente de teste).
 const scrollToCurrent = (element: HTMLButtonElement | null) => element?.scrollIntoView?.({ block: 'nearest' });
@@ -64,7 +65,7 @@ export function TopBar({
 }) {
   const origin = originState(useLocation({ select: (location) => location.state }));
   return (
-    <header className="flex items-center gap-2 border-b border-border bg-card py-1.5 pr-3 pl-2 desk:gap-3 desk:px-[22px] desk:py-3.5">
+    <header className="flex flex-wrap items-center gap-x-2 border-b border-border bg-card py-1.5 pr-3 pl-2 desk:flex-nowrap desk:gap-3 desk:px-[22px] desk:py-3.5">
       <Link
         to="/textos/$textId"
         params={{ textId }}
@@ -92,6 +93,12 @@ export function TopBar({
         </h1>
       </div>
       {counter === null ? <span aria-hidden className="w-11 desk:hidden" /> : <Counter {...counter} />}
+      <ModeSwitch
+        mode="unravel"
+        textId={textId}
+        variante={variante}
+        className="order-last mt-1 mb-0.5 ml-2 w-full max-desk:mr-0 desk:order-none desk:m-0 desk:w-[260px]"
+      />
     </header>
   );
 }

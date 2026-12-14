@@ -1,0 +1,53 @@
+import { Link } from '@tanstack/react-router';
+import { cn } from '@/shared/lib/utils';
+
+const BASE =
+  'inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-[7px] px-2 font-sans text-[12.5px] font-semibold text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring desk:min-h-[38px]';
+const ON = 'bg-card shadow-card';
+
+// O seletor de modos no topo das telas de estudo (spec 1.7, D8): Desvendar e Praticar, na mesma variante. Dominar entra na 1.8.
+// Trocar de modo substitui a entrada do histórico (Voltar continua saindo para o Detalhe) e guarda a origem.
+export function ModeSwitch({
+  mode,
+  textId,
+  variante,
+  className,
+}: {
+  mode: 'unravel' | 'practice';
+  textId: string;
+  variante: string | undefined;
+  className?: string;
+}) {
+  return (
+    <nav aria-label="Modo" className={cn('flex gap-0.5 rounded-[10px] bg-muted p-[3px]', className)}>
+      <Link
+        to="/textos/$textId/desvendar"
+        params={{ textId }}
+        search={{ variante }}
+        replace
+        state={true}
+        aria-current={mode === 'unravel' ? 'page' : undefined}
+        className={cn(
+          BASE,
+          mode === 'unravel' && [ON, 'text-[color-mix(in_oklab,var(--phase-desvendar)_70%,var(--foreground))]'],
+        )}
+      >
+        Desvendar
+      </Link>
+      <Link
+        to="/textos/$textId/praticar"
+        params={{ textId }}
+        search={{ variante }}
+        replace
+        state={true}
+        aria-current={mode === 'practice' ? 'page' : undefined}
+        className={cn(
+          BASE,
+          mode === 'practice' && [ON, 'text-[color-mix(in_oklab,var(--phase-praticar)_70%,var(--foreground))]'],
+        )}
+      >
+        Praticar
+      </Link>
+    </nav>
+  );
+}

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { TextInput } from '@/domain/texts';
 import { newId } from '@/shared/lib/id';
 import { uploadAudio } from '../audio/audio.fixtures';
-import { audioFile, sentence, textTable, textVariant, user } from '../db/schema';
+import { audioFile, sentence, textTable, textVariant, user, userSettings } from '../db/schema';
 import { type TestDb, useTestDb } from '../db/test-db';
 import { createMemoryStorage } from '../storage/memory-storage';
 import { archiveText, deleteText, saveText } from '../texts/texts';
@@ -34,6 +34,20 @@ describe('leitura do texto para estudar (banco)', () => {
   }
 
   describe('C-02: o que a leitura devolve', () => {
+    it('a velocidade do Praticar vem de Ajustes e, sem linha, é 1×; a de outra conta não vaza', async () => {
+      const text = await save(me, draft({ title: 'Velocidade' }));
+      const rate = async () => {
+        const result = await readStudyText(getDb(), me, text.id);
+        if (result.status !== 'found') throw new Error('esperava found');
+        return result.text.defaultPlaybackRate;
+      };
+      expect(await rate()).toBe(1);
+      await getDb().insert(userSettings).values({ userId: other, defaultPlaybackRate: 1.25 });
+      expect(await rate()).toBe(1);
+      await getDb().insert(userSettings).values({ userId: me, defaultPlaybackRate: 0.75 });
+      expect(await rate()).toBe(0.75);
+    });
+
     it('frases na ordem, notas, fase, tags, idiomas e a duração do áudio de cada variante', async () => {
       const second = draft().variants[0];
       if (!second) throw new Error('sem variante');
