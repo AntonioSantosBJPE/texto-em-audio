@@ -514,6 +514,38 @@ describe('C-09: "Textos" no topo', () => {
     expect(router.state.location.search).toEqual({ busca: 'chuva', fase: 'novo' });
   });
 
+  it('o link para o Desvendar leva a origem junto', async () => {
+    server.getStudyText.mockResolvedValue(found(study()));
+    const { router } = await renderAt('/textos?busca=chuva');
+    await act(async () => {
+      await router.navigate({ to: '/textos/$textId', params: { textId: TEXT_ID }, state: { fromList: true } } as never);
+    });
+    await userEvent.click(await screen.findByRole('link', { name: 'Começar a desvendar' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`${base}/desvendar`));
+    expect(router.state.location.state).toMatchObject({ fromList: true, listHops: 1 });
+  });
+
+  it('depois de ir ao Desvendar e voltar, "Textos" pula as entradas empilhadas e chega à lista com os filtros', async () => {
+    server.getStudyText.mockResolvedValue(found(study()));
+    const { router } = await renderAt('/textos?busca=chuva');
+    await act(async () => {
+      await router.navigate({ to: '/textos/$textId', params: { textId: TEXT_ID }, state: { fromList: true } } as never);
+      await router.navigate({
+        to: '/textos/$textId/desvendar',
+        params: { textId: TEXT_ID },
+        state: { fromList: true, listHops: 1 },
+      } as never);
+      await router.navigate({
+        to: '/textos/$textId',
+        params: { textId: TEXT_ID },
+        state: { fromList: true, listHops: 2 },
+      } as never);
+    });
+    await userEvent.click(await screen.findByRole('link', { name: 'Textos' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/textos'));
+    expect(router.state.location.search).toEqual({ busca: 'chuva' });
+  });
+
   it('por link direto, abre a lista sem filtros', async () => {
     server.getStudyText.mockResolvedValue(found(study()));
     const { router } = await renderAt(base);

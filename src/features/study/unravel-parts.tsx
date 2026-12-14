@@ -1,6 +1,7 @@
-import { Link } from '@tanstack/react-router';
+import { Link, useLocation } from '@tanstack/react-router';
 import { Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { type Ref, useRef } from 'react';
+import { originState } from '@/shared/lib/history-state';
 import { useCssVar } from '@/shared/lib/use-css-var';
 import { cn } from '@/shared/lib/utils';
 import { Button, buttonVariants } from '@/shared/ui/button';
@@ -59,12 +60,14 @@ export function TopBar({
   variantLabel: string;
   counter: CounterView | null;
 }) {
+  const origin = originState(useLocation({ select: (location) => location.state }));
   return (
     <header className="flex items-center gap-2 border-b border-border bg-card py-1.5 pr-3 pl-2 desk:gap-3 desk:px-[22px] desk:py-3.5">
       <Link
         to="/textos/$textId"
         params={{ textId }}
         search={{ variante }}
+        state={origin}
         aria-label="Voltar ao texto"
         className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'size-11 shrink-0')}
       >
@@ -267,6 +270,7 @@ export function EndPanel({
   onAgain: () => void;
   headingRef: Ref<HTMLHeadingElement>;
 }) {
+  const origin = originState(useLocation({ select: (location) => location.state }));
   return (
     <div className="m-auto w-full max-w-[340px] px-2.5 py-[26px] text-center">
       <div className="mx-auto mb-3.5 grid size-[54px] place-items-center rounded-full bg-[color-mix(in_oklab,var(--phase-desvendar)_14%,transparent)] text-phase-desvendar">
@@ -283,6 +287,7 @@ export function EndPanel({
         to="/textos/$textId"
         params={{ textId }}
         search={{ variante }}
+        state={origin}
         className={cn(buttonVariants(), 'h-[46px] w-full text-[15px]')}
       >
         Voltar ao texto
@@ -296,6 +301,7 @@ export function EndPanel({
 
 // Variante sem frases (pela URL): nada para desvendar, o caminho é completar o texto.
 export function NoSentences({ textId, variante }: { textId: string; variante: string | undefined }) {
+  const origin = originState(useLocation({ select: (location) => location.state }));
   return (
     <div className="grid justify-items-center gap-2 px-2 py-[26px] text-center">
       <h1 className="font-read text-xl leading-tight font-medium">Este texto ainda não tem frases</h1>
@@ -312,6 +318,7 @@ export function NoSentences({ textId, variante }: { textId: string; variante: st
         to="/textos/$textId"
         params={{ textId }}
         search={{ variante }}
+        state={origin}
         className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'max-desk:min-h-11')}
       >
         Voltar ao texto

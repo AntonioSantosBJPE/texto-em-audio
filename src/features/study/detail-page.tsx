@@ -10,7 +10,7 @@ import {
 } from '@/domain/study';
 import { getPlayer } from '@/shared/audio/player';
 import { usePlayerState } from '@/shared/audio/use-player';
-import { cameFromList } from '@/shared/lib/history-state';
+import { cameFromList, entriesToList } from '@/shared/lib/history-state';
 import { LANGUAGE_LABELS } from '@/shared/lib/language-labels';
 import {
   BackLink,
@@ -88,7 +88,7 @@ function StudyDetail({ text, variante }: { text: StudyText; variante: string | u
     const plain = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
     if (plain && cameFromList(router.state.location.state)) {
       event.preventDefault();
-      router.history.back();
+      router.history.go(-entriesToList(router.state.location.state));
     }
   }
 

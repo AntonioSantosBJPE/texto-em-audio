@@ -851,3 +851,48 @@ describe('C-21: áudio falhando, demorando e apagado', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });
+
+describe('origem "veio da lista" atravessa o Desvendar', () => {
+  const origin = (router: { state: { location: { state: unknown } } }) => {
+    const { fromList, listHops } = router.state.location.state as { fromList?: boolean; listHops?: number };
+    return { fromList, listHops };
+  };
+
+  async function openFromList() {
+    const view = await open(study(), '/textos?busca=chuva');
+    await act(async () => {
+      await view.router.navigate({
+        to: '/textos/$textId/desvendar',
+        params: { textId: TEXT_ID },
+        state: { fromList: true },
+      } as never);
+    });
+    await screen.findByText('Original 1', { selector: 'p' });
+    return view;
+  }
+
+  it('trocar de frase guarda a origem e o "Voltar" do alto a leva ao Detalhe', async () => {
+    const user = userEvent.setup();
+    const { router } = await openFromList();
+    await user.click(next());
+    await screen.findByText('Original 2', { selector: 'p' });
+    expect(origin(router)).toEqual({ fromList: true, listHops: undefined });
+    await user.click(screen.getAllByRole('link', { name: 'Voltar ao texto' })[0] as HTMLElement);
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/textos/${TEXT_ID}`));
+    expect(origin(router)).toEqual({ fromList: true, listHops: 1 });
+  });
+
+  it('o "Voltar ao texto" do painel de fim também leva a origem', async () => {
+    const user = userEvent.setup();
+    const { router } = await openFromList();
+    await user.click(next());
+    await user.click(next());
+    await user.click(next());
+    await user.click(next());
+    await screen.findByRole('heading', { level: 2, name: 'Você chegou ao fim das 4 frases' });
+    const links = screen.getAllByRole('link', { name: 'Voltar ao texto' });
+    await user.click(links[links.length - 1] as HTMLElement);
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/textos/${TEXT_ID}`));
+    expect(origin(router)).toEqual({ fromList: true, listHops: 1 });
+  });
+});

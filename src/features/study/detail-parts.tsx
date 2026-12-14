@@ -1,10 +1,11 @@
-import { Link } from '@tanstack/react-router';
+import { Link, useLocation } from '@tanstack/react-router';
 import { ChevronDown, ChevronLeft, ExternalLink, Pencil, Play, Volume2 } from 'lucide-react';
 import { type ReactNode, useId, useState } from 'react';
 import type { IncompleteReason } from '@/domain/text-list';
 import type { Phase } from '@/domain/texts';
 import { MarkdownNotes } from '@/shared/components/markdown-notes';
 import { formatDuration, formatTenths } from '@/shared/lib/format-duration';
+import { originState } from '@/shared/lib/history-state';
 import { PHASE_INFO } from '@/shared/lib/phases';
 import { cn } from '@/shared/lib/utils';
 import { Badge } from '@/shared/ui/badge';
@@ -137,6 +138,7 @@ export function PhaseCard({
   need: Need | null;
 }) {
   const info = PHASE_INFO[phase];
+  const origin = originState(useLocation({ select: (location) => location.state }));
   const cta = cn(buttonVariants(), 'mt-4 h-[46px] w-full text-[15px] max-desk:min-h-11');
   return (
     <section aria-label="Fase do texto" className="rounded-[14px] border border-border bg-card p-4 shadow-card">
@@ -155,7 +157,7 @@ export function PhaseCard({
           </Link>
         </>
       ) : (
-        <Link to="/textos/$textId/desvendar" params={{ textId }} search={{ variante }} className={cta}>
+        <Link to="/textos/$textId/desvendar" params={{ textId }} search={{ variante }} state={origin} className={cta}>
           {phase === 'new' ? 'Começar a desvendar' : 'Desvendar'}
         </Link>
       )}
