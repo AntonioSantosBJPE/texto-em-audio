@@ -1,22 +1,20 @@
 import { Link, useRouter } from '@tanstack/react-router';
 import { FocusFrame } from '@/shared/components/focus/focus-frame';
+import { LoadFailure } from '@/shared/components/load-failure';
+import { SkeletonBlock, SkeletonStatus } from '@/shared/components/skeleton';
 import { cn } from '@/shared/lib/utils';
-import { Button, buttonVariants } from '@/shared/ui/button';
-
-function Block({ size }: { size: string }) {
-  return <i className={`mb-2.5 block rounded-lg bg-muted ${size}`} />;
-}
+import { buttonVariants } from '@/shared/ui/button';
 
 // Enquanto o texto não chega: o formato da tela, nunca uma página vazia.
 export function UnravelSkeleton() {
   return (
     <FocusFrame>
-      <div role="status" aria-label="Carregando o texto" aria-busy="true" className="grid content-start">
-        <Block size="h-4 w-2/5" />
-        <Block size="h-[84px] w-full" />
-        <Block size="h-9 w-1/3" />
-        <Block size="h-[60px] w-full" />
-      </div>
+      <SkeletonStatus label="Carregando o texto">
+        <SkeletonBlock size="h-4 w-2/5" />
+        <SkeletonBlock size="h-[84px] w-full" />
+        <SkeletonBlock size="h-9 w-1/3" />
+        <SkeletonBlock size="h-[60px] w-full" />
+      </SkeletonStatus>
     </FocusFrame>
   );
 }
@@ -25,19 +23,15 @@ export function UnravelError() {
   const router = useRouter();
   return (
     <FocusFrame>
-      <div
-        role="alert"
-        className="grid justify-items-center gap-2 rounded-[14px] border-[1.5px] border-dashed border-border p-[22px] text-center"
-      >
-        <b className="font-read text-lg font-medium">Não foi possível carregar o texto</b>
-        <p className="text-[13px] text-muted-foreground">Confira a conexão e tente de novo.</p>
-        <Button variant="outline" size="sm" className="max-desk:h-11" onClick={() => void router.invalidate()}>
-          Tentar de novo
-        </Button>
-        <Link to="/textos" className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'max-desk:min-h-11')}>
-          Voltar para Textos
-        </Link>
-      </div>
+      <LoadFailure
+        heading="Não foi possível carregar o texto"
+        onRetry={() => void router.invalidate()}
+        actions={
+          <Link to="/textos" className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'max-desk:min-h-11')}>
+            Voltar para Textos
+          </Link>
+        }
+      />
     </FocusFrame>
   );
 }

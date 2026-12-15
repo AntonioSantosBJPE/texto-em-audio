@@ -22,7 +22,7 @@ Situação: T00 feita; D1 a D6 decididas pelo dono em 15/12/2026 (spec, "Decisõ
   · feito quando: somem `use-unravel-keys.ts`, `use-practice-keys.ts`, `use-marking-keys.ts`; `FocusFrame` fora de
   `unravel-states.tsx`; Desvendar e Praticar usam `FocusHeading` · prova: C-01, C-03 (DOM do hook, e2e `desvendar-foco`,
   `marcacao-foco`, `praticar`, `shell`)
-- [ ] **T03** Falha e esqueleto: `RetryButton`, `LoadFailure` com `actions`, `SkeletonBlock`/`SkeletonStatus`. Antes de mexer:
+- [x] **T03** Falha e esqueleto: `RetryButton`, `LoadFailure` com `actions`, `SkeletonBlock`/`SkeletonStatus`. Antes de mexer:
   DOM de `RetryButton` (repasse de `ref`/`onFocus`).
   · feito quando: `UnravelError` é `LoadFailure`; os 8 "Tentar de novo" usam `RetryButton`; `Block` só em `shared` · prova:
   C-01, C-04 (DOM dos três componentes, e2e `*-falha`, `detalhe-estados`). D3: zero mudança visível, o botão de Ajustes

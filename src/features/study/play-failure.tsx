@@ -1,5 +1,5 @@
+import { RetryButton } from '@/shared/components/retry-button';
 import { cn } from '@/shared/lib/utils';
-import { Button } from '@/shared/ui/button';
 
 // Falhou ao tocar a frase (ou o áudio foi apagado): o aviso aparece e o resto da tela continua.
 export function PlayFailure({
@@ -26,9 +26,7 @@ export function PlayFailure({
       ) : (
         <>
           <span>Não foi possível tocar. Confira a conexão.</span>
-          <Button variant="outline" size="sm" className="max-desk:min-h-11" onClick={onRetry}>
-            Tentar de novo
-          </Button>
+          <RetryButton className="max-desk:min-h-11" onClick={onRetry} />
         </>
       )}
     </div>

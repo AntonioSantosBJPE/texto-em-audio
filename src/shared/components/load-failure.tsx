@@ -1,15 +1,17 @@
 import { useRouter } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import { Button } from '@/shared/ui/button';
+import { RetryButton } from '@/shared/components/retry-button';
 
 export function LoadFailure({
   heading,
   onRetry,
   children,
+  actions,
 }: {
   heading: string;
   onRetry: () => void;
   children?: ReactNode;
+  actions?: ReactNode;
 }) {
   return (
     <div className="grid gap-[18px]">
@@ -20,9 +22,8 @@ export function LoadFailure({
       >
         <b className="font-read text-lg font-medium">{heading}</b>
         <p className="text-[13px] text-muted-foreground">Confira a conexão e tente de novo.</p>
-        <Button variant="outline" size="sm" className="max-desk:h-11" onClick={onRetry}>
-          Tentar de novo
-        </Button>
+        <RetryButton className="max-desk:h-11" onClick={onRetry} />
+        {actions}
       </div>
     </div>
   );

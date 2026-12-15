@@ -1,9 +1,10 @@
 import { Link } from '@tanstack/react-router';
 import { Pause, Play, RotateCw, SkipForward, X } from 'lucide-react';
-import { type ReactNode, useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useFocusRescue } from '@/shared/audio/use-focus-rescue';
 import { useMobileMiniVisible } from '@/shared/audio/use-mini-player-visible';
 import { usePlayer, usePlayerPosition, usePlayerState } from '@/shared/audio/use-player';
+import { RetryButton } from '@/shared/components/retry-button';
 import { formatDuration } from '@/shared/lib/format-duration';
 import { useCssVar } from '@/shared/lib/use-css-var';
 import { cn } from '@/shared/lib/utils';
@@ -206,14 +207,6 @@ function CloseButton({ layout, controls }: ControlsProps) {
   );
 }
 
-function RetryButton({ controls, children }: { controls: ReturnType<typeof useControls>; children: ReactNode }) {
-  return (
-    <Button variant="outline" size="sm" className="max-desk:min-h-11" {...controls.retryProps}>
-      {children}
-    </Button>
-  );
-}
-
 function StepButton({ delta, controls }: { delta: -5 | 5; controls: ReturnType<typeof useControls> }) {
   return (
     <Button
@@ -253,7 +246,7 @@ export function MiniPlayer({ layout, collapsed = false }: { layout: Layout; coll
         >
           <Title layout="bar" />
           {status === 'failed' ? (
-            <RetryButton controls={controls}>Tentar de novo</RetryButton>
+            <RetryButton className="max-desk:min-h-11" {...controls.retryProps} />
           ) : (
             status !== 'missing' && <ToggleButton layout="bar" controls={controls} />
           )}
@@ -305,7 +298,7 @@ export function MiniPlayer({ layout, collapsed = false }: { layout: Layout; coll
       </div>
       {status === 'failed' && (
         <div className="flex justify-center">
-          <RetryButton controls={controls}>Tentar de novo</RetryButton>
+          <RetryButton className="max-desk:min-h-11" {...controls.retryProps} />
         </div>
       )}
       {status !== 'failed' && status !== 'missing' && (
