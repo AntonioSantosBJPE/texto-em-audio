@@ -52,3 +52,4 @@ Situação: T00 feita; D1 a D6 decididas pelo dono em 15/12/2026 (spec, "Decisõ
 ## Despachos
 
 - 15/12 · T00 · implementer (Sonnet) · `55720b3` docs(1.7b): design técnico
+- 15/12 · T01 · implementer (Sonnet) · `6b4010a` testes de lacuna, `66de573` openSession; mutações de `pauseWhenHidden` (7 caem) e `restorePrior` (9 caem); afirmações removidas reaparecem renomeadas
