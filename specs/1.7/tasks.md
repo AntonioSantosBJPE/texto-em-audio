@@ -68,3 +68,4 @@ Autorizada pelo dono em 15/12/2026.
 - 14/12: correções da T07: `b276d74`, CI verde; reverificação ao verifier (Sonnet): sem bloqueio; o teste
   enganoso da server function corrigido pelo Haiku em `7e79406`. Fase 1 fechada; fase 2 aguarda o dono
 - 15/12: fase 2 autorizada pelo dono; T08 a T11 ao implementer (Sonnet)
+- 15/12: T08 a T11: `206bf17`, `900fa87`, `9ecceca`, `7df96b7`, CI verde. Alvos abaixo de 44 px de antes (casca, filtros, Ajustes) ficam fora; T12 ao verifier (Sonnet)
