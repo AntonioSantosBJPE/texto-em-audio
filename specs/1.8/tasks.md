@@ -5,34 +5,58 @@ Verificação: Sonnet em contexto novo, ao fim de cada fase.
 
 Para todos os agentes: testes com `VITEST_MAX_WORKERS=6 nice -n 19`, uma suíte por vez, sem carga artificial. E2E na máquina só
 dos arquivos das áreas mexidas (`.claude/rules/testing.md`), com o `workers: 1` do `playwright.config.ts`. Nunca `git checkout`
-sobre trabalho não commitado; antes de mutar, commit ou cópia do arquivo.
+sobre trabalho não commitado; antes de mutar, commit ou cópia do arquivo. Teste que precisa de espera extra para passar é
+defeito: reproduza e relate. Limite aceito entra em "Limites aceitos" da spec no mesmo commit do teste que o documenta.
 
-Situação: protótipos e D1 a D19 aprovados em 15/12/2026. T00 escrita, aguardando a revisão do orquestrador; as tarefas abaixo são o rascunho do plano e serão
-fechadas depois do design técnico, para o ok do dono.
+Situação: protótipos e D1 a D19 aprovados em 15/12/2026. T00 feita e revisada; plano aguardando o ok do dono.
 
 - [x] **T00** Design técnico na spec: ler o código das áreas tocadas e escrever a seção, sem código.
   · feito quando: o orquestrador revisou; decisão de arquitetura levada ao dono · prova: seção na spec
 
-### Fase 1: mudança de fase e Detalhe (rascunho)
+### Fase 1: mudança de fase e Detalhe
 
-- [ ] **T01** Regra de fase em `src/domain` · prova: C-01
-- [ ] **T02** Tabela `phase_change`, migração, server function e apagar com os dois eventos · prova: C-02, C-03
-- [ ] **T03** Detalhe: cartão por fase, "Começar a desvendar", painel/diálogo, histórico e contador dividido · prova: C-04 a C-08
-- [ ] **T04** Verificação da fase 1 (verifier) e conformance
+- [ ] **T01** `src/domain/phase.ts` (design 3.1): transições (de `new` só `unraveling`), avaliação, pergunta, modo e ação por
+  fase, `historyEntries`. `shared/lib/phases.ts` ganha `activity` e `listenSplit` (saem de `detail-parts.tsx`).
+  · feito quando: unitários verdes e mutação de `phase.ts` sem sobrevivente relevante · prova: C-01
+- [ ] **T02** Dados e servidor (design 2.1–2.5): tabela `phase_change` com CHECKs e migração; `changePhase` com
+  `recorded|conflict|not-found|rejected` e `lockUser`; `deleteText` → `has_history` (escuta ou mudança, mesma transação);
+  `TextSummary.hasHistory`; `readStudyText` com histórico e `createdAt`; seed e apoio de e2e (`addPhaseChange`, `resetTexts`).
+  · feito quando: testes de banco verdes, inclusive duas conexões e mutação do filtro de dono · prova: C-02, C-03 (banco), C-08 (banco)
+- [ ] **T03** Detalhe (design 3.6, protótipo "Entrega 1.8 · Detalhe"): `phase-card`, "Começar a desvendar" como botão que
+  grava e navega (falha e conflito no `NoticeRegion`), `phase-dialog` (painel no celular, diálogo no computador; de Concluído
+  nada marcado), `use-phase-change` (mesmo ID no reenvio, clique duplo, resposta velha ignorada), `phase-history`, contador
+  dividido, motivo novo do menu e do diálogo de apagar. E2E existentes afetados atualizados (lista no design 5).
+  · feito quando: DOM e e2e da lista verdes, celular e computador · prova: C-03 (DOM/e2e), C-04 a C-08
+- [ ] **T04** Verificação da fase 1 (verifier) e conformance; percurso no navegador sobre o build.
 
-### Fase 2: Dominar (rascunho)
+### Fase 2: Dominar
 
-- [ ] **T05** Regra de repetição em `src/domain` · prova: C-09
-- [ ] **T06** Tela do Dominar, rota, seletor de três modos · prova: C-10 a C-16
-- [ ] **T07** Fechamento: foco, axe, capturas · prova: C-17 a C-19
-- [ ] **T08** Verificação da fase 2 (verifier) e conformance
+- [ ] **T05** `src/domain/repeat.ts` (design 3.1): limites, busca ↔ modo, passo, `PlayClock`, `afterPass`, textos de estado.
+  · feito quando: unitários verdes e mutação de `repeat.ts` sem sobrevivente relevante · prova: C-09
+- [ ] **T06** Extração sem mudar o Praticar (design 3.2): `useListenSession`, `listen-parts.tsx` (`ListenCounter`, `SpeedMenu`,
+  `QueueNotice`, `NoAudio` com `message`, `ListenTopBar`), `ModeSwitch` com `StudyMode` e o link Dominar. Commit próprio.
+  · feito quando: nenhum teste do Praticar muda de asserção; DOM e e2e `praticar*`, `ajustes-velocidade`, `player-practice`
+  verdes · prova: rede do Praticar (C-14 da 1.7 em diante continuam)
+- [ ] **T07** Dominar (design 3.3–3.6): rota `textos.$textId.dominar` com `repetir`/`minutos`, `dominate-page`,
+  `dominate-parts`, `use-repeat-run`, sessão com as opções do Praticar, teclado, fim por N e por X, estados do protótipo.
+  · feito quando: DOM e e2e novos verdes (`dominar*`) · prova: C-10 a C-16
+- [ ] **T08** Fechamento: foco e anúncios, axe claro e escuro, 44 px, 390 px, capturas do build contra os protótipos.
+  · feito quando: e2e de fechamento verdes e capturas anexadas · prova: C-17, C-18
+- [ ] **T09** Verificação da fase 2 (verifier) e conformance; percurso no navegador; `gate:all`.
+  · prova: C-19
 
 ## Checagens
 
 | Critério | Prova | Estado |
 |---|---|---|
-| C-01 a C-19 | ver spec | pendente |
+| C-01 | `phase.test.ts` + mutação | pendente |
+| C-02, C-03 | `phase-change.db.test.ts`, `texts*.db.test.ts`, `apagar-escuta.e2e.ts` | pendente |
+| C-04 a C-08 | DOM do Detalhe e do painel; `fase-mudar`, `fase-comecar`, `fase-falha` e2e | pendente |
+| C-09 | `repeat.test.ts` + mutação | pendente |
+| C-10 a C-16 | `dominar*.e2e.ts`, `dominate-page.dom.test.tsx` | pendente |
+| C-17, C-18 | e2e de fechamento, axe, capturas | pendente |
+| C-19 | `pnpm gate`, `gate:all`, CI | pendente |
 
 ## Despachos
 
-- (vazio)
+- 15/12/2026 · T00 · implementer (Sonnet) · `f913571`

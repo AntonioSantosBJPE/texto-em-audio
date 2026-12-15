@@ -397,6 +397,13 @@ com `StudyMode` (os testes do Praticar são a rede; commit próprio) · T07 Domi
 11. **`PHASE_INFO.activity`.** Uma mudança pequena em `shared/lib/phases.ts` (campo novo) e a mudança de forma do `ModeSwitch`:
     não criam peça nova, mas tocam duas peças compartilhadas. Confirmar que cabem neste porte.
 
+**Revisão do orquestrador (15/12/2026).** Resolvidas sem efeito de produto: (1) a partir de `new` só vale `new → unraveling`
+(o protótipo não oferece outra); (3) vale a D18: o painel fecha e o aviso vai ao `NoticeRegion` (nota do protótipo corrigida);
+(6) confirmado como em 4.6 e 3.1; (7) `America/Recife` fixo até a 1.9, ano só quando difere do atual; (8) aceito, entra em
+"Limites aceitos"; (10) o rascunho antigo do Detalhe foi alinhado aos blocos 1.8; (11) cabe neste porte (`ModeSwitch` é de
+`features/study`; `PHASE_INFO` ganha um campo). Desenhados no protótipo para o dono aprovar com o plano: (2) painel a partir de
+Concluído, (4) falha e conflito do "Começar a desvendar", (5) fim do X minutos; e o texto do (9).
+
 Nada aqui muda `arquitetura.md` (a §2 já foi atualizada na D12) nem o comportamento do Praticar.
 
 ## Critérios
@@ -447,4 +454,7 @@ Nada aqui muda `arquitetura.md` (a §2 já foi atualizada na D12) nem o comporta
 
 ## Limites aceitos (registrados na verificação)
 
-- (nenhum ainda)
+- Escuta que espera na fila do aparelho e chega depois de uma mudança de fase leva a fase nova (o servidor grava a fase do
+  momento da gravação, D4 da 1.7). Janela de até 30 s depois de a rede voltar. Aceito na revisão da T00.
+- Recomeçar a vez a partir do `ended` com a tela bloqueada não tem prova no Chromium sem janela (só a aba marcada escondida,
+  C-13). Fica para o percurso no celular do dono no fim do MVP.
