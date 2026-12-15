@@ -317,6 +317,13 @@ describe('C-13 e C-14: escutas na lista', () => {
     expect(card('Nunca ouvido').textContent).not.toContain(' 0');
   });
 
+  it('texto sem frases e sem escuta não renderiza a linha de contagens (nada de span vazio)', async () => {
+    await renderWith(TextList, [summary({ title: 'Vazio', incompleteReason: 'sentences', sentenceCount: 0 })]);
+    const empty = card('Vazio');
+    expect(empty.textContent).not.toMatch(/escuta|sem frases|\d+ frases?/);
+    expect(empty.querySelector('[class*="ml-auto"]')).toBeNull();
+  });
+
   it('"Estudados recentemente" pelo menu vai para a URL, ordena pela última escuta e deixa os sem escuta no fim', async () => {
     const { router } = await renderWith(TextList, texts());
     expect(titles()).toEqual(['Nunca ouvido', 'Estudado agora', 'Estudado antes']);
