@@ -53,3 +53,4 @@ Situação: T00 feita; D1 a D6 decididas pelo dono em 15/12/2026 (spec, "Decisõ
 
 - 15/12 · T00 · implementer (Sonnet) · `55720b3` docs(1.7b): design técnico
 - 15/12 · T01 · implementer (Sonnet) · `6b4010a` testes de lacuna, `66de573` openSession; mutações de `pauseWhenHidden` (7 caem) e `restorePrior` (9 caem); afirmações removidas reaparecem renomeadas
+- 15/12 · T02 · implementer (Sonnet) · `edcf8d6` useFocusKeys, FocusFrame, FocusHeading (+ `layout` row/stacked); HTML de Desvendar e Praticar idêntico antes e depois; mutações de `repeat` e `[role=menu]` caem
