@@ -7,7 +7,7 @@ Para todos os agentes: testes com `VITEST_MAX_WORKERS=6 nice -n 19`, uma suíte 
 dos arquivos das áreas mexidas (`.claude/rules/testing.md`). Nenhum comportamento muda: teste que precisa mudar além do nome ou
 da forma da API é sinal de defeito; pare e relate. Antes de mutar, commit ou cópia do arquivo.
 
-Situação: T00 feita; D1 a D6 decididas pelo dono em 15/12/2026 (spec, "Decisões para o dono"). Plano aguardando o ok do dono.
+Situação: T00 feita; D1 a D6 decididas pelo dono em 15/12/2026 (spec, "Decisões para o dono"). Plano aprovado pelo dono em 15/12/2026; despacho sequencial, uma tarefa por lote.
 
 - [x] **T00** Design técnico na spec: ler o código das áreas tocadas e escrever a seção, sem código.
   · feito quando: o orquestrador revisou; decisão de arquitetura levada ao dono · prova: seção na spec
