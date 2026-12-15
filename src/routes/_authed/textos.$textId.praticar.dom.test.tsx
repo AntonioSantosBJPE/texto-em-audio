@@ -61,6 +61,8 @@ function study(overrides: Partial<StudyText> = {}): StudyText {
     tags: [],
     archived: false,
     listens: { total: 23, byPhase: [] },
+    createdAt: '2026-12-01T09:00:00.000Z',
+    phaseChanges: [],
     defaultPlaybackRate: 0.75,
     variants: [variant(1), variant(2)],
     ...overrides,

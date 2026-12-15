@@ -40,6 +40,7 @@ function summary(overrides: Partial<TextSummary> = {}): TextSummary {
     createdAt: '2026-01-01T00:00:00.000Z',
     listens: 0,
     lastListenAt: null,
+    hasHistory: false,
     ...overrides,
   };
 }

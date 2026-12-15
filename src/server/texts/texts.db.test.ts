@@ -771,6 +771,7 @@ describe('textos (banco)', () => {
         [
           'archived',
           'createdAt',
+          'hasHistory',
           'id',
           'incompleteReason',
           'lastListenAt',

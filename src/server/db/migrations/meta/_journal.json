@@ -71,6 +71,13 @@
       "when": 1797273116659,
       "tag": "0009_famous_sage",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797354667957,
+      "tag": "0010_outstanding_toad_men",
+      "breakpoints": true
     }
   ]
 }

@@ -168,7 +168,7 @@ describe('arquivar, desarquivar e apagar (banco)', () => {
       it('recusa com o motivo próprio e não apaga nada: texto, variantes, frases e tags ficam', async () => {
         const text = await save(me, draft({ tags: ['fica'] }));
         await hear(text.id, text.variants[0]?.id);
-        expect(await deleteText(getDb(), me, text.id)).toEqual({ status: 'has_listens' });
+        expect(await deleteText(getDb(), me, text.id)).toEqual({ status: 'has_history' });
         expect(await readText(getDb(), me, text.id)).toEqual(text);
         expect(await listUserTags(getDb(), me)).toEqual(['fica']);
         expect(await getDb().select().from(listen)).toHaveLength(1);
@@ -179,7 +179,7 @@ describe('arquivar, desarquivar e apagar (banco)', () => {
         const free = await save(me, draft());
         await hear(heard.id, heard.variants[0]?.id);
         await archiveText(getDb(), me, heard.id);
-        expect(await deleteText(getDb(), me, heard.id)).toEqual({ status: 'has_listens' });
+        expect(await deleteText(getDb(), me, heard.id)).toEqual({ status: 'has_history' });
         expect(await deleteText(getDb(), me, free.id)).toEqual({ status: 'ok' });
         expect(await readText(getDb(), me, free.id)).toBeNull();
       });

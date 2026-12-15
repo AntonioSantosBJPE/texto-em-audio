@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { isValidPhaseChange } from '@/domain/phase';
+import { PHASES } from '@/domain/texts';
 
 // Id que não é texto ou passa do limite vira '' e dá "não encontrado" como qualquer outro id sem texto, em vez de um
 // erro de validação.
@@ -32,3 +34,18 @@ export const recordListenInput = z.strictObject({
   variantId: z.uuid(),
   listenedAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
 });
+
+// Mudança de fase (spec 1.8, D10 a D12). O ID e o horário são do aparelho; a combinação impossível (mesma fase, voltar a
+// `new`, avaliação faltando ou sobrando) é barrada aqui e a tela nunca a envia.
+export const changePhaseInput = z
+  .strictObject({
+    id: z.uuid({ version: 'v7' }),
+    textId: z.uuid(),
+    fromPhase: z.enum(PHASES),
+    toPhase: z.enum(PHASES),
+    selfAssessment: z.union([z.literal(60), z.literal(80), z.literal(95)]).nullable(),
+    changedAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
+  })
+  .refine((input) => isValidPhaseChange(input.fromPhase, input.toPhase, input.selfAssessment), {
+    message: 'Mudança de fase inválida',
+  });

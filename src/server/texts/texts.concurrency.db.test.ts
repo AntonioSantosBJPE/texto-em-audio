@@ -9,6 +9,7 @@ import type { Db } from '../db/client';
 import * as schema from '../db/schema';
 import { sentence, tag, textTable, user } from '../db/schema';
 import { recordListen } from '../study/listen';
+import { changePhase } from '../study/phase-change';
 import { deleteText, listUserTags, readText, saveText } from './texts';
 import { asInput, draft } from './texts.fixtures';
 
@@ -214,7 +215,7 @@ describe('textos (gravações simultâneas)', () => {
       return { deleted, stored, heard };
     });
     for (const { deleted, stored, heard } of all) {
-      if (deleted.status === 'has_listens') {
+      if (deleted.status === 'has_history') {
         expect(stored).not.toBeNull();
         expect(heard).toHaveLength(1);
       } else {
@@ -227,8 +228,8 @@ describe('textos (gravações simultâneas)', () => {
 
   // Ordem forçada: uma transação à parte insere a escuta sem commit. A conferência de `deleteText` não a enxerga, mas o
   // `DELETE` do texto espera a linha (a escuta segura a chave do texto). Só soltamos quando o banco mostra o apagar
-  // esperando; depois do commit, a chave estrangeira recusa e o resultado tem de ser `has_listens`, com tudo no lugar.
-  it('C-15: escuta ainda sem commit quando o apagar confere: o banco recusa e o resultado é has_listens', async () => {
+  // esperando; depois do commit, a chave estrangeira recusa e o resultado tem de ser `has_history`, com tudo no lugar.
+  it('C-15: escuta ainda sem commit quando o apagar confere: o banco recusa e o resultado é has_history', async () => {
     const userId = await freshUser();
     const first = await saveText(db, userId, draft());
     if (first.status !== 'saved') throw new Error('criação falhou');
@@ -258,10 +259,103 @@ describe('textos (gravações simultâneas)', () => {
       expect(await blocked()).toBe(1);
       await holder.query('commit');
       released = true;
-      expect(await removing).toEqual({ status: 'has_listens' });
+      expect(await removing).toEqual({ status: 'has_history' });
       expect(await readText(db, userId, first.text.id)).not.toBeNull();
       const heard = await db.select().from(schema.listen).where(eq(schema.listen.userId, userId));
       expect(heard).toHaveLength(1);
+    } finally {
+      if (!released) await holder.query('rollback');
+      holder.release();
+    }
+  });
+  const move = (userId: string, textId: string, overrides: Partial<Parameters<typeof changePhase>[2]> = {}) =>
+    changePhase(db, userId, {
+      id: newId(),
+      textId,
+      fromPhase: 'new',
+      toPhase: 'unraveling',
+      selfAssessment: null,
+      changedAt: new Date(Date.now() - 1000),
+      ...overrides,
+    });
+
+  it('C-02: duas abas mudam a fase do mesmo ponto ao mesmo tempo: uma grava, a outra recebe conflito com a fase atual', async () => {
+    const all = await rounds(async (userId) => {
+      const first = await saveText(db, userId, draft());
+      if (first.status !== 'saved') throw new Error('criação falhou');
+      const results = await Promise.all([
+        move(userId, first.text.id),
+        move(userId, first.text.id, { toPhase: 'practicing', selfAssessment: 80 }),
+      ]);
+      const rows = await db.select().from(schema.phaseChange).where(eq(schema.phaseChange.userId, userId));
+      const [stored] = await db.select().from(textTable).where(eq(textTable.id, first.text.id));
+      return { results, rows, phase: stored?.phase };
+    });
+    for (const { results, rows, phase } of all) {
+      expect(results.map((result) => result.status).sort()).toEqual(['conflict', 'recorded']);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.toPhase).toBe(phase);
+      const conflict = results.find((result) => result.status === 'conflict');
+      expect(conflict).toEqual({ status: 'conflict', currentPhase: phase });
+    }
+  });
+
+  it('C-03: mudar de fase e apagar ao mesmo tempo: o texto some sem mudança, ou fica com ela e o apagar é recusado', async () => {
+    const all = await rounds(async (userId) => {
+      const first = await saveText(db, userId, draft());
+      if (first.status !== 'saved') throw new Error('criação falhou');
+      const [deleted, moved] = await Promise.all([deleteText(db, userId, first.text.id), move(userId, first.text.id)]);
+      const stored = await readText(db, userId, first.text.id);
+      const rows = await db.select().from(schema.phaseChange).where(eq(schema.phaseChange.userId, userId));
+      return { deleted, moved, stored, rows };
+    });
+    for (const { deleted, moved, stored, rows } of all) {
+      if (deleted.status === 'has_history') {
+        expect(moved).toEqual({ status: 'recorded' });
+        expect(stored).not.toBeNull();
+        expect(rows).toHaveLength(1);
+      } else {
+        expect(deleted).toEqual({ status: 'ok' });
+        expect(moved).toEqual({ status: 'not-found' });
+        expect(stored).toBeNull();
+        expect(rows).toHaveLength(0);
+      }
+    }
+  });
+
+  // Mudança ainda sem commit quando o apagar confere: a conferência não a enxerga, o DELETE espera a chave do texto e,
+  // depois do commit, a chave estrangeira de `phase_change.text_id` recusa. Resultado: has_history, com tudo no lugar.
+  it('C-03: mudança de fase sem commit quando o apagar confere: o banco recusa e o resultado é has_history', async () => {
+    const userId = await freshUser();
+    const first = await saveText(db, userId, draft());
+    if (first.status !== 'saved') throw new Error('criação falhou');
+    const holder = await pool.connect();
+    let released = false;
+    try {
+      await holder.query('begin');
+      await holder.query(
+        `insert into phase_change (id, user_id, text_id, from_phase, to_phase, self_assessment, changed_at, received_at)
+         values ($1::uuid, $2::uuid, $3::uuid, 'new', 'unraveling', null, now(), now())`,
+        [newId(), userId, first.text.id],
+      );
+      const removing = deleteText(db, userId, first.text.id);
+      const blocked = async () => {
+        const result = await pool.query(
+          `select count(*)::int as total from pg_stat_activity
+            where datname = current_database() and wait_event_type = 'Lock' and query ilike 'delete from "text"%'`,
+        );
+        return result.rows[0].total as number;
+      };
+      const deadline = Date.now() + 5000;
+      // biome-ignore lint/performance/noAwaitInLoops: polling sequencial até o DELETE entrar na espera
+      while ((await blocked()) < 1 && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      expect(await blocked()).toBe(1);
+      await holder.query('commit');
+      released = true;
+      expect(await removing).toEqual({ status: 'has_history' });
+      expect(await readText(db, userId, first.text.id)).not.toBeNull();
     } finally {
       if (!released) await holder.query('rollback');
       holder.release();

@@ -138,4 +138,6 @@ export type TextSummary = {
   // Escutas do texto, somando as variantes, e o horário (ISO 8601) da mais recente; `null` sem escuta.
   listens: number;
   lastListenAt: string | null;
+  // Tem escuta ou mudança de fase gravada: o servidor não deixa apagar (só arquivar).
+  hasHistory: boolean;
 };

@@ -18,7 +18,7 @@ Situação: protótipos e D1 a D19 aprovados em 15/12/2026. T00 feita e revisada
 - [x] **T01** `src/domain/phase.ts` (design 3.1): transições (de `new` só `unraveling`), avaliação, pergunta, modo e ação por
   fase, `historyEntries`. `shared/lib/phases.ts` ganha `activity` e `listenSplit` (saem de `detail-parts.tsx`).
   · feito quando: unitários verdes e mutação de `phase.ts` sem sobrevivente relevante · prova: C-01
-- [ ] **T02** Dados e servidor (design 2.1–2.5): tabela `phase_change` com CHECKs e migração; `changePhase` com
+- [x] **T02** Dados e servidor (design 2.1–2.5): tabela `phase_change` com CHECKs e migração; `changePhase` com
   `recorded|conflict|not-found|rejected` e `lockUser`; `deleteText` → `has_history` (escuta ou mudança, mesma transação);
   `TextSummary.hasHistory`; `readStudyText` com histórico e `createdAt`; seed e apoio de e2e (`addPhaseChange`, `resetTexts`).
   · feito quando: testes de banco verdes, inclusive duas conexões e mutação do filtro de dono · prova: C-02, C-03 (banco), C-08 (banco)
@@ -50,7 +50,7 @@ Situação: protótipos e D1 a D19 aprovados em 15/12/2026. T00 feita e revisada
 | Critério | Prova | Estado |
 |---|---|---|
 | C-01 | `phase.test.ts` + mutação | feito |
-| C-02, C-03 | `phase-change.db.test.ts`, `texts*.db.test.ts`, `apagar-escuta.e2e.ts` | pendente |
+| C-02, C-03 | `phase-change.db.test.ts`, `texts*.db.test.ts`, `apagar-escuta.e2e.ts` | banco feito; e2e na T03 |
 | C-04 a C-08 | DOM do Detalhe e do painel; `fase-mudar`, `fase-comecar`, `fase-falha` e2e | pendente |
 | C-09 | `repeat.test.ts` + mutação | pendente |
 | C-10 a C-16 | `dominar*.e2e.ts`, `dominate-page.dom.test.tsx` | pendente |

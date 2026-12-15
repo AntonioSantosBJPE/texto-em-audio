@@ -16,8 +16,8 @@ test.afterEach(async () => {
   await resetSettings();
 });
 
-const REASON = 'Tem escutas. Dá para arquivar.';
-const REFUSED = 'Este texto ganhou uma escuta e não pode mais ser apagado. Dá para arquivar.';
+const REASON = 'Tem histórico de estudo. Dá para arquivar.';
+const REFUSED = 'Este texto ganhou histórico de estudo e não pode mais ser apagado. Dá para arquivar.';
 const actions = (page: Page, title: string) => page.getByRole('button', { name: `Ações do texto ${title}` });
 
 test.describe('C-15: apagar só sem escuta', () => {

@@ -1,9 +1,20 @@
-import { and, asc, count, eq, inArray } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray } from 'drizzle-orm';
+import { SELF_ASSESSMENTS } from '@/domain/phase';
 import { isPlaybackRate } from '@/domain/practice';
 import { isLanguage } from '@/domain/settings';
-import type { StudySentence, StudyTextResult, StudyVariant } from '@/domain/study';
+import type { StudyPhaseChange, StudySentence, StudyTextResult, StudyVariant } from '@/domain/study';
 import { PHASES } from '@/domain/texts';
-import { audioFile, listen, sentence, tag, textTable, textTag, textVariant, userSettings } from '../db/schema';
+import {
+  audioFile,
+  listen,
+  phaseChange,
+  sentence,
+  tag,
+  textTable,
+  textTag,
+  textVariant,
+  userSettings,
+} from '../db/schema';
 import type { Executor } from '../texts/texts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -63,6 +74,26 @@ export async function readStudyText(db: Executor, userId: string, id: string): P
     return found ? [{ phase: candidate, count: found.count }] : [];
   });
 
+  // Do mais novo para o mais velho pela ordem de gravação, a mesma de `text.phase`: o horário do aparelho pode estar errado.
+  const changeRows = await db
+    .select()
+    .from(phaseChange)
+    .where(and(eq(phaseChange.textId, row.id), eq(phaseChange.userId, userId)))
+    .orderBy(desc(phaseChange.receivedAt), desc(phaseChange.id));
+  const phaseChanges = changeRows.map((item): StudyPhaseChange => {
+    const from = PHASES.find((candidate) => candidate === item.fromPhase);
+    const to = PHASES.find((candidate) => candidate === item.toPhase);
+    const assessment = SELF_ASSESSMENTS.find((candidate) => candidate === item.selfAssessment) ?? null;
+    if (from === undefined || to === undefined) throw new Error('Fase desconhecida em phase_change');
+    return {
+      id: item.id,
+      fromPhase: from,
+      toPhase: to,
+      selfAssessment: assessment,
+      changedAt: item.changedAt.toISOString(),
+    };
+  });
+
   // Sem linha em `user_settings` vale o padrão (1×).
   const [settingsRow] = await db
     .select({ rate: userSettings.defaultPlaybackRate })
@@ -106,6 +137,8 @@ export async function readStudyText(db: Executor, userId: string, id: string): P
       notes: row.notes,
       tags: tagRows.map((item) => item.name),
       archived: row.archivedAt !== null,
+      createdAt: row.createdAt.toISOString(),
+      phaseChanges,
       listens: { total: byPhase.reduce((sum, item) => sum + item.count, 0), byPhase },
       defaultPlaybackRate,
       variants,

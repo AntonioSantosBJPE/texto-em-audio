@@ -2,12 +2,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { asc, eq } from 'drizzle-orm';
 import { AUDIO_MAX_BYTES, extensionOf } from '@/domain/audio';
+import type { SelfAssessment } from '@/domain/phase';
 import { divideText } from '@/domain/sentences';
 import type { Phase, TextInput } from '@/domain/texts';
 import { newId } from '@/shared/lib/id';
 import type { StorageAdapter } from '../storage/storage';
 import { type Executor, saveText } from '../texts/texts';
-import { audioFile, listen, sentence, textTable, textVariant } from './schema';
+import { audioFile, listen, phaseChange, sentence, textTable, textVariant } from './schema';
 
 type SeedText = {
   title: string;
@@ -28,8 +29,11 @@ type SeedText = {
     marked?: 'all' | number;
   }[];
   archived?: true;
-  // Escutas de exemplo (a mais recente há `hoursAgo` horas, as outras de dia em dia), para a lista e a ordenação terem o que mostrar.
-  listens?: { count: number; hoursAgo: number };
+  // Escutas de exemplo por fase do texto na hora da escuta (a mais recente de cada grupo há `hoursAgo` horas, as outras de
+  // dia em dia), para a lista, a ordenação e o contador dividido terem o que mostrar.
+  listens?: { count: number; hoursAgo: number; phase?: Phase }[];
+  // Histórico de fases do mais velho para o mais novo (`daysAgo` dias); a última `to` é a fase do texto.
+  phaseChanges?: { from: Phase; to: Phase; assessment: SelfAssessment | null; daysAgo: number }[];
 };
 
 // Conteúdo fictício e original, só para desenvolvimento. Cobre os casos da lista: completo (The Corner Bakery), falta a
@@ -39,7 +43,7 @@ const SEED_TEXTS: SeedText[] = [
   {
     title: 'The Corner Bakery',
     phase: 'new',
-    listens: { count: 3, hoursAgo: 30 },
+    listens: [{ count: 3, hoursAgo: 30 }],
     tags: ['exemplo', 'rotina'],
     notes:
       '## Sobre o texto\n\nUma **rotina da manhã**: o presente simples (*every morning*, *always*) mostra o que se faz com frequência.\n\n- "Corner" é a esquina.\n- "Roll" é um pãozinho.\n- "By the window" é junto à janela.\n\nMais sobre o tempo verbal: [guia de exemplo](https://example.com/presente-simples).',
@@ -64,7 +68,11 @@ const SEED_TEXTS: SeedText[] = [
   {
     title: 'A Rainy Saturday',
     phase: 'practicing',
-    listens: { count: 1, hoursAgo: 2 },
+    listens: [{ count: 1, hoursAgo: 2 }],
+    phaseChanges: [
+      { from: 'new', to: 'unraveling', assessment: null, daysAgo: 6 },
+      { from: 'unraveling', to: 'practicing', assessment: 60, daysAgo: 3 },
+    ],
     tags: ['exemplo', 'casa'],
     notes: '',
     variants: [
@@ -91,6 +99,19 @@ const SEED_TEXTS: SeedText[] = [
   {
     title: 'The Lost Key',
     phase: 'mastering',
+    // Histórico com ida, volta e escutas em três fases, para o Detalhe mostrar o histórico e o contador dividido.
+    listens: [
+      { count: 3, hoursAgo: 200, phase: 'unraveling' },
+      { count: 5, hoursAgo: 100, phase: 'practicing' },
+      { count: 2, hoursAgo: 50, phase: 'mastering' },
+    ],
+    phaseChanges: [
+      { from: 'new', to: 'unraveling', assessment: null, daysAgo: 12 },
+      { from: 'unraveling', to: 'practicing', assessment: 60, daysAgo: 9 },
+      { from: 'practicing', to: 'mastering', assessment: 80, daysAgo: 6 },
+      { from: 'mastering', to: 'practicing', assessment: 60, daysAgo: 4 },
+      { from: 'practicing', to: 'mastering', assessment: 80, daysAgo: 2 },
+    ],
     tags: ['exemplo', 'iniciante'],
     notes: 'Frases curtas, bom para revisar o passado simples.',
     variants: [
@@ -146,30 +167,66 @@ function toInput(seed: SeedText): TextInput {
   };
 }
 
-// Só em texto que ainda não tem escuta nenhuma: quem já estudou (ou apagou as escutas de propósito) não é tocado.
-async function seedListens(db: Executor, userId: string, seed: SeedText, textId: string) {
-  if (seed.listens === undefined) return;
-  const [existing] = await db.select({ id: listen.id }).from(listen).where(eq(listen.textId, textId)).limit(1);
-  if (existing) return;
+async function firstVariantId(db: Executor, textId: string) {
   const [variant] = await db
     .select({ id: textVariant.id })
     .from(textVariant)
     .where(eq(textVariant.textId, textId))
     .orderBy(asc(textVariant.position))
     .limit(1);
-  if (!variant) return;
+  return variant?.id ?? null;
+}
+
+// Só em texto que ainda não tem escuta nenhuma: quem já estudou (ou apagou as escutas de propósito) não é tocado.
+async function seedListens(db: Executor, userId: string, seed: SeedText, textId: string) {
+  if (seed.listens === undefined) return;
+  const [existing] = await db.select({ id: listen.id }).from(listen).where(eq(listen.textId, textId)).limit(1);
+  if (existing) return;
+  const variantId = await firstVariantId(db, textId);
+  if (variantId === null) return;
   const now = Date.now();
   const hour = 60 * 60 * 1000;
   await db.insert(listen).values(
-    Array.from({ length: seed.listens.count }, (_, index) => ({
-      id: newId(),
-      userId,
-      textId,
-      variantId: variant.id,
-      phase: seed.phase,
-      source: 'study',
-      listenedAt: new Date(now - (seed.listens?.hoursAgo ?? 0) * hour - index * 24 * hour),
-    })),
+    seed.listens.flatMap((group) =>
+      Array.from({ length: group.count }, (_, index) => ({
+        id: newId(),
+        userId,
+        textId,
+        variantId,
+        phase: group.phase ?? seed.phase,
+        source: 'study',
+        listenedAt: new Date(now - group.hoursAgo * hour - index * 24 * hour),
+      })),
+    ),
+  );
+}
+
+// Só em texto que ainda não tem mudança de fase: o histórico de quem já mudou de fase não é tocado. `received_at` segue a
+// ordem das mudanças (o Detalhe ordena por ele).
+async function seedPhaseChanges(db: Executor, userId: string, seed: SeedText, textId: string) {
+  if (seed.phaseChanges === undefined) return;
+  const [existing] = await db
+    .select({ id: phaseChange.id })
+    .from(phaseChange)
+    .where(eq(phaseChange.textId, textId))
+    .limit(1);
+  if (existing) return;
+  const day = 24 * 60 * 60 * 1000;
+  const now = Date.now();
+  await db.insert(phaseChange).values(
+    seed.phaseChanges.map((change) => {
+      const at = new Date(now - change.daysAgo * day);
+      return {
+        id: newId(),
+        userId,
+        textId,
+        fromPhase: change.from,
+        toPhase: change.to,
+        selfAssessment: change.assessment,
+        changedAt: at,
+        receivedAt: at,
+      };
+    }),
   );
 }
 
@@ -301,6 +358,7 @@ export async function seedTexts(
       created++;
     }
     await seedListens(db, userId, seed, textId);
+    await seedPhaseChanges(db, userId, seed, textId);
     if (audio) {
       const done = await seedAudio(db, userId, seed, textId, audio);
       audios += done.added;

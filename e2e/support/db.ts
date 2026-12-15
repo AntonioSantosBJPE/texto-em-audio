@@ -22,6 +22,7 @@ export async function resetTexts() {
     const owner = `(select id from "user" where email = '${E2E_USER.email}')`;
     // Texto com escuta não se apaga (FK); o e2e começa limpo, escutas incluídas.
     await client.query(`delete from listen where user_id = ${owner}`);
+    await client.query(`delete from phase_change where user_id = ${owner}`);
     await client.query(`delete from text where user_id = ${owner}`);
     await client.query(`delete from tag where user_id = ${owner}`);
   } finally {
@@ -137,6 +138,25 @@ export async function addListens(title: string, count: number, minutesAgo = 5) {
        from text t, generate_series(0, $2 - 1) g
        where t.title = $1 and t.user_id = ${owner}`,
       [title, count, minutesAgo],
+    );
+  });
+}
+
+// Mudanças de fase já gravadas, da mais velha para a mais nova (a mais recente há `minutesAgo` min), com a fase atual do
+// texto no fim. O estudo de verdade grava pelo Detalhe; aqui o teste quer só o histórico e o "Apagar" travado.
+export async function addPhaseChange(
+  title: string,
+  from: string,
+  to: string,
+  selfAssessment: number | null,
+  minutesAgo = 5,
+) {
+  await withClient(async (client, owner) => {
+    await client.query(
+      `insert into phase_change (id, user_id, text_id, from_phase, to_phase, self_assessment, changed_at, received_at)
+       select gen_random_uuid(), t.user_id, t.id, $2, $3, $4, now() - make_interval(mins => $5), now() - make_interval(mins => $5)
+       from text t where t.title = $1 and t.user_id = ${owner}`,
+      [title, from, to, selfAssessment, minutesAgo],
     );
   });
 }

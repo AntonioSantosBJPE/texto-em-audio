@@ -7,7 +7,7 @@ import { textEntityKeys } from '@/shared/lib/text-keys';
 import { textKeys } from './queries';
 import { archiveText, deleteText, unarchiveText } from './texts.server';
 
-export type DeleteOutcome = 'deleted' | 'has_listens' | 'failed';
+export type DeleteOutcome = 'deleted' | 'has_history' | 'failed';
 
 type Show = (notice: Omit<Notice, 'key'>) => void;
 type Kind = 'archive' | 'unarchive';
@@ -97,12 +97,12 @@ export function useTextActions({ show, onLeave }: { show: Show; onLeave: (id: st
       busy.current.add(key);
       try {
         const result = await deleteText({ data: { id } });
-        if (result.status === 'has_listens') {
+        if (result.status === 'has_history') {
           queryClient.setQueryData<TextSummary[]>(textKeys.list(), (list) =>
-            list?.map((text) => (text.id === id ? { ...text, listens: Math.max(1, text.listens) } : text)),
+            list?.map((text) => (text.id === id ? { ...text, hasHistory: true } : text)),
           );
           refresh();
-          return 'has_listens';
+          return 'has_history';
         }
         forget(id);
         queryClient.removeQueries({ queryKey: textEntityKeys.text(id) });

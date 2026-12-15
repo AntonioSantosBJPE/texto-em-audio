@@ -33,12 +33,13 @@ export type CardActions = {
   remove: (text: TextSummary) => void;
 };
 
-export const DELETE_BLOCKED_REASON = 'Tem escutas. Dá para arquivar.';
+export const DELETE_BLOCKED_REASON = 'Tem histórico de estudo. Dá para arquivar.';
 
 function ActionsMenu({ text, actions, listens }: { text: TextSummary; actions: CardActions; listens: number }) {
   const navigate = useNavigate();
   const reasonId = useId();
-  const heard = listens > 0;
+  // `listens` conta também a fila do aparelho; `hasHistory` vem do servidor (escuta ou mudança de fase).
+  const heard = text.hasHistory || listens > 0;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
