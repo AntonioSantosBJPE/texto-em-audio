@@ -12,11 +12,15 @@ O porquê está em `arquitetura.md` §1 e §4.
 - A rota só monta a tela; `_authed` garante a sessão (§1). Rota não importa rota.
 - Cada estado tem um lugar só (§4): servidor no Query, filtros e posição na URL (search params com Zod),
   tema e menu em cookie, player no motor de `shared/audio`, passageiro em `useState`.
-- Dado do servidor: loader com `ensureQueryData`, componente com `useSuspenseQuery`. Proibido buscar com
+- Dado do servidor: loader com `fetchQuery` e `staleTime: 0` nas telas que precisam da versão atual (Detalhe, estudo,
+  edição), `ensureQueryData` nas outras; componente com `useSuspenseQuery`. Proibido buscar com
   `useEffect` + `useState`. Depois de salvar, invalide a consulta (otimista só em escutas e ajustes).
-- Chaves e opções de consulta ficam em `queries.ts` da feature.
+- Chaves e opções de consulta ficam em `queries.ts` da feature. Uma entidade tem uma chave só; outra feature que lê a
+  mesma entidade não cria chave própria.
 - Formulários: TanStack Form + Zod, o mesmo esquema do servidor (§4).
 - `shared/ui` é só shadcn gerado pelo CLI: não edite. Peças nossas ficam em `shared/components`.
+- Antes de criar componente, hook ou regra, procure se já existe. A segunda cópia vira peça compartilhada na mesma tarefa;
+  nunca uma terceira cópia.
 - Cores e espaçamentos pelos tokens do tema, nunca valores soltos (`design/README.md`).
 - Fronteiras (o Biome reprova): uma feature não importa outra; `domain` não importa React; só
   `*.server.ts` importa `server/`; sem `index.ts` reexportando.

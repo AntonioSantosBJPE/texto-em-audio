@@ -12,6 +12,15 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 
 ## Lições
 
+### 2026-12-15 · 1.7 · Desenho técnico decidido no meio da tarefa virou correção e cópia
+
+- **Aconteceu:** cerca de um terço das ~45 correções da fase 1 do MVP eram de estado, corrida e ciclo de vida decididos
+  pelo implementador durante a tarefa (na 1.7, o Praticar reaproveitou a sessão da marcação com uma flag de dois efeitos e
+  apagou o ponto do áudio anterior). A leitura do código achou três cópias do teclado das telas de foco, ~8 variações de
+  "Tentar de novo", duas chaves para o mesmo texto e as peças previstas em `shared/components` espalhadas pelas features.
+- **Mudar:** com o ok do dono, "Design técnico" na spec (T00) nas entregas médias e grandes; a segunda cópia vira peça
+  compartilhada; entrega 1.7b paga a dívida antes do Dominar.
+
 ### 2026-12-14 · 1.6 · A URL andou antes da tela, e os testes DOM não viam
 
 - **Aconteceu:** a casca conferia a sessão no servidor a cada troca de frase. Com a rede lenta, a URL já dizia "frase 2" enquanto a

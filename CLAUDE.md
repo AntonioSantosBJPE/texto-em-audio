@@ -22,8 +22,8 @@ Código e pastas em inglês; interface, URLs, documentos e commits em português
 
 ## Fluxo de entrega (arquitetura §7)
 
-Use `/deliver`. Porte pequeno: código + gate. Médio: spec curta + tarefas, dono aprova o plano.
-Grande: spec, plano por fases, verificação por fase. Uma branch por entrega.
+Use `/deliver`. Porte pequeno: código + gate. Médio: spec curta, design técnico (T00) + tarefas, dono aprova o plano.
+Grande: spec, design técnico (T00), plano por fases, verificação por fase. Uma branch por entrega.
 A entrega termina com push da branch e PR (resumo, critérios e provas); o merge é no GitHub, depois do "sim" do dono.
 Orquestrador (Opus) não lê código; implementador e verificador são Sonnet; Haiku faz conformance.
 Opus no lugar do Sonnet só com autorização do dono.

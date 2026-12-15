@@ -14,6 +14,15 @@ o `tasks.md` e os IDs das tarefas do lote.
 2. Se a tarefa tem tela, leia o protótipo aprovado em `design/telas`. Sem protótipo, pare e relate.
 3. Confira que está na branch da entrega (nunca na `main`). Não troque de branch nem faça push.
 
+## T00: design técnico
+
+- Nas entregas médias e grandes, a primeira tarefa é escrever a seção "Design técnico" da spec, sem código: leia o
+  código das áreas tocadas e diga onde mora cada estado, que peças existentes serão reaproveitadas ou extraídas (com a
+  API), o contrato das server functions e o que o desenho garante em duas abas, voltar rápido, sair no meio e rede fora.
+- Prefira estender com opções explícitas a acrescentar flag que muda dois comportamentos. Peça que já existe em duas
+  cópias vira compartilhada.
+- Commit só da spec; o orquestrador revisa antes da T01. Depois, desvio do design aprovado se relata antes de fazer.
+
 ## Regras
 
 - Um commit por tarefa, só com o gate verde (`pnpm gate`; o pre-commit roda gitleaks e o gate).
