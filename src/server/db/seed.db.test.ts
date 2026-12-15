@@ -5,7 +5,7 @@ import { newId } from '@/shared/lib/id';
 import { type Auth, createAuth } from '../auth/create-auth';
 import { createMemoryStorage } from '../storage/memory-storage';
 import { listTexts } from '../texts/texts';
-import { account, audioFile, listen, sentence, textTable, textVariant, user } from './schema';
+import { account, audioFile, listen, phaseChange, sentence, textTable, textVariant, user } from './schema';
 import { seedAccount } from './seed';
 import { seedTexts } from './seed-texts';
 import { useTestDb } from './test-db';
@@ -105,6 +105,7 @@ describe('seedTexts', () => {
     const list = await listTexts(getDb(), userId);
     const byTitle = Object.fromEntries(list.map((text) => [text.title, text]));
     expect(list.filter((text) => text.listens > 0).map((text) => [text.title, text.listens])).toEqual([
+      ['The Lost Key', 10],
       ['A Rainy Saturday', 1],
       ['The Corner Bakery', 3],
     ]);
@@ -116,9 +117,30 @@ describe('seedTexts', () => {
     expect(rows.find((row) => row.textId === byTitle['A Rainy Saturday']?.id)?.phase).toBe('practicing');
   });
 
+  it('dá histórico de fases e escutas em três fases à The Lost Key, sem repetir na segunda rodada', async () => {
+    await seedTexts(getDb(), userId);
+    await seedTexts(getDb(), userId);
+    const list = await listTexts(getDb(), userId);
+    const key = list.find((text) => text.title === 'The Lost Key');
+    expect(key?.hasHistory).toBe(true);
+    const changes = await getDb()
+      .select()
+      .from(phaseChange)
+      .where(eq(phaseChange.textId, key?.id ?? ''));
+    expect(changes).toHaveLength(5);
+    expect(changes.filter((change) => change.selfAssessment === null).map((change) => change.toPhase)).toEqual([
+      'unraveling',
+    ]);
+    const heard = await getDb()
+      .select()
+      .from(listen)
+      .where(eq(listen.textId, key?.id ?? ''));
+    expect([...new Set(heard.map((row) => row.phase))].sort()).toEqual(['mastering', 'practicing', 'unraveling']);
+  });
+
   it('um texto já presente é pulado e os outros entram', async () => {
     await seedTexts(getDb(), userId);
-    await getDb().delete(textTable).where(eq(textTable.title, 'The Lost Key'));
+    await getDb().delete(textTable).where(eq(textTable.title, 'The Night Market'));
     expect(await seedTexts(getDb(), userId)).toEqual({ created: 1, existing: 4, audios: 0, marked: 0 });
     expect(await listTexts(getDb(), userId)).toHaveLength(5);
   });

@@ -51,7 +51,7 @@ export function DeleteTextDialog({
     if (outcome === 'deleted') {
       removed.current = true;
       onClose();
-    } else if (outcome === 'has_listens') {
+    } else if (outcome === 'has_history') {
       setHeard(true);
     } else {
       setFailed(true);
@@ -96,7 +96,7 @@ export function DeleteTextDialog({
         </AlertDialogDescription>
         {heard && (
           <p role="alert" className="text-[13.5px] text-destructive">
-            Este texto ganhou uma escuta e não pode mais ser apagado. Dá para arquivar.
+            Este texto ganhou histórico de estudo e não pode mais ser apagado. Dá para arquivar.
           </p>
         )}
         {failed && (

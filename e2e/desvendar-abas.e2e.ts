@@ -125,7 +125,7 @@ test.describe('C-23: dois usuários de verdade, no Desvendar', () => {
       const read = page.waitForRequest(
         (request) => request.url().includes('/_serverFn/') && request.url().includes(id),
       );
-      await page.getByRole('link', { name: 'Começar a desvendar' }).click();
+      await page.getByRole('button', { name: 'Começar a desvendar' }).click();
       const readRequest = await read;
       const { cookie: _cookie, ...readHeaders } = readRequest.headers();
       await expect(page.getByText('Nota privada da primeira frase.')).toBeVisible();

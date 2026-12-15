@@ -35,7 +35,7 @@ async function arriveAtPractice(page: Page, prefix: string) {
     .getByRole('link', { name: 'Textos', exact: true })
     .click();
   await page.getByRole('link', { name: `${prefix} destino` }).click();
-  await page.getByRole('link', { name: 'Começar a desvendar' }).click();
+  await page.getByRole('button', { name: 'Começar a desvendar' }).click();
   await modes(page).getByRole('link', { name: 'Praticar' }).click();
   await expectReady(page);
   await expect.poll(async () => (await audioState(page)).paused).toBe(true);

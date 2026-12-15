@@ -30,7 +30,7 @@ const stat = (page: Page, label: string) =>
   page.locator('dt', { hasText: new RegExp(`^${label}$`) }).locator('xpath=following-sibling::dd');
 
 test.describe('C-17: "Praticar" no Detalhe', () => {
-  test('abre a variante que está na tela; no computador fica ao lado da ação principal e no celular, abaixo', async ({
+  test('abre a variante que está na tela; fica na linha abaixo da ação principal, no computador e no celular', async ({
     page,
   }) => {
     await login(page);
@@ -40,21 +40,18 @@ test.describe('C-17: "Praticar" no Detalhe', () => {
     const [, second] = await variantIds('Detalhe com Praticar');
 
     await page.goto(detailUrl(id, second));
-    const main = phaseCard(page).getByRole('link', { name: 'Começar a desvendar' });
+    const main = phaseCard(page).getByRole('button', { name: 'Começar a desvendar' });
     await expect(practiceLink(page)).toBeVisible();
 
     const desk = { main: await main.boundingBox(), practice: await practiceLink(page).boundingBox() };
     if (desk.main === null || desk.practice === null) throw new Error('sem caixa');
-    // Lado a lado: o Praticar começa depois do fim da ação principal e na mesma linha.
-    expect(desk.practice.x).toBeGreaterThanOrEqual(desk.main.x + desk.main.width);
-    expect(Math.abs(desk.practice.y - desk.main.y)).toBeLessThan(2);
+    // O Praticar é um dos dois outros modos, na linha abaixo da ação principal (protótipo 1.8), em qualquer largura.
+    expect(desk.practice.y).toBeGreaterThanOrEqual(desk.main.y + desk.main.height);
 
     await page.setViewportSize({ width: 390, height: 844 });
     const phone = { main: await main.boundingBox(), practice: await practiceLink(page).boundingBox() };
     if (phone.main === null || phone.practice === null) throw new Error('sem caixa');
-    // Abaixo e com a mesma largura, a 44 px ou mais de altura.
     expect(phone.practice.y).toBeGreaterThanOrEqual(phone.main.y + phone.main.height);
-    expect(Math.abs(phone.practice.x - phone.main.x)).toBeLessThan(2);
     expect(phone.practice.height).toBeGreaterThanOrEqual(44);
     await page.setViewportSize({ width: 1280, height: 800 });
 
@@ -73,8 +70,8 @@ test.describe('C-17: "Praticar" no Detalhe', () => {
     await page.goto(detailUrl(id));
     const button = phaseCard(page).getByRole('button', { name: 'Praticar' });
     await expect(button).toHaveAttribute('aria-disabled', 'true');
-    await expect(button).toHaveAccessibleDescription('Para praticar, envie o áudio.');
-    await expect(phaseCard(page).getByText('Para praticar, envie o áudio.', { exact: true })).toBeVisible();
+    await expect(button).toHaveAccessibleDescription('Para praticar ou dominar, envie o áudio.');
+    await expect(phaseCard(page).getByText('Para praticar ou dominar, envie o áudio.', { exact: true })).toBeVisible();
     await expect(practiceLink(page)).toHaveCount(0);
     await button.focus();
     await expect(button).toBeFocused();

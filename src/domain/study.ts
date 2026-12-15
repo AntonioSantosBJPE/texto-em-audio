@@ -1,3 +1,4 @@
+import type { SelfAssessment } from './phase';
 import type { PlaybackRate } from './practice';
 import type { Language } from './settings';
 import { type IncompleteReason, incompleteReason } from './text-list';
@@ -94,6 +95,16 @@ export type StudyVariant = {
 // As escutas do texto, somando as variantes (ideia §2): o total e a divisão por fase, na ordem das fases, só com as que têm escuta.
 export type StudyListens = { total: number; byPhase: { phase: Phase; count: number }[] };
 
+// Uma mudança de fase gravada; a lista vem do mais novo para o mais velho (ordem de gravação).
+export type StudyPhaseChange = {
+  id: string;
+  fromPhase: Phase;
+  toPhase: Phase;
+  selfAssessment: SelfAssessment | null;
+  // ISO 8601, horário do aparelho.
+  changedAt: string;
+};
+
 // Tudo o que o Detalhe e o Desvendar mostram de um texto, de uma vez só.
 export type StudyText = {
   id: string;
@@ -107,6 +118,9 @@ export type StudyText = {
   tags: string[];
   archived: boolean;
   listens: StudyListens;
+  // ISO 8601.
+  createdAt: string;
+  phaseChanges: StudyPhaseChange[];
   // A velocidade com que o Praticar abre (Ajustes; D10 da 1.7).
   defaultPlaybackRate: PlaybackRate;
   variants: StudyVariant[];

@@ -22,6 +22,7 @@ export async function resetTexts() {
     const owner = `(select id from "user" where email = '${E2E_USER.email}')`;
     // Texto com escuta não se apaga (FK); o e2e começa limpo, escutas incluídas.
     await client.query(`delete from listen where user_id = ${owner}`);
+    await client.query(`delete from phase_change where user_id = ${owner}`);
     await client.query(`delete from text where user_id = ${owner}`);
     await client.query(`delete from tag where user_id = ${owner}`);
   } finally {
@@ -125,6 +126,17 @@ export async function countListens(title: string): Promise<number> {
   });
 }
 
+// A fase gravada em cada escuta do texto (a fase do texto no momento da gravação).
+export async function listenPhases(title: string): Promise<string[]> {
+  return withClient(async (client, owner) => {
+    const result = await client.query(
+      `select l.phase from listen l join text t on t.id = l.text_id where t.title = $1 and t.user_id = ${owner} order by l.listened_at`,
+      [title],
+    );
+    return result.rows.map((row) => row.phase as string);
+  });
+}
+
 // Escutas já gravadas (a mais recente há `minutesAgo` min, as outras de minuto em minuto antes dela), na primeira variante do
 // texto, com a fase dele. O Praticar de verdade grava pela fila; aqui o teste quer só o número no Detalhe e na lista.
 export async function addListens(title: string, count: number, minutesAgo = 5) {
@@ -138,5 +150,35 @@ export async function addListens(title: string, count: number, minutesAgo = 5) {
        where t.title = $1 and t.user_id = ${owner}`,
       [title, count, minutesAgo],
     );
+  });
+}
+
+// Mudanças de fase já gravadas, da mais velha para a mais nova (a mais recente há `minutesAgo` min), com a fase atual do
+// texto no fim. O estudo de verdade grava pelo Detalhe; aqui o teste quer só o histórico e o "Apagar" travado.
+export async function addPhaseChange(
+  title: string,
+  from: string,
+  to: string,
+  selfAssessment: number | null,
+  minutesAgo = 5,
+) {
+  await withClient(async (client, owner) => {
+    await client.query(
+      `insert into phase_change (id, user_id, text_id, from_phase, to_phase, self_assessment, changed_at, received_at)
+       select gen_random_uuid(), t.user_id, t.id, $2, $3, $4, now() - make_interval(mins => $5), now() - make_interval(mins => $5)
+       from text t where t.title = $1 and t.user_id = ${owner}`,
+      [title, from, to, selfAssessment, minutesAgo],
+    );
+  });
+}
+
+export async function countPhaseChanges(title: string): Promise<number> {
+  return withClient(async (client, owner) => {
+    const result = await client.query(
+      `select count(*)::int as total from phase_change p join text t on t.id = p.text_id
+       where t.title = $1 and t.user_id = ${owner}`,
+      [title],
+    );
+    return result.rows[0].total;
   });
 }

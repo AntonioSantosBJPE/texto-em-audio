@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate, useRouter } from '@tanstack/react-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import {
   resolveVariantIndex,
   type StudyText,
@@ -8,18 +8,18 @@ import {
   variantIncompleteReason,
   variantParam,
 } from '@/domain/study';
+import type { Phase } from '@/domain/texts';
 import { getPlayer } from '@/shared/audio/player';
 import { usePlayerState } from '@/shared/audio/use-player';
-import { cameFromList, entriesToList } from '@/shared/lib/history-state';
+import { NoticeRegion, useNotice } from '@/shared/components/notice-region';
+import { cameFromList, entriesToList, originState } from '@/shared/lib/history-state';
 import { LANGUAGE_LABELS } from '@/shared/lib/language-labels';
+import { listenSplit } from '@/shared/lib/phases';
 import { useListenCount } from '@/shared/listen/use-listen-queue';
 import {
   BackLink,
   DetailHeader,
-  listenSplit,
-  type Need,
   NotesCard,
-  PhaseCard,
   SentenceList,
   type SentenceView,
   Stats,
@@ -27,8 +27,12 @@ import {
   VariantTabs,
 } from './detail-parts';
 import { DetailNotFound } from './detail-states';
+import { type Need, PhaseCard } from './phase-card';
+import { PhaseDialog } from './phase-dialog';
+import { PhaseHistory } from './phase-history';
 import { PlayFailure } from './play-failure';
 import { studyTextQueryOptions } from './queries';
+import { usePhaseChange } from './use-phase-change';
 import { useRefreshStudyOnDelivery } from './use-refresh-study-on-delivery';
 
 function needOf(variant: StudyVariant): Need | null {
@@ -61,6 +65,12 @@ function StudyDetail({ text, variante }: { text: StudyText; variante: string | u
   const variant = index === null ? undefined : text.variants[index];
   const canonical = variant === undefined ? undefined : variantParam(ids, variant.id);
   const [picked, setPicked] = useState<string | null>(null);
+  // A fase que a tela mostrava ao abrir o painel (D18); `null` com o painel fechado.
+  const [panelFrom, setPanelFrom] = useState<Phase | null>(null);
+  const [starting, setStarting] = useState(false);
+  const changeLinkId = useId();
+  const { notice, show } = useNotice();
+  const changePhase = usePhaseChange(text.id);
   const player = usePlayerState();
   // Uma escuta entregue enquanto o Detalhe está aberto (a fila reenvia em segundo plano): o total do servidor sobe.
   useRefreshStudyOnDelivery(text.id);
@@ -118,58 +128,97 @@ function StudyDetail({ text, variante }: { text: StudyText; variante: string | u
     if (picked !== null) document.getElementById(sentenceButtonId(picked))?.focus();
   }
 
+  async function start() {
+    if (starting) return;
+    setStarting(true);
+    const outcome = await changePhase(text.phase, 'unraveling', null);
+    setStarting(false);
+    if (outcome === null || outcome.status === 'not-found') return;
+    if (outcome.status === 'recorded') {
+      void navigate({
+        to: '/textos/$textId/desvendar',
+        params: { textId: text.id },
+        search: { variante: canonical },
+        state: originState(router.state.location.state),
+      });
+    } else if (outcome.status === 'conflict') {
+      show({ kind: 'info', message: 'A fase mudou em outra aba.' });
+    } else {
+      show({ kind: 'bad', message: 'Não foi possível mudar a fase. Confira a conexão.', retry: () => void start() });
+    }
+  }
+
   const languages = `${LANGUAGE_LABELS[text.language]} → ${LANGUAGE_LABELS[text.translationLanguage]}`;
   const need = variant === undefined ? ({ kind: 'sentences' } as const) : needOf(variant);
 
   return (
-    <div className="grid gap-x-8 desk:grid-cols-[minmax(0,1fr)_330px] desk:grid-rows-[auto_auto_1fr] desk:items-start">
-      <div className="desk:col-start-1">
-        <DetailHeader text={text} languages={languages} variante={canonical} back={<BackLink onClick={back} />} />
-      </div>
-      {text.variants.length > 1 && variant !== undefined && (
+    <>
+      <div className="grid gap-x-8 desk:grid-cols-[minmax(0,1fr)_330px] desk:grid-rows-[auto_auto_1fr] desk:items-start">
         <div className="desk:col-start-1">
-          <VariantTabs
-            variants={text.variants.map((item) => ({
-              id: item.id,
-              label: item.label,
-              reason: variantIncompleteReason(item),
-            }))}
-            currentId={variant.id}
-            onSelect={selectVariant}
-          />
+          <DetailHeader text={text} languages={languages} variante={canonical} back={<BackLink onClick={back} />} />
         </div>
-      )}
-      <aside className="mt-3.5 grid min-w-0 content-start gap-3.5 desk:col-start-2 desk:row-span-3 desk:row-start-1 desk:mt-0">
-        <PhaseCard
-          phase={text.phase}
-          textId={text.id}
-          variante={canonical}
-          need={need}
-          canPractice={variant?.audioFileId != null}
-        />
-        {variant !== undefined && variant.sentences.length > 0 && (
-          <Stats
-            sentenceCount={variant.sentences.length}
-            audioDurationMs={variant.audioDurationMs}
-            listens={{ total: listenTotal, split: listenSplit(text.listens) }}
-          />
+        {text.variants.length > 1 && variant !== undefined && (
+          <div className="desk:col-start-1">
+            <VariantTabs
+              variants={text.variants.map((item) => ({
+                id: item.id,
+                label: item.label,
+                reason: variantIncompleteReason(item),
+              }))}
+              currentId={variant.id}
+              onSelect={selectVariant}
+            />
+          </div>
         )}
-        {text.notes.trim() !== '' && <NotesCard notes={text.notes} />}
-      </aside>
-      {variant !== undefined && views.length > 0 && (
-        <div className="desk:col-start-1 desk:row-start-3">
-          <SentenceList
-            sentences={views}
-            language={text.language}
-            translationLanguage={text.translationLanguage}
-            hasAudio={variant.audioFileId !== null}
-            playingId={playingId}
-            onPlay={play}
-            error={failed || missing ? <PlayFailure missing={missing} onRetry={retry} /> : null}
+        <aside className="mt-3.5 grid min-w-0 content-start gap-3.5 desk:col-start-2 desk:row-span-3 desk:row-start-1 desk:mt-0">
+          <PhaseCard
+            phase={text.phase}
+            textId={text.id}
+            variante={canonical}
+            need={need}
+            hasAudio={variant?.audioFileId != null}
+            starting={starting}
+            onStart={() => void start()}
+            onChangePhase={() => setPanelFrom(text.phase)}
+            changeLinkId={changeLinkId}
           />
-        </div>
-      )}
-    </div>
+          {variant !== undefined && variant.sentences.length > 0 && (
+            <Stats
+              sentenceCount={variant.sentences.length}
+              audioDurationMs={variant.audioDurationMs}
+              listens={{ total: listenTotal, split: listenSplit(text.listens) }}
+            />
+          )}
+          {text.notes.trim() !== '' && <NotesCard notes={text.notes} />}
+          <PhaseHistory text={text} now={new Date().toISOString()} />
+        </aside>
+        {variant !== undefined && views.length > 0 && (
+          <div className="desk:col-start-1 desk:row-start-3">
+            <SentenceList
+              sentences={views}
+              language={text.language}
+              translationLanguage={text.translationLanguage}
+              hasAudio={variant.audioFileId !== null}
+              playingId={playingId}
+              onPlay={play}
+              error={failed || missing ? <PlayFailure missing={missing} onRetry={retry} /> : null}
+            />
+          </div>
+        )}
+      </div>
+      <PhaseDialog
+        open={panelFrom !== null}
+        from={panelFrom ?? text.phase}
+        change={changePhase}
+        onClose={() => setPanelFrom(null)}
+        onDone={(outcome) => {
+          setPanelFrom(null);
+          if (outcome.status === 'conflict') show({ kind: 'info', message: 'A fase mudou em outra aba.' });
+        }}
+        returnFocusTo={changeLinkId}
+      />
+      <NoticeRegion notice={notice} />
+    </>
   );
 }
 

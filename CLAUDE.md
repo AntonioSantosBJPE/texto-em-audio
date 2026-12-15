@@ -6,7 +6,7 @@ Código e pastas em inglês; interface, URLs, documentos e commits em português
 ## Onde está cada coisa
 
 - `ideia.md` produto · `arquitetura.md` decisões técnicas (o porquê) · `backlog.md` entregas.
-- `specs/<entrega>/spec.md` e `tasks.md` por entrega; `specs/LESSONS.md` lições.
+- `specs/<entrega>/spec.md`, `design.md` (médio e grande) e `tasks.md` por entrega; `specs/LESSONS.md` lições.
 - `design/` protótipos HTML (`design/telas`) e `design/README.md` (princípios, navegação).
 - Alias `@/` aponta para `src/`. Testes ficam ao lado do código: `*.test.ts`, `*.dom.test.tsx`, `*.db.test.ts`.
 - Primeiro passo: Node 24 (`.nvmrc`) e `pnpm install` (liga o hook do git).
@@ -22,7 +22,7 @@ Código e pastas em inglês; interface, URLs, documentos e commits em português
 
 ## Fluxo de entrega (arquitetura §7)
 
-Use `/deliver`. Porte pequeno: código + gate. Médio: spec curta, design técnico (T00) + tarefas, dono aprova o plano.
+Use `/deliver`. Porte pequeno: código + gate. Médio: spec curta, design técnico (T00, `design.md`) + tarefas, dono aprova o plano.
 Grande: spec, design técnico (T00), plano por fases, verificação por fase. Uma branch por entrega.
 A entrega termina com push da branch e PR (resumo, critérios e provas); o merge é no GitHub, depois do "sim" do dono.
 Orquestrador (Opus) não lê código; implementador e verificador são Sonnet; Haiku faz conformance.

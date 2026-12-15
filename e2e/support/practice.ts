@@ -5,6 +5,11 @@ import { expect } from './fixtures';
 export const practiceUrl = (id: string, variante?: string) =>
   `/textos/${id}/praticar${variante === undefined ? '' : `?variante=${variante}`}`;
 
+export const dominateUrl = (id: string, query = '') => `/textos/${id}/dominar${query === '' ? '' : `?${query}`}`;
+// O estado sob o anel ("vez 2 de 5", "restam 14:20 · 3 vezes") e o valor da caixa "Repetir".
+export const repeatStatus = (page: Page) => page.locator('[data-repeat-status]');
+export const repeatValue = (page: Page) => page.locator('[data-repeat-value]');
+
 export const sentenceBtn = (page: Page, n: number) => page.locator(`[data-sentence="${n - 1}"]`);
 export const playBtn = (page: Page) => page.getByRole('button', { name: /^(Tocar|Pausar|Carregando)$/ });
 export const loopBtn = (page: Page) => page.getByRole('button', { name: 'Repetir a frase' });

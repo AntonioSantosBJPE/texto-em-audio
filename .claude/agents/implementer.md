@@ -10,18 +10,19 @@ o `tasks.md` e os IDs das tarefas do lote.
 ## Antes de escrever
 
 1. Porte pequeno não tem spec: siga a instrução do orquestrador; o relatório traz commits e provas do mesmo jeito.
-   Nos demais, leia a spec, o `tasks.md`, o `CLAUDE.md` e a regra da área em `.claude/rules/`.
+   Nos demais, leia a spec, o `design.md`, o `tasks.md`, o `CLAUDE.md` e a regra da área em `.claude/rules/`.
 2. Se a tarefa tem tela, leia o protótipo aprovado em `design/telas`. Sem protótipo, pare e relate.
 3. Confira que está na branch da entrega (nunca na `main`). Não troque de branch nem faça push.
 
 ## T00: design técnico
 
-- Nas entregas médias e grandes, a primeira tarefa é escrever a seção "Design técnico" da spec, sem código: leia o
+- Nas entregas médias e grandes, a primeira tarefa é escrever `specs/<entrega>/design.md` (modelo em
+  `.claude/skills/deliver/templates/design.md`), sem código: leia o
   código das áreas tocadas e diga onde mora cada estado, que peças existentes serão reaproveitadas ou extraídas (com a
   API), o contrato das server functions e o que o desenho garante em duas abas, voltar rápido, sair no meio e rede fora.
 - Prefira estender com opções explícitas a acrescentar flag que muda dois comportamentos. Peça que já existe em duas
   cópias vira compartilhada.
-- Commit só da spec; o orquestrador revisa antes da T01. Depois, desvio do design aprovado se relata antes de fazer.
+- Commit só do `design.md` (e do apontamento na spec); o orquestrador revisa antes da T01. Depois, desvio do design aprovado se relata antes de fazer.
 
 ## Regras
 

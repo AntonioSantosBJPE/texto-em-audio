@@ -25,7 +25,7 @@ type Target = {
   // Passos depois de abrir a página, em ordem: `+Nome` clica no botão, `+/Nome` no link, `+?Nome` num botão que pode não existir (navegação sem recarregar, para o
   // player seguir tocando) e `+~sem-audio` impede o navegador de baixar o áudio (estado de falha). Outros: `+~lento` atrasa
   // as server functions em 6 s (carregando); `+~fim` leva a onda ao fim; `+~apagar-audio` tira o áudio das variantes no
-  // banco; `+~guardado` e `+~fila` põem no aparelho a fila de 1 ou 3 variantes e recarregam (o player volta pausado).
+  // banco; `+~esperar:1500` espera esse tempo (em ms); `+~recarregar` recarrega a página e espera 1,5 s (mostra o efeito dos dois anteriores); `+~guardado` e `+~fila` põem no aparelho a fila de 1 ou 3 variantes e recarregam (o player volta pausado).
   // Marcação (1.5): `+~marcadas:1,2,4` grava no banco os tempos dessas frases (a partir de 1; as outras ficam sem) e reabre a
   // página; `+~espaco:1500` aperta o espaço e espera esse tempo (em ms); `+~linha:2` abre o ajuste fino da 2ª frase da lista.
   // Um passo de link ou botão que só existe em alguns tamanhos leva `?` na frente: `+?/Ajustes`, `+?Voltar`.
@@ -188,10 +188,39 @@ async function runStep(page: Page, step: string, location: string) {
     );
     return;
   }
+  if (step === '~recarregar') {
+    // Depois de `~apagar-audio` ou `~lento`: a tela refaz a busca com o banco ou o atraso já valendo.
+    await page.reload({ waitUntil: 'commit' });
+    await page.waitForTimeout(1500);
+    return;
+  }
+  if (step.startsWith('~esperar:')) {
+    // Depois de um clique com `~lento`: dá tempo de o esqueleto aparecer (o atraso é de 6 s).
+    await page.waitForTimeout(Number(step.split(':')[1] ?? 1500));
+    return;
+  }
   if (step === '~fim') {
     await page.getByRole('slider', { name: 'Posição do áudio' }).focus();
     await page.keyboard.press('End');
     await page.waitForTimeout(1500);
+    return;
+  }
+  if (step === '~dominar-fim') {
+    // Dominar: toca depressa até o "Pronto". No modo X minutos o relógio da página salta o tempo todo; a vez em curso termina sozinha.
+    await page.keyboard.press('+');
+    await page.keyboard.press('+');
+    await page.keyboard.press('+');
+    await page.getByRole('button', { name: 'Tocar', exact: true }).click();
+    if (page.url().includes('minutos=')) {
+      await page.waitForTimeout(800);
+      await page.clock.install({ time: new Date() });
+      await page.clock.fastForward('01:00:00');
+    }
+    await page
+      .getByRole('status')
+      .filter({ hasText: /^Pronto/ })
+      .waitFor({ timeout: 180_000 });
+    await page.waitForTimeout(800);
     return;
   }
   if (step === '~apagar-audio') {

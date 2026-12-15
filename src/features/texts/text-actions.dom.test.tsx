@@ -345,7 +345,9 @@ describe('C-12: arquivar, desarquivar e apagar', () => {
       await u.click(screen.getByRole('button', { name: 'Ações do texto Na estação' }));
       const item = await screen.findByRole('menuitem', { name: 'Apagar' });
       expect(item.getAttribute('aria-disabled')).toBe('true');
-      expect(item.getAttribute('aria-describedby')).toBe(screen.getByText('Tem escutas. Dá para arquivar.').id);
+      expect(item.getAttribute('aria-describedby')).toBe(
+        screen.getByText('Tem histórico de estudo. Dá para arquivar.').id,
+      );
       await u.click(item);
       expect(screen.queryByRole('alertdialog')).toBeNull();
       expect(server.deleteText).not.toHaveBeenCalled();
@@ -358,14 +360,14 @@ describe('C-12: arquivar, desarquivar e apagar', () => {
       await user().click(screen.getByRole('button', { name: 'Ações do texto Na estação' }));
       const item = await screen.findByRole('menuitem', { name: 'Apagar' });
       expect(item.getAttribute('aria-disabled')).toBeNull();
-      expect(screen.queryByText('Tem escutas. Dá para arquivar.')).toBeNull();
+      expect(screen.queryByText('Tem histórico de estudo. Dá para arquivar.')).toBeNull();
     });
 
     it('com o diálogo aberto, o servidor recusa: aparece o motivo, o texto fica e o menu passa a mostrar o "Apagar" desligado', async () => {
       // Outra aba gravou a escuta depois de a lista carregar: o servidor de mentira passa a ter o total.
       server.deleteText.mockImplementationOnce(async () => {
         b().listens = 1;
-        return { status: 'has_listens' };
+        return { status: 'has_history' };
       });
       await renderScreens(structuredClone(db));
       const u = user();
@@ -373,7 +375,7 @@ describe('C-12: arquivar, desarquivar e apagar', () => {
       const dialog = await screen.findByRole('alertdialog');
       await u.click(within(dialog).getByRole('button', { name: 'Apagar texto' }));
       expect((await within(dialog).findByRole('alert')).textContent).toBe(
-        'Este texto ganhou uma escuta e não pode mais ser apagado. Dá para arquivar.',
+        'Este texto ganhou histórico de estudo e não pode mais ser apagado. Dá para arquivar.',
       );
       expect(within(dialog).queryByRole('button', { name: 'Apagar texto' })).toBeNull();
       expect(within(dialog).getByRole('button', { name: 'Fechar' })).toBeTruthy();
@@ -387,7 +389,7 @@ describe('C-12: arquivar, desarquivar e apagar', () => {
     });
 
     it('a recusa oferece "Arquivar", que arquiva o texto e fecha o diálogo', async () => {
-      server.deleteText.mockResolvedValueOnce({ status: 'has_listens' });
+      server.deleteText.mockResolvedValueOnce({ status: 'has_history' });
       await renderScreens(structuredClone(db));
       const u = user();
       await menuOf(u, 'Na estação', 'Apagar');
@@ -403,7 +405,7 @@ describe('C-12: arquivar, desarquivar e apagar', () => {
     });
 
     it('depois de recusar, abrir o diálogo de outro texto volta ao pedido normal', async () => {
-      server.deleteText.mockResolvedValueOnce({ status: 'has_listens' });
+      server.deleteText.mockResolvedValueOnce({ status: 'has_history' });
       await renderScreens(structuredClone(db));
       const u = user();
       await menuOf(u, 'Na estação', 'Apagar');

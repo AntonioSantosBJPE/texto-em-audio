@@ -61,6 +61,8 @@ function study(overrides: Partial<StudyText> = {}): StudyText {
     tags: [],
     archived: false,
     listens: { total: 23, byPhase: [] },
+    createdAt: '2026-12-01T09:00:00.000Z',
+    phaseChanges: [],
     defaultPlaybackRate: 0.75,
     variants: [variant(1), variant(2)],
     ...overrides,
@@ -127,6 +129,7 @@ beforeEach(() => {
   configurePlayer(rig.fetchPlayable, { ...rig.deps });
 });
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   resetPlayer();
 });
@@ -368,11 +371,12 @@ describe('C-08: teclado', () => {
 });
 
 describe('C-10: modos e saída', () => {
-  it('o seletor leva ao Desvendar na mesma variante; o Praticar está marcado', async () => {
+  it('o seletor leva ao Desvendar e ao Dominar na mesma variante; o Praticar está marcado', async () => {
     await open(study(), `${base}?variante=${variantId(2)}`);
     const nav = screen.getByRole('navigation', { name: 'Modo' });
     const links = [...nav.querySelectorAll('a')];
-    expect(links.map((link) => link.textContent)).toEqual(['Desvendar', 'Praticar']);
+    expect(links.map((link) => link.textContent)).toEqual(['Desvendar', 'Praticar', 'Dominar']);
+    expect(links[2]?.getAttribute('href')).toBe(`/textos/${TEXT_ID}/dominar?variante=${variantId(2)}`);
     expect(links[0]?.getAttribute('href')).toBe(`/textos/${TEXT_ID}/desvendar?variante=${variantId(2)}`);
     expect(links[1]?.getAttribute('aria-current')).toBe('page');
     expect(links[0]?.hasAttribute('aria-current')).toBe(false);
@@ -712,12 +716,13 @@ describe('C-12: falha e demora', () => {
   });
 
   it('o áudio demorando: o botão só mostra "Carregando" depois de 0,3 s, e o resto da tela segue', async () => {
-    const user = userEvent.setup();
     await open();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const slow = rig.hold();
     await user.click(playButton());
     expect(playButton().getAttribute('aria-busy')).toBeNull();
-    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 380)));
+    await act(() => vi.advanceTimersByTimeAsync(380));
     expect(playButton().getAttribute('aria-label')).toBe('Carregando');
     expect(screen.getByRole('button', { name: 'Original 2' })).toBeTruthy();
     await act(async () => {
