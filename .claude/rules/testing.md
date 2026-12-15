@@ -49,6 +49,9 @@ O porquê está em `arquitetura.md` §1 (Testes) e §7 (Verificação).
   Um arquivo não pode depender de outro ter rodado antes (a exceção é `0-seed`, que confere o seed antes de qualquer
   reset e roda primeiro por desenho). A suíte inteira roda no CI do PR, em quatro grupos (`scripts/e2e-groups.ts`);
   não a rode na máquina.
+- O CI pula os grupos de e2e quando a mudança é só documentação (`*.md`, `specs/`, `design/`, `captures/`, `.claude/`;
+  `scripts/docs-only.ts`): no PR inteiro, ou desde o push anterior se o `e2e` dele passou. Na dúvida, roda. Commit de
+  fechamento só de docs não precisa esperar e2e.
 - Arquivo de e2e novo entra num grupo do CI sem ninguém editar lista (com a duração média). Depois de uma mudança grande de tempos, regrave
   `scripts/e2e-durations.json` com `node scripts/e2e-groups.ts regravar <log do CI>`.
 - Espera de áudio só onde o tempo real é o que se prova (precisão da marca, parada do trecho, 200 frases). Nos outros
