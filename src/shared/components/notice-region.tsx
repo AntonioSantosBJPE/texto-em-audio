@@ -1,8 +1,8 @@
 import { Check } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMobileMiniVisible } from '@/shared/audio/use-mini-player-visible';
+import { RetryButton } from '@/shared/components/retry-button';
 import { cn } from '@/shared/lib/utils';
-import { Button } from '@/shared/ui/button';
 
 export type Notice = {
   // Muda a cada aviso: o novo substitui o anterior e reinicia a contagem dos 3 s.
@@ -68,9 +68,7 @@ export function NoticeRegion({ notice }: { notice: Notice | null }) {
           {notice.kind === 'ok' && <Check aria-hidden className="size-[15px] shrink-0 text-phase-dominar" />}
           <span>{notice.message}</span>
           {notice.kind === 'bad' && notice.retry !== undefined && (
-            <Button variant="outline" size="sm" className="shrink-0 max-desk:h-11" onClick={notice.retry}>
-              Tentar de novo
-            </Button>
+            <RetryButton className="shrink-0 max-desk:h-11" onClick={notice.retry} />
           )}
         </div>
       )}

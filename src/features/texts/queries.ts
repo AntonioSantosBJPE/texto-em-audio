@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import { clampSearch, isBlankSearch } from '@/domain/text-search';
+import { textEntityKeys } from '@/shared/lib/text-keys';
 import { getNewTextData, getText, getTexts, searchTexts } from './texts.server';
 
 export type NewTextData = Awaited<ReturnType<typeof getNewTextData>>;
@@ -11,7 +12,7 @@ export const textKeys = {
   searches: () => [...textKeys.all, 'search'] as const,
   search: (term: string) => [...textKeys.searches(), term] as const,
   newData: () => [...textKeys.all, 'new-data'] as const,
-  detail: (id: string) => [...textKeys.all, 'detail', id] as const,
+  detail: textEntityKeys.edit,
   audios: (id: string) => [...textKeys.all, 'audios', id] as const,
 };
 

@@ -25,7 +25,7 @@ src/
   shared/components/    peças nossas usadas por mais de uma feature (casca do modo foco, falha e
                         "Tentar de novo", teclado das telas de foco, fase, trilha de frases)
   shared/audio/         motor único do player (tela de estudo e mini-player)
-  shared/lib/           utilitários sem tela
+  shared/lib/           utilitários sem tela; chaves do Query de entidade que duas features leem
 ```
 
 ### Fronteiras (verificadas pelo Biome)

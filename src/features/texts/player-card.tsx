@@ -4,6 +4,7 @@ import type { VariantAudio } from '@/domain/audio';
 import { useRegisterCard } from '@/shared/audio/card-presence';
 import { useFocusRescue } from '@/shared/audio/use-focus-rescue';
 import { usePlayer, usePlayerState } from '@/shared/audio/use-player';
+import { RetryButton } from '@/shared/components/retry-button';
 import { formatDuration } from '@/shared/lib/format-duration';
 import { formatSize } from '@/shared/lib/format-size';
 import { cn } from '@/shared/lib/utils';
@@ -85,10 +86,8 @@ export function PlayerCard({
             Não foi possível tocar o áudio.
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button
+            <RetryButton
               ref={retry}
-              variant="outline"
-              size="sm"
               className={TOUCH}
               onFocus={() => {
                 retryHasFocus.current = true;
@@ -100,9 +99,7 @@ export function PlayerCard({
                 rescue.current = true;
                 player?.retry();
               }}
-            >
-              Tentar de novo
-            </Button>
+            />
           </div>
         </>
       ) : (

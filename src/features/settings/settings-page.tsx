@@ -5,6 +5,7 @@ import { formatRate, PLAYBACK_RATES } from '@/domain/practice';
 import { GOAL_MAX, GOAL_MIN, GOAL_STEP, MARK_OFFSET_MAX, MARK_OFFSET_MIN, MARK_OFFSET_STEP } from '@/domain/settings';
 import { LanguageSelect } from '@/shared/components/language-select';
 import { NumberStepper } from '@/shared/components/number-stepper';
+import { RetryButton } from '@/shared/components/retry-button';
 import { setTheme, type Theme } from '@/shared/lib/theme';
 import { Button } from '@/shared/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group';
@@ -60,9 +61,7 @@ export function SettingsPage({ email, initialTheme, onSignOut }: SettingsPagePro
             className="flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-[color-mix(in_oklab,var(--destructive)_40%,var(--border))] bg-card py-2 pr-2 pl-3.5 text-[13px] font-medium text-destructive"
           >
             Não foi possível salvar
-            <Button variant="outline" size="sm" onClick={save.retry}>
-              Tentar de novo
-            </Button>
+            <RetryButton onClick={save.retry} />
           </div>
         )}
 

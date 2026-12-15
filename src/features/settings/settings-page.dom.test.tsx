@@ -12,24 +12,26 @@ const { getSettings, updateSettings } = await import('./settings.server');
 const { SettingsPage } = await import('./settings-page');
 
 const update = vi.mocked(updateSettings);
+type SaveSettingsResult = Awaited<ReturnType<typeof updateSettings>>;
 const read = vi.mocked(getSettings);
 
 // Envio controlado: cada chamada fica aberta até o teste responder.
-type Call = { patch: Partial<Settings>; ok: () => void; fail: () => void };
+type Call = { patch: Partial<Settings>; ok: () => void; fail: () => void; conflict: () => void };
 let calls: Call[];
 let server: Settings;
 
 function stubUpdate() {
   update.mockImplementation(
     ({ data }) =>
-      new Promise<Settings>((resolve, reject) => {
+      new Promise<SaveSettingsResult>((resolve, reject) => {
         calls.push({
           patch: data as Partial<Settings>,
           ok: () => {
             server = { ...server, ...(data as Partial<Settings>) };
-            resolve(server);
+            resolve({ status: 'saved', settings: server });
           },
           fail: () => reject(new Error('rede')),
+          conflict: () => resolve({ status: 'languages-conflict' }),
         });
       }),
   );
@@ -285,6 +287,19 @@ describe('aviso (C-06)', () => {
     await act(async () => calls[1]?.ok());
     expect(screen.queryByRole('alert')).toBeNull();
     expect(status().textContent).not.toBe('');
+  });
+
+  it('idiomas iguais recusados pelo servidor: mesma falha, valor mantido e "Tentar de novo"', async () => {
+    const u = user();
+    renderPage();
+    await u.click(stepper('Meta diária', 'Mais'));
+    await advance(500);
+    await act(async () => calls[0]?.conflict());
+    expect(screen.getByRole('alert').textContent).toContain('Não foi possível salvar');
+    expect(screen.getByText('25 min')).toBeTruthy();
+    expect(status().textContent).toBe('');
+    await u.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(calls.map((call) => call.patch)).toEqual([{ dailyGoalMinutes: 25 }, { dailyGoalMinutes: 25 }]);
   });
 
   it('uma nova mudança depois da falha reenvia tudo, com o valor novo', async () => {

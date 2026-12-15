@@ -7,7 +7,7 @@ import { type TestDb, useTestDb } from '../db/test-db';
 import { readStudyText } from '../study/study';
 import { saveText } from '../texts/texts';
 import { draft } from '../texts/texts.fixtures';
-import { LanguagesConflictError, readSettings, saveSettings } from './settings';
+import { readSettings, saveSettings } from './settings';
 
 // Borda: o gerador de ID, para forçar uma falha no fim da transação.
 const ids = vi.hoisted(() => ({ next: undefined as string | undefined }));
@@ -40,6 +40,13 @@ describe('ajustes (banco)', () => {
     it('conta sem linha lê os padrões e a leitura não cria linha', async () => {
       expect(await readSettings(getDb(), me)).toEqual(DEFAULT_SETTINGS);
       expect(await getDb().select().from(userSettings).where(eq(userSettings.userId, me))).toEqual([]);
+    });
+
+    it('salvar devolve status saved com os ajustes gravados', async () => {
+      expect(await saveSettings(getDb(), me, { dailyGoalMinutes: 45 })).toEqual({
+        status: 'saved',
+        settings: { ...DEFAULT_SETTINGS, dailyGoalMinutes: 45 },
+      });
     });
 
     it('salvar um campo grava só ele e mantém os demais', async () => {
@@ -123,24 +130,24 @@ describe('ajustes (banco)', () => {
 
   describe('C-02: idiomas iguais, inclusive contra o valor gravado, não gravam nada', () => {
     it('os dois no mesmo patch (sem linha antes)', async () => {
-      await expect(
-        saveSettings(getDb(), me, { defaultTextLanguage: 'es', defaultTranslationLanguage: 'es' }),
-      ).rejects.toBeInstanceOf(LanguagesConflictError);
+      expect(await saveSettings(getDb(), me, { defaultTextLanguage: 'es', defaultTranslationLanguage: 'es' })).toEqual({
+        status: 'languages-conflict',
+      });
       expect(await getDb().select().from(userSettings).where(eq(userSettings.userId, me))).toEqual([]);
     });
 
     it('texto igual à tradução padrão (sem linha antes)', async () => {
-      await expect(saveSettings(getDb(), me, { defaultTextLanguage: 'pt-BR' })).rejects.toBeInstanceOf(
-        LanguagesConflictError,
-      );
+      expect(await saveSettings(getDb(), me, { defaultTextLanguage: 'pt-BR' })).toEqual({
+        status: 'languages-conflict',
+      });
       expect(await getDb().select().from(userSettings).where(eq(userSettings.userId, me))).toEqual([]);
     });
 
     it('tradução igual ao texto já gravado', async () => {
       await saveSettings(getDb(), me, { defaultTextLanguage: 'it' });
-      await expect(saveSettings(getDb(), me, { defaultTranslationLanguage: 'it' })).rejects.toBeInstanceOf(
-        LanguagesConflictError,
-      );
+      expect(await saveSettings(getDb(), me, { defaultTranslationLanguage: 'it' })).toEqual({
+        status: 'languages-conflict',
+      });
       expect(await readSettings(getDb(), me)).toEqual({ ...DEFAULT_SETTINGS, defaultTextLanguage: 'it' });
     });
   });

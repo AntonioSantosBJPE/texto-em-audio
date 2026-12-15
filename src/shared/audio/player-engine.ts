@@ -843,25 +843,25 @@ export class PlayerEngine {
     this.notifyTimeline();
   }
 
-  // Liga a sessão de marcação: carrega a variante sozinha na fila, pausada no começo, na velocidade pedida. Daqui em
-  // diante nada é gravado no aparelho até `exitMarking`.
-  // `keepPlayingHidden`: o Praticar usa a mesma sessão (velocidade, tocar de um ponto, parar num limite), mas não pausa ao
-  // esconder a página.
-  enterMarking(variantId: string, rate = 1, options: { keepPlayingHidden?: boolean } = {}): void {
+  // Liga uma sessão: carrega a variante sozinha na fila, pausada no começo, na velocidade pedida. Daqui em diante nada é
+  // gravado no aparelho até `closeSession`. As opções são obrigatórias: quem abre diz o que quer.
+  // `pauseWhenHidden`: esconder a página pausa o que toca (a marcação); sem ele o áudio segue (o Praticar).
+  // `restorePrior`: guarda o áudio de antes e o devolve ao mini-player ao fechar sem ter tocado (o Praticar).
+  openSession(variantId: string, options: { rate: number; pauseWhenHidden: boolean; restorePrior: boolean }): void {
+    const { rate, pauseWhenHidden, restorePrior } = options;
     if (!Number.isFinite(rate)) return;
     this.cancelClip();
     this.watch.clear();
-    // Só o Praticar devolve o áudio de antes; a marcação segue como na 1.5.
     const loaded = this.status !== 'empty' && this.status !== 'missing' && this.index >= 0;
     const prior =
-      options.keepPlayingHidden === true && loaded
+      restorePrior && loaded
         ? { queue: [...this.queue], index: this.index, positionMs: this.ended ? 0 : this.getPositionMs() }
         : null;
     this.mode.session = {
       rate: clampRate(rate),
       limitMs: null,
       onReached: null,
-      pauseWhenHidden: options.keepPlayingHidden !== true,
+      pauseWhenHidden,
       prior,
       touched: false,
     };
@@ -884,7 +884,7 @@ export class PlayerEngine {
   }
 
   // Desliga: pausa, volta a 1×, fica no começo e só então grava o novo estado.
-  exitMarking(): void {
+  closeSession(): void {
     const session = this.mode.session;
     if (session === null) return;
     this.cancelClip();
@@ -978,7 +978,7 @@ export class PlayerEngine {
   }
 
   // Velocidade da sessão: vale já para o que toca e para cada áudio carregado depois.
-  setMarkingRate(rate: number): void {
+  setSessionRate(rate: number): void {
     if (this.mode.session === null || !Number.isFinite(rate)) return;
     this.mode.session.rate = clampRate(rate);
     this.applyRate();
@@ -1077,7 +1077,7 @@ export class PlayerEngine {
       queue: this.queue,
       index: this.index,
       ended: this.ended,
-      marking: this.mode.session !== null,
+      session: this.mode.session !== null,
       clip: this.mode.clip !== null,
       rate: this.currentRate(),
     };
@@ -1089,7 +1089,7 @@ export class PlayerEngine {
       previous.queue === next.queue &&
       previous.index === next.index &&
       previous.ended === next.ended &&
-      previous.marking === next.marking &&
+      previous.session === next.session &&
       previous.clip === next.clip &&
       previous.rate === next.rate
     ) {

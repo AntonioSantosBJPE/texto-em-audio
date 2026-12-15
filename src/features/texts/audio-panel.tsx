@@ -1,6 +1,7 @@
 import { Upload } from 'lucide-react';
 import { type DragEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { VariantAudio } from '@/domain/audio';
+import { RetryButton } from '@/shared/components/retry-button';
 import { formatSize } from '@/shared/lib/format-size';
 import { cn } from '@/shared/lib/utils';
 import {
@@ -212,9 +213,7 @@ export function AudioPanel({
             <>
               {upload.retry && (
                 <>
-                  <Button id="audio-retry" variant="outline" size="sm" className={TOUCH} onClick={onRetry}>
-                    Tentar de novo
-                  </Button>
+                  <RetryButton id="audio-retry" className={TOUCH} onClick={onRetry} />
                   <Button variant="ghost" size="sm" className={TOUCH} onClick={pick}>
                     Escolher outro arquivo
                   </Button>

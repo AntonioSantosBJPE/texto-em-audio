@@ -68,8 +68,8 @@ export function usePractice({ variant, initialRate, onListen }: Options) {
   useEffect(() => {
     const player = getPlayer();
     if (player === null) return;
-    player.enterMarking(variant.id, rateRef.current, { keepPlayingHidden: true });
-    return () => player.exitMarking();
+    player.openSession(variant.id, { rate: rateRef.current, pauseWhenHidden: false, restorePrior: true });
+    return () => player.closeSession();
   }, [variant.id]);
 
   const position = () => getPlayer()?.getPositionMs() ?? 0;
@@ -169,7 +169,7 @@ export function usePractice({ variant, initialRate, onListen }: Options) {
   const changeRate = useStableCallback((value: PlaybackRate) => {
     rateRef.current = value;
     setRateState(value);
-    getPlayer()?.setMarkingRate(value);
+    getPlayer()?.setSessionRate(value);
   });
   const stepRate = useStableCallback((direction: 1 | -1) => {
     const to = steppedRate(rateRef.current, direction);

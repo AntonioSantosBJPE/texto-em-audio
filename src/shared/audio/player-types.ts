@@ -21,7 +21,7 @@ export type PlayerState = {
   // Tocou até o fim da fila: continua carregado, pausado.
   ended: boolean;
   // Sessão de marcação ligada (a tela esconde o mini-player) e "ouvir trecho" tocando.
-  marking: boolean;
+  session: boolean;
   clip: boolean;
   // Velocidade aplicada ao elemento: 1 fora da sessão de marcação.
   rate: number;
@@ -34,7 +34,7 @@ export const EMPTY_PLAYER_STATE: PlayerState = {
   queue: [],
   index: -1,
   ended: false,
-  marking: false,
+  session: false,
   clip: false,
   rate: 1,
 };

@@ -398,7 +398,7 @@ describe('C-10: modos e saída', () => {
     expect(player?.getSnapshot().status).toBe('playing');
     await open();
     expect(el().paused).toBe(true);
-    expect(getPlayer()?.getSnapshot()).toMatchObject({ marking: true, variantId: variantId(1), queue: [variantId(1)] });
+    expect(getPlayer()?.getSnapshot()).toMatchObject({ session: true, variantId: variantId(1), queue: [variantId(1)] });
   });
 
   it('sair tocando para o som', async () => {
@@ -412,7 +412,7 @@ describe('C-10: modos e saída', () => {
     });
     expect(el().paused).toBe(true);
     expect(getPlayer()?.getSnapshot().status).not.toBe('playing');
-    expect(getPlayer()?.getSnapshot().marking).toBe(false);
+    expect(getPlayer()?.getSnapshot().session).toBe(false);
   });
 
   it('o contador mostra o total de escutas do texto', async () => {
@@ -602,7 +602,7 @@ describe('C-11: textos incompletos e outras telas', () => {
     expect(link.getAttribute('href')).toBe(`/textos/${TEXT_ID}/editar?passo=3`);
     expect(screen.queryByRole('button', { name: /^(Tocar|Pausar)$/ })).toBeNull();
     expect(screen.getByRole('navigation', { name: 'Modo' })).toBeTruthy();
-    expect(getPlayer()?.getSnapshot().marking).toBe(false);
+    expect(getPlayer()?.getSnapshot().session).toBe(false);
     expect(rig.fetchPlayable).not.toHaveBeenCalled();
   });
 
@@ -647,7 +647,7 @@ describe('C-11: textos incompletos e outras telas', () => {
     await renderAt(base);
     expect(await screen.findByText('Texto não encontrado')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Voltar para Textos' })).toBeTruthy();
-    expect(getPlayer()?.getSnapshot().marking).toBe(false);
+    expect(getPlayer()?.getSnapshot().session).toBe(false);
   });
 
   it('variante que não existe na URL abre a primeira e a URL se corrige', async () => {

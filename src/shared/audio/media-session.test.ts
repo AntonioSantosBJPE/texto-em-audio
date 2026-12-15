@@ -198,7 +198,7 @@ describe('C-09: Media Session na sessão de marcação', () => {
     const ctx = setup();
     const session = ctx.session as FakeMediaSession;
     await start(ctx, [ID1, ID2]);
-    ctx.engine.enterMarking(ID1, rate);
+    ctx.engine.openSession(ID1, { rate, pauseWhenHidden: true, restorePrior: false });
     ctx.el.loaded();
     return { ...ctx, session };
   }
@@ -208,11 +208,11 @@ describe('C-09: Media Session na sessão de marcação', () => {
     engine.playFrom(3000);
     el.startPlayback();
     expect(session.positions.at(-1)).toMatchObject({ playbackRate: 0.75, position: 3 });
-    engine.setMarkingRate(1);
+    engine.setSessionRate(1);
     expect(session.positions.at(-1)?.playbackRate).toBe(1);
-    engine.setMarkingRate(0.75);
+    engine.setSessionRate(0.75);
     expect(session.positions.at(-1)?.playbackRate).toBe(0.75);
-    engine.exitMarking();
+    engine.closeSession();
     expect(session.positions.at(-1)?.playbackRate).toBe(1);
   });
 
@@ -232,14 +232,14 @@ describe('C-09: Media Session na sessão de marcação', () => {
     el.startPlayback();
     expect(engine.getSnapshot().status).toBe('playing');
     expect(engine.getPositionMs()).toBe(4000);
-    engine.exitMarking();
+    engine.closeSession();
     for (const action of ['seekbackward', 'seekforward', 'seekto']) expect(session.has(action)).toBe(true);
   });
 
   it('depois da sessão a fila é de um e não oferece próxima; tocar uma fila de dois oferece', async () => {
     const { engine, session } = await inSession(1);
     expect(session.has('nexttrack')).toBe(false);
-    engine.exitMarking();
+    engine.closeSession();
     // A sessão deixou uma fila de um: não há para onde ir.
     expect(session.has('nexttrack')).toBe(false);
     engine.play([ID1, ID2]);

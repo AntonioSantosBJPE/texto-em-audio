@@ -1,9 +1,10 @@
 import { Link } from '@tanstack/react-router';
 import { Pause, Play, RotateCw, SkipForward, X } from 'lucide-react';
-import { type ReactNode, useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useFocusRescue } from '@/shared/audio/use-focus-rescue';
 import { useMobileMiniVisible } from '@/shared/audio/use-mini-player-visible';
 import { usePlayer, usePlayerPosition, usePlayerState } from '@/shared/audio/use-player';
+import { RetryButton } from '@/shared/components/retry-button';
 import { formatDuration } from '@/shared/lib/format-duration';
 import { useCssVar } from '@/shared/lib/use-css-var';
 import { cn } from '@/shared/lib/utils';
@@ -206,14 +207,6 @@ function CloseButton({ layout, controls }: ControlsProps) {
   );
 }
 
-function RetryButton({ controls, children }: { controls: ReturnType<typeof useControls>; children: ReactNode }) {
-  return (
-    <Button variant="outline" size="sm" className="max-desk:min-h-11" {...controls.retryProps}>
-      {children}
-    </Button>
-  );
-}
-
 function StepButton({ delta, controls }: { delta: -5 | 5; controls: ReturnType<typeof useControls> }) {
   return (
     <Button
@@ -236,7 +229,7 @@ export function MiniPlayer({ layout, collapsed = false }: { layout: Layout; coll
   const root = useRef<HTMLElement>(null);
   const controls = useControls(root);
   // Marcando, o áudio é só da marcação: o mini-player some (no computador e no celular) e volta ao sair.
-  if (state.status === 'empty' || state.marking) return null;
+  if (state.status === 'empty' || state.session) return null;
   const durationMs = state.current?.durationMs ?? 0;
   const { status } = state;
   const title = state.current?.title ?? 'Áudio';
@@ -253,7 +246,7 @@ export function MiniPlayer({ layout, collapsed = false }: { layout: Layout; coll
         >
           <Title layout="bar" />
           {status === 'failed' ? (
-            <RetryButton controls={controls}>Tentar de novo</RetryButton>
+            <RetryButton className="max-desk:min-h-11" {...controls.retryProps} />
           ) : (
             status !== 'missing' && <ToggleButton layout="bar" controls={controls} />
           )}
@@ -274,7 +267,7 @@ export function MiniPlayer({ layout, collapsed = false }: { layout: Layout; coll
         className="relative grid justify-items-center overflow-hidden rounded-xl border border-border bg-background px-0.5 pt-1.5 pb-2"
       >
         {status === 'failed' ? (
-          <Button
+          <RetryButton
             variant="ghost"
             size="icon"
             aria-label="Tentar de novo"
@@ -282,7 +275,7 @@ export function MiniPlayer({ layout, collapsed = false }: { layout: Layout; coll
             {...controls.retryProps}
           >
             <RotateCw aria-hidden />
-          </Button>
+          </RetryButton>
         ) : status === 'missing' ? (
           <CloseButton layout="side" controls={controls} />
         ) : (
@@ -305,7 +298,7 @@ export function MiniPlayer({ layout, collapsed = false }: { layout: Layout; coll
       </div>
       {status === 'failed' && (
         <div className="flex justify-center">
-          <RetryButton controls={controls}>Tentar de novo</RetryButton>
+          <RetryButton className="max-desk:min-h-11" {...controls.retryProps} />
         </div>
       )}
       {status !== 'failed' && status !== 'missing' && (

@@ -101,7 +101,11 @@ describe('ajustes (gravações simultâneas)', () => {
       true,
     );
     await eachAccount(all, async ({ id, result }) => {
-      expect(result.map((o) => o.status).sort()).toEqual(['fulfilled', 'rejected']);
+      expect(result.map((o) => o.status)).toEqual(['fulfilled', 'fulfilled']);
+      expect(result.map((o) => (o.status === 'fulfilled' ? o.value.status : o.status)).sort()).toEqual([
+        'languages-conflict',
+        'saved',
+      ]);
       const saved = await readSettings(db, id);
       expect(saved.defaultTextLanguage).not.toBe(saved.defaultTranslationLanguage);
     });
