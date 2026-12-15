@@ -11,6 +11,7 @@ import {
 import type { StudyVariant } from '@/domain/study';
 import { getPlayer } from '@/shared/audio/player';
 import { usePlayerState } from '@/shared/audio/use-player';
+import { useAfter } from '@/shared/lib/use-after';
 import { useStableCallback } from '@/shared/lib/use-stable-callback';
 import { BUSY_AFTER_MS } from './use-sentence-audio';
 
@@ -32,19 +33,6 @@ export function useCurrentSentence(sentences: Sentences): number | null {
     () => (player === null ? null : currentSentenceIndex(sentences, player.getPositionMs())),
     () => null,
   );
-}
-
-function useAfter(on: boolean, ms: number): boolean {
-  const [late, setLate] = useState(false);
-  useEffect(() => {
-    if (!on) {
-      setLate(false);
-      return;
-    }
-    const timer = setTimeout(() => setLate(true), ms);
-    return () => clearTimeout(timer);
-  }, [on, ms]);
-  return late;
 }
 
 type Options = {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { StudySentence, StudyVariant } from '@/domain/study';
 import { getPlayer } from '@/shared/audio/player';
 import { usePlayerState } from '@/shared/audio/use-player';
+import { useAfter } from '@/shared/lib/use-after';
 
 // O "carregando" só aparece depois disto: áudio que chega logo não pisca na tela.
 export const BUSY_AFTER_MS = 300;
@@ -11,19 +12,6 @@ export function listenBlockReason(variant: StudyVariant, sentence: StudySentence
   if (variant.audioFileId === null) return 'Ainda não há áudio para ouvir.';
   const marked = sentence.startMs !== null && sentence.endMs !== null && sentence.endMs > sentence.startMs;
   return marked ? null : 'Esta frase ainda não foi marcada no áudio.';
-}
-
-function useAfter(on: boolean, ms: number): boolean {
-  const [late, setLate] = useState(false);
-  useEffect(() => {
-    if (!on) {
-      setLate(false);
-      return;
-    }
-    const timer = setTimeout(() => setLate(true), ms);
-    return () => clearTimeout(timer);
-  }, [on, ms]);
-  return late;
 }
 
 // Para o trecho que esta tela pôs a tocar (a pausa do motor também vale com a URL do áudio ainda pendente: o pedido
