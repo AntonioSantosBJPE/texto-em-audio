@@ -29,7 +29,7 @@ import {
 import { DetailNotFound } from './detail-states';
 import { PlayFailure } from './play-failure';
 import { studyTextQueryOptions } from './queries';
-import { useRefreshOnDelivery } from './use-refresh-on-delivery';
+import { useRefreshStudyOnDelivery } from './use-refresh-study-on-delivery';
 
 function needOf(variant: StudyVariant): Need | null {
   const reason = variantIncompleteReason(variant);
@@ -63,7 +63,7 @@ function StudyDetail({ text, variante }: { text: StudyText; variante: string | u
   const [picked, setPicked] = useState<string | null>(null);
   const player = usePlayerState();
   // Uma escuta entregue enquanto o Detalhe está aberto (a fila reenvia em segundo plano): o total do servidor sobe.
-  useRefreshOnDelivery(text.id);
+  useRefreshStudyOnDelivery(text.id);
   const listenTotal = useListenCount(text.id, text.listens.total);
 
   // Valor estranho, variante apagada ou a primeira escrita por extenso: a URL passa a dizer o que a tela mostra.

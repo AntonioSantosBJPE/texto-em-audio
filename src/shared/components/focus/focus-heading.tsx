@@ -7,19 +7,17 @@ import { buttonVariants } from '@/shared/ui/button';
 
 type Props = {
   textId: string;
-  variante: string | undefined;
+  variant: string | undefined;
   number: number;
   title: string;
   language: string;
-  // O que vem depois de `#nnn ·` (a modalidade, a variante); `null` deixa só o número.
   label: ReactNode;
   // `row`: no computador o rótulo vem depois do título, na mesma linha, e o bloco centraliza no celular (Desvendar).
   // `stacked`: o rótulo fica sempre acima do título, alinhado à esquerda (Praticar).
   layout: 'row' | 'stacked';
 };
 
-// A ponta esquerda da faixa do alto: voltar ao texto (na mesma variante), `#nnn · rótulo` e o título da página.
-export function FocusHeading({ textId, variante, number, title, language, label, layout }: Props) {
+export function FocusHeading({ textId, variant, number, title, language, label, layout }: Props) {
   const origin = originState(useLocation({ select: (location) => location.state }));
   const row = layout === 'row';
   return (
@@ -27,7 +25,7 @@ export function FocusHeading({ textId, variante, number, title, language, label,
       <Link
         to="/textos/$textId"
         params={{ textId }}
-        search={{ variante }}
+        search={{ variante: variant }}
         state={origin}
         aria-label="Voltar ao texto"
         className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'size-11 shrink-0')}

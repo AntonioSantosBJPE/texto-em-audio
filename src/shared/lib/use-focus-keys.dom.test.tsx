@@ -5,7 +5,6 @@ import { useFocusKeys } from './use-focus-keys';
 
 type Spies = Record<string, Mock<() => void>>;
 
-// Cada tela de foco, com as teclas que ela usa: [evento, ação que dispara].
 type Tela = {
   name: string;
   actions: string[];

@@ -198,7 +198,7 @@ describe('C-09: Media Session na sessão de marcação', () => {
     const ctx = setup();
     const session = ctx.session as FakeMediaSession;
     await start(ctx, [ID1, ID2]);
-    ctx.engine.openSession(ID1, { rate: rate, pauseWhenHidden: true, restorePrior: false });
+    ctx.engine.openSession(ID1, { rate, pauseWhenHidden: true, restorePrior: false });
     ctx.el.loaded();
     return { ...ctx, session };
   }

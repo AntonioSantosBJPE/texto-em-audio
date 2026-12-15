@@ -29,7 +29,7 @@ async function listening(ctx: Ctx, id = ID2, atS = 12) {
 // Entra na sessão e deixa o áudio carregado.
 async function marking(ctx: Ctx, rate = 0.75) {
   await listening(ctx);
-  ctx.engine.openSession(ID1, { rate: rate, pauseWhenHidden: true, restorePrior: false });
+  ctx.engine.openSession(ID1, { rate, pauseWhenHidden: true, restorePrior: false });
   await settle();
   ctx.el.loaded();
 }

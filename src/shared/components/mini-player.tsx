@@ -267,7 +267,7 @@ export function MiniPlayer({ layout, collapsed = false }: { layout: Layout; coll
         className="relative grid justify-items-center overflow-hidden rounded-xl border border-border bg-background px-0.5 pt-1.5 pb-2"
       >
         {status === 'failed' ? (
-          <Button
+          <RetryButton
             variant="ghost"
             size="icon"
             aria-label="Tentar de novo"
@@ -275,7 +275,7 @@ export function MiniPlayer({ layout, collapsed = false }: { layout: Layout; coll
             {...controls.retryProps}
           >
             <RotateCw aria-hidden />
-          </Button>
+          </RetryButton>
         ) : status === 'missing' ? (
           <CloseButton layout="side" controls={controls} />
         ) : (

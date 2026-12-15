@@ -66,7 +66,7 @@ export function PracticeTopBar({
     <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 border-b border-border bg-card py-1.5 pr-3 pl-2 desk:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] desk:gap-4 desk:px-[22px] desk:py-3.5">
       <FocusHeading
         textId={textId}
-        variante={variante}
+        variant={variante}
         number={number}
         title={title}
         language={language}

@@ -68,7 +68,7 @@ export function TopBar({
     <header className="flex flex-wrap items-center gap-x-2 border-b border-border bg-card py-1.5 pr-3 pl-2 desk:flex-nowrap desk:gap-3 desk:px-[22px] desk:py-3.5">
       <FocusHeading
         textId={textId}
-        variante={variante}
+        variant={variante}
         number={number}
         title={title}
         language={language}

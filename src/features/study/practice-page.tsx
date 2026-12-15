@@ -15,7 +15,7 @@ import { Dock, NoAudio, PartialNotice, PracticeTopBar, QueueNotice, Reading } fr
 import { studyTextQueryOptions } from './queries';
 import { NoSentences } from './unravel-parts';
 import { useCurrentSentence, usePractice } from './use-practice';
-import { useRefreshOnDelivery } from './use-refresh-on-delivery';
+import { useRefreshStudyOnDelivery } from './use-refresh-study-on-delivery';
 import { useScreenAudio } from './use-sentence-audio';
 
 // A rolagem da mão tem a vez: depois dela a tela deixa de seguir a frase por este tempo.
@@ -60,7 +60,7 @@ function Session({
     getListenQueue()?.enqueue({ textId: text.id, variantId: variant.id });
   });
   const practice = usePractice({ variant, initialRate: text.defaultPlaybackRate, onListen });
-  useRefreshOnDelivery(text.id);
+  useRefreshStudyOnDelivery(text.id);
   const current = useCurrentSentence(sentences);
   // Antes do primeiro toque nada está aceso (o áudio parado no começo não é "tocando a frase 1").
   const lit = current !== null && (practice.playing || (getPlayer()?.getPositionMs() ?? 0) > 0) ? current : null;
