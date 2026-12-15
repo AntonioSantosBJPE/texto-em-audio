@@ -12,6 +12,14 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 
 ## Lições
 
+### 2026-12-15 · 1.7 · Limite aceito ficou só no nome do teste
+
+- **Aconteceu:** o mini-player com o áudio do Praticar ao sair foi aceito na fase 1 e ficou escrito só no nome de um e2e
+  ("limite aceito"). No percurso, pareceu defeito e custou uma investigação. A conformance também achou uma captura do
+  Detalhe tirada do protótipo, não do app.
+- **Mudar:** limite aceito entra em "Limites conhecidos" da spec no mesmo commit do teste que o documenta; captura de prova
+  sai do build do app. Se repetir, a conferência da fase cobra as duas coisas.
+
 ### 2026-12-15 · 1.7 · Desenho técnico decidido no meio da tarefa virou correção e cópia
 
 - **Aconteceu:** cerca de um terço das ~45 correções da fase 1 do MVP eram de estado, corrida e ciclo de vida decididos

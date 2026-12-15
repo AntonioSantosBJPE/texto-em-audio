@@ -137,5 +137,7 @@ passada completa vira uma escuta guardada no servidor, que aparece no Praticar, 
   A tela bloqueada de verdade fica para o percurso no celular do dono, no fim do MVP.
 - Um intervalo de mais de 2,5 s entre dois `timeupdate` é descartado da passada (protege contra salto). Se um navegador espaçar tanto os
   eventos com a tela bloqueada, a passada pode não contar.
+- Se o Praticar tocou, ao sair o áudio do texto fica pausado no mini-player, no lugar do que tocava antes (provado em
+  `player-practice.test.ts` e no e2e `praticar-audio`). O D9 só pede que o áudio pare; fechar o player ao sair seria outra decisão.
 - Se outra aba troca de conta e depois volta à dona da fila, esta aba só volta a enviar ao recarregar ou entrar de novo. A escuta
   fica guardada e sai no próximo carregamento.

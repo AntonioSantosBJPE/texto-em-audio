@@ -44,7 +44,7 @@ Autorizada pelo dono em 15/12/2026.
 
 ## Fechamento
 
-- [ ] **T13** Conformance (Haiku) e percurso no navegador sobre o build (orquestrador): 1280 e 390 px, claro e escuro, teclado, falha
+- [x] **T13** Conformance (Haiku) e percurso no navegador sobre o build (orquestrador): 1280 e 390 px, claro e escuro, teclado, falha
   de rede, aba escondida e console.
   · feito quando: achados corrigidos e reverificados, ou em "Limites" · prova: C-20
 - [ ] **T14** Lições, backlog, `pnpm gate:all`, `gitleaks git --redact` e PR com CI verde. Merge só com o "sim" do dono; depois, apagar a
@@ -56,7 +56,7 @@ Autorizada pelo dono em 15/12/2026.
 |---|---|---|
 | C-01 a C-12 | unitário, banco, DOM e `e2e/praticar*.e2e.ts`; verificação da fase 1 com mutação | ok |
 | C-13 a C-19 | banco, DOM e e2e da lista, do Detalhe e de Ajustes; verificação da fase 2 com mutação | ok |
-| C-20 | gate em cada commit; `gate:all`; CI do PR; percurso no build | pendente |
+| C-20 | gate em cada commit; `gate:all` (15/12, verde); CI do PR; percurso no build (T13) | ok |
 
 ## Despachos
 
@@ -72,4 +72,7 @@ Autorizada pelo dono em 15/12/2026.
 - 15/12: T12: 1 bloqueio (corrida do apagar sem prova determinística) e 1 observação, corrigidos em `57cf7f4` e `cad5f49`;
   reverificado pelo orquestrador por mutação (3 de 3 caem sem a proteção). T13: conformance (Haiku) e percurso no build
 - 15/12: T13, correções ao implementer (Sonnet): `useAfter` em `src/shared/lib/use-after.ts` (`a4bc6c8`) e guarda de teclado em
-  `src/shared/lib/keys-blocked.ts` (`310548a`). Mini-player depois de sair do Praticar: causa não confirmada, sem correção (hipóteses no relatório)
+  `src/shared/lib/keys-blocked.ts` (`310548a`). Mini-player depois de sair do Praticar: comportamento já aceito (`player-practice.test.ts`, e2e `praticar-audio`),
+  agora também em "Limites conhecidos" da spec. Percurso no build: 1280 escuro e 390 claro, karaokê, contagem 3→4 ao fim, `-`/`+`,
+  "Praticar" abaixo no celular, console limpo; capturas do app em `captures/2026-12-15/praticar-*` e `detalhe-app-*`. Rede fora e aba
+  escondida ficam com os e2e `praticar-fila` e `praticar-escuta`
