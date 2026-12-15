@@ -25,6 +25,73 @@ env:
   S3_SECRET_ACCESS_KEY: ci
 
 jobs:
+  # Decide se o e2e é necessário: mudança só de documentação (scripts/docs-only.ts) não precisa dos quatro grupos.
+  # Na dúvida (erro no diff ou na API, SHA ausente, force-push) a saída é `true`: nunca se pula por falha.
+  mudancas:
+    name: mudancas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
+    outputs:
+      e2e: ${{ steps.decidir.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      # Sem cache nem pnpm install: o setup-node só traz o Node 24 que roda o script em TypeScript.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: decidir
+        id: decidir
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENTO: ${{ github.event_name }}
+          ACAO: ${{ github.event.action }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          ANTES: ${{ github.event.before }}
+          DEPOIS: ${{ github.sha }}
+        run: |
+          set -uo pipefail
+          ZERO=0000000000000000000000000000000000000000
+          # `--no-renames` lista também o caminho de origem: mover código para uma pasta de documentação não esconde a remoção.
+          somente_docs() {
+            local saida
+            saida=$(git diff --no-renames --name-only -z "$1" | node scripts/docs-only.ts) || return 1
+            [ "$saida" = docs ]
+          }
+          # O push anterior só vale se o check `e2e` dele (do GitHub Actions) terminou em success; cancelado, falho ou ainda rodando não vale.
+          e2e_anterior_aprovado() {
+            local conclusoes
+            conclusoes=$(gh api "repos/${REPO}/commits/$1/check-runs" --paginate \
+              --jq '.check_runs[] | select(.name == "e2e" and .app.slug == "github-actions") | .conclusion') || return 1
+            [ "$conclusoes" = success ]
+          }
+          anterior_existe() {
+            [ -n "$ANTES" ] && [ "$ANTES" != "$ZERO" ] && git cat-file -e "${ANTES}^{commit}" 2>/dev/null
+          }
+
+          rodar=true
+          if [ "$EVENTO" = pull_request ]; then
+            if somente_docs "origin/${BASE_REF}...${HEAD_SHA}"; then
+              rodar=false
+            # Fecha a brecha "o código subiu, a rodada foi cancelada pelo cancel-in-progress e o push seguinte é só docs".
+            elif [ "$ACAO" = synchronize ] && anterior_existe \
+              && somente_docs "${ANTES}..${HEAD_SHA}" && e2e_anterior_aprovado "$ANTES"; then
+              rodar=false
+            fi
+          elif [ "$EVENTO" = push ]; then
+            # Na main o PR já provou o código; só o que entrou depois do push anterior importa.
+            if anterior_existe && somente_docs "${ANTES}..${DEPOIS}"; then
+              rodar=false
+            fi
+          fi
+          echo "e2e=$rodar" | tee -a "$GITHUB_OUTPUT"
+
   verificar:
     name: verificar
     runs-on: ubuntu-latest
@@ -65,6 +132,8 @@ jobs:
   # Os arquivos são divididos por duração (scripts/e2e-groups.ts); o total de grupos é o tamanho da matriz (`strategy.job-total`), uma fonte só.
   e2e-grupo:
     name: e2e (grupo ${{ matrix.grupo }})
+    needs: mudancas
+    if: needs.mudancas.outputs.e2e == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -116,21 +185,26 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # O nome `e2e` é o que a proteção da `main` exige. Só passa se os quatro grupos terminarem em `success`:
-  # falha, cancelado e pulado reprovam (`if: always()` impede que um grupo que não rodou deixe este pulado, e pulado conta como aprovado).
+  # O nome `e2e` é o que a proteção da `main` exige. Passa em dois casos: os quatro grupos terminaram em `success`, ou o job
+  # `mudancas` teve sucesso e decidiu pular (só documentação), e então os grupos ficam `skipped`. Todo o resto reprova: `mudancas`
+  # falhou, grupo falhou, foi cancelado ou foi pulado sem ser por documentação. `if: always()` impede que este job fique pulado
+  # quando um `needs` não roda, e pulado conta como aprovado na proteção.
   e2e:
     name: e2e
     runs-on: ubuntu-latest
     timeout-minutes: 2
-    needs: [e2e-grupo]
+    needs: [mudancas, e2e-grupo]
     if: always()
     steps:
       - name: conferir os grupos
         env:
-          RESULTADO: ${{ needs.e2e-grupo.result }}
+          GRUPOS: ${{ needs.e2e-grupo.result }}
+          MUDANCAS: ${{ needs.mudancas.result }}
+          PRECISA: ${{ needs.mudancas.outputs.e2e }}
         run: |
-          echo "grupos: $RESULTADO"
-          [ "$RESULTADO" = "success" ]
+          echo "mudancas: $MUDANCAS, e2e necessário: $PRECISA, grupos: $GRUPOS"
+          [ "$GRUPOS" = success ] && exit 0
+          [ "$MUDANCAS" = success ] && [ "$PRECISA" = false ] && [ "$GRUPOS" = skipped ]
 
   seguranca:
     name: seguranca
