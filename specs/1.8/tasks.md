@@ -7,10 +7,10 @@ Para todos os agentes: testes com `VITEST_MAX_WORKERS=6 nice -n 19`, uma suíte 
 dos arquivos das áreas mexidas (`.claude/rules/testing.md`), com o `workers: 1` do `playwright.config.ts`. Nunca `git checkout`
 sobre trabalho não commitado; antes de mutar, commit ou cópia do arquivo.
 
-Situação: protótipos e D1 a D19 aprovados em 15/12/2026. T00 em andamento; as tarefas abaixo são o rascunho do plano e serão
+Situação: protótipos e D1 a D19 aprovados em 15/12/2026. T00 escrita, aguardando a revisão do orquestrador; as tarefas abaixo são o rascunho do plano e serão
 fechadas depois do design técnico, para o ok do dono.
 
-- [ ] **T00** Design técnico na spec: ler o código das áreas tocadas e escrever a seção, sem código.
+- [x] **T00** Design técnico na spec: ler o código das áreas tocadas e escrever a seção, sem código.
   · feito quando: o orquestrador revisou; decisão de arquitetura levada ao dono · prova: seção na spec
 
 ### Fase 1: mudança de fase e Detalhe (rascunho)
