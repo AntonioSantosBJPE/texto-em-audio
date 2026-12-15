@@ -60,3 +60,4 @@ Situação: protótipos e D1 a D19 aprovados em 15/12/2026. T00 feita e revisada
 ## Despachos
 
 - 15/12/2026 · T00 · implementer (Sonnet) · `f913571`
+- 15/12/2026 · T01–T03 · implementer (Sonnet) · `f9613d1`, `bd628fa`, `b05ba36`
