@@ -129,6 +129,7 @@ beforeEach(() => {
   configurePlayer(rig.fetchPlayable, { ...rig.deps });
 });
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   resetPlayer();
 });
@@ -715,12 +716,13 @@ describe('C-12: falha e demora', () => {
   });
 
   it('o áudio demorando: o botão só mostra "Carregando" depois de 0,3 s, e o resto da tela segue', async () => {
-    const user = userEvent.setup();
     await open();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const slow = rig.hold();
     await user.click(playButton());
     expect(playButton().getAttribute('aria-busy')).toBeNull();
-    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 380)));
+    await act(() => vi.advanceTimersByTimeAsync(380));
     expect(playButton().getAttribute('aria-label')).toBe('Carregando');
     expect(screen.getByRole('button', { name: 'Original 2' })).toBeTruthy();
     await act(async () => {

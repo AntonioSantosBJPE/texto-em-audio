@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StudySentence, StudyText, StudyTextResult, StudyVariant } from '@/domain/study';
 import { configurePlayer, getPlayer, resetPlayer } from '@/shared/audio/player';
 import { audio, createRig, type Rig, settle, variantId } from '@/shared/audio/player-test-kit';
+import { axeViolations } from '@/shared/lib/test/axe';
 import { configureListenQueue, getListenQueue, resetListenQueue } from '@/shared/listen/listen';
 import type { QueuedListen } from '@/shared/listen/listen-queue';
 
@@ -127,6 +128,7 @@ beforeEach(() => {
   configurePlayer(rig.fetchPlayable, { ...rig.deps });
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   cleanup();
   resetPlayer();
@@ -574,8 +576,9 @@ describe('C-14: entrar e sair', () => {
 describe('C-15: textos incompletos e outras telas', () => {
   it('sem áudio: aviso com "Enviar áudio" na variante da URL e sem controles de som', async () => {
     await open(study({ variants: [variant(1, { audioFileId: null, audioDurationMs: null })] }));
-    expect(screen.getByRole('heading', { name: 'Este texto ainda não tem áudio' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Este texto ainda não tem áudio.' })).toBeTruthy();
     expect(screen.getByText('Para ouvir no Dominar, envie o áudio.')).toBeTruthy();
+    expect(counter()).toBeUndefined();
     expect(screen.getByRole('link', { name: 'Enviar áudio' }).getAttribute('href')).toBe(
       `/textos/${TEXT_ID}/editar?passo=3`,
     );
@@ -682,12 +685,13 @@ describe('C-16: falha e demora', () => {
   });
 
   it('o áudio demorando: o botão só mostra "Carregando" depois de 0,3 s, e o resto da tela segue', async () => {
-    const user = userEvent.setup();
     await open();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const slow = rig.hold();
     await user.click(playButton());
     expect(playButton().getAttribute('aria-busy')).toBeNull();
-    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 380)));
+    await act(() => vi.advanceTimersByTimeAsync(380));
     expect(playButton().getAttribute('aria-label')).toBe('Carregando');
     expect(screen.getByRole('button', { name: 'Mais' })).toBeTruthy();
     await act(async () => {
@@ -708,6 +712,32 @@ describe('C-16: falha e demora', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Este áudio não existe mais.');
     expect(within(alert).queryByRole('button')).toBeNull();
+  });
+});
+
+describe('acessibilidade (axe) nos estados principais', () => {
+  it('parado, tocando e pronto (fim da última vez)', async () => {
+    const user = userEvent.setup();
+    const { container } = await open();
+    expect(await axeViolations(container)).toEqual([]);
+    await start(user);
+    await listenFor(6);
+    expect(await axeViolations(container)).toEqual([]);
+    await listenFor(30);
+    await finish();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('sem áudio', async () => {
+    const { container } = await open(study({ variants: [variant(1, { audioFileId: null, audioDurationMs: null })] }));
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('falha ao carregar o áudio', async () => {
+    rig.failNextFetch();
+    const { container } = await open();
+    await screen.findByRole('alert');
+    expect(await axeViolations(container)).toEqual([]);
   });
 });
 

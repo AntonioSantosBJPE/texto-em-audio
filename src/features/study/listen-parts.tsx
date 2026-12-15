@@ -58,7 +58,7 @@ export function ListenTopBar({
   title: string;
   language: string;
   variantLabel: string;
-  count: number;
+  count: number | null;
 }) {
   return (
     <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 border-b border-border bg-card py-1.5 pr-3 pl-2 desk:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] desk:gap-4 desk:px-[22px] desk:py-3.5">
@@ -71,9 +71,7 @@ export function ListenTopBar({
         layout="stacked"
         label={variantLabel === '' ? null : variantLabel}
       />
-      <div className="justify-self-end desk:order-last">
-        <ListenCounter count={count} />
-      </div>
+      <div className="justify-self-end desk:order-last">{count === null ? null : <ListenCounter count={count} />}</div>
       <ModeSwitch
         mode={mode}
         textId={textId}
@@ -135,15 +133,17 @@ export function NoAudio({
   textId,
   variante,
   message,
+  title = 'Este texto ainda não tem áudio',
 }: {
   textId: string;
   variante: string | undefined;
   message: string;
+  title?: string;
 }) {
   const origin = originState(useLocation({ select: (location) => location.state }));
   return (
     <div className="m-auto grid max-w-[340px] justify-items-center gap-2.5 px-6 py-[30px] text-center">
-      <h2 className="font-read text-[21px] leading-tight font-medium">Este texto ainda não tem áudio</h2>
+      <h2 className="font-read text-[21px] leading-tight font-medium">{title}</h2>
       <p className="text-[13px] text-muted-foreground">{message}</p>
       <Link
         to="/textos/$textId/editar"

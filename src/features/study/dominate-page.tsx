@@ -196,9 +196,14 @@ function StudyDominate({ text, search }: { text: StudyText; search: Search }) {
           title={text.title}
           language={text.language}
           variantLabel={variant?.label ?? ''}
-          count={text.listens.total}
+          count={null}
         />
-        <NoAudio textId={text.id} variante={canonical} message="Para ouvir no Dominar, envie o áudio." />
+        <NoAudio
+          textId={text.id}
+          variante={canonical}
+          title="Este texto ainda não tem áudio."
+          message="Para ouvir no Dominar, envie o áudio."
+        />
       </div>
     );
   }

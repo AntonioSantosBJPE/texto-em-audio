@@ -38,17 +38,16 @@ export function DominateRing({
   return (
     <div className="relative mx-auto mt-2 size-[220px] desk:size-[300px]">
       <svg viewBox="0 0 100 100" aria-hidden className="size-full -rotate-90">
-        <circle cx="50" cy="50" r="45" fill="none" strokeWidth="3.5" className="stroke-muted" />
+        <circle cx="50" cy="50" r="45" fill="none" className="stroke-muted [stroke-width:4] desk:[stroke-width:3]" />
         <circle
           cx="50"
           cy="50"
           r="45"
           fill="none"
-          strokeWidth="3.5"
           strokeLinecap="round"
           strokeDasharray="282.74"
           strokeDashoffset={282.74 * (1 - fraction)}
-          className="stroke-phase-dominar transition-[stroke-dashoffset] duration-200 ease-linear motion-reduce:transition-none"
+          className="stroke-phase-dominar [stroke-width:4] desk:[stroke-width:3] transition-[stroke-dashoffset] duration-200 ease-linear motion-reduce:transition-none"
         />
       </svg>
       <div className="absolute inset-0 grid place-content-center justify-items-center gap-0.5">
