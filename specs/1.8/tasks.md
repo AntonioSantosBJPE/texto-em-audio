@@ -27,7 +27,10 @@ Situação: protótipos e D1 a D19 aprovados em 15/12/2026. T00 feita e revisada
   nada marcado), `use-phase-change` (mesmo ID no reenvio, clique duplo, resposta velha ignorada), `phase-history`, contador
   dividido, motivo novo do menu e do diálogo de apagar. E2E existentes afetados atualizados (lista no design 5).
   · feito quando: DOM e e2e da lista verdes, celular e computador · prova: C-03 (DOM/e2e), C-04 a C-08
-- [ ] **T04** Verificação da fase 1 (verifier) e conformance; percurso no navegador sobre o build.
+- [x] **T04** Verificação da fase 1 (verifier) e conformance; percurso no navegador sobre o build.
+  · resultado: C-01 a C-08 verdes; achados corrigidos em `4b15ce7` (CHECKs isolados, consulta de reenvio por conta, 44 px);
+  selo do protótipo alinhado ao app (`12b8c44`). Percurso no navegador do T3 Code sobre o build: 1280 e 390, claro e escuro,
+  teclado no diálogo (Tab, setas, Enter, Esc com foco de volta), rede fora com "Tentar de novo", menu "Apagar" travado; console sem erros.
 
 ### Fase 2: Dominar
 
@@ -61,3 +64,4 @@ Situação: protótipos e D1 a D19 aprovados em 15/12/2026. T00 feita e revisada
 
 - 15/12/2026 · T00 · implementer (Sonnet) · `f913571`
 - 15/12/2026 · T01–T03 · implementer (Sonnet) · `f9613d1`, `bd628fa`, `b05ba36`
+- 15/12/2026 · T04 · verifier (Sonnet) + conformance (Haiku); correções: implementer (Sonnet) · `4b15ce7`
