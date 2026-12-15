@@ -32,7 +32,7 @@ Situação: T00 feita; D1 a D6 decididas pelo dono em 15/12/2026 (spec, "Decisõ
   atingem a visão de estudo). D1 e D6 aprovadas: regra e arquitetura já atualizadas.
   · feito quando: nenhuma chave `['texts','detail',…]` ou `['study','text',…]` escrita à mão; hook duplicado removido ·
   prova: C-01, C-05
-- [ ] **T05** Servidor: `saveSettings` devolve `{ status }`; cliente converte `languages-conflict` em falha da fila. Antes de
+- [x] **T05** Servidor: `saveSettings` devolve `{ status }`; cliente converte `languages-conflict` em falha da fila. Antes de
   mexer: DOM do conflito virando "Não foi possível salvar". D2: leituras puras ficam sem `status`.
   · feito quando: nenhum `throw` de regra de negócio em `src/server` · prova: C-01, C-06 (`settings.db.test.ts`,
   `settings-page.dom.test.tsx`)

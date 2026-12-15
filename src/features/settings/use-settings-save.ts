@@ -17,7 +17,12 @@ export function useSettingsSave() {
   const [queue] = useState(
     () =>
       new SaveQueue<SettingsPatch, Settings>({
-        send: (patch) => updateSettings({ data: patch }),
+        send: async (patch) => {
+          const result = await updateSettings({ data: patch });
+          // A fila trata rejeição como falha ("Não foi possível salvar" + "Tentar de novo").
+          if (result.status === 'languages-conflict') throw new Error('Texto e tradução não podem ter o mesmo idioma');
+          return result.settings;
+        },
         onSaved: (settings) => queryClient.setQueryData(settingsQueryOptions().queryKey, settings),
       }),
   );

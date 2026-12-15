@@ -11,11 +11,10 @@ type Executor = Pick<Db, 'select' | 'insert' | 'update' | 'transaction'>;
 // `| undefined`: o Zod aceita a chave presente com `undefined`, que não pode apagar o valor gravado.
 export type SettingsPatch = { [K in keyof Settings]?: Settings[K] | undefined };
 
-export class LanguagesConflictError extends Error {
-  constructor() {
-    super('Texto e tradução não podem ter o mesmo idioma');
-  }
-}
+export type SaveSettingsResult = { status: 'saved'; settings: Settings } | { status: 'languages-conflict' };
+
+// Só desfaz a transação (inclusive a linha vazia criada para a trava); nunca sai de `saveSettings`.
+class LanguagesConflict extends Error {}
 
 type Row = typeof userSettings.$inferSelect;
 
@@ -42,7 +41,16 @@ export async function readSettings(db: Executor, userId: string): Promise<Settin
 // Garante a linha e a trava (FOR UPDATE) antes de ler o valor anterior: duas gravações simultâneas, inclusive a
 // primeira (sem linha), se enfileiram e cada uma enxerga a anterior. Assim nenhum campo se perde, idiomas iguais
 // não passam por corrida e a mudança de meta é registrada uma vez só.
-export async function saveSettings(db: Executor, userId: string, patch: SettingsPatch): Promise<Settings> {
+export async function saveSettings(db: Executor, userId: string, patch: SettingsPatch): Promise<SaveSettingsResult> {
+  try {
+    return await writeSettings(db, userId, patch);
+  } catch (error) {
+    if (error instanceof LanguagesConflict) return { status: 'languages-conflict' };
+    throw error;
+  }
+}
+
+async function writeSettings(db: Executor, userId: string, patch: SettingsPatch): Promise<SaveSettingsResult> {
   return db.transaction(async (tx) => {
     await tx.insert(userSettings).values({ userId }).onConflictDoNothing();
     const [current] = await tx.select().from(userSettings).where(eq(userSettings.userId, userId)).for('update');
@@ -55,7 +63,7 @@ export async function saveSettings(db: Executor, userId: string, patch: Settings
       markOffsetMs: patch.markOffsetMs ?? before.markOffsetMs,
       defaultPlaybackRate: patch.defaultPlaybackRate ?? before.defaultPlaybackRate,
     };
-    if (languagesConflict(next)) throw new LanguagesConflictError();
+    if (languagesConflict(next)) throw new LanguagesConflict();
 
     const [updated] = await tx.update(userSettings).set(next).where(eq(userSettings.userId, userId)).returning();
     if (!updated) throw new Error('user_settings sumiu durante a transação');
@@ -67,6 +75,6 @@ export async function saveSettings(db: Executor, userId: string, patch: Settings
         toMinutes: next.dailyGoalMinutes,
       });
     }
-    return toSettings(updated);
+    return { status: 'saved', settings: toSettings(updated) };
   });
 }
