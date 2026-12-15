@@ -1,9 +1,11 @@
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TextSummary } from '@/domain/texts';
+import { newId } from '@/shared/lib/id';
 import { axeViolations } from '@/shared/lib/test/axe';
 import { deferred } from '@/shared/lib/test/deferred';
+import { configureListenQueue, getListenQueue, resetListenQueue } from '@/shared/listen/listen';
 
 const server = vi.hoisted(() => ({
   saveText: vi.fn(),
@@ -17,6 +19,7 @@ const server = vi.hoisted(() => ({
 }));
 vi.mock('./texts.server', () => server);
 const { renderScreens, summary } = await import('./list-test-utils');
+const { textKeys } = await import('./queries');
 const { TextEditorLoadError, TextList, TextListError, TextListSkeleton, countLabel, listCountLabel, sentencesLabel } =
   await import('./text-list');
 
@@ -276,6 +279,89 @@ describe('filtros e ordem', () => {
     expect(listCountLabel(0, 1, true)).toBe('0 de 1 texto');
     expect(listCountLabel(1, 20, true)).toBe('1 de 20 textos');
     expect(listCountLabel(20, 20, false)).toBe('20 textos');
+  });
+});
+
+describe('C-13 e C-14: escutas na lista', () => {
+  const titles = () => screen.getAllByRole('listitem').map((card) => within(card).getByRole('heading').textContent);
+  const texts = () => [
+    summary({ number: 3, title: 'Nunca ouvido', createdAt: '2026-03-01T00:00:00.000Z' }),
+    summary({
+      number: 2,
+      title: 'Estudado antes',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      listens: 23,
+      lastListenAt: '2026-04-01T10:00:00.000Z',
+    }),
+    summary({
+      number: 1,
+      title: 'Estudado agora',
+      createdAt: '2026-02-01T00:00:00.000Z',
+      listens: 1,
+      lastListenAt: '2026-04-02T10:00:00.000Z',
+    }),
+  ];
+  const card = (title: string) => screen.getByRole('heading', { name: title }).closest('li') as HTMLElement;
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    resetListenQueue();
+  });
+  afterEach(() => resetListenQueue());
+
+  it('o cartão diz "N escutas" (singular com uma) e não diz nada com zero', async () => {
+    await renderWith(TextList, texts());
+    expect(within(card('Estudado antes')).getByText('23 escutas')).toBeTruthy();
+    expect(within(card('Estudado agora')).getByText('1 escuta')).toBeTruthy();
+    expect(card('Nunca ouvido').textContent).not.toMatch(/escuta/);
+    expect(card('Nunca ouvido').textContent).not.toContain(' 0');
+  });
+
+  it('texto sem frases e sem escuta não renderiza a linha de contagens (nada de span vazio)', async () => {
+    await renderWith(TextList, [summary({ title: 'Vazio', incompleteReason: 'sentences', sentenceCount: 0 })]);
+    const empty = card('Vazio');
+    expect(empty.textContent).not.toMatch(/escuta|sem frases|\d+ frases?/);
+    expect(empty.querySelector('[class*="ml-auto"]')).toBeNull();
+  });
+
+  it('"Estudados recentemente" pelo menu vai para a URL, ordena pela última escuta e deixa os sem escuta no fim', async () => {
+    const { router } = await renderWith(TextList, texts());
+    expect(titles()).toEqual(['Nunca ouvido', 'Estudado agora', 'Estudado antes']);
+    const u = userEvent.setup();
+    await u.click(screen.getByRole('button', { name: /Ordenar/ }));
+    await u.click(screen.getByRole('menuitemradio', { name: 'Estudados recentemente' }));
+    await waitFor(() => expect(router.state.location.search).toEqual({ ordem: 'estudados' }));
+    expect(titles()).toEqual(['Estudado agora', 'Estudado antes', 'Nunca ouvido']);
+    expect(screen.getByRole('button', { name: 'Ordenar: Estudados recentemente' })).toBeTruthy();
+  });
+
+  it('a URL com ordem=estudados abre já ordenada', async () => {
+    await renderScreens(texts(), { url: '/textos?ordem=estudados' });
+    expect(titles()).toEqual(['Estudado agora', 'Estudado antes', 'Nunca ouvido']);
+  });
+
+  it('escuta na fila sobe o contador do cartão na hora, e a confirmação do servidor busca a lista de novo', async () => {
+    const send = deferred<{ status: 'recorded' }>();
+    configureListenQueue(() => send.promise);
+    getListenQueue()?.signIn('usuario-1');
+    const list = texts();
+    const target = list[1] as TextSummary;
+    server.getTexts.mockResolvedValue([list[0], { ...target, listens: 24 }, list[2]]);
+    const { queryClient } = await renderWith(TextList, list);
+    expect(within(card('Estudado antes')).getByText('23 escutas')).toBeTruthy();
+
+    act(() => {
+      getListenQueue()?.enqueue({ textId: target.id, variantId: newId() });
+    });
+    expect(within(card('Estudado antes')).getByText('24 escutas')).toBeTruthy();
+    expect(server.getTexts).not.toHaveBeenCalled();
+
+    await act(async () => {
+      send.resolve({ status: 'recorded' });
+    });
+    await waitFor(() => expect(server.getTexts).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(queryClient.getQueryData<TextSummary[]>(textKeys.list())?.[1]?.listens).toBe(24));
+    expect(within(card('Estudado antes')).getByText('24 escutas')).toBeTruthy();
   });
 });
 

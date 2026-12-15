@@ -9,6 +9,9 @@ const variantSearch = z.string().min(1).max(100).optional().catch(undefined);
 
 export const detailSearch = z.object({ variante: variantSearch });
 
+// O Praticar guarda só a variante: a posição do áudio não vai para a URL.
+export const practiceSearch = detailSearch;
+
 // `?frase=<número>`: inteiro de 1 em diante, como número ou texto de dígitos. O resto é ignorado (abre a primeira).
 const sentenceSearch = z
   .union([z.number(), z.string().regex(/^\d{1,9}$/)])
@@ -18,3 +21,14 @@ const sentenceSearch = z
   .catch(undefined);
 
 export const unravelSearch = z.object({ variante: variantSearch, frase: sentenceSearch });
+
+// A escuta que o aparelho guarda e envia (spec 1.7, D6). O ID é do aparelho (UUID v7); o horário é o do aparelho, e o
+// servidor confere que não passa de 5 min no futuro. `phase`, `source` e `userId` nunca vêm do cliente.
+export const recordListenInput = z.strictObject({
+  id: z.uuid({ version: 'v7' }),
+  // A conta que o aparelho acha que está no app: se a sessão for de outra (troca em outra aba), o servidor não grava.
+  userId: z.uuid(),
+  textId: z.uuid(),
+  variantId: z.uuid(),
+  listenedAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
+});

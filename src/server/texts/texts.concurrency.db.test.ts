@@ -8,6 +8,7 @@ import { newId } from '@/shared/lib/id';
 import type { Db } from '../db/client';
 import * as schema from '../db/schema';
 import { sentence, tag, textTable, user } from '../db/schema';
+import { recordListen } from '../study/listen';
 import { deleteText, listUserTags, readText, saveText } from './texts';
 import { asInput, draft } from './texts.fixtures';
 
@@ -187,6 +188,80 @@ describe('textos (gravações simultâneas)', () => {
       expect(links.map((row) => row.name)).toEqual(['solta']);
       expect(await listUserTags(db, userId)).toEqual(['solta']);
       expect(await readText(db, userId, first.text.id)).toBeNull();
+    } finally {
+      if (!released) await holder.query('rollback');
+      holder.release();
+    }
+  });
+
+  it('C-15: escuta e apagar ao mesmo tempo: ou o texto some sem escuta, ou fica com ela e o apagar é recusado; nunca erro nem texto sem escuta que sumiu pela metade', async () => {
+    const all = await rounds(async (userId) => {
+      const first = await saveText(db, userId, draft());
+      if (first.status !== 'saved') throw new Error('criação falhou');
+      const variantId = first.text.variants[0]?.id ?? '';
+      const [deleted] = await Promise.all([
+        deleteText(db, userId, first.text.id),
+        recordListen(db, userId, {
+          id: newId(),
+          userId,
+          textId: first.text.id,
+          variantId,
+          listenedAt: new Date(Date.now() - 1000),
+        }),
+      ]);
+      const stored = await readText(db, userId, first.text.id);
+      const heard = await db.select().from(schema.listen).where(eq(schema.listen.userId, userId));
+      return { deleted, stored, heard };
+    });
+    for (const { deleted, stored, heard } of all) {
+      if (deleted.status === 'has_listens') {
+        expect(stored).not.toBeNull();
+        expect(heard).toHaveLength(1);
+      } else {
+        // Apagou primeiro: a escuta chegou a um texto que já não existe e foi descartada.
+        expect(stored).toBeNull();
+        expect(heard).toHaveLength(0);
+      }
+    }
+  });
+
+  // Ordem forçada: uma transação à parte insere a escuta sem commit. A conferência de `deleteText` não a enxerga, mas o
+  // `DELETE` do texto espera a linha (a escuta segura a chave do texto). Só soltamos quando o banco mostra o apagar
+  // esperando; depois do commit, a chave estrangeira recusa e o resultado tem de ser `has_listens`, com tudo no lugar.
+  it('C-15: escuta ainda sem commit quando o apagar confere: o banco recusa e o resultado é has_listens', async () => {
+    const userId = await freshUser();
+    const first = await saveText(db, userId, draft());
+    if (first.status !== 'saved') throw new Error('criação falhou');
+    const holder = await pool.connect();
+    let released = false;
+    try {
+      await holder.query('begin');
+      await holder.query(
+        `insert into listen (id, user_id, text_id, variant_id, phase, source, listened_at, received_at)
+         select $1::uuid, t.user_id, t.id, null, t.phase, 'study', now() - interval '1 second', now()
+           from text t where t.id = $2::uuid`,
+        [newId(), first.text.id],
+      );
+      const removing = deleteText(db, userId, first.text.id);
+      const blocked = async () => {
+        const result = await pool.query(
+          `select count(*)::int as total from pg_stat_activity
+            where datname = current_database() and wait_event_type = 'Lock' and query ilike 'delete from "text"%'`,
+        );
+        return result.rows[0].total as number;
+      };
+      const deadline = Date.now() + 5000;
+      // biome-ignore lint/performance/noAwaitInLoops: polling sequencial até o DELETE entrar na espera
+      while ((await blocked()) < 1 && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      expect(await blocked()).toBe(1);
+      await holder.query('commit');
+      released = true;
+      expect(await removing).toEqual({ status: 'has_listens' });
+      expect(await readText(db, userId, first.text.id)).not.toBeNull();
+      const heard = await db.select().from(schema.listen).where(eq(schema.listen.userId, userId));
+      expect(heard).toHaveLength(1);
     } finally {
       if (!released) await holder.query('rollback');
       holder.release();

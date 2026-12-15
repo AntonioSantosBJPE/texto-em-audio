@@ -373,6 +373,158 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
     </div>
   </div></div>
 </div>
+
+<!-- ================= ENTREGA 1.7 · PRATICAR ================= -->
+<style>
+.grp{font:500 26px/1.15 'Literata',serif;margin:34px 0 4px;text-align:center}
+.grp small{display:block;font:500 12px/1.5 'JetBrains Mono',monospace;opacity:.65;margin-top:6px;letter-spacing:.02em}
+.x17 .shot{max-width:100%}
+.x17 .shot>.cap{text-align:center}
+.x17 .deskwrap{width:100%;overflow:hidden;display:flex;justify-content:center}
+.x17 .desk{width:1100px;zoom:.64;border-radius:18px;border:1px solid var(--border);padding:0;overflow:hidden;box-shadow:0 30px 60px -40px rgba(0,0,0,.6);display:flex;flex-direction:column;min-height:700px;position:relative}
+@media (max-width:640px){.x17 .desk{zoom:.3}}
+@media (min-width:1180px){.x17 .desk{zoom:1}}
+.x17 button{font-family:inherit}
+.x17 .dtop{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:16px;padding:14px 22px;border-bottom:1px solid var(--border);background:var(--card)}
+.x17 .dtop .back{display:flex;align-items:center;gap:8px;min-width:0}
+.x17 .dtop .back .tt{min-width:0}
+.x17 .dtop .back .tt span{display:block;font:500 17px/1.2 var(--font-read);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x17 .dtop .back small{display:block;font:500 11px var(--font-code);color:var(--muted-foreground)}
+.x17 .dtop .right{justify-self:end}
+.x17 .btn-icon{width:44px;height:44px}
+.x17 .modes{display:flex;margin:4px 16px 6px;background:var(--muted);border-radius:10px;padding:3px;gap:2px}
+.x17 .dtop .modes{margin:0;width:260px}
+.x17 .modes button{flex:1;border:0;background:none;min-height:38px;font:600 12.5px var(--font-ui);border-radius:7px;color:var(--muted-foreground);cursor:pointer}
+.x17 .phone .modes button{min-height:44px}
+.x17 .modes button[aria-current=page]{background:var(--card);box-shadow:var(--shadow)}
+.x17 .modes.m-pra button[aria-current=page]{color:color-mix(in oklab,var(--phase-praticar) 70%,var(--foreground))}
+.x17 .modes.m-des button[aria-current=page]{color:color-mix(in oklab,var(--phase-desvendar) 70%,var(--foreground))}
+.x17 .studybar{gap:8px}
+.x17 .studybar .ttl{min-width:0;flex:1}
+.x17 .studybar .ttl span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x17 .listens{min-height:44px;padding:0 4px}
+.x17 .listens .w{font-weight:500}
+.x17 .rd{flex:1;overflow:auto;position:relative}
+.x17 .desk .rd{padding:44px 0 24px}
+.x17 .desk .rd .reading{margin:0 auto;font-size:22px;line-height:1.85;max-width:62ch;padding:0 24px}
+.x17 .phone .reading{overflow:visible;-webkit-mask:none;mask:none;padding:6px 20px 30px;font-size:19px}
+.x17 .reading p{margin:0 0 .75em}
+.x17 .s{overflow-wrap:anywhere}
+.x17 .s.nt{cursor:default;color:var(--muted-foreground)}
+.x17 .s.nt:hover{text-decoration:none}
+.x17 .track i.nt{cursor:default;background:repeating-linear-gradient(135deg,var(--muted) 0 4px,transparent 4px 7px)}
+.x17 .track i.nt::after{display:none}
+.x17 .track{height:30px}
+.x17 .dock{position:relative;background:var(--card);border-top:1px solid var(--border)}
+.x17 .desk .dock{padding:6px 0 18px}
+.x17 .desk .dock .in{max-width:760px;margin:0 auto;padding:0 24px}
+.x17 .phone .dock{padding:2px 16px 20px;border-radius:22px 22px 0 0;border-top:1px solid var(--border)}
+.x17 .controls{justify-content:center;gap:8px;margin-top:10px;flex-wrap:nowrap}
+.x17 .controls .btn-play{width:56px;height:56px}
+.x17 .spd{min-width:64px;height:44px;border:1px solid var(--border);background:var(--card);border-radius:99px;font:600 13px var(--font-code);color:var(--foreground);cursor:pointer}
+.x17 .spd[aria-expanded=true]{background:var(--muted)}
+.x17 .spmenu{position:absolute;right:16px;bottom:92px;z-index:4;background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);padding:5px;display:grid;min-width:150px}
+.x17 .desk .spmenu{right:calc(50% - 370px);bottom:110px}
+.x17 .spmenu b{font:600 11px var(--font-code);color:var(--muted-foreground);padding:6px 10px 4px;letter-spacing:.06em}
+.x17 .spmenu button{border:0;background:none;color:var(--foreground);font:500 14px var(--font-code);min-height:44px;padding:0 10px;border-radius:8px;text-align:left;display:flex;align-items:center;justify-content:space-between;cursor:pointer}
+.x17 .spmenu button:hover{background:var(--muted)}
+.x17 .spmenu button svg.i{width:15px;height:15px;visibility:hidden}
+.x17 .spmenu button[aria-checked=true] svg.i{visibility:visible}
+.x17 .keys{justify-content:center;margin-top:12px}
+.x17 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:13.5px;margin:10px 20px 0;background:var(--card)}
+.x17 .desk .bar{max-width:62ch;margin:14px auto 0;width:calc(100% - 48px)}
+.x17 .bar.warn{border-style:dashed;border-color:color-mix(in oklab,var(--phase-praticar) 60%,transparent)}
+.x17 .bar.bad{border-color:color-mix(in oklab,var(--destructive) 45%,transparent)}
+.x17 .bar.quiet{border:0;background:none;padding:4px 2px;color:var(--muted-foreground);font-size:12.5px;justify-content:center}
+.x17 .bar a{color:var(--foreground);text-underline-offset:3px;cursor:pointer}
+.x17 .bar .btn{min-height:36px}
+.x17 .empty{margin:auto;text-align:center;padding:30px 24px;display:grid;gap:10px;justify-items:center;max-width:340px}
+.x17 .empty b{font:500 21px/1.25 var(--font-read)}
+.x17 .empty .btn{min-height:44px;width:100%}
+.x17 .spin{width:18px;height:18px;border-radius:50%;border:2px solid color-mix(in oklab,var(--background) 40%,transparent);border-top-color:var(--background);animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.x17 .spin{animation:none}.x17 .listens.bump b{animation:none}}
+.x17 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.x17 .uvmini{padding:16px 20px}
+.x17 .uvmini .sent{font:500 25px/1.35 var(--font-read);margin:8px 0 12px}
+.x17 .uvmini .count{font:500 12px var(--font-code);color:var(--muted-foreground)}
+</style>
+<div class="grp">Entrega 1.7 · Praticar<small>só o que existe agora: ler e ouvir, karaokê, clique na frase, repetir a frase, velocidade e escutas<br>interativo · no computador, clique na tela para usar espaço ← → R - +</small></div>
+<div class="x17">
+<div class="shot" style="width:100%"><span class="cap">Desktop · modo foco, sem o menu · toque até o fim para contar uma escuta</span>
+<div class="deskwrap"><div class="ds desk" data-pr='{"layout":"desk","t":5.2}'></div></div></div>
+<div class="stage" style="margin-top:18px">
+  <div class="shot"><span class="cap">Celular · interativo</span><div class="ds phone" data-pr='{"t":8.9}'></div></div>
+  <div class="shot"><span class="cap">Celular · velocidade aberta</span><div class="ds phone" data-pr='{"t":8.9,"speedOpen":1,"rate":0.75}'></div></div>
+  <div class="shot"><span class="cap">Celular · repetindo a frase 2</span><div class="ds phone" data-pr='{"t":4.1,"loop":1}'></div></div>
+</div>
+<div class="grp">Estados</div>
+<div class="stage">
+  <div class="shot"><span class="cap">Marcação pela metade · sem tempo não acende nem pula</span><div class="ds phone" data-pr='{"t":3.1,"partial":1}'></div></div>
+  <div class="shot"><span class="cap">Fim · escuta contada, volta ao começo</span><div class="ds phone" data-pr='{"listens":24,"bump":1}'></div></div>
+  <div class="shot"><span class="cap">Escuta sem rede · aviso só com mais de 1 h na fila</span><div class="ds phone" data-pr='{"listens":24,"offline":1}'></div></div>
+  <div class="shot"><span class="cap">Áudio demorando · aparece depois de 0,3 s</span><div class="ds phone" data-pr='{"t":0,"loading":1}'></div></div>
+  <div class="shot"><span class="cap">Não tocou · o texto continua lá</span><div class="ds phone" data-pr='{"t":2.6,"error":1}'></div></div>
+  <div class="shot"><span class="cap">Sem áudio (pela URL)</span><div class="ds phone" data-pr='{"noaudio":1,"listens":0}'></div></div>
+  <div class="shot"><span class="cap">Desvendar · o mesmo seletor no topo</span><div class="ds phone" data-pr='{"des":1}'></div></div>
+</div>
+<p class="note" style="text-align:center;margin-top:10px">Texto que não carregou, não encontrado e outra conta: as mesmas telas do Desvendar (1.6).</p>
+</div>
+<script>
+(function(){
+const I=id=>'<svg class="i"><use href="#'+id+'"/></svg>';
+const S=[["It is raining, so we are staying home.",2.6],["I am reading a book and my brother is playing chess.",3.8],["We do not mind the weather.",2.1,1],["It is a good day for soup!",2.4],["My mother is cutting the carrots,",2.5],["and she is singing an old song.",2.4,1],["The soup is not ready yet.",2.5],["I am hungry, but I can wait.",2.9]];
+const st=[];let acc=0;S.forEach(s=>{st.push(acc);acc+=s[1]});const TOT=acc;
+const RATES=[0.5,0.75,0.9,1,1.25];
+const fr=r=>String(r).replace('.',',')+'×';
+const fmt=x=>{x=Math.max(0,x);return Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0')};
+const idxAt=x=>{let k=0;for(let i=0;i<st.length;i++)if(x>=st[i])k=i;return k};
+document.querySelectorAll('[data-pr]').forEach(el=>{
+ const o=JSON.parse(el.dataset.pr),desk=o.layout==='desk';
+ let t=o.t||0,playing=false,rate=o.rate||1,loop=o.loop??null,open=!!o.speedOpen,listens=o.listens??23,last=0,cov=new Uint8Array(Math.ceil(TOT*10)+1),msg='';
+ const untimed=i=>o.partial&&i>=5;
+ const top=()=>{const L='<span class="listens'+(o.bump?' bump':'')+'" role="status" aria-label="'+listens+' escutas">'+I('i-head')+'<b>'+listens+'</b>'+(desk?'<span class="w">escutas</span>':'')+'</span>';
+  const M='<nav class="modes '+(o.des?'m-des':'m-pra')+'" aria-label="Modo"><button'+(o.des?' aria-current="page"':'')+'>Desvendar</button><button'+(o.des?'':' aria-current="page"')+'>Praticar</button></nav>';
+  return desk?'<div class="dtop"><div class="back"><button class="btn btn-ghost btn-icon" aria-label="Voltar ao texto">'+I('i-left')+'</button><div class="tt"><span>A Rainy Saturday</span><small>#002 · SEM CONTRAÇÕES</small></div></div>'+M+'<div class="right">'+L+'</div></div>'
+   :'<div class="sbar"><span>9:41</span><span>●●●</span></div><div class="studybar"><button class="btn btn-ghost btn-icon" aria-label="Voltar ao texto">'+I('i-left')+'</button><div class="ttl"><small>#002 · SEM CONTRAÇÕES</small><span>A Rainy Saturday</span></div>'+(o.des?'<span style="width:44px"></span>':L)+'</div>'+M};
+ function draw(){
+  if(o.des){el.innerHTML=top()+'<div class="uvmini"><div class="count">3 / 8</div><p class="sent">We do not mind the weather.</p><button class="btn btn-outline">'+I('i-vol')+'Ouvir</button><p class="note" style="margin-top:14px">O resto do Desvendar não muda (1.6). Trocar de modo mantém a variante.</p></div>';return}
+  if(o.noaudio){el.innerHTML=top()+'<div class="empty"><b>Este texto ainda não tem áudio</b><p class="note">Envie o áudio para praticar lendo e ouvindo.</p><button class="btn btn-primary">Enviar áudio</button><button class="btn btn-ghost">Voltar ao texto</button></div>';return}
+  const k=idxAt(t);
+  let paras='<p>',html='';S.forEach((s,i)=>{const cls='s'+(untimed(i)?' nt':'')+(i<k&&!untimed(i)?' past':'')+(i===k&&!untimed(i)&&(playing||t>0)?' active':'')+(i===loop?' loop':'');
+   const p=i===k?Math.min(1,(t-st[i])/s[1]):0;
+   html+=(untimed(i)?'<span class="'+cls+'">':'<span class="'+cls+'" data-i="'+i+'" style="--p:'+p+'">')+s[0]+'</span> ';if(i===2||i===5)html+='</p><p>'});
+  const bars=(o.partial?'<div class="bar warn" role="note"><span>Falta marcar 3 de 8 frases. Elas não acendem nem pulam.</span><a>Marcar frases</a></div>':'')
+   +(o.error?'<div class="bar bad" role="alert"><span>Não foi possível tocar. Confira a conexão.</span><button class="btn btn-outline btn-sm">Tentar de novo</button></div>':'')
+   +(o.offline?'<div class="bar quiet" role="status">1 escuta ainda não foi enviada. Vai quando a conexão voltar.</div>':'');
+  const track=S.map((s,i)=>{const f=i<k?1:i>k?0:Math.min(1,(t-st[i])/s[1]);return '<i data-j="'+i+'" class="'+(untimed(i)?'nt':'')+(i===k?' cur':'')+(i===loop?' lp':'')+'" style="--d:'+s[1]+';--f:'+f+'" title="'+s[0].replace(/"/g,'')+'"></i>'}).join('');
+  const play=o.loading?'<button class="btn btn-play" aria-label="Carregando" aria-busy="true"><span class="spin"></span></button>':'<button class="btn btn-play" data-a="play" aria-label="'+(playing?'Pausar':'Tocar')+'">'+I(playing?'i-pause':'i-play')+'</button>';
+  const menu=open?'<div class="spmenu" role="menu" aria-label="Velocidade"><b>VELOCIDADE</b>'+RATES.map(r=>'<button role="menuitemradio" aria-checked="'+(r===rate)+'" data-r="'+r+'">'+fr(r)+I('i-check')+'</button>').join('')+'</div>':'';
+  el.innerHTML=top()+bars+'<div class="rd"><div class="reading" lang="en">'+paras+html+'</p></div></div><div class="dock"><div class="in"><div class="track">'+track+'</div><div class="tmeta"><span>'+fmt(t)+' / '+fmt(TOT)+'</span><span>frase '+(k+1)+'/'+S.length+'</span></div><div class="controls"><button class="btn btn-ghost btn-icon'+(loop!==null?' on':'')+'" data-a="loop" aria-pressed="'+(loop!==null)+'" aria-label="Repetir a frase">'+I('i-loop')+'</button><button class="btn btn-ghost btn-icon" data-a="prev" aria-label="Frase anterior">'+I('i-prev')+'</button>'+play+'<button class="btn btn-ghost btn-icon" data-a="next" aria-label="Próxima frase">'+I('i-next')+'</button><button class="spd" data-a="spd" aria-haspopup="menu" aria-expanded="'+open+'" aria-label="Velocidade '+fr(rate)+'">'+fr(rate)+'</button></div>'+(desk?'<div class="keys"><span><span class="kbd">espaço</span> tocar</span><span><span class="kbd">←</span> <span class="kbd">→</span> frase</span><span><span class="kbd">R</span> repetir a frase</span><span><span class="kbd">-</span> <span class="kbd">+</span> velocidade</span></div>':'')+'</div>'+menu+'</div><span class="sr" role="status">'+msg+'</span>';
+  el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a));
+  el.querySelectorAll('.s[data-i],.track i[data-j]').forEach(s=>{const i=+(s.dataset.i??s.dataset.j);if(untimed(i))return;s.onclick=()=>{t=st[i];if(loop!==null)loop=i;if(!playing)act('play');else draw()}});
+  el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{rate=+b.dataset.r;open=false;draw()});
+ }
+ function tick(now){if(!playing)return;const dt=(now-last)/1000;last=now;const prev=t;t+=dt*rate;
+  for(let b=Math.floor(prev*10);b<Math.floor(t*10)&&b<cov.length;b++)cov[b]=1;
+  if(loop!==null&&t>=st[loop]+S[loop][1])t=st[loop];
+  if(t>=TOT){let c=0;cov.forEach(x=>c+=x);playing=false;t=0;
+   if(c/cov.length>=0.8){listens++;o.bump=1;msg='Escuta contada. '+listens+' escutas.'}else{o.bump=0;msg=''}
+   cov=new Uint8Array(cov.length);draw();const L=el.querySelector('.listens');if(L&&o.bump){L.classList.remove('bump');void L.offsetWidth;L.classList.add('bump')}return}
+  draw();requestAnimationFrame(tick)}
+ function act(a){
+  if(a==='play'){if(o.loading)return;playing=!playing;if(playing){o.error=0;last=performance.now();requestAnimationFrame(tick)}}
+  else if(a==='loop')loop=loop===null?idxAt(t):null;
+  else if(a==='prev'||a==='next'){let k=idxAt(t),d=a==='next'?1:-1;do{k+=d}while(k>=0&&k<S.length&&untimed(k));if(k<0||k>=S.length)return;t=st[k];if(loop!==null)loop=k}
+  else if(a==='spd')open=!open;
+  else if(a==='slower'||a==='faster'){const i=RATES.indexOf(rate)+(a==='faster'?1:-1);if(i<0||i>=RATES.length)return;rate=RATES[i]}
+  draw()}
+ if(desk){let here=false;document.addEventListener('pointerdown',e=>{here=el.contains(e.target)},true);
+  document.addEventListener('keydown',e=>{if(!here||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='Escape'&&open){open=false;draw();return}
+   const a={' ':'play',ArrowLeft:'prev',ArrowRight:'next',r:'loop',R:'loop','-':'slower','+':'faster','=':'faster'}[e.key];if(a){e.preventDefault();e.stopImmediatePropagation();act(a)}},true)}
+ draw()});
+})();
+</script>
 </div>
 
 <script>

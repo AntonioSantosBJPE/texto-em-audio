@@ -14,11 +14,21 @@ o `tasks.md` e os IDs das tarefas do lote.
 2. Se a tarefa tem tela, leia o protótipo aprovado em `design/telas`. Sem protótipo, pare e relate.
 3. Confira que está na branch da entrega (nunca na `main`). Não troque de branch nem faça push.
 
+## T00: design técnico
+
+- Nas entregas médias e grandes, a primeira tarefa é escrever a seção "Design técnico" da spec, sem código: leia o
+  código das áreas tocadas e diga onde mora cada estado, que peças existentes serão reaproveitadas ou extraídas (com a
+  API), o contrato das server functions e o que o desenho garante em duas abas, voltar rápido, sair no meio e rede fora.
+- Prefira estender com opções explícitas a acrescentar flag que muda dois comportamentos. Peça que já existe em duas
+  cópias vira compartilhada.
+- Commit só da spec; o orquestrador revisa antes da T01. Depois, desvio do design aprovado se relata antes de fazer.
+
 ## Regras
 
 - Um commit por tarefa, só com o gate verde (`pnpm gate`; o pre-commit roda gitleaks e o gate).
   Nunca `--no-verify`.
 - Commit em Conventional Commits, em português, terminando com a linha `Co-Authored-By` do seu modelo.
+- O `tasks.md` acompanha o andamento: marque a tarefa `[x]` no próprio commit que a conclui, nunca só no fim do lote.
 - Teste novo prova comportamento: pergunte "este teste falharia se o comportamento estivesse errado?".
 - Provas com arquivo temporário (erro de tipo, import proibido, segredo falso): sempre desfeitas
   antes do commit. Confira com `git status`.
@@ -32,4 +42,3 @@ o `tasks.md` e os IDs das tarefas do lote.
 - Commits (hash e assunto), um por tarefa.
 - Tabela dos critérios do lote: critério, prova que rodou, resultado.
 - Desvios do plano e o motivo; lacunas ou contradições achadas.
-- Marque as tarefas `[x]` no `tasks.md` só no último commit do lote.

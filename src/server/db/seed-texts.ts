@@ -7,7 +7,7 @@ import type { Phase, TextInput } from '@/domain/texts';
 import { newId } from '@/shared/lib/id';
 import type { StorageAdapter } from '../storage/storage';
 import { type Executor, saveText } from '../texts/texts';
-import { audioFile, sentence, textTable, textVariant } from './schema';
+import { audioFile, listen, sentence, textTable, textVariant } from './schema';
 
 type SeedText = {
   title: string;
@@ -28,6 +28,8 @@ type SeedText = {
     marked?: 'all' | number;
   }[];
   archived?: true;
+  // Escutas de exemplo (a mais recente há `hoursAgo` horas, as outras de dia em dia), para a lista e a ordenação terem o que mostrar.
+  listens?: { count: number; hoursAgo: number };
 };
 
 // Conteúdo fictício e original, só para desenvolvimento. Cobre os casos da lista: completo (The Corner Bakery), falta a
@@ -37,6 +39,7 @@ const SEED_TEXTS: SeedText[] = [
   {
     title: 'The Corner Bakery',
     phase: 'new',
+    listens: { count: 3, hoursAgo: 30 },
     tags: ['exemplo', 'rotina'],
     notes:
       '## Sobre o texto\n\nUma **rotina da manhã**: o presente simples (*every morning*, *always*) mostra o que se faz com frequência.\n\n- "Corner" é a esquina.\n- "Roll" é um pãozinho.\n- "By the window" é junto à janela.\n\nMais sobre o tempo verbal: [guia de exemplo](https://example.com/presente-simples).',
@@ -61,6 +64,7 @@ const SEED_TEXTS: SeedText[] = [
   {
     title: 'A Rainy Saturday',
     phase: 'practicing',
+    listens: { count: 1, hoursAgo: 2 },
     tags: ['exemplo', 'casa'],
     notes: '',
     variants: [
@@ -140,6 +144,33 @@ function toInput(seed: SeedText): TextInput {
       })),
     })),
   };
+}
+
+// Só em texto que ainda não tem escuta nenhuma: quem já estudou (ou apagou as escutas de propósito) não é tocado.
+async function seedListens(db: Executor, userId: string, seed: SeedText, textId: string) {
+  if (seed.listens === undefined) return;
+  const [existing] = await db.select({ id: listen.id }).from(listen).where(eq(listen.textId, textId)).limit(1);
+  if (existing) return;
+  const [variant] = await db
+    .select({ id: textVariant.id })
+    .from(textVariant)
+    .where(eq(textVariant.textId, textId))
+    .orderBy(asc(textVariant.position))
+    .limit(1);
+  if (!variant) return;
+  const now = Date.now();
+  const hour = 60 * 60 * 1000;
+  await db.insert(listen).values(
+    Array.from({ length: seed.listens.count }, (_, index) => ({
+      id: newId(),
+      userId,
+      textId,
+      variantId: variant.id,
+      phase: seed.phase,
+      source: 'study',
+      listenedAt: new Date(now - (seed.listens?.hoursAgo ?? 0) * hour - index * 24 * hour),
+    })),
+  );
 }
 
 type SeedAudio = { storage: StorageAdapter; dir: string };
@@ -269,6 +300,7 @@ export async function seedTexts(
       textId = input.id;
       created++;
     }
+    await seedListens(db, userId, seed, textId);
     if (audio) {
       const done = await seedAudio(db, userId, seed, textId, audio);
       audios += done.added;

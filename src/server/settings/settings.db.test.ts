@@ -4,6 +4,9 @@ import { DEFAULT_SETTINGS } from '@/domain/settings';
 import { newId } from '@/shared/lib/id';
 import { dailyGoalChange, user, userSettings } from '../db/schema';
 import { type TestDb, useTestDb } from '../db/test-db';
+import { readStudyText } from '../study/study';
+import { saveText } from '../texts/texts';
+import { draft } from '../texts/texts.fixtures';
 import { LanguagesConflictError, readSettings, saveSettings } from './settings';
 
 // Borda: o gerador de ID, para forçar uma falha no fim da transação.
@@ -62,6 +65,35 @@ describe('ajustes (banco)', () => {
       expect((await readSettings(getDb(), me)).markOffsetMs).toBe(225);
       // Mudar o desconto não é mudança de meta.
       expect(await changes(getDb(), me)).toEqual([{ from: 20, to: 45 }]);
+    });
+
+    it('C-16: a velocidade padrão é 1, salva sem mexer nos outros campos, vale por usuário e o Praticar a lê', async () => {
+      const outro = await createUser(getDb(), 'outro');
+      expect((await readSettings(getDb(), me)).defaultPlaybackRate).toBe(1);
+      await saveSettings(getDb(), me, { markOffsetMs: 225 });
+      await saveSettings(getDb(), me, { defaultPlaybackRate: 0.75 });
+      expect(await readSettings(getDb(), me)).toEqual({
+        ...DEFAULT_SETTINGS,
+        markOffsetMs: 225,
+        defaultPlaybackRate: 0.75,
+      });
+      await saveSettings(getDb(), me, { dailyGoalMinutes: 30 });
+      expect((await readSettings(getDb(), me)).defaultPlaybackRate).toBe(0.75);
+      expect((await readSettings(getDb(), outro)).defaultPlaybackRate).toBe(1);
+      const saved = await saveText(getDb(), me, draft());
+      if (saved.status !== 'saved') throw new Error('esperava salvo');
+      const result = await readStudyText(getDb(), me, saved.text.id);
+      expect(result.status === 'found' && result.text.defaultPlaybackRate).toBe(0.75);
+    });
+
+    it('C-16: o banco ainda recusa velocidade fora das cinco', async () => {
+      await saveSettings(getDb(), me, { defaultPlaybackRate: 0.9 });
+      await expect(
+        getDb().transaction((tx) =>
+          tx.update(userSettings).set({ defaultPlaybackRate: 2 }).where(eq(userSettings.userId, me)),
+        ),
+      ).rejects.toThrow();
+      expect((await readSettings(getDb(), me)).defaultPlaybackRate).toBe(0.9);
     });
 
     it('C-07: o banco recusa desconto fora de 0 a 500 ou fora do passo de 25', async () => {

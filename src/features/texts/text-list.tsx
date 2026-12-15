@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { Link, useRouter } from '@tanstack/react-router';
 import { BookOpen, Plus, Search } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -8,10 +8,11 @@ import { LoadFailure } from '@/shared/components/load-failure';
 import { NoticeRegion, useNotice } from '@/shared/components/notice-region';
 import { PHASE_INFO } from '@/shared/lib/phases';
 import { cn } from '@/shared/lib/utils';
+import { useOnListenDelivered } from '@/shared/listen/use-listen-queue';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { type DeleteTarget, DeleteTextDialog } from './delete-text-dialog';
 import { PhaseFilter, SearchField, SortMenu, TagFilter } from './list-controls';
-import { searchQueryOptions, searchTermKey, textsQueryOptions } from './queries';
+import { searchQueryOptions, searchTermKey, textKeys, textsQueryOptions } from './queries';
 import { type CardActions, cardLinkId, TextCard } from './text-card';
 import { useListState } from './use-list-state';
 import { useTextActions } from './use-text-actions';
@@ -137,8 +138,18 @@ function describeFilters(term: string, phase: Phase | null, tags: readonly strin
     .join(' · ');
 }
 
+// O servidor confirmou uma escuta: a lista busca de novo o total e a última escuta de cada texto (a ordem "Estudados
+// recentemente" também depende deles).
+export function useRefreshOnDelivery() {
+  const queryClient = useQueryClient();
+  useOnListenDelivered(() => {
+    void queryClient.invalidateQueries({ queryKey: textKeys.list() });
+  });
+}
+
 export function TextList() {
   const { data: all } = useSuspenseQuery(textsQueryOptions());
+  useRefreshOnDelivery();
   const list = useListState();
   const { filters } = list;
   const [deleting, setDeleting] = useState<DeleteTarget | null>(null);
@@ -219,7 +230,12 @@ export function TextList() {
         </EmptyPanel>
         <ArchivedLink count={archivedCount} />
         <NoticeRegion notice={notice} />
-        <DeleteTextDialog target={deleting} onClose={() => setDeleting(null)} onConfirm={actions.remove} />
+        <DeleteTextDialog
+          target={deleting}
+          onClose={() => setDeleting(null)}
+          onConfirm={actions.remove}
+          onArchive={(id) => actions.archive({ id })}
+        />
       </div>
     );
   }
@@ -289,7 +305,12 @@ export function TextList() {
 
       <ArchivedLink count={archivedCount} />
       <NoticeRegion notice={notice} />
-      <DeleteTextDialog target={deleting} onClose={() => setDeleting(null)} onConfirm={actions.remove} />
+      <DeleteTextDialog
+        target={deleting}
+        onClose={() => setDeleting(null)}
+        onConfirm={actions.remove}
+        onArchive={(id) => actions.archive({ id })}
+      />
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { newId } from '@/shared/lib/id';
 import { type Auth, createAuth } from '../auth/create-auth';
 import { createMemoryStorage } from '../storage/memory-storage';
 import { listTexts } from '../texts/texts';
-import { account, audioFile, sentence, textTable, textVariant, user } from './schema';
+import { account, audioFile, listen, sentence, textTable, textVariant, user } from './schema';
 import { seedAccount } from './seed';
 import { seedTexts } from './seed-texts';
 import { useTestDb } from './test-db';
@@ -97,6 +97,23 @@ describe('seedTexts', () => {
     expect(half.filter((row) => row.translation !== '')).toHaveLength(2);
     expect(half.filter((row) => row.translation === '')).toHaveLength(2);
     expect(of('The Lost Key').every((row) => row.translation === '' && row.note === '' && row.full === '')).toBe(true);
+  });
+
+  it('põe escutas em dois textos (a mais recente em A Rainy Saturday) e a segunda rodada não repete', async () => {
+    await seedTexts(getDb(), userId);
+    await seedTexts(getDb(), userId);
+    const list = await listTexts(getDb(), userId);
+    const byTitle = Object.fromEntries(list.map((text) => [text.title, text]));
+    expect(list.filter((text) => text.listens > 0).map((text) => [text.title, text.listens])).toEqual([
+      ['A Rainy Saturday', 1],
+      ['The Corner Bakery', 3],
+    ]);
+    expect(Date.parse(byTitle['A Rainy Saturday']?.lastListenAt ?? '')).toBeGreaterThan(
+      Date.parse(byTitle['The Corner Bakery']?.lastListenAt ?? ''),
+    );
+    const rows = await getDb().select().from(listen);
+    expect(rows.every((row) => row.userId === userId && row.source === 'study')).toBe(true);
+    expect(rows.find((row) => row.textId === byTitle['A Rainy Saturday']?.id)?.phase).toBe('practicing');
   });
 
   it('um texto já presente é pulado e os outros entram', async () => {

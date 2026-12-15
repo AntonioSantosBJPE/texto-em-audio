@@ -33,13 +33,14 @@ O porquê está em `arquitetura.md` §1 (Testes) e §7 (Verificação).
   | O que mudou | Arquivos de e2e (`e2e/…`) |
   | --- | --- |
   | Marcação (tela, `src/domain/marking.ts`) | `marcacao`, `marcacao-200`, `marcacao-abas`, `marcacao-abertura`, `marcacao-ajustes`, `marcacao-axe`, `marcacao-celular`, `marcacao-desktop`, `marcacao-foco`, `marcacao-ponteiro`, `marcacao-url`, `marcacao-variantes` |
-  | Player, mini-player, `src/shared/audio` | `player`, `player-lifecycle`, `player-network`, `player-shell`, e todos os de marcação |
+  | Player, mini-player, `src/shared/audio` | `player`, `player-lifecycle`, `player-network`, `player-shell`, `desvendar-audio`, `praticar-audio`, `praticar-escuta`, e todos os de marcação |
   | Envio e armazenamento de áudio (`src/server/audio`, `src/server/storage`) | `audio`, `audio-m4a`, `audio-upload`, `storage` |
-  | Lista de textos e busca | `lista`, `lista-busca`, `fluxo` |
-  | Detalhe do texto (`src/features/study`, `src/server/study`, rotas `textos.$textId`), caminhos até ele (cartão, mini-player, "Concluir") | `detalhe-estados`, `detalhe-audio`, `detalhe-variantes`, `detalhe-caminhos`, `detalhe-falha`, `desvendar` (o link para o Desvendar e a origem), `lista`, `player-shell` |
+  | Lista de textos e busca | `lista`, `lista-busca`, `lista-escutas`, `apagar-escuta`, `fluxo` |
+  | Detalhe do texto (`src/features/study`, `src/server/study`, rotas `textos.$textId`), caminhos até ele (cartão, mini-player, "Concluir") | `detalhe-estados`, `detalhe-audio`, `detalhe-variantes`, `detalhe-caminhos`, `detalhe-falha`, `detalhe-praticar`, `desvendar` (o link para o Desvendar e a origem), `lista`, `player-shell` |
   | Desvendar (`src/features/study/unravel-*`, rota `textos.$textId.desvendar`, modo foco da casca) | `desvendar`, `desvendar-audio`, `desvendar-foco`, `desvendar-falha`, `desvendar-abas`, `desvendar-axe`, `desvendar-200`, `detalhe-caminhos`, `shell` |
+  | Praticar (`src/features/study/practice-*`, `use-practice*`, rota `textos.$textId.praticar`, `src/shared/listen`, `src/domain/listen.ts`, `src/domain/practice.ts`) | `praticar`, `praticar-audio`, `praticar-escuta`, `praticar-falha`, `praticar-fila`, `praticar-200`, `detalhe-praticar`, `ajustes-velocidade`, `desvendar-foco`, `shell`, e todos os de player e de marcação (a sessão é a do motor) |
   | Cadastro e edição de texto, variantes | `cadastro`, `fluxo`, `traducoes`, `audio` |
-  | Ajustes | `ajustes`, `fluxo` |
+  | Ajustes | `ajustes`, `ajustes-velocidade`, `fluxo` |
   | Autenticação, `_authed`, `src/server/auth` | `login`, `cadastro`, `shell` |
   | Casca do app (menu, rotas, tema, `__root`) | `shell`, `player-shell`, `login`, `lista`, `ajustes` |
   | Seed (`src/server/db/seed*`) | `0-seed`, `audio`, `lista` |

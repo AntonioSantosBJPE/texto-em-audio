@@ -451,7 +451,7 @@ button.sel{color:var(--foreground);cursor:pointer}
 
 <!-- ================= TEXTOS ================= -->
 <div class="group-t">Textos</div>
-<div class="shot" style="width:100%"><span class="cap">Textos · desktop · sem filtros · menu ⋯ aberto no primeiro · escutas entram na 1.7</span>
+<div class="shot" style="width:100%"><span class="cap">Textos · desktop · sem filtros · menu ⋯ aberto no primeiro · escutas: ver a 1.7</span>
 <div class="deskwrap"><div class="ds desk">
   <nav class="side-nav">
     <div class="brand"><span class="full">Texto em <em>Áudio</em></span><span class="mono-b">T<em>Á</em></span><button class="tog" title="Recolher menu" aria-label="Recolher menu" aria-expanded="true"><svg class="i"><use href="#i-panel"/></svg></button></div>
@@ -521,7 +521,7 @@ button.sel{color:var(--foreground);cursor:pointer}
   <div class="shot"><span class="cap">Todos os textos arquivados · sem busca nem filtros</span><div class="ds"><div class="empty"><span class="ico"><svg class="i"><use href="#i-book"/></svg></span><b>Todos os textos estão arquivados</b><button class="btn btn-primary"><svg class="i"><use href="#i-plus"/></svg>Novo texto</button></div><div style="text-align:center;margin-top:6px"><button class="lk">Ver arquivados (1)</button></div></div></div>
   <div class="shot"><span class="cap">Primeiro uso · nenhum texto</span><div class="ds"><div class="empty"><span class="ico"><svg class="i"><use href="#i-book"/></svg></span><b>Cadastre seu primeiro texto</b><p class="note">Cole um texto e divida em frases para começar.</p><button class="btn btn-primary"><svg class="i"><use href="#i-plus"/></svg>Novo texto</button></div></div></div>
   <div class="shot"><span class="cap">Incompleto · mostra só o primeiro passo que falta</span><div class="ds"><div class="meta"><span class="badge p-novo">Novo</span><span class="inc">Incompleto · faltam frases</span></div><div class="meta" style="margin-top:10px"><span class="badge p-novo">Novo</span><span class="inc">Incompleto · falta áudio</span></div><div class="meta" style="margin-top:10px"><span class="badge p-novo">Novo</span><span class="inc">Incompleto · falta marcação</span></div></div></div>
-  <div class="shot"><span class="cap">Apagar · bloqueio por histórico de estudo entra na 1.7</span><div class="ds"><div class="dlg" role="dialog" aria-label="Apagar texto"><h3>Apagar “A letter to Anna”?</h3><p>O texto, as frases, as notas e o áudio somem de vez. Para só tirar da lista, arquive.</p><div class="row"><button class="btn btn-outline">Cancelar</button><button class="btn btn-del">Apagar texto</button></div></div></div></div>
+  <div class="shot"><span class="cap">Apagar · texto sem escuta (com escuta, ver a 1.7)</span><div class="ds"><div class="dlg" role="dialog" aria-label="Apagar texto"><h3>Apagar “A letter to Anna”?</h3><p>O texto, as frases, as notas e o áudio somem de vez. Para só tirar da lista, arquive.</p><div class="row"><button class="btn btn-outline">Cancelar</button><button class="btn btn-del">Apagar texto</button></div></div></div></div>
   <div class="shot"><span class="cap">Apagar um texto arquivado</span><div class="ds"><div class="dlg" role="dialog" aria-label="Apagar texto"><h3>Apagar “The blue umbrella”?</h3><p>O texto, as frases, as notas e o áudio somem de vez.</p><div class="row"><button class="btn btn-outline">Cancelar</button><button class="btn btn-del">Apagar texto</button></div></div></div></div>
   <div class="shot"><span class="cap">Apagar falhou · o diálogo continua aberto</span><div class="ds"><div class="dlg" role="dialog" aria-label="Apagar texto"><h3>Apagar “A letter to Anna”?</h3><p>O texto, as frases, as notas e o áudio somem de vez. Para só tirar da lista, arquive.</p><p class="err" role="alert">Não foi possível apagar. Confira a conexão e tente de novo.</p><div class="row"><button class="btn btn-outline">Cancelar</button><button class="btn btn-del">Apagar texto</button></div></div></div></div>
   <div class="shot"><span class="cap">Avisos · no rodapé da tela, sobre a lista · o de sucesso some em 3 s</span><div class="ds"><div style="display:grid;gap:10px"><div class="notice ok" role="status"><svg class="i"><use href="#i-check"/></svg>Texto arquivado</div><div class="notice ok" role="status"><svg class="i"><use href="#i-check"/></svg>Texto desarquivado</div><div class="notice ok" role="status"><svg class="i"><use href="#i-check"/></svg>Texto apagado</div><div class="notice bad" role="alert">Não foi possível arquivar<button class="btn btn-outline btn-sm">Tentar de novo</button></div><div class="notice bad" role="alert">Não foi possível desarquivar<button class="btn btn-outline btn-sm">Tentar de novo</button></div><div class="notice" role="alert">Este texto já foi apagado.</div></div></div></div>
@@ -664,6 +664,88 @@ button.sel{color:var(--foreground);cursor:pointer}
   <div class="shot"><span class="cap">Idioma dos textos aberto · o da tradução fica desabilitado</span><div class="ds" style="width:360px;min-height:330px;padding:18px;background:var(--background);border-radius:14px">
     <div class="aj aj-open"><div class="card aj-sec"><h2>Estudo</h2><div class="aj-row"><div class="l"><b>Idioma dos textos</b></div><span class="selwrap"><button class="sel" aria-expanded="true">Inglês<svg class="i"><use href="#i-down"/></svg></button><span class="selmenu" role="listbox"><button role="option" aria-selected="true">Inglês<svg class="i"><use href="#i-check"/></svg></button><button role="option" aria-selected="false">Espanhol<svg class="i"><use href="#i-check"/></svg></button><button role="option" aria-selected="false">Francês<svg class="i"><use href="#i-check"/></svg></button><button role="option" aria-selected="false">Italiano<svg class="i"><use href="#i-check"/></svg></button><button role="option" aria-selected="false">Alemão<svg class="i"><use href="#i-check"/></svg></button><button role="option" aria-selected="false" disabled>Português<svg class="i"><use href="#i-check"/></svg></button></span></span></div></div></div>
   </div></div>
+</div>
+
+<!-- ================= ENTREGA 1.7 · TEXTOS E AJUSTES ================= -->
+<style>
+.x17 .group-t small{display:block;font:500 12px/1.5 'JetBrains Mono',monospace;opacity:.65;margin-top:6px;letter-spacing:.02em}
+.x17 .lis{display:inline-flex;align-items:center;gap:4px;font:500 12px var(--font-code);color:var(--muted-foreground);white-space:nowrap}
+.x17 .lis svg.i{width:13px;height:13px}
+.x17 .titem .tail{margin-left:auto;display:inline-flex;gap:10px;align-items:center}
+.x17 .titem .tail .fq{margin-left:0}
+.x17 .menu button[aria-disabled=true]{cursor:not-allowed;flex-direction:column;align-items:flex-start;gap:2px;color:color-mix(in oklab,var(--destructive) 45%,var(--muted-foreground))}
+.x17 .menu button[aria-disabled=true]:hover{background:none}
+.x17 .menu button small{font:400 12.5px/1.35 var(--font-ui);color:var(--muted-foreground)}
+.x17 .speed{flex-wrap:nowrap}
+.x17 .speed button{min-width:44px;min-height:36px}
+.x17 .m-aj .speed{display:flex;width:100%}
+.x17 .m-aj .speed button{flex:1;min-width:0;padding:6px 0;min-height:44px}
+.x17 .gal .ds{position:relative}
+</style>
+<div class="x17">
+<div class="group-t" style="margin-top:34px">Entrega 1.7 · Textos e Ajustes<small>só o que existe agora: escutas no cartão, “Estudados recentemente”, Apagar só sem escuta e velocidade padrão</small></div>
+<div class="gal">
+  <div class="shot"><span class="cap">Cartões com escutas · soma das variantes · sem escuta, nada</span><div class="ds">
+    <div class="listbar"><span>20 textos</span><span class="sort"><svg class="i"><use href="#i-sort"/></svg>Estudados recentemente<svg class="i"><use href="#i-down"/></svg></span></div>
+    <div class="tgrid" style="grid-template-columns:1fr">
+      <div class="titem"><span class="num">011</span><div><h3>Your new garden</h3><div class="meta"><span class="badge p-novo">Novo</span><span class="tag">casa</span><span class="tail"><span class="fq">18 frases</span><span class="lis"><svg class="i"><use href="#i-head"/></svg>23 escutas</span></span></div></div><div class="side"><button class="more" aria-label="Ações do texto" aria-expanded="false">⋯</button></div></div>
+      <div class="titem"><span class="num">002</span><div><h3>A Rainy Saturday</h3><div class="meta"><span class="badge p-novo">Novo</span><span class="tag">exemplo</span><span class="tail"><span class="fq">8 frases</span><span class="lis"><svg class="i"><use href="#i-head"/></svg>1 escuta</span></span></div></div><div class="side"><button class="more" aria-label="Ações do texto" aria-expanded="false">⋯</button></div></div>
+      <div class="titem"><span class="num">020</span><div><h3>At the station</h3><div class="meta"><span class="badge p-novo">Novo</span><span class="tag">viagem</span><span class="tail"><span class="fq">14 frases</span></span></div></div><div class="side"><button class="more" aria-label="Ações do texto" aria-expanded="false">⋯</button></div></div>
+    </div>
+    <p class="note" style="margin-top:10px">Em “Estudados recentemente”, os de escuta mais recente vêm primeiro; os sem escuta vão para o fim, na ordem de “Recentes”.</p>
+  </div></div>
+  <div class="shot"><span class="cap">Ordenação aberta · fica na URL</span><div class="ds" style="min-height:250px">
+    <div class="listbar"><span>20 textos</span><span class="sort"><svg class="i"><use href="#i-sort"/></svg>Estudados recentemente<svg class="i"><use href="#i-down"/></svg></span></div>
+    <div class="menu pop" style="right:22px;top:58px;min-width:230px"><button>Recentes</button><button>Estudados recentemente<svg class="i"><use href="#i-check"/></svg></button><button>Número</button><button>Título</button></div>
+  </div></div>
+  <div class="shot"><span class="cap">Texto com escuta · Apagar desligado com o motivo</span><div class="ds" style="min-height:330px">
+    <div class="titem"><span class="num">011</span><div><h3>Your new garden</h3><div class="meta"><span class="badge p-novo">Novo</span><span class="tag">casa</span><span class="tail"><span class="lis"><svg class="i"><use href="#i-head"/></svg>23 escutas</span></span></div></div><div class="side"><button class="more" aria-label="Ações do texto" aria-expanded="true">⋯</button></div></div>
+    <div class="menu pop" style="right:22px;top:76px;width:250px"><button>Editar</button><button>Traduções e notas</button><button>Áudio e marcação</button><button>Arquivar</button><button class="del" aria-disabled="true" aria-describedby="why17">Apagar<small id="why17">Tem escutas. Dá para arquivar.</small></button></div>
+  </div></div>
+  <div class="shot"><span class="cap">Escuta gravada em outra aba com o diálogo aberto · o servidor recusa</span><div class="ds"><div class="dlg" role="dialog" aria-label="Apagar texto"><h3>Apagar “At the station”?</h3><p>O texto, as frases, as notas e o áudio somem de vez. Para só tirar da lista, arquive.</p><p class="err" role="alert">Este texto ganhou uma escuta e não pode mais ser apagado. Dá para arquivar.</p><div class="row"><button class="btn btn-outline">Fechar</button><button class="btn btn-outline">Arquivar</button></div></div></div></div>
+</div>
+
+<div class="stage" style="margin-top:18px">
+  <div class="shot"><span class="cap">Celular · escutas e ordenação</span>
+  <div class="ds phone"><div class="sbar"><span>9:41</span><span>●●●</span></div><div class="scroll"><div class="mh"><h1>Textos</h1><button class="btn btn-primary btn-sm" style="height:44px"><svg class="i"><use href="#i-plus"/></svg>Novo</button></div><div class="search" style="height:44px"><svg class="i"><use href="#i-search"/></svg><span style="font-size:14px">Buscar…</span></div><div class="hscroll"><span class="chip on">Todos <b>20</b></span><span class="chip" style="--c:var(--phase-novo)"><i class="d"></i>Novo <b>20</b></span></div><div class="listbar" style="margin-top:4px"><span>20 textos</span><span class="sort"><svg class="i"><use href="#i-sort"/></svg>Estudados recentemente<svg class="i"><use href="#i-down"/></svg></span></div>
+  <div class="mlist">
+    <div class="mitem"><span class="num">011</span><div><h4>Your new garden</h4><div class="meta"><span class="badge p-novo">Novo</span><span class="tag">casa</span><span class="lis"><svg class="i"><use href="#i-head"/></svg>23 escutas</span></div></div><button class="more" aria-label="Ações do texto" aria-expanded="false">⋯</button></div>
+    <div class="mitem"><span class="num">002</span><div><h4>A Rainy Saturday</h4><div class="meta"><span class="badge p-novo">Novo</span><span class="tag">exemplo</span><span class="lis"><svg class="i"><use href="#i-head"/></svg>1 escuta</span></div></div><button class="more" aria-label="Ações do texto" aria-expanded="false">⋯</button></div>
+    <div class="mitem"><span class="num">020</span><div><h4>At the station</h4><div class="meta"><span class="badge p-novo">Novo</span><span class="tag">viagem</span><span class="x">14 frases</span></div></div><button class="more" aria-label="Ações do texto" aria-expanded="false">⋯</button></div>
+    <div class="mitem"><span class="num">019</span><div><h4>Kate from Leeds</h4><div class="meta"><span class="badge p-novo">Novo</span><span class="x">14 frases</span></div></div><button class="more" aria-label="Ações do texto" aria-expanded="false">⋯</button></div>
+  </div></div><nav class="bnav"><a><svg class="i"><use href="#i-home"/></svg>Hoje</a><a class="on"><svg class="i"><use href="#i-book"/></svg>Textos</a><a><svg class="i"><use href="#i-head"/></svg>Ouvir</a><a><svg class="i"><use href="#i-sliders"/></svg>Ajustes</a></nav></div></div>
+
+  <div class="shot"><span class="cap">Celular · ⋯ de texto com escuta</span>
+  <div class="ds phone"><div class="sbar"><span>9:41</span><span>●●●</span></div><div class="scroll"><div class="mh"><h1>Textos</h1><button class="btn btn-primary btn-sm" style="height:44px"><svg class="i"><use href="#i-plus"/></svg>Novo</button></div><div class="listbar" style="margin-top:4px"><span>20 textos</span><span class="sort"><svg class="i"><use href="#i-sort"/></svg>Estudados recentemente<svg class="i"><use href="#i-down"/></svg></span></div>
+  <div style="position:relative"><div class="mlist">
+    <div class="mitem"><span class="num">011</span><div><h4>Your new garden</h4><div class="meta"><span class="badge p-novo">Novo</span><span class="tag">casa</span><span class="lis"><svg class="i"><use href="#i-head"/></svg>23 escutas</span></div></div><button class="more" aria-label="Ações do texto" aria-expanded="true">⋯</button></div>
+    <div class="mitem"><span class="num">002</span><div><h4>A Rainy Saturday</h4><div class="meta"><span class="badge p-novo">Novo</span><span class="tag">exemplo</span><span class="lis"><svg class="i"><use href="#i-head"/></svg>1 escuta</span></div></div><button class="more" aria-label="Ações do texto" aria-expanded="false">⋯</button></div>
+    <div class="mitem"><span class="num">020</span><div><h4>At the station</h4><div class="meta"><span class="badge p-novo">Novo</span><span class="tag">viagem</span><span class="x">14 frases</span></div></div><button class="more" aria-label="Ações do texto" aria-expanded="false">⋯</button></div>
+  </div><div class="menu pop" style="right:4px;top:52px;width:240px"><button>Editar</button><button>Traduções e notas</button><button>Áudio e marcação</button><button>Arquivar</button><button class="del" aria-disabled="true" aria-describedby="why17m">Apagar<small id="why17m">Tem escutas. Dá para arquivar.</small></button></div></div></div><nav class="bnav"><a><svg class="i"><use href="#i-home"/></svg>Hoje</a><a class="on"><svg class="i"><use href="#i-book"/></svg>Textos</a><a><svg class="i"><use href="#i-head"/></svg>Ouvir</a><a><svg class="i"><use href="#i-sliders"/></svg>Ajustes</a></nav></div></div>
+
+  <div class="shot"><span class="cap">Ajustes · celular · velocidade padrão</span>
+  <div class="ds phone">
+    <div class="sbar"><span>9:41</span><span>●●●</span></div>
+    <div class="scroll m-aj">
+      <div class="mh"><h1>Ajustes</h1><span class="saved" role="status" hidden><svg class="i"><use href="#i-check"/></svg>Salvo</span></div>
+      <div class="aj aj-open"><div class="card aj-sec">
+        <h2>Estudo</h2>
+        <div class="aj-row"><div class="l"><b>Meta diária</b></div><span class="stepper-n" data-static><button aria-label="Menos"><svg class="i"><use href="#i-minus"/></svg></button><b>20 min</b><button aria-label="Mais"><svg class="i"><use href="#i-plus"/></svg></button></span></div>
+        <div class="aj-row" style="flex-wrap:nowrap"><div class="l"><b>Desconto do toque</b></div><span class="stepper-n" data-static><button aria-label="Menos"><svg class="i"><use href="#i-minus"/></svg></button><b>150 ms</b><button aria-label="Mais"><svg class="i"><use href="#i-plus"/></svg></button></span></div>
+        <div class="aj-row"><div class="l"><b>Velocidade padrão</b><span>Com que velocidade o Praticar começa.</span></div><span class="segc speed" role="group" aria-label="Velocidade padrão"><button aria-pressed="false">0,5×</button><button aria-pressed="false">0,75×</button><button aria-pressed="false">0,9×</button><button aria-pressed="true">1×</button><button aria-pressed="false">1,25×</button></span></div>
+      </div></div>
+    </div>
+    <nav class="bnav"><a><svg class="i"><use href="#i-home"/></svg>Hoje</a><a><svg class="i"><use href="#i-book"/></svg>Textos</a><a><svg class="i"><use href="#i-head"/></svg>Ouvir</a><a class="on"><svg class="i"><use href="#i-sliders"/></svg>Ajustes</a></nav>
+  </div></div>
+</div>
+<div class="gal">
+  <div class="shot"><span class="cap">Ajustes · desktop · linha nova em Estudo, depois do desconto do toque · salva sozinha</span><div class="ds">
+    <div class="aj"><div class="card aj-sec"><h2>Estudo</h2>
+      <div class="aj-row"><div class="l"><b>Desconto do toque</b><span>Quanto cada marca volta, para compensar o atraso do toque.</span></div><span class="stepper-n" data-static><button aria-label="Menos"><svg class="i"><use href="#i-minus"/></svg></button><b>150 ms</b><button aria-label="Mais"><svg class="i"><use href="#i-plus"/></svg></button></span></div>
+      <div class="aj-row"><div class="l"><b>Velocidade padrão</b><span>Com que velocidade o Praticar começa. Mudar lá não muda aqui.</span></div><span class="segc speed" role="group" aria-label="Velocidade padrão"><button aria-pressed="false">0,5×</button><button aria-pressed="false">0,75×</button><button aria-pressed="false">0,9×</button><button aria-pressed="true">1×</button><button aria-pressed="false">1,25×</button></span></div>
+    </div></div>
+  </div></div>
+</div>
 </div>
 </div>
 <script>

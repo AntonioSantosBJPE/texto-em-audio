@@ -22,7 +22,8 @@ src/
   domain/               regras puras (frases, escutas, ofensiva, FSRS)
   server/               db (schema Drizzle), storage, auth, eventos
   shared/ui/            só shadcn, gerado pelo CLI
-  shared/components/    peças nossas (Player, Waveform, Stamp, PhaseBadge, SentenceTrail)
+  shared/components/    peças nossas usadas por mais de uma feature (casca do modo foco, falha e
+                        "Tentar de novo", teclado das telas de foco, fase, trilha de frases)
   shared/audio/         motor único do player (tela de estudo e mini-player)
   shared/lib/           utilitários sem tela
 ```
@@ -32,6 +33,7 @@ src/
 - `domain` não importa React, Drizzle, TanStack nem outras pastas do app.
 - Só `*.server.ts` importa `server/`.
 - Uma feature não importa outra; o que duas usam vai para `shared`. Rota não importa rota.
+- A segunda cópia de uma peça (componente, hook, regra) vira peça compartilhada na mesma entrega, não uma terceira cópia.
 - Sem `index.ts` reexportando.
 
 ### Gates
@@ -176,7 +178,8 @@ Cada tipo de estado tem um lugar só.
 
 ### Dados do servidor
 
-- O loader da rota faz `ensureQueryData`; o componente lê com `useSuspenseQuery`.
+- O loader da rota faz `fetchQuery` com `staleTime: 0` nas telas que precisam da versão atual (Detalhe, estudo, edição)
+  e `ensureQueryData` nas outras; o componente lê com `useSuspenseQuery`.
   Proibido buscar dado com `useEffect` + `useState`.
 - Depois de salvar, o padrão é invalidar a consulta. Atualização otimista só no
   contador de escutas e nos ajustes.
@@ -303,6 +306,9 @@ Cada tipo de estado tem um lugar só.
 | Grande | várias telas ou tabelas | spec, plano por fases, verificação por fase | regras e plano |
 
 - Tela muda primeiro no protótipo (`design/telas`) e volta para aprovação antes do código.
+- Médio e grande têm "Design técnico" na spec (onde mora o estado, peças reaproveitadas ou extraídas e a API delas,
+  contrato das server functions, cenários de concorrência), escrito pelo implementador na T00 e revisado antes da T01.
+  Decisão de arquitetura que aparecer ali vai ao dono.
 
 ### Git
 

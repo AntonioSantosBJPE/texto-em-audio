@@ -2,8 +2,9 @@ import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { TextInput } from '@/domain/texts';
 import { newId } from '@/shared/lib/id';
-import { sentence, tag, textTable, textTag, textVariant, user } from '../db/schema';
+import { listen, sentence, tag, textTable, textTag, textVariant, user } from '../db/schema';
 import { type TestDb, useTestDb } from '../db/test-db';
+import { recordListen } from '../study/listen';
 import {
   archiveText,
   deleteText,
@@ -152,6 +153,56 @@ describe('arquivar, desarquivar e apagar (banco)', () => {
       expect(await listUserTags(getDb(), me)).toEqual([]);
       expect(await listUserTags(getDb(), other)).toEqual(['x']);
       expect((await getDb().select().from(tag)).length).toBe(1);
+    });
+
+    describe('C-15: texto com escuta não se apaga', () => {
+      const hear = (textId: string, variantId: string | undefined) =>
+        recordListen(getDb(), me, {
+          id: newId(),
+          userId: me,
+          textId,
+          variantId: variantId ?? newId(),
+          listenedAt: new Date(Date.now() - 1000),
+        });
+
+      it('recusa com o motivo próprio e não apaga nada: texto, variantes, frases e tags ficam', async () => {
+        const text = await save(me, draft({ tags: ['fica'] }));
+        await hear(text.id, text.variants[0]?.id);
+        expect(await deleteText(getDb(), me, text.id)).toEqual({ status: 'has_listens' });
+        expect(await readText(getDb(), me, text.id)).toEqual(text);
+        expect(await listUserTags(getDb(), me)).toEqual(['fica']);
+        expect(await getDb().select().from(listen)).toHaveLength(1);
+      });
+
+      it('arquivado com escuta também recusa; sem escuta, o outro texto da conta apaga normalmente', async () => {
+        const heard = await save(me, draft());
+        const free = await save(me, draft());
+        await hear(heard.id, heard.variants[0]?.id);
+        await archiveText(getDb(), me, heard.id);
+        expect(await deleteText(getDb(), me, heard.id)).toEqual({ status: 'has_listens' });
+        expect(await deleteText(getDb(), me, free.id)).toEqual({ status: 'ok' });
+        expect(await readText(getDb(), me, free.id)).toBeNull();
+      });
+
+      it('a escuta de outro texto não trava este', async () => {
+        const heard = await save(me, draft());
+        const free = await save(me, draft());
+        await hear(heard.id, heard.variants[0]?.id);
+        expect(await deleteText(getDb(), me, free.id)).toEqual({ status: 'ok' });
+      });
+
+      it('texto de outro usuário com escuta continua respondendo ok, sem revelar nada', async () => {
+        const theirs = await save(other, draft());
+        await recordListen(getDb(), other, {
+          id: newId(),
+          userId: other,
+          textId: theirs.id,
+          variantId: theirs.variants[0]?.id ?? '',
+          listenedAt: new Date(Date.now() - 1000),
+        });
+        expect(await deleteText(getDb(), me, theirs.id)).toEqual({ status: 'ok' });
+        expect(await readText(getDb(), other, theirs.id)).toEqual(theirs);
+      });
     });
 
     it('apagar um arquivado funciona', async () => {

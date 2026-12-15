@@ -1,9 +1,11 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import { memo } from 'react';
+import { Headphones } from 'lucide-react';
+import { memo, useId } from 'react';
 import type { TextSummary } from '@/domain/texts';
 import { PhaseBars } from '@/shared/components/phase-bars';
 import { FROM_LIST_STATE } from '@/shared/lib/history-state';
 import { PHASE_INFO } from '@/shared/lib/phases';
+import { useListenCount } from '@/shared/listen/use-listen-queue';
 import { Badge } from '@/shared/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu';
 
@@ -21,14 +23,22 @@ export function sentencesLabel(count: number): string {
   return count === 1 ? '1 frase' : `${count} frases`;
 }
 
+export function listensLabel(count: number): string {
+  return count === 1 ? '1 escuta' : `${count} escutas`;
+}
+
 export type CardActions = {
   archive: (text: TextSummary) => void;
   unarchive: (text: TextSummary) => void;
   remove: (text: TextSummary) => void;
 };
 
-function ActionsMenu({ text, actions }: { text: TextSummary; actions: CardActions }) {
+export const DELETE_BLOCKED_REASON = 'Tem escutas. Dá para arquivar.';
+
+function ActionsMenu({ text, actions, listens }: { text: TextSummary; actions: CardActions; listens: number }) {
   const navigate = useNavigate();
+  const reasonId = useId();
+  const heard = listens > 0;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -62,8 +72,20 @@ function ActionsMenu({ text, actions }: { text: TextSummary; actions: CardAction
         ) : (
           <DropdownMenuItem onClick={() => actions.archive(text)}>Arquivar</DropdownMenuItem>
         )}
-        <DropdownMenuItem variant="destructive" onClick={() => actions.remove(text)}>
+        {/* Texto com escuta não se apaga (D14): o item continua no menu, desligado, com o motivo. */}
+        <DropdownMenuItem
+          variant="destructive"
+          disabled={heard}
+          aria-describedby={heard ? reasonId : undefined}
+          className={heard ? 'flex-col items-start gap-0.5 opacity-70' : undefined}
+          onClick={() => actions.remove(text)}
+        >
           Apagar
+          {heard && (
+            <small id={reasonId} aria-hidden className="text-[12.5px] leading-[1.35] text-muted-foreground">
+              {DELETE_BLOCKED_REASON}
+            </small>
+          )}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -81,6 +103,8 @@ export const TextCard = memo(function TextCard({
   fromList?: boolean;
 }) {
   const phase = PHASE_INFO[text.phase];
+  // O total do servidor mais o que ainda está na fila do aparelho (D6): a escuta recém-feita já aparece.
+  const listens = useListenCount(text.id, text.listens);
   return (
     <li className="relative grid grid-cols-[30px_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-1.5 rounded-xl border border-border bg-card p-3 transition-colors hover:border-foreground/30 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-ring desk:grid-cols-[34px_minmax(0,1fr)_auto] desk:gap-x-3 desk:rounded-[14px] desk:px-4 desk:py-3.5">
       <span className="pt-[3px] font-mono text-xs font-semibold text-muted-foreground desk:pt-[5px] desk:text-[15px]">
@@ -99,7 +123,7 @@ export const TextCard = memo(function TextCard({
       </h2>
       <div className="flex items-center gap-2 desk:pt-[3px]">
         <PhaseBars filled={phase.filled} />
-        <ActionsMenu text={text} actions={actions} />
+        <ActionsMenu text={text} actions={actions} listens={listens} />
       </div>
       <div className="col-start-2 col-end-4 flex min-w-0 flex-wrap items-center gap-1.5 desk:col-[2/4]">
         <Badge variant={phase.variant}>{phase.label}</Badge>
@@ -111,9 +135,15 @@ export const TextCard = memo(function TextCard({
         {text.tags.map((tag) => (
           <Badge key={tag}>{tag}</Badge>
         ))}
-        {text.incompleteReason !== 'sentences' && (
-          <span className="font-mono text-[11px] font-medium text-muted-foreground desk:ml-auto desk:text-xs">
-            {sentencesLabel(text.sentenceCount)}
+        {(text.incompleteReason !== 'sentences' || listens > 0) && (
+          <span className="inline-flex items-center gap-2.5 font-mono text-[11px] font-medium text-muted-foreground desk:ml-auto desk:text-xs">
+            {text.incompleteReason !== 'sentences' && <span>{sentencesLabel(text.sentenceCount)}</span>}
+            {listens > 0 && (
+              <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                <Headphones aria-hidden className="size-[13px]" />
+                {listensLabel(listens)}
+              </span>
+            )}
           </span>
         )}
       </div>

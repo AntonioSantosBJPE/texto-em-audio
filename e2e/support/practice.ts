@@ -1,0 +1,32 @@
+import type { Page } from '@playwright/test';
+import { expect } from './fixtures';
+
+// Apoio dos e2e do Praticar: o som é medido no elemento de áudio de verdade (ver `TRACK_SOUND` em `unravel.ts`).
+export const practiceUrl = (id: string, variante?: string) =>
+  `/textos/${id}/praticar${variante === undefined ? '' : `?variante=${variante}`}`;
+
+export const sentenceBtn = (page: Page, n: number) => page.locator(`[data-sentence="${n - 1}"]`);
+export const playBtn = (page: Page) => page.getByRole('button', { name: /^(Tocar|Pausar|Carregando)$/ });
+export const loopBtn = (page: Page) => page.getByRole('button', { name: 'Repetir a frase' });
+export const speedBtn = (page: Page) => page.getByRole('button', { name: /^Velocidade / });
+export const modes = (page: Page) => page.getByRole('navigation', { name: 'Modo' });
+export const counter = (page: Page) => page.getByRole('status').filter({ hasText: /escuta/ });
+
+// Posição e estado do elemento de áudio da página.
+export const audioState = (page: Page) =>
+  page.evaluate(() => {
+    const { audios } = (window as unknown as { __heard: { audios: HTMLAudioElement[] } }).__heard;
+    const audio = audios[0];
+    return {
+      at: audio?.currentTime ?? -1,
+      paused: audio?.paused ?? true,
+      rate: audio?.playbackRate ?? 0,
+      pitch: audio?.preservesPitch ?? false,
+    };
+  });
+
+// Espera a tela pronta: o texto na tela e o áudio da sessão carregado (pausado no começo).
+export async function expectReady(page: Page) {
+  await expect(playBtn(page)).toBeVisible();
+  await expect.poll(async () => (await audioState(page)).rate).toBeGreaterThan(0);
+}

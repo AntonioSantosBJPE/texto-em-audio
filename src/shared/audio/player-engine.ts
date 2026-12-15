@@ -1,9 +1,11 @@
-import { clampRate, PlaybackMode } from './player-mode';
+import { clampRate, PlaybackMode, type PriorAudio } from './player-mode';
 import {
   type AudioElementLike,
   EMPTY_PLAYER_STATE,
   type NowPlaying,
+  PLAYED_MAX_STEP_MS,
   type PlayableAudio,
+  type PlayedEvent,
   type PlayerDeps,
   type PlayerState,
   type PlayerStatus,
@@ -27,6 +29,9 @@ export class PlayerEngine {
   private readonly listeners = new Set<Listener>();
   private readonly positionListeners = new Set<Listener>();
   private readonly timelineListeners = new Set<Listener>();
+  private readonly playedListeners = new Set<(event: PlayedEvent) => void>();
+  // Onde o último `timeupdate` viu o áudio tocando; `null` parado, pulando ou sem fonte.
+  private playedFromMs: number | null = null;
   private readonly cache = new Map<string, PlayableAudio>();
   private readonly inflight = new Map<string, Promise<PlayableAudio | null>>();
   // Sobe quando o áudio de uma variante muda ou some: resposta que já estava a caminho deixa de valer para o cache.
@@ -74,17 +79,40 @@ export class PlayerEngine {
       reached: () => this.onWatchReached(),
     });
     this.handlers = [
-      ['playing', () => this.onPlaying()],
+      [
+        'playing',
+        () => {
+          this.playedFromMs = this.elementMs();
+          this.onPlaying();
+        },
+      ],
       ['waiting', () => this.onWaiting()],
-      ['pause', () => this.onPause()],
-      ['ended', () => this.onEnded()],
+      [
+        'pause',
+        () => {
+          this.recordPlayed();
+          this.playedFromMs = null;
+          this.onPause();
+        },
+      ],
+      [
+        'ended',
+        () => {
+          // O último pedaço entra na conta antes de a tela saber que acabou.
+          this.recordPlayed(this.item?.durationMs);
+          this.playedFromMs = null;
+          this.onEnded();
+        },
+      ],
+      ['timeupdate', () => this.recordPlayed()],
+      ['seeking', () => (this.playedFromMs = this.playedFromMs === null ? null : this.elementMs())],
       ['error', () => this.onError()],
       ['loadedmetadata', () => this.onLoadedMetadata()],
     ];
     for (const [type, handler] of this.handlers) this.element.addEventListener(type, handler);
     this.unsubscribeVisibility = deps.visibility.subscribe(() => {
       // Marcando, esconder a página (ou bloquear a tela) pausa: o dedo não está mais ali para marcar.
-      if (this.mode.session !== null && !deps.visibility.isVisible() && this.wantsPlay) this.pause();
+      if (this.mode.session?.pauseWhenHidden && !deps.visibility.isVisible() && this.wantsPlay) this.pause();
       this.syncLoop();
     });
   }
@@ -116,6 +144,30 @@ export class PlayerEngine {
   };
 
   getRate = (): number => this.currentRate();
+
+  // O que tocou, trecho a trecho, para quem conta escutas. Vem dos eventos do elemento: continua com a aba escondida.
+  subscribePlayed = (listener: (event: PlayedEvent) => void): (() => void) => {
+    this.playedListeners.add(listener);
+    return () => this.playedListeners.delete(listener);
+  };
+
+  private elementMs(): number {
+    return Math.round(this.element.currentTime * 1000);
+  }
+
+  // Soma o que tocou desde a última leitura. Avanço fora de 0..2,5 s é salto (pulo, carga) e só muda o ponto de partida.
+  private recordPlayed(untilMs?: number): void {
+    const from = this.playedFromMs;
+    const item = this.item;
+    if (from === null || item === null) return;
+    const to = untilMs ?? this.elementMs();
+    this.playedFromMs = to;
+    const step = to - from;
+    if (step <= 0 || step > PLAYED_MAX_STEP_MS) return;
+    for (const listener of [...this.playedListeners]) {
+      listener({ variantId: item.variantId, span: { startMs: from, endMs: to }, durationMs: item.durationMs });
+    }
+  }
 
   // Comandos ---------------------------------------------------------------------------------------------------------
 
@@ -560,6 +612,7 @@ export class PlayerEngine {
     this.now = toNowPlaying(item);
     this.cache.set(item.variantId, item);
     this.metadataReady = false;
+    this.playedFromMs = null;
     this.pendingSeekMs = startMs > 0 ? startMs : null;
     this.resumeAtMs = 0;
     this.ended = false;
@@ -719,6 +772,8 @@ export class PlayerEngine {
   }
 
   private writePosition(ms: number): void {
+    // Pular não é tocar: o próximo trecho parte do ponto novo.
+    if (this.playedFromMs !== null) this.playedFromMs = ms;
     if (this.metadataReady) {
       this.element.currentTime = ms / 1000;
       this.pendingSeekMs = null;
@@ -743,6 +798,7 @@ export class PlayerEngine {
     this.pendingSeekMs = null;
     this.resumeAtMs = 0;
     this.metadataReady = false;
+    this.playedFromMs = null;
     // O estado vai a "vazio" antes de soltar o elemento: qualquer evento tardio dele (erro, pausa) é ignorado.
     this.setStatus('empty');
     this.releaseElement();
@@ -789,11 +845,26 @@ export class PlayerEngine {
 
   // Liga a sessão de marcação: carrega a variante sozinha na fila, pausada no começo, na velocidade pedida. Daqui em
   // diante nada é gravado no aparelho até `exitMarking`.
-  enterMarking(variantId: string, rate = 1): void {
+  // `keepPlayingHidden`: o Praticar usa a mesma sessão (velocidade, tocar de um ponto, parar num limite), mas não pausa ao
+  // esconder a página.
+  enterMarking(variantId: string, rate = 1, options: { keepPlayingHidden?: boolean } = {}): void {
     if (!Number.isFinite(rate)) return;
     this.cancelClip();
     this.watch.clear();
-    this.mode.session = { rate: clampRate(rate), limitMs: null, onReached: null };
+    // Só o Praticar devolve o áudio de antes; a marcação segue como na 1.5.
+    const loaded = this.status !== 'empty' && this.status !== 'missing' && this.index >= 0;
+    const prior =
+      options.keepPlayingHidden === true && loaded
+        ? { queue: [...this.queue], index: this.index, positionMs: this.ended ? 0 : this.getPositionMs() }
+        : null;
+    this.mode.session = {
+      rate: clampRate(rate),
+      limitMs: null,
+      onReached: null,
+      pauseWhenHidden: options.keepPlayingHidden !== true,
+      prior,
+      touched: false,
+    };
     this.wantsPlay = false;
     this.queue = [variantId];
     this.index = 0;
@@ -814,13 +885,21 @@ export class PlayerEngine {
 
   // Desliga: pausa, volta a 1×, fica no começo e só então grava o novo estado.
   exitMarking(): void {
-    if (this.mode.session === null) return;
+    const session = this.mode.session;
+    if (session === null) return;
     this.cancelClip();
     this.watch.clear();
     this.mode.holdSave = false;
     this.mode.session = null;
     this.wantsPlay = false;
     this.resumeAtMs = 0;
+    const prior = session.prior;
+    if (prior !== null && !session.touched) {
+      this.restorePrior(prior);
+      return;
+    }
+    // O Praticar tocou por cima de outro áudio: como o trecho do Desvendar, o ponto guardado segue o de antes.
+    if (prior !== null && prior.queue[prior.index] !== this.queue[this.index]) this.mode.holdSave = true;
     if (this.item !== null && this.status !== 'failed') {
       this.element.pause();
       this.ended = false;
@@ -839,6 +918,25 @@ export class PlayerEngine {
     this.notifyTimeline();
   }
 
+  // Entrou e saiu sem tocar: o áudio de antes volta ao mini-player, pausado no mesmo ponto (o guardado nunca mudou).
+  private restorePrior(prior: PriorAudio): void {
+    const id = prior.queue[prior.index] ?? '';
+    this.queue = [...prior.queue];
+    this.index = prior.index;
+    if (this.item?.variantId === id && this.status !== 'failed') {
+      this.element.pause();
+      this.ended = false;
+      this.writePosition(prior.positionMs);
+      this.applyRate();
+      this.setStatus('paused');
+    } else {
+      this.loadAt(prior.index, 1, false, prior.positionMs, false, () => this.settleMissing(id, null));
+    }
+    this.applyRate();
+    this.notifyPosition();
+    this.notifyTimeline();
+  }
+
   // Na sessão: toca a partir de `startMs`. Com `limitMs` o áudio para sozinho ali e `onReached` recebe a posição lida na
   // hora; sem limite, `onReached` avisa quando o áudio acaba. O limite vale até ser alcançado ou trocado por outro
   // `playFrom`, inclusive se pausar e continuar.
@@ -848,6 +946,7 @@ export class PlayerEngine {
     if (session === null || id === undefined || this.status === 'empty') return;
     session.limitMs = options.limitMs ?? null;
     session.onReached = options.onReached ?? null;
+    session.touched = true;
     const target = Math.max(0, startMs);
     this.watch.clear();
     if (this.item === null && this.status !== 'failed' && this.status !== 'missing') {
@@ -867,6 +966,15 @@ export class PlayerEngine {
     this.watch.arm();
     this.notifyPosition();
     this.notifyTimeline();
+  }
+
+  // Troca só o limite da sessão (o laço do Praticar liga, desliga e muda de frase) sem mexer na posição.
+  setLimit(limitMs: number | null, onReached: ((positionMs: number) => void) | null = null): void {
+    const session = this.mode.session;
+    if (session === null) return;
+    session.limitMs = limitMs;
+    session.onReached = onReached;
+    this.watch.arm();
   }
 
   // Velocidade da sessão: vale já para o que toca e para cada áudio carregado depois.

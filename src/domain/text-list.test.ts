@@ -10,7 +10,15 @@ import {
 } from './text-list';
 import type { Phase } from './texts';
 
-type Item = { id: string; number: number; title: string; phase: Phase; tags: string[]; createdAt: string };
+type Item = {
+  id: string;
+  number: number;
+  title: string;
+  phase: Phase;
+  tags: string[];
+  createdAt: string;
+  lastListenAt: string | null;
+};
 const item = (id: string, overrides: Partial<Item> = {}): Item => ({
   id,
   number: 1,
@@ -18,6 +26,7 @@ const item = (id: string, overrides: Partial<Item> = {}): Item => ({
   phase: 'new',
   tags: [],
   createdAt: '2026-01-01T00:00:00.000Z',
+  lastListenAt: null,
   ...overrides,
 });
 
@@ -103,6 +112,25 @@ describe('C-01: ordem', () => {
     expect(sortTexts(list, 'recent').map((entry) => entry.id)).toEqual(['novo', 'empate-2', 'empate-1', 'velho']);
   });
 
+  it('estudados recentemente: a escuta mais recente primeiro; sem escuta no fim, na ordem de Recentes (C-14)', () => {
+    const list = [
+      item('sem-velho', { number: 1, createdAt: '2026-01-01T00:00:00.000Z' }),
+      item('antiga', { number: 2, createdAt: '2026-03-01T00:00:00.000Z', lastListenAt: '2026-04-01T10:00:00.000Z' }),
+      item('sem-novo', { number: 3, createdAt: '2026-02-01T00:00:00.000Z' }),
+      item('recente', { number: 4, createdAt: '2026-01-15T00:00:00.000Z', lastListenAt: '2026-04-02T10:00:00.000Z' }),
+    ];
+    expect(sortTexts(list, 'studied').map((entry) => entry.id)).toEqual(['recente', 'antiga', 'sem-novo', 'sem-velho']);
+  });
+
+  it('estudados recentemente: escuta no mesmo instante desempata pelo cadastro mais novo', () => {
+    const at = '2026-04-01T10:00:00.000Z';
+    const list = [
+      item('velho', { number: 1, createdAt: '2026-01-01T00:00:00.000Z', lastListenAt: at }),
+      item('novo', { number: 2, createdAt: '2026-02-01T00:00:00.000Z', lastListenAt: at }),
+    ];
+    expect(sortTexts(list, 'studied').map((entry) => entry.id)).toEqual(['novo', 'velho']);
+  });
+
   it('número: crescente', () => {
     const list = [item('x', { number: 10 }), item('y', { number: 2 }), item('z', { number: 7 })];
     expect(sortTexts(list, 'number').map((entry) => entry.number)).toEqual([2, 7, 10]);
@@ -139,6 +167,7 @@ describe('C-01: URL', () => {
     expect(parseListSearch({ fase: 'concluido' }).phase).toBe('done');
     expect(parseListSearch({ fase: 'novo' }).phase).toBe('new');
     expect(parseListSearch({ ordem: 'numero' }).order).toBe('number');
+    expect(parseListSearch({ ordem: 'estudados' }).order).toBe('studied');
   });
 
   it('sem nada é o padrão', () => {
@@ -188,6 +217,7 @@ describe('C-01: URL', () => {
     const filters: ListFilters = { search: '012', phase: 'mastering', tags: ['a', 'b'], order: 'number' };
     expect(listSearchParams(filters)).toEqual({ busca: '012', fase: 'dominando', tags: 'a,b', ordem: 'numero' });
     expect(listSearchParams({ ...NO_FILTERS, order: 'title' })).toEqual({ ordem: 'titulo' });
+    expect(listSearchParams({ ...NO_FILTERS, order: 'studied' })).toEqual({ ordem: 'estudados' });
   });
 
   it('escrever e ler de volta dá os mesmos filtros', () => {

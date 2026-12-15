@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm';
+import { isPlaybackRate } from '@/domain/practice';
 import { DEFAULT_SETTINGS, isLanguage, languagesConflict, type Settings } from '@/domain/settings';
 import { newId } from '@/shared/lib/id';
 import type { Db } from '../db/client';
@@ -23,11 +24,13 @@ function toSettings(row: Row): Settings {
   if (!isLanguage(row.defaultTextLanguage) || !isLanguage(row.defaultTranslationLanguage)) {
     throw new Error('Idioma desconhecido em user_settings');
   }
+  if (!isPlaybackRate(row.defaultPlaybackRate)) throw new Error('Velocidade desconhecida em user_settings');
   return {
     defaultTextLanguage: row.defaultTextLanguage,
     defaultTranslationLanguage: row.defaultTranslationLanguage,
     dailyGoalMinutes: row.dailyGoalMinutes,
     markOffsetMs: row.markOffsetMs,
+    defaultPlaybackRate: row.defaultPlaybackRate,
   };
 }
 
@@ -50,6 +53,7 @@ export async function saveSettings(db: Executor, userId: string, patch: Settings
       defaultTranslationLanguage: patch.defaultTranslationLanguage ?? before.defaultTranslationLanguage,
       dailyGoalMinutes: patch.dailyGoalMinutes ?? before.dailyGoalMinutes,
       markOffsetMs: patch.markOffsetMs ?? before.markOffsetMs,
+      defaultPlaybackRate: patch.defaultPlaybackRate ?? before.defaultPlaybackRate,
     };
     if (languagesConflict(next)) throw new LanguagesConflictError();
 

@@ -25,7 +25,12 @@ const PHASE_COLOR: Record<Phase, string> = {
 };
 const FOREGROUND_COLOR = '[--c:var(--foreground)]';
 
-export const ORDER_LABELS: Record<TextOrder, string> = { recent: 'Recentes', number: 'Número', title: 'Título' };
+export const ORDER_LABELS: Record<TextOrder, string> = {
+  recent: 'Recentes',
+  studied: 'Estudados recentemente',
+  number: 'Número',
+  title: 'Título',
+};
 
 // A etiqueta tem 32 px; no celular a área de toque chega a 44 px por uma área invisível (a linha em volta dá o
 // espaço, para a rolagem horizontal não cortá-la).

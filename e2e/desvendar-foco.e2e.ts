@@ -219,7 +219,9 @@ test.describe('C-19: menu, barra inferior e mini-player somem e voltam', () => {
 
       await page.getByRole('link', { name: 'Desvendar' }).click();
       await expectSentence(page, 1);
-      await expect(page.getByRole('navigation')).toHaveCount(0);
+      // Só o seletor de modos (1.7, D8) é navegação aqui; o menu da casca some.
+      await expect(page.getByRole('navigation')).toHaveCount(1);
+      await expect(page.getByRole('navigation', { name: 'Modo' })).toBeVisible();
       await expect(MINI(page)).toHaveCount(0);
       await expect(bar).toHaveCount(0);
 

@@ -169,3 +169,23 @@ export async function checkAxeAndScroll(page: Page, label: string) {
 
 export const detailUrl = (id: string, variante?: string) =>
   `/textos/${id}${variante === undefined ? '' : `?variante=${variante}`}`;
+
+// Controles do conteúdo da tela (`main`, sem a casca do app) que se tocam com menos de 44 px (largura ou altura); o chamador
+// põe a janela no tamanho do celular. Link no meio de um texto fica de fora: o alvo é a própria linha.
+export async function smallTouchTargets(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const small: string[] = [];
+    for (const node of document.querySelectorAll<HTMLElement>(
+      'main a[href], main button, main [role="button"], [role="menuitem"]',
+    )) {
+      if (node.tagName === 'A' && node.closest('p, li, blockquote') !== null) continue;
+      const box = node.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) continue;
+      if (box.width < 43.5 || box.height < 43.5)
+        small.push(
+          `${node.textContent?.trim().slice(0, 30) || node.getAttribute('aria-label')}: ${box.width}x${box.height}`,
+        );
+    }
+    return small;
+  });
+}

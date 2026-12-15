@@ -20,6 +20,8 @@ export async function resetTexts() {
   await client.connect();
   try {
     const owner = `(select id from "user" where email = '${E2E_USER.email}')`;
+    // Texto com escuta não se apaga (FK); o e2e começa limpo, escutas incluídas.
+    await client.query(`delete from listen where user_id = ${owner}`);
     await client.query(`delete from text where user_id = ${owner}`);
     await client.query(`delete from tag where user_id = ${owner}`);
   } finally {
@@ -108,5 +110,33 @@ export async function readVariantTimings(title: string): Promise<Record<string, 
       byLabel[row.label] = list;
     }
     return byLabel;
+  });
+}
+
+// As escutas gravadas do texto (a passada do Praticar chega aqui pela fila do aparelho).
+export async function countListens(title: string): Promise<number> {
+  return withClient(async (client, owner) => {
+    const result = await client.query(
+      `select count(*)::int as total from listen l join text t on t.id = l.text_id
+       where t.title = $1 and t.user_id = ${owner}`,
+      [title],
+    );
+    return result.rows[0].total;
+  });
+}
+
+// Escutas já gravadas (a mais recente há `minutesAgo` min, as outras de minuto em minuto antes dela), na primeira variante do
+// texto, com a fase dele. O Praticar de verdade grava pela fila; aqui o teste quer só o número no Detalhe e na lista.
+export async function addListens(title: string, count: number, minutesAgo = 5) {
+  await withClient(async (client, owner) => {
+    await client.query(
+      `insert into listen (id, user_id, text_id, variant_id, phase, source, listened_at)
+       select gen_random_uuid(), t.user_id, t.id,
+         (select id from text_variant where text_id = t.id order by position limit 1),
+         t.phase, 'study', now() - make_interval(mins => $3 + g)
+       from text t, generate_series(0, $2 - 1) g
+       where t.title = $1 and t.user_id = ${owner}`,
+      [title, count, minutesAgo],
+    );
   });
 }

@@ -1,6 +1,7 @@
 import { Link, useLocation } from '@tanstack/react-router';
 import { ChevronDown, ChevronLeft, ExternalLink, Pencil, Play, Volume2 } from 'lucide-react';
 import { type ReactNode, useId, useState } from 'react';
+import type { StudyListens } from '@/domain/study';
 import type { IncompleteReason } from '@/domain/text-list';
 import type { Phase } from '@/domain/texts';
 import { MarkdownNotes } from '@/shared/components/markdown-notes';
@@ -131,15 +132,20 @@ export function PhaseCard({
   textId,
   variante,
   need,
+  canPractice,
 }: {
   phase: Phase;
   textId: string;
   variante: string | undefined;
   need: Need | null;
+  // A variante aberta tem áudio: sem ele o Praticar fica desligado, com o motivo (D11).
+  canPractice: boolean;
 }) {
+  const whyId = useId();
   const info = PHASE_INFO[phase];
   const origin = originState(useLocation({ select: (location) => location.state }));
-  const cta = cn(buttonVariants(), 'mt-4 h-[46px] w-full text-[15px] max-desk:min-h-11');
+  const cta = cn(buttonVariants(), 'h-[46px] w-full text-[15px] max-desk:min-h-11');
+  const practice = cn(buttonVariants({ variant: 'outline' }), 'h-[46px] px-4 text-[15px] max-desk:min-h-11');
   return (
     <section aria-label="Fase do texto" className="rounded-[14px] border border-border bg-card p-4 shadow-card">
       <Badge variant={info.variant} className="mb-2.5">
@@ -157,31 +163,84 @@ export function PhaseCard({
           </Link>
         </>
       ) : (
-        <Link to="/textos/$textId/desvendar" params={{ textId }} search={{ variante }} state={origin} className={cta}>
-          {phase === 'new' ? 'Começar a desvendar' : 'Desvendar'}
-        </Link>
+        <div className="mt-4 grid gap-2 desk:grid-cols-[minmax(0,1fr)_auto]">
+          <Link to="/textos/$textId/desvendar" params={{ textId }} search={{ variante }} state={origin} className={cta}>
+            {phase === 'new' ? 'Começar a desvendar' : 'Desvendar'}
+          </Link>
+          {canPractice ? (
+            <Link to="/textos/$textId/praticar" params={{ textId }} search={{ variante }} className={practice}>
+              <Play aria-hidden className="fill-current" />
+              Praticar
+            </Link>
+          ) : (
+            // Desligado de verdade para o leitor de tela e o teclado, mas na ordem de foco, para o motivo ser lido.
+            <button
+              type="button"
+              aria-disabled="true"
+              aria-describedby={whyId}
+              className={cn(practice, 'cursor-not-allowed opacity-55')}
+            >
+              <Play aria-hidden className="fill-current" />
+              Praticar
+            </button>
+          )}
+          {!canPractice && (
+            <p id={whyId} className="m-0 text-[13px] text-muted-foreground desk:col-span-2">
+              Para praticar, envie o áudio.
+            </p>
+          )}
+        </div>
       )}
       {need !== null && need.kind !== 'sentences' && <NeedBox need={need} textId={textId} variante={variante} />}
     </section>
   );
 }
 
-export function Stats({ sentenceCount, audioDurationMs }: { sentenceCount: number; audioDurationMs: number | null }) {
+const PHASE_ACTIVITY: Record<Phase, string> = {
+  new: 'Novo',
+  unraveling: 'Desvendar',
+  practicing: 'Praticar',
+  mastering: 'Dominar',
+  done: 'Concluído',
+};
+
+// "Praticar: 23 · Dominar: 41": só com escuta em mais de uma fase (D7).
+export function listenSplit(listens: StudyListens): string | null {
+  if (listens.byPhase.length < 2) return null;
+  return listens.byPhase.map((item) => `${PHASE_ACTIVITY[item.phase]}: ${item.count}`).join(' · ');
+}
+
+export function Stats({
+  sentenceCount,
+  audioDurationMs,
+  listens,
+}: {
+  sentenceCount: number;
+  audioDurationMs: number | null;
+  listens: { total: number; split: string | null };
+}) {
+  const items = [
+    { value: String(listens.total), label: listens.total === 1 ? 'escuta' : 'escutas' },
+    { value: String(sentenceCount), label: 'frases' },
+    { value: audioDurationMs === null ? '–' : formatDuration(audioDurationMs), label: 'de áudio' },
+  ];
   return (
-    <dl className="m-0 grid grid-cols-2 gap-2">
-      {[
-        { value: String(sentenceCount), label: 'frases' },
-        { value: audioDurationMs === null ? '–' : formatDuration(audioDurationMs), label: 'de áudio' },
-      ].map((item) => (
-        <div
-          key={item.label}
-          className="flex flex-col-reverse rounded-xl border border-border bg-card px-2.5 pt-2.5 pb-[9px]"
-        >
-          <dt className="font-mono text-[10.5px] font-medium text-muted-foreground">{item.label}</dt>
-          <dd className="m-0 font-read text-xl leading-[1.1] font-medium">{item.value}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="grid gap-1.5">
+      <dl className="m-0 grid grid-cols-3 gap-2">
+        {items.map((item) => (
+          <div
+            key={item.label}
+            className="flex flex-col-reverse rounded-xl border border-border bg-card px-2.5 pt-2.5 pb-[9px]"
+          >
+            <dt className="font-mono text-[10.5px] font-medium text-muted-foreground">{item.label}</dt>
+            <dd className="m-0 font-read text-xl leading-[1.1] font-medium">{item.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {listens.split !== null && (
+        <p className="m-0 px-0.5 font-mono text-[11.5px] font-medium text-muted-foreground">{listens.split}</p>
+      )}
+    </div>
   );
 }
 

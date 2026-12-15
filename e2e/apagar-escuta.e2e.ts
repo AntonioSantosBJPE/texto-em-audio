@@ -1,0 +1,114 @@
+import type { Page } from '@playwright/test';
+import { login } from './support/auth';
+import { axeViolations } from './support/axe';
+import { addListens, countArchived, countListens, countTexts, resetSettings, resetTexts } from './support/db';
+import { expect, test } from './support/fixtures';
+import { expectReady, playBtn, practiceUrl } from './support/practice';
+import { createText } from './support/texts';
+import { CLIPS, TRACK_SOUND, unravelText } from './support/unravel';
+
+test.beforeEach(async () => {
+  await resetTexts();
+  await resetSettings();
+});
+test.afterEach(async () => {
+  await resetTexts();
+  await resetSettings();
+});
+
+const REASON = 'Tem escutas. Dá para arquivar.';
+const REFUSED = 'Este texto ganhou uma escuta e não pode mais ser apagado. Dá para arquivar.';
+const actions = (page: Page, title: string) => page.getByRole('button', { name: `Ações do texto ${title}` });
+
+test.describe('C-15: apagar só sem escuta', () => {
+  test('com escuta o "Apagar" fica desligado no menu, com o motivo, e clicar nele não abre diálogo', async ({
+    page,
+  }) => {
+    await login(page);
+    await unravelText(page, 'Apagar com escuta', CLIPS);
+    await addListens('Apagar com escuta', 2);
+    await page.goto('/textos');
+    await actions(page, 'Apagar com escuta').click();
+    const apagar = page.getByRole('menuitem', { name: 'Apagar' });
+    await expect(apagar).toHaveAttribute('aria-disabled', 'true');
+    await expect(apagar).toHaveAccessibleDescription(REASON);
+    await expect(page.getByText(REASON, { exact: true })).toBeVisible();
+    expect(await axeViolations(page, { popupOpen: true })).toEqual([]);
+    await apagar.click({ force: true });
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+
+    expect(await countTexts()).toBe(1);
+  });
+
+  test('escuta gravada em outra aba com o diálogo aberto: o servidor recusa, o texto fica e dá para arquivar', async ({
+    page,
+    context,
+  }) => {
+    await context.addInitScript(TRACK_SOUND);
+    await login(page);
+    const id = await unravelText(page, 'Apagar em duas abas', CLIPS);
+    await page.goto('/textos');
+    await actions(page, 'Apagar em duas abas').click();
+    // Sem escuta ainda: o item está ligado e o diálogo abre.
+    await expect(page.getByRole('menuitem', { name: 'Apagar' })).not.toHaveAttribute('aria-disabled', 'true');
+    await page.getByRole('menuitem', { name: 'Apagar' }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toBeVisible();
+
+    // A outra aba escuta o texto até o fim, de verdade.
+    const other = await context.newPage();
+    await other.goto(practiceUrl(id));
+    await expectReady(other);
+    await other.keyboard.press('+');
+    await playBtn(other).click();
+    await expect(playBtn(other)).toHaveAccessibleName('Pausar');
+    await expect(playBtn(other)).toHaveAccessibleName('Tocar', { timeout: 20_000 });
+    await expect.poll(() => countListens('Apagar em duas abas'), { timeout: 10_000 }).toBe(1);
+
+    await dialog.getByRole('button', { name: 'Apagar texto' }).click();
+    await expect(dialog.getByRole('alert')).toHaveText(REFUSED);
+    await expect(dialog.getByRole('button', { name: 'Apagar texto' })).toHaveCount(0);
+    expect(await countTexts()).toBe(1);
+    expect(await axeViolations(page, { popupOpen: true })).toEqual([]);
+
+    // O foco continua dentro do diálogo e "Arquivar" tira o texto da lista.
+    await expect(dialog.getByRole('button', { name: 'Fechar' })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Arquivar' }).click();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Apagar em duas abas' })).toHaveCount(0);
+    await expect.poll(countArchived).toBe(1);
+    expect(await countTexts()).toBe(1);
+  });
+
+  test('"Fechar" deixa o texto na lista e o menu passa a mostrar o "Apagar" desligado, sem recarregar', async ({
+    page,
+    context,
+  }) => {
+    await login(page);
+    await createText(page, 'Apagar fechar');
+    await page.goto('/textos');
+    await actions(page, 'Apagar fechar').click();
+    await page.getByRole('menuitem', { name: 'Apagar' }).click();
+    const dialog = page.getByRole('alertdialog');
+    await addListens('Apagar fechar', 1);
+    await dialog.getByRole('button', { name: 'Apagar texto' }).click();
+    await expect(dialog.getByRole('alert')).toHaveText(REFUSED);
+    await dialog.getByRole('button', { name: 'Fechar' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(actions(page, 'Apagar fechar')).toBeFocused();
+    await actions(page, 'Apagar fechar').click();
+    await expect(page.getByRole('menuitem', { name: 'Apagar' })).toHaveAttribute('aria-disabled', 'true');
+    void context;
+  });
+
+  test('sem escuta o apagar continua como antes', async ({ page }) => {
+    await login(page);
+    await createText(page, 'Apagar sem escuta');
+    await page.goto('/textos');
+    await actions(page, 'Apagar sem escuta').click();
+    await page.getByRole('menuitem', { name: 'Apagar' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Apagar texto' }).click();
+    await expect(page.getByRole('heading', { name: 'Apagar sem escuta' })).toHaveCount(0);
+    await expect.poll(countTexts).toBe(0);
+  });
+});

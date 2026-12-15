@@ -81,6 +81,12 @@ export type PlayerDeps = {
   visibility: { isVisible: () => boolean; subscribe: (callback: () => void) => () => void };
 };
 
+// Um trecho do áudio que de fato tocou, medido pelo elemento (não pelo laço de quadros, que para com a aba escondida).
+export type PlayedEvent = { variantId: string; span: { startMs: number; endMs: number }; durationMs: number };
+
+// Maior avanço entre dois `timeupdate` que ainda vale como "tocou": mais que isto é salto (pulo, carga), não som.
+export const PLAYED_MAX_STEP_MS = 2500;
+
 export const SKIP_MS = 5000;
 // "Anterior" com mais que isto tocado volta ao começo em vez de ir ao áudio anterior.
 export const PREVIOUS_RESTARTS_AFTER_MS = 3000;

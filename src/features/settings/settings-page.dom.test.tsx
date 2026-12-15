@@ -183,6 +183,60 @@ describe('Desconto do toque (C-20)', () => {
   });
 });
 
+describe('Velocidade padrão (C-16)', () => {
+  const rates = () => within(screen.getByRole('group', { name: 'Velocidade padrão' }));
+  const pressed = () =>
+    rates()
+      .getAllByRole('button')
+      .filter((button) => button.getAttribute('aria-pressed') === 'true')
+      .map((button) => button.textContent);
+
+  it('mostra as cinco, a 1× marcada, e o texto do protótipo', () => {
+    renderPage();
+    expect(
+      rates()
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['0,5×', '0,75×', '0,9×', '1×', '1,25×']);
+    expect(pressed()).toEqual(['1×']);
+    expect(screen.getByText('Com que velocidade o Praticar começa. Mudar lá não muda aqui.')).toBeTruthy();
+  });
+
+  it('salva sozinha só o campo da velocidade, e a tela já mostra a nova', async () => {
+    const u = user();
+    renderPage();
+    await u.click(rates().getByRole('button', { name: '0,75×' }));
+    expect(pressed()).toEqual(['0,75×']);
+    await advance(500);
+    expect(calls.map((call) => call.patch)).toEqual([{ defaultPlaybackRate: 0.75 }]);
+    await act(async () => calls[0]?.ok());
+    expect(queryClient.getQueryData(settingsQueryOptions().queryKey)).toEqual({
+      ...DEFAULT_SETTINGS,
+      defaultPlaybackRate: 0.75,
+    });
+    expect(status().textContent).toContain('Salvo');
+  });
+
+  it('clicar na que já está escolhida não a desmarca nem envia nada', async () => {
+    const u = user();
+    renderPage({ ...DEFAULT_SETTINGS, defaultPlaybackRate: 1.25 });
+    await u.click(rates().getByRole('button', { name: '1,25×' }));
+    await advance(500);
+    expect(pressed()).toEqual(['1,25×']);
+    expect(calls).toEqual([]);
+  });
+
+  it('um refetch não desfaz a escolha ainda pendente', async () => {
+    const u = user();
+    renderPage();
+    await u.click(rates().getByRole('button', { name: '0,5×' }));
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: settingsQueryOptions().queryKey });
+    });
+    expect(pressed()).toEqual(['0,5×']);
+  });
+});
+
 describe('aviso (C-06)', () => {
   it('nada ao abrir', () => {
     renderPage();
