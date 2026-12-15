@@ -45,8 +45,12 @@ Situação: protótipos e D1 a D19 aprovados em 15/12/2026. T00 feita e revisada
   · feito quando: DOM e e2e novos verdes (`dominar*`) · prova: C-10 a C-16
 - [x] **T08** Fechamento: foco e anúncios, axe claro e escuro, 44 px, 390 px, capturas do build contra os protótipos.
   · feito quando: e2e de fechamento verdes e capturas anexadas · prova: C-17, C-18
-- [ ] **T09** Verificação da fase 2 (verifier) e conformance; percurso no navegador; `gate:all`.
-  · prova: C-19
+- [x] **T09** Verificação da fase 2 (verifier) e conformance; percurso no navegador; `gate:all`.
+  · prova: C-19 · resultado: C-09 a C-19 verdes, sem bloqueio; conformance corrigida em `61e8bd1` e `83a7097` (sem áudio
+  com ponto e sem contador, anel 4/3, axe no DOM, relógio falso no lugar de 380 ms, capturas que provam sem áudio, falha e
+  carregando). `gate:all` verde e e2e `dominar*` + `praticar` (30) verdes depois das correções. Percurso no navegador do
+  T3 Code sobre o build: Detalhe → Dominar, teclado (espaço, `+`, →), fim por N com escuta contada, X minutos contando só o
+  tempo tocando, pular sem escuta, 390 claro e escuro, console sem erros.
 
 ## Checagens
 
@@ -58,7 +62,7 @@ Situação: protótipos e D1 a D19 aprovados em 15/12/2026. T00 feita e revisada
 | C-09 | `repeat.test.ts` + mutação | feito |
 | C-10 a C-16 | `dominar*.e2e.ts`, `textos.$textId.dominar.dom.test.tsx` | feito na T07 |
 | C-17, C-18 | `dominar-fechamento.e2e.ts`, `pnpm captures` (captures/2026-12-15/*dominar*) | feito na T08 |
-| C-19 | `pnpm gate`, `gate:all`, CI | pendente |
+| C-19 | `pnpm gate`, `gate:all`, CI | verde |
 
 ## Despachos
 
@@ -66,3 +70,4 @@ Situação: protótipos e D1 a D19 aprovados em 15/12/2026. T00 feita e revisada
 - 15/12/2026 · T01–T03 · implementer (Sonnet) · `f9613d1`, `bd628fa`, `b05ba36`
 - 15/12/2026 · T04 · verifier (Sonnet) + conformance (Haiku); correções: implementer (Sonnet) · `4b15ce7`
 - 15/12/2026 · T05–T08 · implementer (Sonnet) · `4338f23`, `d79faf8`, `2995f48`, `945fdb5`
+- 15/12/2026 · T09 · verifier (Sonnet) + conformance (Haiku); correções: implementer (Sonnet) · `61e8bd1`, `83a7097`

@@ -12,6 +12,16 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 
 ## Lições
 
+### 2026-12-15 · 1.8 · Captura de prova que não mostrava o estado
+
+- **Aconteceu:** três capturas do Dominar (sem áudio, falha, carregando) saíram com o player normal: o passo do script não
+  chegava ao estado (não tocava, aplicava a lentidão depois de carregar, não recarregava). O implementador e o verificador
+  não abriram as imagens; só a conformance viu. O axe do e2e também achou um `<main>` dentro do `<main>` da casca que os
+  testes de DOM não pegavam.
+- **Mudar:** quem gera a captura abre cada imagem e diz o que ela mostra. É a segunda entrega com captura que não prova o
+  que diz (a 1.7 tirou do protótipo): candidata a regra, com o ok do dono, em `testing.md` ou no `pnpm captures` (conferir
+  um texto esperado na página antes de salvar).
+
 ### 2026-12-15 · 1.7b · O design técnico achou defeitos que a leitura da tarefa não via
 
 - **Aconteceu:** a T00 mostrou que salvar não invalidava a visão de estudo e apagar a deixava no cache (só o `staleTime: 0` do

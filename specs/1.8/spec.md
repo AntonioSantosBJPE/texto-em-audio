@@ -143,3 +143,5 @@ Em [design.md](design.md), escrito na T00 e revisado antes da T01 (revisão do o
   momento da gravação, D4 da 1.7). Janela de até 30 s depois de a rede voltar. Aceito na revisão da T00.
 - Recomeçar a vez a partir do `ended` com a tela bloqueada não tem prova no Chromium sem janela (só a aba marcada escondida,
   C-13). Fica para o percurso no celular do dono no fim do MVP.
+- O carregando do Dominar usa o esqueleto comum do Desvendar e do Praticar, sem a barra de topo e o seletor de modos que o
+  protótipo mostra. Mudar o esqueleto é mexer nas três telas; fica para quando o dono quiser (achado da conformance na T09).
