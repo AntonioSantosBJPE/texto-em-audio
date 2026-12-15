@@ -370,11 +370,12 @@ describe('C-08: teclado', () => {
 });
 
 describe('C-10: modos e saída', () => {
-  it('o seletor leva ao Desvendar na mesma variante; o Praticar está marcado', async () => {
+  it('o seletor leva ao Desvendar e ao Dominar na mesma variante; o Praticar está marcado', async () => {
     await open(study(), `${base}?variante=${variantId(2)}`);
     const nav = screen.getByRole('navigation', { name: 'Modo' });
     const links = [...nav.querySelectorAll('a')];
-    expect(links.map((link) => link.textContent)).toEqual(['Desvendar', 'Praticar']);
+    expect(links.map((link) => link.textContent)).toEqual(['Desvendar', 'Praticar', 'Dominar']);
+    expect(links[2]?.getAttribute('href')).toBe(`/textos/${TEXT_ID}/dominar?variante=${variantId(2)}`);
     expect(links[0]?.getAttribute('href')).toBe(`/textos/${TEXT_ID}/desvendar?variante=${variantId(2)}`);
     expect(links[1]?.getAttribute('aria-current')).toBe('page');
     expect(links[0]?.hasAttribute('aria-current')).toBe(false);

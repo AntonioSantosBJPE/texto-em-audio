@@ -155,6 +155,8 @@ de onde começar (o Praticar olha o laço, o Dominar a posição), então cada t
 sem a rota o link exigiria um cast, e os testes do Praticar afirmam hoje dois links no seletor (a T06 não muda asserção). Na T06
 o `ModeSwitch` só passa a aceitar `StudyMode`.
 
+**Ajustes feitos na T07 (desvios pequenos):** (a) a URL de repetição é canonicalizada (variante, `repetir`, `minutos`) com `navigate replace`; (b) a lateral "Neste texto" usa `PHASE_INFO.activity`; (c) no "Pronto", Espaço equivale a "Ouvir mais"; (d) sem áudio, o Dominar mostra `NoAudio` sem `PartialNotice`; (e) o link Dominar do `ModeSwitch` e a retirada do cast em `phase-card.tsx` entraram aqui. Uma asserção do Praticar mudou por mandato da D15 (o seletor passa a ter três links).
+
 O `usePractice` passa a chamar `useListenSession` e fica só com o que é do Praticar: laço, frase, `jumpTo`, `step`. **Mesma
 conduta**: o fim do áudio continua passando por `reached` (`use-practice.ts:83-97`), que agora chama `completePass()` e depois
 `seekTo(0)`. A extração é a primeira tarefa da fase 2, sozinha, com os testes do Praticar como rede (DOM `textos.$textId.praticar.dom.test.tsx`,

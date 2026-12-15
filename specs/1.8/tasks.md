@@ -40,7 +40,7 @@ Situação: protótipos e D1 a D19 aprovados em 15/12/2026. T00 feita e revisada
   `QueueNotice`, `NoAudio` com `message`, `ListenTopBar`), `ModeSwitch` com `StudyMode` e o link Dominar. Commit próprio.
   · feito quando: nenhum teste do Praticar muda de asserção; DOM e e2e `praticar*`, `ajustes-velocidade`, `player-practice`
   verdes · prova: rede do Praticar (C-14 da 1.7 em diante continuam)
-- [ ] **T07** Dominar (design 3.3–3.6): rota `textos.$textId.dominar` com `repetir`/`minutos`, `dominate-page`,
+- [x] **T07** Dominar (design 3.3–3.6): rota `textos.$textId.dominar` com `repetir`/`minutos`, `dominate-page`,
   `dominate-parts`, `use-repeat-run`, sessão com as opções do Praticar, teclado, fim por N e por X, estados do protótipo.
   · feito quando: DOM e e2e novos verdes (`dominar*`) · prova: C-10 a C-16
 - [ ] **T08** Fechamento: foco e anúncios, axe claro e escuro, 44 px, 390 px, capturas do build contra os protótipos.
@@ -56,7 +56,7 @@ Situação: protótipos e D1 a D19 aprovados em 15/12/2026. T00 feita e revisada
 | C-02, C-03 | `phase-change.db.test.ts`, `texts*.db.test.ts`, `apagar-escuta.e2e.ts` | feito (banco e e2e) |
 | C-04 a C-08 | DOM do Detalhe e do painel; `fase-mudar`, `fase-comecar`, `fase-falha` e2e | feito na T03 |
 | C-09 | `repeat.test.ts` + mutação | feito |
-| C-10 a C-16 | `dominar*.e2e.ts`, `dominate-page.dom.test.tsx` | pendente |
+| C-10 a C-16 | `dominar*.e2e.ts`, `textos.$textId.dominar.dom.test.tsx` | feito na T07 |
 | C-17, C-18 | e2e de fechamento, axe, capturas | pendente |
 | C-19 | `pnpm gate`, `gate:all`, CI | pendente |
 

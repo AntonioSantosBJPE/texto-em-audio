@@ -22,6 +22,16 @@ const sentenceSearch = z
   .optional()
   .catch(undefined);
 
+// `?repetir=<N>` ou `?minutos=<X>` do Dominar: número ou texto de dígitos. Se o valor vale (limites e passo) quem decide é o
+// domínio (`repeatModeFromSearch`); aqui lixo de outro tipo vira "sem valor".
+const repeatValue = z
+  .union([z.number(), z.string().regex(/^\d{1,6}$/)])
+  .transform((value) => (typeof value === 'number' ? value : Number(value)))
+  .optional()
+  .catch(undefined);
+
+export const dominateSearch = z.object({ variante: variantSearch, repetir: repeatValue, minutos: repeatValue });
+
 export const unravelSearch = z.object({ variante: variantSearch, frase: sentenceSearch });
 
 // A escuta que o aparelho guarda e envia (spec 1.7, D6). O ID é do aparelho (UUID v7); o horário é o do aparelho, e o

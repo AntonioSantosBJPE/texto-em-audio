@@ -126,6 +126,17 @@ export async function countListens(title: string): Promise<number> {
   });
 }
 
+// A fase gravada em cada escuta do texto (a fase do texto no momento da gravação).
+export async function listenPhases(title: string): Promise<string[]> {
+  return withClient(async (client, owner) => {
+    const result = await client.query(
+      `select l.phase from listen l join text t on t.id = l.text_id where t.title = $1 and t.user_id = ${owner} order by l.listened_at`,
+      [title],
+    );
+    return result.rows.map((row) => row.phase as string);
+  });
+}
+
 // Escutas já gravadas (a mais recente há `minutesAgo` min, as outras de minuto em minuto antes dela), na primeira variante do
 // texto, com a fase dele. O Praticar de verdade grava pela fila; aqui o teste quer só o número no Detalhe e na lista.
 export async function addListens(title: string, count: number, minutesAgo = 5) {

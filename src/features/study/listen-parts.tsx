@@ -78,7 +78,7 @@ export function ListenTopBar({
         mode={mode}
         textId={textId}
         variante={variante}
-        className="col-span-2 mt-1 mb-0.5 ml-2 desk:col-span-1 desk:m-0 desk:w-[260px]"
+        className="col-span-2 mt-1 mb-0.5 ml-2 desk:col-span-1 desk:m-0 desk:w-[360px]"
       />
     </header>
   );

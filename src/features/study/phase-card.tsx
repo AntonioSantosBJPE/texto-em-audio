@@ -167,13 +167,7 @@ function ModeLink({ mode, textId, variante, className, origin, children, playIco
     );
   }
   return (
-    <Link
-      // A rota do Dominar chega na fase 2 (T07); até lá o link só existe aqui, e o cast sai com ela.
-      to={'/textos/$textId/dominar' as '/textos/$textId/praticar'}
-      params={{ textId }}
-      search={{ variante }}
-      className={className}
-    >
+    <Link to="/textos/$textId/dominar" params={{ textId }} search={{ variante }} className={className}>
       {icon}
       {children}
     </Link>

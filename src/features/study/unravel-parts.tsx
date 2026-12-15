@@ -91,7 +91,7 @@ export function TopBar({
         mode="unravel"
         textId={textId}
         variante={variante}
-        className="order-last mt-1 mb-0.5 ml-2 w-full max-desk:mr-0 desk:order-none desk:m-0 desk:w-[260px]"
+        className="order-last mt-1 mb-0.5 ml-2 w-full max-desk:mr-0 desk:order-none desk:m-0 desk:w-[360px]"
       />
     </header>
   );
