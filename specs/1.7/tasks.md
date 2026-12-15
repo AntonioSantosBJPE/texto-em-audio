@@ -30,7 +30,7 @@ Situação: plano aprovado pelo dono em 14/12/2026; fase 1 em andamento.
 
 ## Fase 2: o que lê as escutas e Ajustes
 
-Só começa com a autorização do dono, pedida ao fim da fase 1 (14/12/2026).
+Autorizada pelo dono em 15/12/2026.
 
 - [ ] **T08** Detalhe: "Praticar" e contador. Lista: contador, "Estudados recentemente". Seed com escutas.
   · feito quando: confere com o protótipo · prova: C-13, C-14, C-17
@@ -67,3 +67,4 @@ Só começa com a autorização do dono, pedida ao fim da fase 1 (14/12/2026).
   observações da fila e do motor de volta ao implementer. Apagar com escuta antes da T09, C-09 simulado e o teto de 2,5 s em "Limites"
 - 14/12: correções da T07: `b276d74`, CI verde; reverificação ao verifier (Sonnet): sem bloqueio; o teste
   enganoso da server function corrigido pelo Haiku em `7e79406`. Fase 1 fechada; fase 2 aguarda o dono
+- 15/12: fase 2 autorizada pelo dono; T08 a T11 ao implementer (Sonnet)
