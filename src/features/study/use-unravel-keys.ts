@@ -1,14 +1,7 @@
 import { useEffect } from 'react';
+import { keysBlocked, swallowSpaceRelease } from '@/shared/lib/keys-blocked';
 
-// Onde as teclas não valem: com Ctrl, Alt ou Meta, em campo de texto e com um diálogo aberto (a lista de frases do celular).
-function blocked(event: KeyboardEvent): boolean {
-  if (event.ctrlKey || event.metaKey || event.altKey) return true;
-  const target = event.target;
-  if (target instanceof HTMLElement) {
-    if (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return true;
-  }
-  return document.querySelector('[role="dialog"],[role="alertdialog"]') !== null;
-}
+const blocked = (event: KeyboardEvent) => keysBlocked(event);
 
 type Keys = { listen: () => void; reveal: () => void; previous: () => void; next: () => void };
 
@@ -25,10 +18,7 @@ export function useUnravelKeys({ listen, reveal, previous, next }: Keys) {
       // Segurar a tecla repete o evento: conta uma vez só.
       if (!event.repeat) act();
     };
-    // O botão focado aciona no soltar do espaço: o soltar também é barrado.
-    const up = (event: KeyboardEvent) => {
-      if (event.code === 'Space' && !blocked(event)) event.preventDefault();
-    };
+    const up = (event: KeyboardEvent) => swallowSpaceRelease(event);
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     return () => {
