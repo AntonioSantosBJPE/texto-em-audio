@@ -124,3 +124,19 @@ export async function countListens(title: string): Promise<number> {
     return result.rows[0].total;
   });
 }
+
+// Escutas já gravadas (a mais recente há `minutesAgo` min, as outras de minuto em minuto antes dela), na primeira variante do
+// texto, com a fase dele. O Praticar de verdade grava pela fila; aqui o teste quer só o número no Detalhe e na lista.
+export async function addListens(title: string, count: number, minutesAgo = 5) {
+  await withClient(async (client, owner) => {
+    await client.query(
+      `insert into listen (id, user_id, text_id, variant_id, phase, source, listened_at)
+       select gen_random_uuid(), t.user_id, t.id,
+         (select id from text_variant where text_id = t.id order by position limit 1),
+         t.phase, 'study', now() - make_interval(mins => $3 + g)
+       from text t, generate_series(0, $2 - 1) g
+       where t.title = $1 and t.user_id = ${owner}`,
+      [title, count, minutesAgo],
+    );
+  });
+}

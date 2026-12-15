@@ -219,27 +219,28 @@ export function Stats({
   audioDurationMs: number | null;
   listens: { total: number; split: string | null };
 }) {
+  const items = [
+    { value: String(listens.total), label: listens.total === 1 ? 'escuta' : 'escutas' },
+    { value: String(sentenceCount), label: 'frases' },
+    { value: audioDurationMs === null ? '–' : formatDuration(audioDurationMs), label: 'de áudio' },
+  ];
   return (
-    <dl className="m-0 grid grid-cols-3 gap-2">
-      {[
-        { value: String(listens.total), label: listens.total === 1 ? 'escuta' : 'escutas' },
-        { value: String(sentenceCount), label: 'frases' },
-        { value: audioDurationMs === null ? '–' : formatDuration(audioDurationMs), label: 'de áudio' },
-      ].map((item) => (
-        <div
-          key={item.label}
-          className="flex flex-col-reverse rounded-xl border border-border bg-card px-2.5 pt-2.5 pb-[9px]"
-        >
-          <dt className="font-mono text-[10.5px] font-medium text-muted-foreground">{item.label}</dt>
-          <dd className="m-0 font-read text-xl leading-[1.1] font-medium">{item.value}</dd>
-        </div>
-      ))}
+    <div className="grid gap-1.5">
+      <dl className="m-0 grid grid-cols-3 gap-2">
+        {items.map((item) => (
+          <div
+            key={item.label}
+            className="flex flex-col-reverse rounded-xl border border-border bg-card px-2.5 pt-2.5 pb-[9px]"
+          >
+            <dt className="font-mono text-[10.5px] font-medium text-muted-foreground">{item.label}</dt>
+            <dd className="m-0 font-read text-xl leading-[1.1] font-medium">{item.value}</dd>
+          </div>
+        ))}
+      </dl>
       {listens.split !== null && (
-        <div className="col-span-3 px-0.5 font-mono text-[11.5px] font-medium text-muted-foreground">
-          {listens.split}
-        </div>
+        <p className="m-0 px-0.5 font-mono text-[11.5px] font-medium text-muted-foreground">{listens.split}</p>
       )}
-    </dl>
+    </div>
   );
 }
 

@@ -38,7 +38,7 @@ Autorizada pelo dono em 15/12/2026.
   · feito quando: banco e e2e de duas abas · prova: C-15
 - [x] **T10** Ajustes: velocidade padrão.
   · feito quando: salva sozinha e vale no Praticar · prova: C-16
-- [ ] **T11** E2E da fase 2 e capturas.
+- [x] **T11** E2E da fase 2 e capturas.
   · feito quando: CI do PR verde · prova: C-13 a C-19
 - [ ] **T12** Verificação da fase 2, com mutação.
 
