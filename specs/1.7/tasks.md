@@ -40,7 +40,7 @@ Autorizada pelo dono em 15/12/2026.
   · feito quando: salva sozinha e vale no Praticar · prova: C-16
 - [x] **T11** E2E da fase 2 e capturas.
   · feito quando: CI do PR verde · prova: C-13 a C-19
-- [ ] **T12** Verificação da fase 2, com mutação.
+- [x] **T12** Verificação da fase 2, com mutação.
 
 ## Fechamento
 
@@ -55,7 +55,7 @@ Autorizada pelo dono em 15/12/2026.
 | Critério | Prova | Estado |
 |---|---|---|
 | C-01 a C-12 | unitário, banco, DOM e `e2e/praticar*.e2e.ts`; verificação da fase 1 com mutação | ok |
-| C-13 a C-19 | banco, DOM e e2e da lista, do Detalhe e de Ajustes; verificação da fase 2 com mutação | pendente |
+| C-13 a C-19 | banco, DOM e e2e da lista, do Detalhe e de Ajustes; verificação da fase 2 com mutação | ok |
 | C-20 | gate em cada commit; `gate:all`; CI do PR; percurso no build | pendente |
 
 ## Despachos
@@ -69,3 +69,5 @@ Autorizada pelo dono em 15/12/2026.
   enganoso da server function corrigido pelo Haiku em `7e79406`. Fase 1 fechada; fase 2 aguarda o dono
 - 15/12: fase 2 autorizada pelo dono; T08 a T11 ao implementer (Sonnet)
 - 15/12: T08 a T11: `206bf17`, `900fa87`, `9ecceca`, `7df96b7`, CI verde. Alvos abaixo de 44 px de antes (casca, filtros, Ajustes) ficam fora; T12 ao verifier (Sonnet)
+- 15/12: T12: 1 bloqueio (corrida do apagar sem prova determinística) e 1 observação, corrigidos em `57cf7f4` e `cad5f49`;
+  reverificado pelo orquestrador por mutação (3 de 3 caem sem a proteção). T13: conformance (Haiku) e percurso no build
