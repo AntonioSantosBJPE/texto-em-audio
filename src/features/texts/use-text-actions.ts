@@ -3,6 +3,7 @@ import { useCallback, useRef } from 'react';
 import type { TextSummary } from '@/domain/texts';
 import { getPlayer } from '@/shared/audio/player';
 import type { Notice } from '@/shared/components/notice-region';
+import { textEntityKeys } from '@/shared/lib/text-keys';
 import { textKeys } from './queries';
 import { archiveText, deleteText, unarchiveText } from './texts.server';
 
@@ -104,7 +105,7 @@ export function useTextActions({ show, onLeave }: { show: Show; onLeave: (id: st
           return 'has_listens';
         }
         forget(id);
-        queryClient.removeQueries({ queryKey: textKeys.detail(id) });
+        queryClient.removeQueries({ queryKey: textEntityKeys.text(id) });
         showRef.current({ kind: 'ok', message: 'Texto apagado' });
         return 'deleted';
       } catch {

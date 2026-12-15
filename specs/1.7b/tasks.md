@@ -27,7 +27,7 @@ Situação: T00 feita; D1 a D6 decididas pelo dono em 15/12/2026 (spec, "Decisõ
   · feito quando: `UnravelError` é `LoadFailure`; os 8 "Tentar de novo" usam `RetryButton`; `Block` só em `shared` · prova:
   C-01, C-04 (DOM dos três componentes, e2e `*-falha`, `detalhe-estados`). D3: zero mudança visível, o botão de Ajustes
   mantém o tamanho de hoje.
-- [ ] **T04** Uma raiz por texto: `src/shared/lib/text-keys.ts`; `textKeys.detail` e `studyKeys.text` viram visões; salvar e
+- [x] **T04** Uma raiz por texto: `src/shared/lib/text-keys.ts`; `textKeys.detail` e `studyKeys.text` viram visões; salvar e
   apagar invalidam por prefixo; `useRefreshOnDelivery` único no estudo. Antes de mexer: DOM de invalidação (salvar e apagar
   atingem a visão de estudo). D1 e D6 aprovadas: regra e arquitetura já atualizadas.
   · feito quando: nenhuma chave `['texts','detail',…]` ou `['study','text',…]` escrita à mão; hook duplicado removido ·
