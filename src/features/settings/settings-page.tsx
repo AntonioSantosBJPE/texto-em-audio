@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { LogOut } from 'lucide-react';
 import { useState } from 'react';
+import { formatRate, PLAYBACK_RATES } from '@/domain/practice';
 import { GOAL_MAX, GOAL_MIN, GOAL_STEP, MARK_OFFSET_MAX, MARK_OFFSET_MIN, MARK_OFFSET_STEP } from '@/domain/settings';
 import { LanguageSelect } from '@/shared/components/language-select';
 import { NumberStepper } from '@/shared/components/number-stepper';
@@ -136,6 +137,29 @@ export function SettingsPage({ email, initialTheme, onSignOut }: SettingsPagePro
           >
             <RowTitle>Desconto do toque</RowTitle>
             <RowHint>Quanto cada marca volta, para compensar o atraso do toque.</RowHint>
+          </SettingsRow>
+          <SettingsRow
+            control={
+              <ToggleGroup
+                aria-label="Velocidade padrão"
+                value={[String(settings.defaultPlaybackRate)]}
+                onValueChange={(value) => {
+                  // Clicar na velocidade já escolhida a desmarcaria; sempre sobra uma.
+                  const next = PLAYBACK_RATES.find((rate) => String(rate) === value[0]);
+                  if (next !== undefined) save.change({ defaultPlaybackRate: next });
+                }}
+                className="w-full desk:w-auto [&>*]:max-desk:min-h-11 [&>*]:flex-1 desk:[&>*]:flex-none"
+              >
+                {PLAYBACK_RATES.map((rate) => (
+                  <ToggleGroupItem key={rate} value={String(rate)}>
+                    {formatRate(rate)}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+            }
+          >
+            <RowTitle>Velocidade padrão</RowTitle>
+            <RowHint>Com que velocidade o Praticar começa. Mudar lá não muda aqui.</RowHint>
           </SettingsRow>
         </SettingsSection>
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PLAYBACK_RATES } from '@/domain/practice';
 import {
   GOAL_MAX,
   GOAL_MIN,
@@ -17,6 +18,7 @@ export const settingsPatch = z
     defaultTextLanguage: language,
     defaultTranslationLanguage: language,
     dailyGoalMinutes: z.number().int().min(GOAL_MIN).max(GOAL_MAX).multipleOf(GOAL_STEP),
+    defaultPlaybackRate: z.literal(PLAYBACK_RATES),
     markOffsetMs: z.number().int().min(MARK_OFFSET_MIN).max(MARK_OFFSET_MAX).multipleOf(MARK_OFFSET_STEP),
   })
   .partial()

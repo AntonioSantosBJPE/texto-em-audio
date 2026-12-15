@@ -36,7 +36,7 @@ Autorizada pelo dono em 15/12/2026.
   · feito quando: confere com o protótipo · prova: C-13, C-14, C-17
 - [x] **T09** Apagar só sem escuta: servidor na transação, menu desligado com o motivo.
   · feito quando: banco e e2e de duas abas · prova: C-15
-- [ ] **T10** Ajustes: velocidade padrão.
+- [x] **T10** Ajustes: velocidade padrão.
   · feito quando: salva sozinha e vale no Praticar · prova: C-16
 - [ ] **T11** E2E da fase 2 e capturas.
   · feito quando: CI do PR verde · prova: C-13 a C-19

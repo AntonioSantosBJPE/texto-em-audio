@@ -1,3 +1,5 @@
+import type { PlaybackRate } from './practice';
+
 export const LANGUAGES = ['en', 'es', 'fr', 'it', 'de', 'pt-BR'] as const;
 export type Language = (typeof LANGUAGES)[number];
 
@@ -16,6 +18,8 @@ export type Settings = {
   defaultTranslationLanguage: Language;
   dailyGoalMinutes: number;
   markOffsetMs: number;
+  // Com que velocidade o Praticar abre (D10 da 1.7).
+  defaultPlaybackRate: PlaybackRate;
 };
 
 // Valem enquanto a conta não tem linha em `user_settings`.
@@ -24,6 +28,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultTranslationLanguage: 'pt-BR',
   dailyGoalMinutes: 20,
   markOffsetMs: MARK_OFFSET_DEFAULT,
+  defaultPlaybackRate: 1,
 };
 
 export function isLanguage(value: unknown): value is Language {
