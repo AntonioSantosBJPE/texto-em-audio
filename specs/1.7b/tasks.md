@@ -1,0 +1,53 @@
+# 1.7b: tarefas
+
+Spec: [spec.md](spec.md). Implementador: Sonnet, um commit por tarefa, gate verde em cada um.
+Verificação: Sonnet em contexto novo, ao final.
+
+Para todos os agentes: testes com `VITEST_MAX_WORKERS=6 nice -n 19`, uma suíte por vez, sem carga artificial. E2E na máquina só
+dos arquivos das áreas mexidas (`.claude/rules/testing.md`). Nenhum comportamento muda: teste que precisa mudar além do nome ou
+da forma da API é sinal de defeito; pare e relate. Antes de mutar, commit ou cópia do arquivo.
+
+Situação: T00 escrita; T01 a T05 refeitas a partir do design técnico (ordem do `tasks.md`, sem dependência entre elas) e vão ao dono, com as decisões D1 a D6 da spec, antes do despacho.
+
+- [ ] **T00** Design técnico na spec: ler o código das áreas tocadas e escrever a seção, sem código.
+  · feito quando: o orquestrador revisou; decisão de arquitetura levada ao dono · prova: seção na spec
+- [ ] **T01** Motor: `openSession(id, { rate, pauseWhenHidden, restorePrior })`, `closeSession`, `setSessionRate`; snapshot
+  `marking` vira `session`. Marcação e Praticar passam as opções (spec, "Design técnico" 1). Antes de mexer: testes das
+  opções isoladas contra a API antiga (a, b, c da tabela 7), vistos passar.
+  · feito quando: sem `keepPlayingHidden`, `enterMarking`, `exitMarking` nem `setMarkingRate` em `src/`; um teste por opção;
+  `player-practice.test.ts:217-268` só mudou de nome · prova: C-01, C-02 (unitários do motor, e2e `player-*`, `praticar-audio`,
+  `marcacao-*`)
+- [ ] **T02** Teclado e casca: `src/shared/lib/use-focus-keys.ts` e `src/shared/components/focus/` (`FocusFrame`,
+  `FocusHeading`). Antes de mexer: `use-focus-keys.dom.test.tsx` contra os três hooks antigos.
+  · feito quando: somem `use-unravel-keys.ts`, `use-practice-keys.ts`, `use-marking-keys.ts`; `FocusFrame` fora de
+  `unravel-states.tsx`; Desvendar e Praticar usam `FocusHeading` · prova: C-01, C-03 (DOM do hook, e2e `desvendar-foco`,
+  `marcacao-foco`, `praticar`, `shell`)
+- [ ] **T03** Falha e esqueleto: `RetryButton`, `LoadFailure` com `actions`, `SkeletonBlock`/`SkeletonStatus`. Antes de mexer:
+  DOM de `RetryButton` (repasse de `ref`/`onFocus`).
+  · feito quando: `UnravelError` é `LoadFailure`; os 8 "Tentar de novo" usam `RetryButton`; `Block` só em `shared` · prova:
+  C-01, C-04 (DOM dos três componentes, e2e `*-falha`, `detalhe-estados`). Depende de D3.
+- [ ] **T04** Uma raiz por texto: `src/shared/lib/text-keys.ts`; `textKeys.detail` e `studyKeys.text` viram visões; salvar e
+  apagar invalidam por prefixo; `useRefreshOnDelivery` único no estudo. Antes de mexer: DOM de invalidação (salvar e apagar
+  atingem a visão de estudo). Depende de D1 e D6.
+  · feito quando: nenhuma chave `['texts','detail',…]` ou `['study','text',…]` escrita à mão; hook duplicado removido ·
+  prova: C-01, C-05
+- [ ] **T05** Servidor: `saveSettings` devolve `{ status }`; cliente converte `languages-conflict` em falha da fila. Antes de
+  mexer: DOM do conflito virando "Não foi possível salvar". Depende de D2.
+  · feito quando: nenhum `throw` de regra de negócio em `src/server` · prova: C-01, C-06 (`settings.db.test.ts`,
+  `settings-page.dom.test.tsx`)
+- [ ] **T06** Verificação (verifier) e conformance.
+
+## Checagens
+
+| Critério | Prova | Estado |
+|---|---|---|
+| C-01 | `pnpm gate:all`, e2e no CI, diff dos testes | pendente |
+| C-02 | busca, unitários do motor, `player-practice.test.ts`, e2e `praticar-audio` | pendente |
+| C-03 | busca, DOM e e2e de teclado | pendente |
+| C-04 | busca, DOM do componente, e2e de falha | pendente |
+| C-05 | busca, DOM/e2e de invalidação | pendente |
+| C-06 | busca, testes de banco por `status` | pendente |
+
+## Despachos
+
+- (vazio)
