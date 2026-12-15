@@ -16,7 +16,8 @@ O porquê está em `arquitetura.md` §1 e §4.
   edição), `ensureQueryData` nas outras; componente com `useSuspenseQuery`. Proibido buscar com
   `useEffect` + `useState`. Depois de salvar, invalide a consulta (otimista só em escutas e ajustes).
 - Chaves e opções de consulta ficam em `queries.ts` da feature. Uma entidade tem uma chave só; outra feature que lê a
-  mesma entidade não cria chave própria.
+  mesma entidade não cria chave própria. Chave de entidade lida por duas features mora em `shared/lib` (raiz da entidade e
+  uma visão por formato, como `text-keys.ts`); as features importam dali.
 - Formulários: TanStack Form + Zod, o mesmo esquema do servidor (§4).
 - `shared/ui` é só shadcn gerado pelo CLI: não edite. Peças nossas ficam em `shared/components`.
 - Antes de criar componente, hook ou regra, procure se já existe. A segunda cópia vira peça compartilhada na mesma tarefa;

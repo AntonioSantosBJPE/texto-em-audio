@@ -7,9 +7,9 @@ Para todos os agentes: testes com `VITEST_MAX_WORKERS=6 nice -n 19`, uma suíte 
 dos arquivos das áreas mexidas (`.claude/rules/testing.md`). Nenhum comportamento muda: teste que precisa mudar além do nome ou
 da forma da API é sinal de defeito; pare e relate. Antes de mutar, commit ou cópia do arquivo.
 
-Situação: T00 escrita; T01 a T05 refeitas a partir do design técnico (ordem do `tasks.md`, sem dependência entre elas) e vão ao dono, com as decisões D1 a D6 da spec, antes do despacho.
+Situação: T00 feita; D1 a D6 decididas pelo dono em 15/12/2026 (spec, "Decisões para o dono"). Plano aguardando o ok do dono.
 
-- [ ] **T00** Design técnico na spec: ler o código das áreas tocadas e escrever a seção, sem código.
+- [x] **T00** Design técnico na spec: ler o código das áreas tocadas e escrever a seção, sem código.
   · feito quando: o orquestrador revisou; decisão de arquitetura levada ao dono · prova: seção na spec
 - [ ] **T01** Motor: `openSession(id, { rate, pauseWhenHidden, restorePrior })`, `closeSession`, `setSessionRate`; snapshot
   `marking` vira `session`. Marcação e Praticar passam as opções (spec, "Design técnico" 1). Antes de mexer: testes das
@@ -25,14 +25,15 @@ Situação: T00 escrita; T01 a T05 refeitas a partir do design técnico (ordem d
 - [ ] **T03** Falha e esqueleto: `RetryButton`, `LoadFailure` com `actions`, `SkeletonBlock`/`SkeletonStatus`. Antes de mexer:
   DOM de `RetryButton` (repasse de `ref`/`onFocus`).
   · feito quando: `UnravelError` é `LoadFailure`; os 8 "Tentar de novo" usam `RetryButton`; `Block` só em `shared` · prova:
-  C-01, C-04 (DOM dos três componentes, e2e `*-falha`, `detalhe-estados`). Depende de D3.
+  C-01, C-04 (DOM dos três componentes, e2e `*-falha`, `detalhe-estados`). D3: zero mudança visível, o botão de Ajustes
+  mantém o tamanho de hoje.
 - [ ] **T04** Uma raiz por texto: `src/shared/lib/text-keys.ts`; `textKeys.detail` e `studyKeys.text` viram visões; salvar e
   apagar invalidam por prefixo; `useRefreshOnDelivery` único no estudo. Antes de mexer: DOM de invalidação (salvar e apagar
-  atingem a visão de estudo). Depende de D1 e D6.
+  atingem a visão de estudo). D1 e D6 aprovadas: regra e arquitetura já atualizadas.
   · feito quando: nenhuma chave `['texts','detail',…]` ou `['study','text',…]` escrita à mão; hook duplicado removido ·
   prova: C-01, C-05
 - [ ] **T05** Servidor: `saveSettings` devolve `{ status }`; cliente converte `languages-conflict` em falha da fila. Antes de
-  mexer: DOM do conflito virando "Não foi possível salvar". Depende de D2.
+  mexer: DOM do conflito virando "Não foi possível salvar". D2: leituras puras ficam sem `status`.
   · feito quando: nenhum `throw` de regra de negócio em `src/server` · prova: C-01, C-06 (`settings.db.test.ts`,
   `settings-page.dom.test.tsx`)
 - [ ] **T06** Verificação (verifier) e conformance.
@@ -50,4 +51,4 @@ Situação: T00 escrita; T01 a T05 refeitas a partir do design técnico (ordem d
 
 ## Despachos
 
-- (vazio)
+- 15/12 · T00 · implementer (Sonnet) · `55720b3` docs(1.7b): design técnico

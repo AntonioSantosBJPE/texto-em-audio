@@ -4,7 +4,7 @@ Porte: médio · Cumpre: arquitetura.md §1 (Pastas: peças de `shared/component
 compartilhada), §3 (Reprodução: motor único), §4 (Estado: cada estado num lugar; Dados do servidor: uma chave por entidade;
 Player) e §6 (Server functions) · Sem protótipo: nenhuma tela muda.
 
-Situação: rascunho; T00 (design técnico) escrito, aguardando revisão do orquestrador e decisões D1 a D6.
+Situação: design técnico revisado; D1 a D6 decididas pelo dono em 15/12/2026 (todas as recomendações). Plano aguardando o ok.
 
 ## Objetivo
 
@@ -27,13 +27,15 @@ testes existentes (unitário, DOM, banco e e2e) são a rede, e só mudam onde a 
   `enterMarking`. O Praticar deixa de se passar por marcação.
 - **R2 · Casca do modo foco e teclado:** a casca das telas de foco (Desvendar, Praticar, marcação, onde houver) e o teclado delas
   viram peças de `shared/components` (e hook em `shared`), sobre as guardas já unidas em `src/shared/lib/keys-blocked.ts`.
-- **R3 · Falha e esqueleto:** um componente de falha com "Tentar de novo" e um de esqueleto, em `shared/components`, no lugar das
-  ~8 variações. Texto, papel ARIA, foco e aparência ficam iguais aos de hoje em cada tela (onde as variações divergem, o design
-  técnico lista e escolhe a que já está no protótipo).
-- **R4 · Uma chave por texto:** o texto tem uma chave só no Query (hoje `['texts','detail',id]` e `['study','text',id]`). Como uma
-  feature não importa outra, a chave e as opções de um dado que duas features leem moram em `shared` (lugar exato no design técnico).
-- **R5 · Resultado do servidor:** toda server function devolve `{ status, ... }`; regra de negócio (não encontrado, outra conta,
-  conflito de `revision`, apagar com escuta) vira um `status`, nunca `throw`. Continuam como erro: sessão ausente (middleware
+- **R3 · Falha e esqueleto:** o botão "Tentar de novo" (`RetryButton`), o bloco de falha (`LoadFailure`) e o esqueleto viram peças
+  únicas em `shared/components`; cada barra de falha mantém a forma do protótipo (D3). Texto, papel ARIA, foco e aparência ficam
+  iguais aos de hoje em cada tela, inclusive o tamanho do botão em Ajustes (zero mudança visível).
+- **R4 · Uma chave por texto:** o texto tem uma raiz só no Query, `['text', id]`, com duas visões (`edit` e `study`), em
+  `src/shared/lib/text-keys.ts`; invalidar a raiz atinge as duas (D1). Chave de entidade lida por duas features mora em
+  `shared/lib` (exceção registrada em `.claude/rules/frontend.md` e `arquitetura.md` §1, com o ok do dono, D6).
+- **R5 · Resultado do servidor:** server function com resultado de regra de negócio (não encontrado, outra conta, conflito de
+  `revision`, apagar com escuta, idiomas iguais) devolve `{ status, ... }`, nunca `throw`; leitura pura (listas, `getSettings`,
+  `getPlayableAudios`) devolve o dado direto (D2). Continuam como erro: sessão ausente (middleware
   `authed`), entrada que o Zod recusa e falha de infraestrutura (banco, storage, rede).
 
 ## Design técnico (escrito na T00, revisado antes da T01)
@@ -286,6 +288,10 @@ A ordem é a do `tasks.md`; não há dependência entre elas (podem ir em qualqu
 
 ### 9. Decisões para o dono
 
+Decididas pelo dono em 15/12/2026: D1 a D6 conforme as propostas abaixo; em D3, zero mudança visível (o botão de Ajustes
+mantém o tamanho de hoje; a altura de toque fica para uma entrega de tela, pelo protótipo); em D5, sem divisão do motor.
+
+
 - **D1 · Onde mora a chave do texto e o que "uma chave" quer dizer.** Os formatos divergem (seção 4). Proposta: raiz
   `['text', id]` com duas visões (`edit`, `study`) em `src/shared/lib/text-keys.ts`, invalidando por prefixo. Pede decisão
   porque (a) "uma chave só" vira "uma raiz, duas visões"; (b) a regra `frontend.md` diz "chaves ficam em `queries.ts` da
@@ -321,9 +327,10 @@ A ordem é a do `tasks.md`; não há dependência entre elas (podem ir em qualqu
   (`player-practice.test.ts` e e2e `praticar-audio`).
 - **C-03** Casca e teclado: as telas de foco usam as peças de `shared`; não sobra cópia do teclado nem da casca nas features
   (busca no código); testes DOM e e2e de teclado das telas de foco seguem verdes.
-- **C-04** Falha e esqueleto: um componente de cada em `shared/components`, com teste DOM próprio (texto, papel, "Tentar de novo"
-  chama a nova tentativa e devolve o foco); nenhuma variação sobra nas features (busca no código); e2e de falha e demora verdes.
-- **C-05** Chave: o texto tem uma chave só (busca no código); salvar no cadastro, escutar no Praticar e apagar invalidam essa chave,
+- **C-04** Falha e esqueleto: `RetryButton`, `LoadFailure` (com `actions`) e o esqueleto em `shared/components`, com teste DOM
+  próprio (texto, papel, "Tentar de novo" chama a nova tentativa, repassa `ref` e foco); nenhum botão "Tentar de novo" nem bloco
+  de esqueleto copiado nas features (busca no código); nenhuma classe visual muda (diff); e2e de falha e demora verdes.
+- **C-05** Chave: o texto tem uma raiz só, `['text', id]` (busca no código: nenhuma chave de texto escrita à mão); salvar no cadastro, escutar no Praticar e apagar invalidam essa chave,
   e o Detalhe e o estudo mostram a versão nova (DOM ou e2e que já existem, ou um novo se nenhum cobre a troca de tela).
-- **C-06** Servidor: nenhuma server function lança erro de regra de negócio (busca no código e teste de banco por `status`); o
+- **C-06** Servidor: nenhuma server function lança erro de regra de negócio (o último, `updateSettings`, vira `status`) (busca no código e teste de banco por `status`); o
   cliente trata cada `status` como antes (as mesmas mensagens e telas).
