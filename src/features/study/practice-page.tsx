@@ -6,7 +6,7 @@ import { resolveVariantIndex, type StudyText, type StudyVariant, variantParam } 
 import { getPlayer } from '@/shared/audio/player';
 import { useStableCallback } from '@/shared/lib/use-stable-callback';
 import { getListenQueue } from '@/shared/listen/listen';
-import { useListenCount } from '@/shared/listen/use-listen-queue';
+import { useListenCount, useOnListenDelivered } from '@/shared/listen/use-listen-queue';
 import { DetailNotFound } from './detail-states';
 import { PlayFailure } from './play-failure';
 import { Dock, NoAudio, PartialNotice, PracticeTopBar, QueueNotice, Reading } from './practice-parts';
@@ -46,13 +46,9 @@ function useFollowSentence(scroller: RefObject<HTMLDivElement | null>, lit: numb
 // O servidor confirmou a escuta: a consulta do texto busca o total novo (o contador não desce enquanto isso, ver `useListenCount`).
 function useRefreshOnDelivery(textId: string) {
   const queryClient = useQueryClient();
-  useEffect(
-    () =>
-      getListenQueue()?.onDelivered((item) => {
-        if (item.textId === textId) void queryClient.invalidateQueries({ queryKey: studyKeys.text(textId) });
-      }),
-    [queryClient, textId],
-  );
+  useOnListenDelivered((item) => {
+    if (item.textId === textId) void queryClient.invalidateQueries({ queryKey: studyKeys.text(textId) });
+  });
 }
 
 function Session({

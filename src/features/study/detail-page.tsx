@@ -1,4 +1,4 @@
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -12,9 +12,11 @@ import { getPlayer } from '@/shared/audio/player';
 import { usePlayerState } from '@/shared/audio/use-player';
 import { cameFromList, entriesToList } from '@/shared/lib/history-state';
 import { LANGUAGE_LABELS } from '@/shared/lib/language-labels';
+import { useListenCount, useOnListenDelivered } from '@/shared/listen/use-listen-queue';
 import {
   BackLink,
   DetailHeader,
+  listenSplit,
   type Need,
   NotesCard,
   PhaseCard,
@@ -26,7 +28,7 @@ import {
 } from './detail-parts';
 import { DetailNotFound } from './detail-states';
 import { PlayFailure } from './play-failure';
-import { studyTextQueryOptions } from './queries';
+import { studyKeys, studyTextQueryOptions } from './queries';
 
 function needOf(variant: StudyVariant): Need | null {
   const reason = variantIncompleteReason(variant);
@@ -59,6 +61,12 @@ function StudyDetail({ text, variante }: { text: StudyText; variante: string | u
   const canonical = variant === undefined ? undefined : variantParam(ids, variant.id);
   const [picked, setPicked] = useState<string | null>(null);
   const player = usePlayerState();
+  const queryClient = useQueryClient();
+  // Uma escuta entregue enquanto o Detalhe está aberto (a fila reenvia em segundo plano): o total do servidor sobe.
+  useOnListenDelivered((item) => {
+    if (item.textId === text.id) void queryClient.invalidateQueries({ queryKey: studyKeys.text(text.id) });
+  });
+  const listenTotal = useListenCount(text.id, text.listens.total);
 
   // Valor estranho, variante apagada ou a primeira escrita por extenso: a URL passa a dizer o que a tela mostra.
   // Troca a entrada, sem empilhar, e guarda de onde se veio.
@@ -134,9 +142,19 @@ function StudyDetail({ text, variante }: { text: StudyText; variante: string | u
         </div>
       )}
       <aside className="mt-3.5 grid min-w-0 content-start gap-3.5 desk:col-start-2 desk:row-span-3 desk:row-start-1 desk:mt-0">
-        <PhaseCard phase={text.phase} textId={text.id} variante={canonical} need={need} />
+        <PhaseCard
+          phase={text.phase}
+          textId={text.id}
+          variante={canonical}
+          need={need}
+          canPractice={variant?.audioFileId != null}
+        />
         {variant !== undefined && variant.sentences.length > 0 && (
-          <Stats sentenceCount={variant.sentences.length} audioDurationMs={variant.audioDurationMs} />
+          <Stats
+            sentenceCount={variant.sentences.length}
+            audioDurationMs={variant.audioDurationMs}
+            listens={{ total: listenTotal, split: listenSplit(text.listens) }}
+          />
         )}
         {text.notes.trim() !== '' && <NotesCard notes={text.notes} />}
       </aside>

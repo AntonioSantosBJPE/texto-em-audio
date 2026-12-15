@@ -79,7 +79,12 @@ test.describe('C-04: cada estado do Detalhe, no navegador de verdade', () => {
     await expect(page.getByText('Falta o áudio.')).toBeVisible();
     await expect(cta(page, 'Começar a desvendar')).toBeVisible();
     await expect(page.getByText('Tradução 1.')).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Fase do texto' }).getByRole('button')).toHaveCount(0);
+    // O único botão da fase é o "Praticar" desligado, com o motivo (C-17).
+    const practice = page.getByRole('region', { name: 'Fase do texto' }).getByRole('button');
+    await expect(practice).toHaveCount(1);
+    await expect(practice).toHaveAccessibleName('Praticar');
+    await expect(practice).toHaveAttribute('aria-disabled', 'true');
+    await expect(practice).toHaveAccessibleDescription('Para praticar, envie o áudio.');
     await expect(page.getByRole('main').getByRole('button', { name: /Frase/ })).toHaveCount(0);
     await checkAxeAndScroll(page, 'sem áudio');
     await cta(page, 'Enviar áudio').click();

@@ -135,4 +135,7 @@ export type TextSummary = {
   archived: boolean;
   // ISO 8601.
   createdAt: string;
+  // Escutas do texto, somando as variantes, e o horário (ISO 8601) da mais recente; `null` sem escuta.
+  listens: number;
+  lastListenAt: string | null;
 };

@@ -26,6 +26,8 @@ export function summary(overrides: Partial<TextSummary> = {}): TextSummary {
     incompleteReason: null,
     archived: false,
     createdAt: '2026-01-01T00:00:00.000Z',
+    listens: 0,
+    lastListenAt: null,
     ...overrides,
   };
 }

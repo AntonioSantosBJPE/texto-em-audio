@@ -15,6 +15,7 @@ import { configurePlayer, getPlayer, resetPlayer } from '@/shared/audio/player';
 import { audio, createRig, type Rig, settle, variantId } from '@/shared/audio/player-test-kit';
 import { axeViolations } from '@/shared/lib/test/axe';
 import { deferred } from '@/shared/lib/test/deferred';
+import { configureListenQueue, getListenQueue, resetListenQueue } from '@/shared/listen/listen';
 
 const server = vi.hoisted(() => ({ getStudyText: vi.fn() }));
 vi.mock('@/features/study/study.server', () => server);
@@ -87,6 +88,7 @@ async function renderAt(url: string, first?: StudyTextResult | Promise<StudyText
         path: '/textos/$textId/desvendar',
         component: () => <p>Desvendar</p>,
       }),
+      createRoute({ getParentRoute: () => root, path: '/textos/$textId/praticar', component: () => <p>Praticar</p> }),
     ]),
     history: createMemoryHistory({ initialEntries: [url] }),
     context: { queryClient },
@@ -112,6 +114,132 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   resetPlayer();
+});
+
+const stat = (label: string) => screen.getByText(label, { selector: 'dt' }).nextElementSibling?.textContent;
+
+describe('C-13 e C-17: Praticar e o contador de escutas no Detalhe', () => {
+  it('"Praticar" abre a variante que está na tela, e a primeira sem `variante` na URL', async () => {
+    server.getStudyText.mockResolvedValue(found(study({ variants: [variant(1), variant(2)] })));
+    const second = variantId(2);
+    const { router, unmount } = await renderAt(`${base}?variante=${second}`);
+    expect(href('Praticar')).toBe(`${base}/praticar?variante=${second}`);
+    await userEvent.click(screen.getByRole('link', { name: 'Praticar' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`${base}/praticar`));
+    expect(router.state.location.search).toEqual({ variante: second });
+    unmount();
+    await renderAt(base);
+    expect(href('Praticar')).toBe(`${base}/praticar`);
+  });
+
+  it('sem áudio: "Praticar" desligado, com o motivo ligado a ele, e não leva a lugar nenhum', async () => {
+    const noAudio = variant(1, { audioFileId: null, audioDurationMs: null });
+    server.getStudyText.mockResolvedValue(found(study({ variants: [noAudio] })));
+    const { router } = await renderAt(base);
+    const button = screen.getByRole('button', { name: 'Praticar' });
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    const why = screen.getByText('Para praticar, envie o áudio.');
+    expect(button.getAttribute('aria-describedby')).toBe(why.id);
+    expect(screen.queryByRole('link', { name: 'Praticar' })).toBeNull();
+    await userEvent.click(button);
+    expect(router.state.location.pathname).toBe(base);
+  });
+
+  it('com áudio na variante aberta e sem na outra, o botão acompanha a aba', async () => {
+    const noAudio = variant(2, { audioFileId: null, audioDurationMs: null });
+    server.getStudyText.mockResolvedValue(found(study({ variants: [variant(1), noAudio] })));
+    await renderAt(base);
+    expect(screen.getByRole('link', { name: 'Praticar' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: /Variante 2/ }));
+    expect(await screen.findByRole('button', { name: 'Praticar' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Praticar' })).toBeNull();
+  });
+
+  it('zero escutas diz "0" e "escutas"; uma diz "escuta"; o total vem do servidor', async () => {
+    server.getStudyText.mockResolvedValue(found(study()));
+    await renderAt(base);
+    expect(stat('escutas')).toBe('0');
+    cleanup();
+    server.getStudyText.mockResolvedValue(
+      found(study({ listens: { total: 1, byPhase: [{ phase: 'new', count: 1 }] } })),
+    );
+    await renderAt(base);
+    expect(stat('escuta')).toBe('1');
+    cleanup();
+    server.getStudyText.mockResolvedValue(
+      found(study({ listens: { total: 23, byPhase: [{ phase: 'new', count: 23 }] } })),
+    );
+    await renderAt(base);
+    expect(stat('escutas')).toBe('23');
+  });
+
+  it('a divisão por fase só aparece com duas fases ou mais', async () => {
+    const one = { total: 23, byPhase: [{ phase: 'new' as const, count: 23 }] };
+    server.getStudyText.mockResolvedValue(found(study({ listens: one })));
+    await renderAt(base);
+    expect(screen.queryByText(/Novo: 23/)).toBeNull();
+    cleanup();
+    const two = {
+      total: 64,
+      byPhase: [
+        { phase: 'practicing' as const, count: 23 },
+        { phase: 'mastering' as const, count: 41 },
+      ],
+    };
+    server.getStudyText.mockResolvedValue(found(study({ listens: two })));
+    await renderAt(base);
+    expect(screen.getByText('Praticar: 23 · Dominar: 41')).toBeTruthy();
+    expect(stat('escutas')).toBe('64');
+  });
+
+  describe('escuta entregue com a tela aberta', () => {
+    beforeEach(() => {
+      window.localStorage.clear();
+      resetListenQueue();
+    });
+    afterEach(() => resetListenQueue());
+
+    it('o contador sobe na hora, e quando o servidor confirma a consulta do texto é buscada de novo', async () => {
+      const send = deferred<{ status: 'recorded' }>();
+      configureListenQueue(() => send.promise);
+      getListenQueue()?.signIn('usuario-1');
+      server.getStudyText.mockResolvedValue(
+        found(study({ listens: { total: 5, byPhase: [{ phase: 'new', count: 5 }] } })),
+      );
+      await renderAt(base);
+      expect(stat('escutas')).toBe('5');
+      const calls = server.getStudyText.mock.calls.length;
+      server.getStudyText.mockResolvedValue(
+        found(study({ listens: { total: 6, byPhase: [{ phase: 'new', count: 6 }] } })),
+      );
+
+      act(() => {
+        getListenQueue()?.enqueue({ textId: TEXT_ID, variantId: variantId(1) });
+      });
+      expect(stat('escutas')).toBe('6');
+      expect(server.getStudyText.mock.calls.length).toBe(calls);
+
+      await act(async () => {
+        send.resolve({ status: 'recorded' });
+        await settle();
+      });
+      await waitFor(() => expect(server.getStudyText.mock.calls.length).toBe(calls + 1));
+      await waitFor(() => expect(stat('escutas')).toBe('6'));
+    });
+
+    it('escuta de outro texto não busca este de novo', async () => {
+      configureListenQueue(async () => ({ status: 'recorded' }));
+      getListenQueue()?.signIn('usuario-1');
+      server.getStudyText.mockResolvedValue(found(study()));
+      await renderAt(base);
+      const calls = server.getStudyText.mock.calls.length;
+      await act(async () => {
+        getListenQueue()?.enqueue({ textId: '019f0000-0000-7000-8000-00000000bbbb', variantId: variantId(1) });
+        await settle();
+      });
+      expect(server.getStudyText.mock.calls.length).toBe(calls);
+    });
+  });
 });
 
 describe('C-04: cada estado do protótipo', () => {
@@ -169,7 +297,8 @@ describe('C-04: cada estado do protótipo', () => {
     expect(screen.getByText('Falta o áudio.')).toBeTruthy();
     expect(href('Enviar áudio')).toBe(`${base}/editar?passo=3`);
     expect(screen.getByRole('link', { name: 'Começar a desvendar' })).toBeTruthy();
-    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    // O único botão é o "Praticar" desligado: nenhuma frase é botão.
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Praticar']);
     expect(screen.getByText('–')).toBeTruthy();
   });
 
@@ -186,6 +315,7 @@ describe('C-04: cada estado do protótipo', () => {
     expect(screen.getByText('Falta marcar 2 de 3 frases.')).toBeTruthy();
     expect(search(href('Marcar frases'))).toEqual({ passo: '3', modo: 'marcar' });
     expect(screen.getByRole('link', { name: 'Começar a desvendar' })).toBeTruthy();
+    // O "Praticar" é um link nesta variante (tem áudio); só a frase marcada é botão.
     expect(screen.getAllByRole('button')).toHaveLength(1);
     expect(screen.getAllByText('sem tempo')).toHaveLength(2);
   });
@@ -281,7 +411,7 @@ describe('C-04: cada estado do protótipo', () => {
     const { container } = await renderAt(base);
     await screen.findByRole('heading', { level: 1 });
     const terms = [...container.querySelectorAll('dl dt')];
-    expect(terms.map((term) => term.textContent)).toEqual(['frases', 'de áudio']);
+    expect(terms.map((term) => term.textContent)).toEqual(['escutas', 'frases', 'de áudio']);
     for (const term of terms) expect(term.nextElementSibling?.tagName).toBe('DD');
   });
 

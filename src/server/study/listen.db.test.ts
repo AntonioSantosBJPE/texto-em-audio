@@ -5,7 +5,7 @@ import type { TextInput } from '@/domain/texts';
 import { newId } from '@/shared/lib/id';
 import { listen, textTable, textVariant, user } from '../db/schema';
 import { type TestDb, useTestDb } from '../db/test-db';
-import { deleteText, saveText } from '../texts/texts';
+import { deleteText, listTexts, saveText } from '../texts/texts';
 import { draft } from '../texts/texts.fixtures';
 import { recordListen } from './listen';
 import { readStudyText } from './study';
@@ -255,6 +255,54 @@ describe('gravar escuta (banco)', () => {
         listenedAt: NOW,
       });
       expect(await read(me, text.id)).toEqual({ total: 0, byPhase: [] });
+    });
+  });
+
+  describe('C-13: total e última escuta na lista', () => {
+    it('soma as variantes, traz a escuta mais recente e deixa zero e nulo sem escuta', async () => {
+      const second = draft().variants[0];
+      if (!second) throw new Error('sem variante');
+      const text = await save(
+        me,
+        draft({ title: 'Com escuta', variants: [...draft().variants, { ...second, label: 'Rápida' }] }),
+      );
+      const none = await save(me, draft({ title: 'Sem escuta' }));
+      const [a, b] = text.variants;
+      await recordListen(
+        getDb(),
+        me,
+        input(text.id, a?.id ?? '', { listenedAt: new Date('2026-12-14T09:00:00.000Z') }),
+        NOW,
+      );
+      await recordListen(
+        getDb(),
+        me,
+        input(text.id, b?.id ?? '', { listenedAt: new Date('2026-12-14T11:00:00.000Z') }),
+        NOW,
+      );
+      await recordListen(
+        getDb(),
+        me,
+        input(text.id, a?.id ?? '', { listenedAt: new Date('2026-12-14T10:00:00.000Z') }),
+        NOW,
+      );
+      const list = await listTexts(getDb(), me);
+      const pick = (id: string) => list.find((item) => item.id === id);
+      expect(pick(text.id)).toMatchObject({ listens: 3, lastListenAt: '2026-12-14T11:00:00.000Z' });
+      expect(pick(none.id)).toMatchObject({ listens: 0, lastListenAt: null });
+    });
+
+    it('escuta de outra conta apontando para o meu texto não entra', async () => {
+      const text = await save(me);
+      await getDb().insert(listen).values({
+        id: newId(),
+        userId: other,
+        textId: text.id,
+        phase: 'new',
+        source: 'study',
+        listenedAt: NOW,
+      });
+      expect(await listTexts(getDb(), me)).toMatchObject([{ listens: 0, lastListenAt: null }]);
     });
   });
 

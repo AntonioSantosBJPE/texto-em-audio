@@ -32,7 +32,7 @@ Situação: plano aprovado pelo dono em 14/12/2026; fase 1 em andamento.
 
 Autorizada pelo dono em 15/12/2026.
 
-- [ ] **T08** Detalhe: "Praticar" e contador. Lista: contador, "Estudados recentemente". Seed com escutas.
+- [x] **T08** Detalhe: "Praticar" e contador. Lista: contador, "Estudados recentemente". Seed com escutas.
   · feito quando: confere com o protótipo · prova: C-13, C-14, C-17
 - [ ] **T09** Apagar só sem escuta: servidor na transação, menu desligado com o motivo.
   · feito quando: banco e e2e de duas abas · prova: C-15

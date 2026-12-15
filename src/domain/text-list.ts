@@ -1,7 +1,7 @@
 import { clampSearch, isBlankSearch } from './text-search';
 import { PHASES, type Phase, type TextSummary } from './texts';
 
-export const TEXT_ORDERS = ['recent', 'number', 'title'] as const;
+export const TEXT_ORDERS = ['recent', 'studied', 'number', 'title'] as const;
 export type TextOrder = (typeof TEXT_ORDERS)[number];
 export const DEFAULT_ORDER: TextOrder = 'recent';
 
@@ -16,7 +16,11 @@ const PHASE_PARAMS: Record<Phase, string> = {
   mastering: 'dominando',
   done: 'concluido',
 };
-const ORDER_PARAMS: Record<Exclude<TextOrder, 'recent'>, string> = { number: 'numero', title: 'titulo' };
+const ORDER_PARAMS: Record<Exclude<TextOrder, 'recent'>, string> = {
+  studied: 'estudados',
+  number: 'numero',
+  title: 'titulo',
+};
 
 export type ListSearchParams = { busca?: string; fase?: string; tags?: string; ordem?: string };
 
@@ -87,8 +91,9 @@ export function filterTexts<T extends Filterable>(
 
 const titleCollator = new Intl.Collator('pt-BR', { sensitivity: 'base' });
 
-// Recentes: cadastro mais novo primeiro. Número: crescente. Título: A a Z sem diferenciar acento, empate pelo número.
-export function sortTexts<T extends Pick<TextSummary, 'number' | 'title'> & { createdAt: string }>(
+// Recentes: cadastro mais novo primeiro. Estudados recentemente: a escuta mais recente primeiro e, no fim, os sem escuta na
+// ordem de Recentes. Número: crescente. Título: A a Z sem diferenciar acento, empate pelo número.
+export function sortTexts<T extends Pick<TextSummary, 'number' | 'title' | 'lastListenAt'> & { createdAt: string }>(
   texts: readonly T[],
   order: TextOrder,
 ): T[] {
@@ -97,5 +102,15 @@ export function sortTexts<T extends Pick<TextSummary, 'number' | 'title'> & { cr
   if (order === 'title') {
     return sorted.sort((a, b) => titleCollator.compare(a.title, b.title) || a.number - b.number);
   }
-  return sorted.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.number - a.number);
+  const recent = (a: T, b: T) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.number - a.number;
+  if (order === 'studied') {
+    return sorted.sort((a, b) => {
+      if (a.lastListenAt === null || b.lastListenAt === null) {
+        if (a.lastListenAt === b.lastListenAt) return recent(a, b);
+        return a.lastListenAt === null ? 1 : -1;
+      }
+      return Date.parse(b.lastListenAt) - Date.parse(a.lastListenAt) || recent(a, b);
+    });
+  }
+  return sorted.sort(recent);
 }

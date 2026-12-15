@@ -8,12 +8,13 @@ import { NoticeRegion, useNotice } from '@/shared/components/notice-region';
 import { type DeleteTarget, DeleteTextDialog } from './delete-text-dialog';
 import { textsQueryOptions } from './queries';
 import type { CardActions } from './text-card';
-import { CardList, EmptyPanel, TITLE_ID, useFocusAfterLeave } from './text-list';
+import { CardList, EmptyPanel, TITLE_ID, useFocusAfterLeave, useRefreshOnDelivery } from './text-list';
 import { useTextActions } from './use-text-actions';
 
 // Os arquivados: a mesma lista, do cadastro mais novo para o mais antigo, sem busca nem filtros.
 export function ArchivedList() {
   const { data: all } = useSuspenseQuery(textsQueryOptions());
+  useRefreshOnDelivery();
   const archived = useMemo(
     () =>
       sortTexts(

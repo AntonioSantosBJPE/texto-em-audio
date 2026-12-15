@@ -768,7 +768,19 @@ describe('textos (banco)', () => {
       expect(list[0]).toMatchObject({ id: incomplete.id, sentenceCount: 1 });
       expect(Date.parse(list[0]?.createdAt ?? '')).not.toBeNaN();
       expect(Object.keys(list[0] ?? {}).sort()).toEqual(
-        ['archived', 'createdAt', 'id', 'incompleteReason', 'number', 'phase', 'sentenceCount', 'tags', 'title'].sort(),
+        [
+          'archived',
+          'createdAt',
+          'id',
+          'incompleteReason',
+          'lastListenAt',
+          'listens',
+          'number',
+          'phase',
+          'sentenceCount',
+          'tags',
+          'title',
+        ].sort(),
       );
     });
 

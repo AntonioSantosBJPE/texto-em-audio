@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, notExists, notInArray, type SQL, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, max, notExists, notInArray, type SQL, sql } from 'drizzle-orm';
 import { findTimingProblem, hasTimings } from '@/domain/marking';
 import { isLanguage, type Language } from '@/domain/settings';
 import { incompleteReason } from '@/domain/text-list';
@@ -15,7 +15,7 @@ import {
 import { newId } from '@/shared/lib/id';
 import { type AudioRef, audioOfVariantsLeaving, removeAudioFiles } from '../audio/audio';
 import type { Db } from '../db/client';
-import { audioFile, sentence, tag, textTable, textTag, textVariant } from '../db/schema';
+import { audioFile, listen, sentence, tag, textTable, textTag, textVariant } from '../db/schema';
 import { normalizeSql } from '../db/schema/search-normalize';
 import { readSettings } from '../settings/settings';
 import type { StorageAdapter } from '../storage/storage';
@@ -174,6 +174,12 @@ export async function listTexts(db: Executor, userId: string): Promise<TextSumma
             ),
           )
           .groupBy(sentence.variantId);
+  const listenRows = await db
+    .select({ textId: listen.textId, total: count(), last: max(listen.listenedAt) })
+    .from(listen)
+    .where(and(eq(listen.userId, userId), inArray(listen.textId, textIds)))
+    .groupBy(listen.textId);
+  const listensByText = new Map(listenRows.map((row) => [row.textId, row]));
   const countsByVariant = new Map(countRows.map((row) => [row.variantId, row]));
   const variantsByText = new Map<string, { sentenceCount: number; hasAudio: boolean; markedCount: number }[]>();
   for (const variant of variantRows) {
@@ -200,6 +206,8 @@ export async function listTexts(db: Executor, userId: string): Promise<TextSumma
       incompleteReason: incompleteReason(variants),
       archived: row.archivedAt !== null,
       createdAt: row.createdAt.toISOString(),
+      listens: listensByText.get(row.id)?.total ?? 0,
+      lastListenAt: listensByText.get(row.id)?.last?.toISOString() ?? null,
     };
   });
 }
