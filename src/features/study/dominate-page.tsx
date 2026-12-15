@@ -112,7 +112,7 @@ function Session({
         />
       )}
       <div className="grid flex-1 content-start desk:grid-cols-[1fr_340px] desk:grid-rows-[auto_1fr]">
-        <main className="flex flex-col items-center px-0 pt-1.5 pb-6 text-center desk:row-span-2 desk:justify-center desk:p-10">
+        <div className="flex flex-col items-center px-0 pt-1.5 pb-6 text-center desk:row-span-2 desk:justify-center desk:p-10">
           <DominateRing durationMs={durationMs} playing={session.playing} atEnd={repeat.done} />
           <RepeatDots mode={mode} run={repeat.run} done={repeat.done} />
           {repeat.done ? (
@@ -136,7 +136,7 @@ function Session({
               <KeyHints />
             </>
           )}
-        </main>
+        </div>
         <aside
           aria-label="Repetição"
           className="w-full desk:col-start-2 desk:row-start-1 desk:border-l desk:border-border desk:bg-card/50 desk:px-[22px] desk:pt-6"

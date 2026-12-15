@@ -194,6 +194,24 @@ async function runStep(page: Page, step: string, location: string) {
     await page.waitForTimeout(1500);
     return;
   }
+  if (step === '~dominar-fim') {
+    // Dominar: toca depressa até o "Pronto". No modo X minutos o relógio da página salta o tempo todo; a vez em curso termina sozinha.
+    await page.keyboard.press('+');
+    await page.keyboard.press('+');
+    await page.keyboard.press('+');
+    await page.getByRole('button', { name: 'Tocar', exact: true }).click();
+    if (page.url().includes('minutos=')) {
+      await page.waitForTimeout(800);
+      await page.clock.install({ time: new Date() });
+      await page.clock.fastForward('01:00:00');
+    }
+    await page
+      .getByRole('status')
+      .filter({ hasText: /^Pronto/ })
+      .waitFor({ timeout: 180_000 });
+    await page.waitForTimeout(800);
+    return;
+  }
   if (step === '~apagar-audio') {
     // O cartão já buscou a URL (o toque a encontra pronta): o título do áudio é conhecido quando ele some.
     await page.waitForTimeout(1500);
