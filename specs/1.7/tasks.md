@@ -71,3 +71,5 @@ Autorizada pelo dono em 15/12/2026.
 - 15/12: T08 a T11: `206bf17`, `900fa87`, `9ecceca`, `7df96b7`, CI verde. Alvos abaixo de 44 px de antes (casca, filtros, Ajustes) ficam fora; T12 ao verifier (Sonnet)
 - 15/12: T12: 1 bloqueio (corrida do apagar sem prova determinística) e 1 observação, corrigidos em `57cf7f4` e `cad5f49`;
   reverificado pelo orquestrador por mutação (3 de 3 caem sem a proteção). T13: conformance (Haiku) e percurso no build
+- 15/12: T13, correções ao implementer (Sonnet): `useAfter` em `src/shared/lib/use-after.ts` (`a4bc6c8`) e guarda de teclado em
+  `src/shared/lib/keys-blocked.ts` (`310548a`). Mini-player depois de sair do Praticar: causa não confirmada, sem correção (hipóteses no relatório)
