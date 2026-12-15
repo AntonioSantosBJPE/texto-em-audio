@@ -1,6 +1,6 @@
 # 1.8: tarefas
 
-Spec: [spec.md](spec.md). Implementador: Sonnet, um commit por tarefa, gate verde em cada um.
+Spec: [spec.md](spec.md) · Design: [design.md](design.md). Implementador: Sonnet, um commit por tarefa, gate verde em cada um.
 Verificação: Sonnet em contexto novo, ao fim de cada fase.
 
 Para todos os agentes: testes com `VITEST_MAX_WORKERS=6 nice -n 19`, uma suíte por vez, sem carga artificial. E2E na máquina só
@@ -10,8 +10,8 @@ defeito: reproduza e relate. Limite aceito entra em "Limites aceitos" da spec no
 
 Situação: protótipos e D1 a D19 aprovados em 15/12/2026. T00 feita e revisada. Plano e itens (2), (4), (5) e o texto do (9) aprovados pelo dono em 15/12/2026.
 
-- [x] **T00** Design técnico na spec: ler o código das áreas tocadas e escrever a seção, sem código.
-  · feito quando: o orquestrador revisou; decisão de arquitetura levada ao dono · prova: seção na spec
+- [x] **T00** Design técnico: ler o código das áreas tocadas e escrever o design (hoje em `design.md`), sem código.
+  · feito quando: o orquestrador revisou; decisão de arquitetura levada ao dono · prova: `design.md`
 
 ### Fase 1: mudança de fase e Detalhe
 
