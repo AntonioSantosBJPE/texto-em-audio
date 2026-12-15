@@ -4,7 +4,7 @@ Porte: médio · Cumpre: arquitetura.md §1 (Pastas: peças de `shared/component
 compartilhada), §3 (Reprodução: motor único), §4 (Estado: cada estado num lugar; Dados do servidor: uma chave por entidade;
 Player) e §6 (Server functions) · Sem protótipo: nenhuma tela muda.
 
-Situação: design técnico revisado; D1 a D6 decididas pelo dono em 15/12/2026 (todas as recomendações). Plano aprovado em 15/12/2026.
+Situação: design técnico revisado; D1 a D6 decididas pelo dono em 15/12/2026 (todas as recomendações). Plano aprovado em 15/12/2026. Entrega implementada e verificada em 15/12/2026.
 
 ## Objetivo
 

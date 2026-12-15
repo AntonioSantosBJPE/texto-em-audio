@@ -12,6 +12,14 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 
 ## Lições
 
+### 2026-12-15 · 1.7b · O design técnico achou defeitos que a leitura da tarefa não via
+
+- **Aconteceu:** a T00 mostrou que salvar não invalidava a visão de estudo e apagar a deixava no cache (só o `staleTime: 0` do
+  loader escondia), que a marcação ainda copiava a guarda do teclado e que o R5 cabia numa função só. O verificador não achou nada
+  que bloqueasse. No lote de correções, um `git checkout HEAD -- .` apagou trabalho não commitado, refeito e conferido.
+- **Mudar:** manter a T00 antes do código e o teste de lacuna antes de mexer. Nunca `git checkout` sobre a árvore com trabalho não
+  commitado (já está nas tarefas da 1.7); se repetir, vira regra em `testing.md`.
+
 ### 2026-12-15 · 1.7 · Limite aceito ficou só no nome do teste
 
 - **Aconteceu:** o mini-player com o áudio do Praticar ao sair foi aceito na fase 1 e ficou escrito só no nome de um e2e
