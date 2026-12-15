@@ -65,3 +65,4 @@ Situação: protótipos e D1 a D19 aprovados em 15/12/2026. T00 feita e revisada
 - 15/12/2026 · T00 · implementer (Sonnet) · `f913571`
 - 15/12/2026 · T01–T03 · implementer (Sonnet) · `f9613d1`, `bd628fa`, `b05ba36`
 - 15/12/2026 · T04 · verifier (Sonnet) + conformance (Haiku); correções: implementer (Sonnet) · `4b15ce7`
+- 15/12/2026 · T05–T08 · implementer (Sonnet) · `4338f23`, `d79faf8`, `2995f48`, `945fdb5`
