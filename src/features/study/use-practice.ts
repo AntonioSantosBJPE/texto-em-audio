@@ -1,19 +1,15 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { addPlayedSpan, EMPTY_PASS, type ListenPass, passCounts } from '@/domain/listen';
+import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import {
   currentSentenceIndex,
   firstTimedIndex,
   isTimed,
   neighborSentenceIndex,
   type PlaybackRate,
-  steppedRate,
 } from '@/domain/practice';
 import type { StudyVariant } from '@/domain/study';
 import { getPlayer } from '@/shared/audio/player';
-import { usePlayerState } from '@/shared/audio/use-player';
-import { useAfter } from '@/shared/lib/use-after';
 import { useStableCallback } from '@/shared/lib/use-stable-callback';
-import { BUSY_AFTER_MS } from './use-sentence-audio';
+import { useListenSession } from './use-listen-session';
 
 type Sentences = StudyVariant['sentences'];
 
@@ -46,31 +42,11 @@ type Options = {
 // A tela só pede (tocar, pular, repetir); o som vem do elemento do motor, único no app.
 export function usePractice({ variant, initialRate, onListen }: Options) {
   const sentences = variant.sentences;
-  const state = usePlayerState();
-  const [rate, setRateState] = useState<PlaybackRate>(initialRate);
+  const session = useListenSession({ variant, initialRate, onListen });
+  const { playing } = session;
   // A frase que se repete (ou `null`): ligar o laço pega a frase que toca; anterior, próxima e clique levam o laço junto.
   const [loopIndex, setLoopState] = useState<number | null>(null);
-  // A pessoa pediu para tocar: o "carregando" e o botão de pausa só valem depois do pedido, não na carga da sessão.
-  const [requested, setRequested] = useState(false);
   const loopRef = useRef<number | null>(null);
-  // O que tocou nesta passada, vindo do elemento de áudio (continua com a tela bloqueada); zera ao chegar ao fim.
-  const pass = useRef<ListenPass>(EMPTY_PASS);
-  useEffect(() => {
-    pass.current = EMPTY_PASS;
-    return getPlayer()?.subscribePlayed((event) => {
-      if (event.variantId === variant.id) pass.current = addPlayedSpan(pass.current, event.span, event.durationMs);
-    });
-  }, [variant.id]);
-  const rateRef = useRef(rate);
-
-  // Entra na sessão: carrega este áudio pausado, na velocidade inicial (o que tocava antes já foi pausado pela tela, que
-  // guarda o ponto). Sair para o som e deixa o áudio parado no começo.
-  useEffect(() => {
-    const player = getPlayer();
-    if (player === null) return;
-    player.openSession(variant.id, { rate: rateRef.current, pauseWhenHidden: false, restorePrior: true });
-    return () => player.closeSession();
-  }, [variant.id]);
 
   const position = () => getPlayer()?.getPositionMs() ?? 0;
   const timedAt = (index: number | null) => timedSentence(sentences, index);
@@ -84,11 +60,9 @@ export function usePractice({ variant, initialRate, onListen }: Options) {
     const player = getPlayer();
     if (player === null) return;
     if (player.getSnapshot().ended) {
-      setRequested(false);
+      session.requestEnded();
       // Passada completa: conta se cobriu o bastante, para e volta ao começo; a próxima parte do zero (D3, D15).
-      const counts = passCounts(pass.current, variant.audioDurationMs ?? 0);
-      pass.current = EMPTY_PASS;
-      if (counts) onListen();
+      session.completePass();
       player.seekTo(0);
       return;
     }
@@ -116,22 +90,13 @@ export function usePractice({ variant, initialRate, onListen }: Options) {
 
   // Toca da posição atual; com o laço ligado e a posição fora da frase, começa pela frase.
   const play = useStableCallback(() => {
-    const player = getPlayer();
-    if (player === null) return;
-    setRequested(true);
     const looping = timedAt(loopRef.current);
     let from = position();
     if (looping !== null && (from < looping.startMs || from >= looping.endMs)) from = looping.startMs;
-    player.playFrom(from, optionsFor(loopRef.current));
+    session.play(from, optionsFor(loopRef.current));
   });
 
-  const pause = useStableCallback(() => {
-    setRequested(false);
-    getPlayer()?.pause();
-  });
-
-  const playing = state.status === 'playing' || (requested && state.status === 'loading');
-  const toggle = useStableCallback(() => (playing ? pause() : play()));
+  const toggle = useStableCallback(() => (playing ? session.pause() : play()));
 
   // Pula para o início da frase. Tocando (ou pedindo `andPlay`, o clique), segue tocando dali; parado, só muda o ponto.
   const jumpTo = useStableCallback((index: number, andPlay: boolean) => {
@@ -140,8 +105,7 @@ export function usePractice({ variant, initialRate, onListen }: Options) {
     if (target === null || player === null) return;
     if (loopRef.current !== null) setLoop(index);
     if (andPlay || playing) {
-      setRequested(true);
-      player.playFrom(target.startMs, optionsFor(loopRef.current));
+      session.play(target.startMs, optionsFor(loopRef.current));
     } else {
       player.seekTo(target.startMs);
     }
@@ -166,37 +130,21 @@ export function usePractice({ variant, initialRate, onListen }: Options) {
     if (index !== null) setLoop(index);
   });
 
-  const changeRate = useStableCallback((value: PlaybackRate) => {
-    rateRef.current = value;
-    setRateState(value);
-    getPlayer()?.setSessionRate(value);
-  });
-  const stepRate = useStableCallback((direction: 1 | -1) => {
-    const to = steppedRate(rateRef.current, direction);
-    if (to !== null) changeRate(to);
-  });
-
-  // O áudio parou fora do pedido (outro app, fone): o botão volta a "tocar".
-  useEffect(() => {
-    if (state.status === 'paused' || state.status === 'failed' || state.status === 'missing') setRequested(false);
-  }, [state.status]);
-
-  const busy = useAfter(requested && state.status === 'loading', BUSY_AFTER_MS);
   return {
-    status: state.status,
+    status: session.status,
     playing,
-    busy,
-    failed: state.status === 'failed',
-    missing: state.status === 'missing',
-    rate,
+    busy: session.busy,
+    failed: session.failed,
+    missing: session.missing,
+    rate: session.rate,
     loopIndex,
     toggle,
     jumpTo,
     previous,
     next,
     toggleLoop,
-    changeRate,
-    stepRate,
-    retry: useCallback(() => getPlayer()?.retry(), []),
+    changeRate: session.changeRate,
+    stepRate: session.stepRate,
+    retry: session.retry,
   };
 }

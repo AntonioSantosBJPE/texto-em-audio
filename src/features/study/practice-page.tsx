@@ -10,8 +10,9 @@ import { useStableCallback } from '@/shared/lib/use-stable-callback';
 import { getListenQueue } from '@/shared/listen/listen';
 import { useListenCount } from '@/shared/listen/use-listen-queue';
 import { DetailNotFound } from './detail-states';
+import { ListenTopBar, NoAudio, QueueNotice } from './listen-parts';
 import { PlayFailure } from './play-failure';
-import { Dock, NoAudio, PartialNotice, PracticeTopBar, QueueNotice, Reading } from './practice-parts';
+import { Dock, PartialNotice, Reading } from './practice-parts';
 import { studyTextQueryOptions } from './queries';
 import { NoSentences } from './unravel-parts';
 import { useCurrentSentence, usePractice } from './use-practice';
@@ -91,7 +92,8 @@ function Session({
 
   return (
     <div data-practice="" className="flex h-dvh flex-col">
-      <PracticeTopBar
+      <ListenTopBar
+        mode="practice"
         textId={text.id}
         variante={variante}
         number={text.number}
@@ -166,7 +168,8 @@ function StudyPractice({ text, variante }: { text: StudyText; variante: string |
   if (variant.audioFileId === null || variant.audioDurationMs === null) {
     return (
       <div className="flex min-h-dvh flex-col">
-        <PracticeTopBar
+        <ListenTopBar
+          mode="practice"
           textId={text.id}
           variante={canonical}
           number={text.number}
@@ -175,7 +178,7 @@ function StudyPractice({ text, variante }: { text: StudyText; variante: string |
           variantLabel={variant.label}
           count={text.listens.total}
         />
-        <NoAudio textId={text.id} variante={canonical} />
+        <NoAudio textId={text.id} variante={canonical} message="Envie o áudio para praticar lendo e ouvindo." />
       </div>
     );
   }

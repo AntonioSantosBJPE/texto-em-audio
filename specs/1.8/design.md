@@ -149,6 +149,12 @@ usa):
 | `use-refresh-study-on-delivery.ts` | já compartilhado | sem mudança; o Dominar o chama | Detalhe, Praticar, Dominar |
 | `listenSplit` e `PHASE_ACTIVITY` | `detail-parts.tsx:199-211` | movem para `shared/lib/phases.ts` como o campo `activity` de `PHASE_INFO` (rótulo de ação: "Desvendar", "Praticar"…) e uma função `listenSplit`; passam a ter três usos (cartão, lateral do Dominar, histórico) | Detalhe, Dominar |
 
+**Ajustes feitos na T06 (desvios pequenos do desenho acima):** (a) `useListenSession` não devolve `toggle`: tocar depende
+de onde começar (o Praticar olha o laço, o Dominar a posição), então cada tela compõe `playing ? pause() : play(...)` com
+`play(fromMs, options)` e `pause()` da sessão; (b) o terceiro link do `ModeSwitch` (Dominar) entra na T07, junto com a rota:
+sem a rota o link exigiria um cast, e os testes do Praticar afirmam hoje dois links no seletor (a T06 não muda asserção). Na T06
+o `ModeSwitch` só passa a aceitar `StudyMode`.
+
 O `usePractice` passa a chamar `useListenSession` e fica só com o que é do Praticar: laço, frase, `jumpTo`, `step`. **Mesma
 conduta**: o fim do áudio continua passando por `reached` (`use-practice.ts:83-97`), que agora chama `completePass()` e depois
 `seekTo(0)`. A extração é a primeira tarefa da fase 2, sozinha, com os testes do Praticar como rede (DOM `textos.$textId.praticar.dom.test.tsx`,

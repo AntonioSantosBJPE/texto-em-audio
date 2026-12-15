@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router';
+import type { StudyMode } from '@/domain/phase';
 import { cn } from '@/shared/lib/utils';
 
 const BASE =
@@ -13,7 +14,7 @@ export function ModeSwitch({
   variante,
   className,
 }: {
-  mode: 'unravel' | 'practice';
+  mode: StudyMode;
   textId: string;
   variante: string | undefined;
   className?: string;

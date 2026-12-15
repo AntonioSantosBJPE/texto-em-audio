@@ -36,7 +36,7 @@ Situação: protótipos e D1 a D19 aprovados em 15/12/2026. T00 feita e revisada
 
 - [x] **T05** `src/domain/repeat.ts` (design 3.1): limites, busca ↔ modo, passo, `PlayClock`, `afterPass`, textos de estado.
   · feito quando: unitários verdes e mutação de `repeat.ts` sem sobrevivente relevante · prova: C-09
-- [ ] **T06** Extração sem mudar o Praticar (design 3.2): `useListenSession`, `listen-parts.tsx` (`ListenCounter`, `SpeedMenu`,
+- [x] **T06** Extração sem mudar o Praticar (design 3.2): `useListenSession`, `listen-parts.tsx` (`ListenCounter`, `SpeedMenu`,
   `QueueNotice`, `NoAudio` com `message`, `ListenTopBar`), `ModeSwitch` com `StudyMode` e o link Dominar. Commit próprio.
   · feito quando: nenhum teste do Praticar muda de asserção; DOM e e2e `praticar*`, `ajustes-velocidade`, `player-practice`
   verdes · prova: rede do Praticar (C-14 da 1.7 em diante continuam)
