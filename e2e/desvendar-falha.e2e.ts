@@ -1,7 +1,7 @@
 import { login } from './support/auth';
 import { resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
-import { detailUrl, makeText } from './support/study';
+import { detailUrl, makeText, patchText } from './support/study';
 import {
   clearAudio,
   expectSentence,
@@ -33,6 +33,8 @@ test.describe('C-20: o texto falhando e demorando, no Desvendar', () => {
     consoleGuard.allow(FAILED);
     await login(page);
     const { id } = await makeText(page, 'Desvendar que falha', { sentences: 3 });
+    // Já em desvendar: o clique é só um link, e a falha provada é a do carregamento da tela.
+    await patchText('Desvendar que falha', { phase: 'unraveling' });
     await page.goto(detailUrl(id));
     await expect(page.getByRole('heading', { name: 'Desvendar que falha', level: 1 })).toBeVisible();
 
@@ -42,7 +44,7 @@ test.describe('C-20: o texto falhando e demorando, no Desvendar', () => {
       calls += 1;
       return calls === 1 ? route.continue() : route.abort('failed');
     });
-    await page.getByRole('link', { name: 'Começar a desvendar' }).click();
+    await page.getByRole('link', { name: 'Continuar desvendando' }).click();
     await expect(page.getByText('Não foi possível carregar o texto')).toBeVisible();
     await expect(page.getByRole('alert')).toContainText('Confira a conexão e tente de novo.');
     await expect(page.getByRole('link', { name: 'Voltar para Textos' })).toBeVisible();
@@ -60,6 +62,8 @@ test.describe('C-20: o texto falhando e demorando, no Desvendar', () => {
   test('demorando: o formato da tela ocupa o lugar do texto e, ao chegar, a frase aparece', async ({ page }) => {
     await login(page);
     const { id } = await makeText(page, 'Desvendar que demora', { sentences: 3 });
+    // Já em desvendar: o clique é só um link, e a falha provada é a do carregamento da tela.
+    await patchText('Desvendar que demora', { phase: 'unraveling' });
     await page.goto(detailUrl(id));
     await expect(page.getByRole('heading', { name: 'Desvendar que demora', level: 1 })).toBeVisible();
 
@@ -73,7 +77,7 @@ test.describe('C-20: o texto falhando e demorando, no Desvendar', () => {
       if (calls > 1) await gate;
       await route.continue().catch(() => undefined);
     });
-    await page.getByRole('link', { name: 'Começar a desvendar' }).click();
+    await page.getByRole('link', { name: 'Continuar desvendando' }).click();
     const loading = page.getByRole('status', { name: 'Carregando o texto' });
     await expect(loading).toBeVisible();
     await expect(page.getByRole('main')).not.toBeEmpty();

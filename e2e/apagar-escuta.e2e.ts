@@ -1,9 +1,18 @@
 import type { Page } from '@playwright/test';
 import { login } from './support/auth';
 import { axeViolations } from './support/axe';
-import { addListens, countArchived, countListens, countTexts, resetSettings, resetTexts } from './support/db';
+import {
+  addListens,
+  countArchived,
+  countListens,
+  countPhaseChanges,
+  countTexts,
+  resetSettings,
+  resetTexts,
+} from './support/db';
 import { expect, test } from './support/fixtures';
 import { expectReady, playBtn, practiceUrl } from './support/practice';
+import { detailUrl, makeText } from './support/study';
 import { createText } from './support/texts';
 import { CLIPS, TRACK_SOUND, unravelText } from './support/unravel';
 
@@ -77,6 +86,29 @@ test.describe('C-15: apagar só sem escuta', () => {
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Apagar em duas abas' })).toHaveCount(0);
     await expect.poll(countArchived).toBe(1);
+    expect(await countTexts()).toBe(1);
+  });
+
+  test('mudança de fase em outra aba com o diálogo aberto: o servidor recusa e o texto fica', async ({
+    page,
+    context,
+  }) => {
+    await login(page);
+    const { id } = await makeText(page, 'Apagar com fase', { sentences: 2 });
+    await page.goto('/textos');
+    await actions(page, 'Apagar com fase').click();
+    await page.getByRole('menuitem', { name: 'Apagar' }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toBeVisible();
+
+    const other = await context.newPage();
+    await other.goto(detailUrl(id));
+    await other.getByRole('button', { name: 'Começar a desvendar' }).click();
+    await expect(other).toHaveURL(new RegExp(`/textos/${id}/desvendar`));
+    await expect.poll(() => countPhaseChanges('Apagar com fase')).toBe(1);
+
+    await dialog.getByRole('button', { name: 'Apagar texto' }).click();
+    await expect(dialog.getByRole('alert')).toHaveText(REFUSED);
     expect(await countTexts()).toBe(1);
   });
 

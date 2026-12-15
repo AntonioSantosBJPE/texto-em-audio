@@ -99,3 +99,27 @@ export function historyEntries(changes: readonly PhaseChangeLike[], createdAt: s
   entries.push({ key: 'created', kind: 'created', phase: null, assessment: null, at: createdAt });
   return entries;
 }
+
+// O histórico mostra o dia no fuso padrão do app até a 1.9 trazer o do usuário; o mesmo no servidor e no navegador, para a
+// hidratação não divergir. O ano só aparece quando difere do atual.
+export const HISTORY_TIMEZONE = 'America/Recife';
+
+const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'] as const;
+
+function dayParts(iso: string) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: HISTORY_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date(iso));
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
+  return { year: get('year'), month: Number(get('month')), day: get('day') };
+}
+
+// "05 dez" ou "05 dez 2025".
+export function formatHistoryDate(iso: string, nowIso: string): string {
+  const at = dayParts(iso);
+  const sameYear = at.year === dayParts(nowIso).year;
+  return `${at.day} ${MONTHS[at.month - 1]}${sameYear ? '' : ` ${at.year}`}`;
+}

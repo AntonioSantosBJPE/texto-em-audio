@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   assessmentQuestion,
+  formatHistoryDate,
   historyEntries,
   isValidPhaseChange,
   nextPhase,
@@ -107,5 +108,19 @@ describe('C-01: histórico', () => {
 
   it('voltar de Concluído também é "voltou"', () => {
     expect(historyEntries([change('2', 'done', 'unraveling', 60)], 'x')[0]?.kind).toBe('back');
+  });
+});
+
+describe('histórico: data', () => {
+  it('dia e mês abreviado, sem ano no ano atual e com ano nos outros', () => {
+    expect(formatHistoryDate('2026-12-05T15:00:00.000Z', '2026-12-15T12:00:00.000Z')).toBe('05 dez');
+    expect(formatHistoryDate('2025-03-01T15:00:00.000Z', '2026-12-15T12:00:00.000Z')).toBe('01 mar 2025');
+  });
+
+  it('usa o dia do fuso do app, não o do UTC', () => {
+    // 01:00 UTC de 6 dez ainda é 5 dez à noite em Recife (UTC-3).
+    expect(formatHistoryDate('2026-12-06T01:00:00.000Z', '2026-12-15T12:00:00.000Z')).toBe('05 dez');
+    // 02:00 UTC de 1 jan de 2027 ainda é 31 dez de 2026 em Recife: sem ano em 2026.
+    expect(formatHistoryDate('2027-01-01T02:00:00.000Z', '2026-12-15T12:00:00.000Z')).toBe('31 dez');
   });
 });

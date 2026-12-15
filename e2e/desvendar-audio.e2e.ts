@@ -179,7 +179,7 @@ test.describe('C-15: entrar com outro áudio tocando', () => {
       .getByRole('link', { name: 'Textos', exact: true })
       .click();
     await page.getByRole('link', { name: 'Entrar no Desvendar' }).click();
-    await page.getByRole('link', { name: 'Começar a desvendar' }).click();
+    await page.getByRole('button', { name: 'Começar a desvendar' }).click();
     await expect(page.getByRole('heading', { name: 'Entrar no Desvendar', level: 1 })).toBeVisible();
 
     await expect.poll(async () => (await heard(page)).paused).toBe(true);

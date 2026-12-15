@@ -26,6 +26,7 @@ const TIMINGS: ([number, number] | null)[] = [
   [4200, 5700],
 ];
 const cta = (page: import('@playwright/test').Page, name: string) => page.getByRole('link', { name, exact: true });
+const start = (page: import('@playwright/test').Page) => page.getByRole('button', { name: 'Começar a desvendar' });
 
 test.describe('C-04: cada estado do Detalhe, no navegador de verdade', () => {
   test('texto completo, em fase de estudo: trilha, ação principal, frases e estatísticas; axe e 390 px', async ({
@@ -42,7 +43,7 @@ test.describe('C-04: cada estado do Detalhe, no navegador de verdade', () => {
       'Praticar',
     );
     await expect(cta(page, 'Desvendar')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Começar a desvendar' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Começar a desvendar' })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: /Frases · 3/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /Frase 1\./ })).toBeVisible();
     await expect(page.getByText('Tradução 2.')).toBeVisible();
@@ -55,7 +56,7 @@ test.describe('C-04: cada estado do Detalhe, no navegador de verdade', () => {
     const { id } = await makeText(page, 'Texto novo', { audio: true, timings: TIMINGS });
     await page.goto(detailUrl(id));
     await expect(page.getByRole('region', { name: 'Fase do texto' })).toContainText('Novo');
-    await expect(cta(page, 'Começar a desvendar')).toBeVisible();
+    await expect(start(page)).toBeVisible();
     await expect(page.getByRole('list', { name: 'Fases do estudo' }).locator('[aria-current=step]')).toHaveCount(0);
   });
 
@@ -77,14 +78,17 @@ test.describe('C-04: cada estado do Detalhe, no navegador de verdade', () => {
     const { id } = await makeText(page, 'Sem áudio');
     await page.goto(detailUrl(id));
     await expect(page.getByText('Falta o áudio.')).toBeVisible();
-    await expect(cta(page, 'Começar a desvendar')).toBeVisible();
+    await expect(start(page)).toBeVisible();
     await expect(page.getByText('Tradução 1.')).toBeVisible();
-    // O único botão da fase é o "Praticar" desligado, com o motivo (C-17).
-    const practice = page.getByRole('region', { name: 'Fase do texto' }).getByRole('button');
-    await expect(practice).toHaveCount(1);
-    await expect(practice).toHaveAccessibleName('Praticar');
+    // Praticar e Dominar ficam desligados, com o motivo (C-17).
+    const card = page.getByRole('region', { name: 'Fase do texto' });
+    const reason = 'Para praticar ou dominar, envie o áudio.';
+    const practice = card.getByRole('button', { name: 'Praticar', exact: true });
+    const master = card.getByRole('button', { name: 'Dominar', exact: true });
     await expect(practice).toHaveAttribute('aria-disabled', 'true');
-    await expect(practice).toHaveAccessibleDescription('Para praticar, envie o áudio.');
+    await expect(practice).toHaveAccessibleDescription(reason);
+    await expect(master).toHaveAttribute('aria-disabled', 'true');
+    await expect(master).toHaveAccessibleDescription(reason);
     await expect(page.getByRole('main').getByRole('button', { name: /Frase/ })).toHaveCount(0);
     await checkAxeAndScroll(page, 'sem áudio');
     await cta(page, 'Enviar áudio').click();
@@ -133,7 +137,7 @@ test.describe('C-04: cada estado do Detalhe, no navegador de verdade', () => {
     await page.goto(detailUrl(id));
     await expect(page.getByRole('heading', { name: 'Texto arquivado', level: 1 })).toBeVisible();
     await expect(page.getByText(/· arquivado/)).toBeVisible();
-    await expect(cta(page, 'Começar a desvendar')).toBeVisible();
+    await expect(start(page)).toBeVisible();
     await expect(page.getByRole('button', { name: /Frase 1\./ })).toBeVisible();
     await checkAxeAndScroll(page, 'arquivado');
   });

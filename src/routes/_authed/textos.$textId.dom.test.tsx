@@ -17,7 +17,7 @@ import { axeViolations } from '@/shared/lib/test/axe';
 import { deferred } from '@/shared/lib/test/deferred';
 import { configureListenQueue, getListenQueue, resetListenQueue } from '@/shared/listen/listen';
 
-const server = vi.hoisted(() => ({ getStudyText: vi.fn() }));
+const server = vi.hoisted(() => ({ getStudyText: vi.fn(), changeStudyPhase: vi.fn() }));
 vi.mock('@/features/study/study.server', () => server);
 const { Route: DetailRoute } = await import('./textos.$textId.index');
 
@@ -110,6 +110,7 @@ const search = (url: string) => Object.fromEntries(new URL(url, 'http://x').sear
 
 beforeEach(() => {
   server.getStudyText.mockReset();
+  server.changeStudyPhase.mockReset();
   rig = createRig([1, 2].map((n) => audio(variantId(n), { textId: TEXT_ID })));
   configurePlayer(rig.fetchPlayable, { ...rig.deps });
 });
@@ -138,12 +139,14 @@ describe('C-13 e C-17: Praticar e o contador de escutas no Detalhe', () => {
     const noAudio = variant(1, { audioFileId: null, audioDurationMs: null });
     server.getStudyText.mockResolvedValue(found(study({ variants: [noAudio] })));
     const { router } = await renderAt(base);
-    const button = screen.getByRole('button', { name: 'Praticar' });
-    expect(button.getAttribute('aria-disabled')).toBe('true');
-    const why = screen.getByText('Para praticar, envie o áudio.');
-    expect(button.getAttribute('aria-describedby')).toBe(why.id);
-    expect(screen.queryByRole('link', { name: 'Praticar' })).toBeNull();
-    await userEvent.click(button);
+    const why = screen.getByText('Para praticar ou dominar, envie o áudio.');
+    for (const name of ['Praticar', 'Dominar']) {
+      const button = screen.getByRole('button', { name });
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      expect(button.getAttribute('aria-describedby')).toBe(why.id);
+      expect(screen.queryByRole('link', { name })).toBeNull();
+    }
+    await userEvent.click(screen.getByRole('button', { name: 'Praticar' }));
     expect(router.state.location.pathname).toBe(base);
   });
 
@@ -245,27 +248,46 @@ describe('C-13 e C-17: Praticar e o contador de escutas no Detalhe', () => {
 });
 
 describe('C-04: cada estado do protótipo', () => {
-  it('texto novo: "Começar a desvendar" leva ao Desvendar; o botão não diz "Desvendar" sozinho', async () => {
+  it('texto novo: "Começar a desvendar" é botão (grava e abre o Desvendar), sem "Mudar de fase" e com os outros dois modos', async () => {
     server.getStudyText.mockResolvedValue(found(study()));
-    await renderAt(base);
+    server.changeStudyPhase.mockResolvedValue({ status: 'recorded' });
+    const { router } = await renderAt(base);
     expect(screen.getByRole('heading', { level: 1, name: 'A Rainy Saturday' })).toBeTruthy();
     expect(screen.getByText('Novo')).toBeTruthy();
-    expect(href('Começar a desvendar')).toBe(`${base}/desvendar`);
-    expect(screen.queryByRole('link', { name: 'Desvendar' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /desvendar/i })).toBeNull();
+    expect(href('Praticar')).toBe(`${base}/praticar`);
+    expect(href('Dominar')).toBe(`${base}/dominar`);
+    expect(screen.queryByRole('button', { name: 'Mudar de fase' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Começar a desvendar' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`${base}/desvendar`));
+    expect(server.changeStudyPhase).toHaveBeenCalledTimes(1);
+    expect(server.changeStudyPhase.mock.calls[0]?.[0].data).toMatchObject({
+      textId: TEXT_ID,
+      fromPhase: 'new',
+      toPhase: 'unraveling',
+      selfAssessment: null,
+    });
   });
 
   it.each([
-    ['unraveling', 'Desvendando'],
-    ['practicing', 'Praticando'],
-    ['mastering', 'Dominando'],
-    ['done', 'Concluído'],
-  ] as const)('fase %s: o selo diz "%s" e a ação principal é "Desvendar"', async (phase, label) => {
-    server.getStudyText.mockResolvedValue(found(study({ phase })));
-    await renderAt(base);
-    expect(screen.getAllByText(label).length).toBeGreaterThan(0);
-    expect(href('Desvendar')).toBe(`${base}/desvendar`);
-    expect(screen.queryByRole('link', { name: 'Começar a desvendar' })).toBeNull();
-  });
+    ['unraveling', 'Desvendando', 'Continuar desvendando', 'desvendar', ['Praticar', 'Dominar']],
+    ['practicing', 'Praticando', 'Continuar praticando', 'praticar', ['Desvendar', 'Dominar']],
+    ['mastering', 'Dominando', 'Continuar dominando', 'dominar', ['Desvendar', 'Praticar']],
+    ['done', 'Concluído', 'Ouvir no Dominar', 'dominar', ['Desvendar', 'Praticar']],
+  ] as const)(
+    'fase %s: selo "%s", ação principal "%s" e os outros dois modos, com "Mudar de fase"',
+    async (phase, label, action, route, others) => {
+      server.getStudyText.mockResolvedValue(found(study({ phase })));
+      await renderAt(base);
+      expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+      expect(href(action)).toBe(`${base}/${route}`);
+      const card = within(screen.getByRole('region', { name: 'Fase do texto' }));
+      const modeLinks = card.getAllByRole('link').map((link) => link.textContent);
+      expect(modeLinks).toEqual([action, ...others]);
+      expect(card.getByRole('button', { name: 'Mudar de fase' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Começar a desvendar' })).toBeNull();
+    },
+  );
 
   it('a trilha marca a fase atual e as anteriores como feitas', async () => {
     server.getStudyText.mockResolvedValue(found(study({ phase: 'practicing' })));
@@ -298,9 +320,13 @@ describe('C-04: cada estado do protótipo', () => {
     await renderAt(base);
     expect(screen.getByText('Falta o áudio.')).toBeTruthy();
     expect(href('Enviar áudio')).toBe(`${base}/editar?passo=3`);
-    expect(screen.getByRole('link', { name: 'Começar a desvendar' })).toBeTruthy();
-    // O único botão é o "Praticar" desligado: nenhuma frase é botão.
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Praticar']);
+    expect(screen.getByRole('button', { name: 'Começar a desvendar' })).toBeTruthy();
+    // Os botões são só o "Começar" e os dois modos desligados: nenhuma frase é botão.
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Começar a desvendar',
+      'Praticar',
+      'Dominar',
+    ]);
     expect(screen.getByText('–')).toBeTruthy();
   });
 
@@ -316,9 +342,9 @@ describe('C-04: cada estado do protótipo', () => {
     await renderAt(base);
     expect(screen.getByText('Falta marcar 2 de 3 frases.')).toBeTruthy();
     expect(search(href('Marcar frases'))).toEqual({ passo: '3', modo: 'marcar' });
-    expect(screen.getByRole('link', { name: 'Começar a desvendar' })).toBeTruthy();
-    // O "Praticar" é um link nesta variante (tem áudio); só a frase marcada é botão.
-    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Começar a desvendar' })).toBeTruthy();
+    // "Praticar" e "Dominar" são links nesta variante (tem áudio); só o "Começar" e a frase marcada são botões.
+    expect(screen.getAllByRole('button')).toHaveLength(2);
     expect(screen.getAllByText('sem tempo')).toHaveLength(2);
   });
 
@@ -668,7 +694,8 @@ describe('C-09: "Textos" no topo', () => {
     await act(async () => {
       await router.navigate({ to: '/textos/$textId', params: { textId: TEXT_ID }, state: { fromList: true } } as never);
     });
-    await userEvent.click(await screen.findByRole('link', { name: 'Começar a desvendar' }));
+    server.changeStudyPhase.mockResolvedValue({ status: 'recorded' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Começar a desvendar' }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`${base}/desvendar`));
     expect(router.state.location.state).toMatchObject({ fromList: true, listHops: 1 });
   });
@@ -742,5 +769,307 @@ describe('C-09: "Textos" no topo', () => {
     await userEvent.click(screen.getByRole('link', { name: 'Textos' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/textos'));
     expect(router.state.location.search).toEqual({ busca: 'chuva' });
+  });
+});
+
+describe('C-05, C-07 e C-08: mudar de fase pelo painel', () => {
+  const openPanel = async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Mudar de fase' }));
+    return within(await screen.findByRole('dialog', { name: 'Mudar de fase' }));
+  };
+  const sent = () => server.changeStudyPhase.mock.calls.map((call) => call[0].data);
+
+  it('de Praticar abre com Dominar marcada, pergunta "lendo e ouvindo" e o botão espera a avaliação, com o motivo', async () => {
+    server.getStudyText.mockResolvedValue(found(study({ phase: 'practicing' })));
+    await renderAt(base);
+    const panel = await openPanel();
+    expect(panel.getByRole('button', { name: 'Dominar' }).getAttribute('aria-pressed')).toBe('true');
+    expect(panel.getByRole('button', { name: 'Desvendar' }).getAttribute('aria-pressed')).toBe('false');
+    expect(panel.getByRole('button', { name: 'Concluído' }).getAttribute('aria-pressed')).toBe('false');
+    // A fase atual e "Novo" não são destino.
+    expect(panel.queryByRole('button', { name: 'Praticar' })).toBeNull();
+    expect(panel.getByRole('heading', { name: 'Quanto você entende lendo e ouvindo?' })).toBeTruthy();
+    expect(panel.getAllByRole('radio').map((radio) => (radio as HTMLInputElement).checked)).toEqual([
+      false,
+      false,
+      false,
+    ]);
+    const submit = panel.getByRole('button', { name: 'Mudar para Dominar' });
+    expect(submit.getAttribute('aria-disabled')).toBe('true');
+    expect(submit.getAttribute('aria-describedby')).toBe(panel.getByText('Escolha quanto você entende.').id);
+    await userEvent.click(submit);
+    expect(server.changeStudyPhase).not.toHaveBeenCalled();
+    expect(panel.queryByText(/As escutas continuam/)).toBeNull();
+  });
+
+  it('grava com a avaliação, fecha, devolve o foco ao link e a tela mostra fase, ação e histórico novos sem recarregar', async () => {
+    server.getStudyText.mockResolvedValueOnce(found(study({ phase: 'practicing' })));
+    const { queryClient } = await renderAt(base);
+    server.changeStudyPhase.mockImplementationOnce(async () => {
+      server.getStudyText.mockResolvedValue(
+        found(
+          study({
+            phase: 'mastering',
+            phaseChanges: [
+              {
+                id: 'x',
+                fromPhase: 'practicing',
+                toPhase: 'mastering',
+                selfAssessment: 80,
+                changedAt: '2026-12-05T15:00:00.000Z',
+              },
+            ],
+          }),
+        ),
+      );
+      return { status: 'recorded' };
+    });
+    const panel = await openPanel();
+    await userEvent.click(panel.getByRole('radio', { name: /80%/ }));
+    await userEvent.click(panel.getByRole('button', { name: 'Mudar para Dominar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sent()).toHaveLength(1);
+    expect(sent()[0]).toMatchObject({
+      textId: TEXT_ID,
+      fromPhase: 'practicing',
+      toPhase: 'mastering',
+      selfAssessment: 80,
+    });
+    expect(await screen.findByRole('link', { name: 'Continuar dominando' })).toBeTruthy();
+    expect(screen.getAllByText('Dominando').length).toBeGreaterThan(0);
+    const history = within(screen.getByRole('region', { name: 'Histórico' }));
+    expect(history.getByText(/entendimento 80%/)).toBeTruthy();
+    expect(history.getByText('Cadastrado')).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Mudar de fase' }));
+    // A raiz do texto foi invalidada: a leitura de estudo foi refeita.
+    expect(queryClient.getQueryState(['text', TEXT_ID, 'study'])?.isInvalidated).toBe(false);
+    expect(server.getStudyText).toHaveBeenCalledTimes(2);
+  });
+
+  it('voltar de fase também pede a avaliação, pergunta "só ouvindo" e diz que as escutas continuam', async () => {
+    server.getStudyText.mockResolvedValue(found(study({ phase: 'mastering' })));
+    server.changeStudyPhase.mockResolvedValue({ status: 'recorded' });
+    await renderAt(base);
+    const panel = await openPanel();
+    expect(panel.getByRole('heading', { name: 'Quanto você entende só ouvindo?' })).toBeTruthy();
+    await userEvent.click(panel.getByRole('button', { name: 'Praticar' }));
+    const submit = panel.getByRole('button', { name: 'Voltar para Praticar' });
+    expect(submit.getAttribute('aria-disabled')).toBe('true');
+    expect(panel.getByText(/As escutas continuam/)).toBeTruthy();
+    await userEvent.click(panel.getByRole('radio', { name: /60%/ }));
+    await userEvent.click(submit);
+    await waitFor(() => expect(sent()).toHaveLength(1));
+    expect(sent()[0]).toMatchObject({ fromPhase: 'mastering', toPhase: 'practicing', selfAssessment: 60 });
+  });
+
+  it('de Concluído nada vem marcado: o botão diz "Mudar de fase" e pede a fase e a avaliação', async () => {
+    server.getStudyText.mockResolvedValue(found(study({ phase: 'done' })));
+    server.changeStudyPhase.mockResolvedValue({ status: 'recorded' });
+    await renderAt(base);
+    const panel = await openPanel();
+    for (const name of ['Desvendar', 'Praticar', 'Dominar']) {
+      expect(panel.getByRole('button', { name }).getAttribute('aria-pressed')).toBe('false');
+    }
+    expect(panel.queryByRole('button', { name: 'Concluído' })).toBeNull();
+    const submit = panel.getByRole('button', { name: 'Mudar de fase' });
+    expect(submit.getAttribute('aria-disabled')).toBe('true');
+    expect(panel.getByText('Escolha a fase e quanto você entende.')).toBeTruthy();
+    await userEvent.click(panel.getByRole('radio', { name: /95%/ }));
+    expect(panel.getByRole('button', { name: 'Mudar de fase' }).getAttribute('aria-disabled')).toBe('true');
+    await userEvent.click(panel.getByRole('button', { name: 'Dominar' }));
+    await userEvent.click(panel.getByRole('button', { name: 'Voltar para Dominar' }));
+    await waitFor(() => expect(sent()).toHaveLength(1));
+  });
+
+  it('o destino Concluído diz "Concluir texto"', async () => {
+    server.getStudyText.mockResolvedValue(found(study({ phase: 'mastering' })));
+    await renderAt(base);
+    const panel = await openPanel();
+    await userEvent.click(panel.getByRole('button', { name: 'Concluído' }));
+    expect(panel.getByRole('button', { name: 'Concluir texto' })).toBeTruthy();
+  });
+
+  it('cancelar fecha sem gravar, e reabrir recomeça a escolha', async () => {
+    server.getStudyText.mockResolvedValue(found(study({ phase: 'practicing' })));
+    await renderAt(base);
+    let panel = await openPanel();
+    await userEvent.click(panel.getByRole('radio', { name: /80%/ }));
+    await userEvent.click(panel.getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(server.changeStudyPhase).not.toHaveBeenCalled();
+    panel = await openPanel();
+    expect(panel.getAllByRole('radio').every((radio) => !(radio as HTMLInputElement).checked)).toBe(true);
+  });
+
+  describe('C-07: falha, reenvio e corrida', () => {
+    it('a falha mantém o painel e a escolha, e "Tentar de novo" reenvia o mesmo ID e fecha', async () => {
+      server.getStudyText.mockResolvedValue(found(study({ phase: 'practicing' })));
+      server.changeStudyPhase.mockRejectedValueOnce(new Error('rede')).mockResolvedValueOnce({ status: 'recorded' });
+      await renderAt(base);
+      const panel = await openPanel();
+      await userEvent.click(panel.getByRole('radio', { name: /80%/ }));
+      await userEvent.click(panel.getByRole('button', { name: 'Mudar para Dominar' }));
+      expect((await panel.findByRole('alert')).textContent).toContain(
+        'Não foi possível mudar a fase. Confira a conexão.',
+      );
+      expect((panel.getByRole('radio', { name: /80%/ }) as HTMLInputElement).checked).toBe(true);
+      expect(panel.getByRole('button', { name: 'Dominar' }).getAttribute('aria-pressed')).toBe('true');
+      await userEvent.click(panel.getByRole('button', { name: 'Tentar de novo' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(sent()).toHaveLength(2);
+      expect(sent()[1]?.id).toBe(sent()[0]?.id);
+    });
+
+    it('escolher outra avaliação depois da falha gera ID novo', async () => {
+      server.getStudyText.mockResolvedValue(found(study({ phase: 'practicing' })));
+      server.changeStudyPhase.mockRejectedValue(new Error('rede'));
+      await renderAt(base);
+      const panel = await openPanel();
+      await userEvent.click(panel.getByRole('radio', { name: /80%/ }));
+      await userEvent.click(panel.getByRole('button', { name: 'Mudar para Dominar' }));
+      await panel.findByRole('alert');
+      await userEvent.click(panel.getByRole('radio', { name: /95%/ }));
+      await userEvent.click(panel.getByRole('button', { name: 'Mudar para Dominar' }));
+      await waitFor(() => expect(sent()).toHaveLength(2));
+      expect(sent()[1]?.id).not.toBe(sent()[0]?.id);
+      expect(sent()[1]?.selfAssessment).toBe(95);
+    });
+
+    it('clique duplo envia uma vez só, com a primeira chamada pendente, e o painel não fecha por Esc enquanto grava', async () => {
+      server.getStudyText.mockResolvedValue(found(study({ phase: 'practicing' })));
+      const first = deferred<{ status: 'recorded' }>();
+      server.changeStudyPhase.mockImplementation(() => first.promise);
+      await renderAt(base);
+      const panel = await openPanel();
+      await userEvent.click(panel.getByRole('radio', { name: /80%/ }));
+      const submit = panel.getByRole('button', { name: 'Mudar para Dominar' });
+      await userEvent.click(submit);
+      await userEvent.click(submit);
+      await userEvent.keyboard('{Escape}');
+      expect(server.changeStudyPhase).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole('dialog')).toBeTruthy();
+      await act(async () => {
+        first.resolve({ status: 'recorded' });
+        await settle();
+      });
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(server.changeStudyPhase).toHaveBeenCalledTimes(1);
+    });
+
+    it('outra aba mudou antes: o painel fecha, o aviso diz isso e a tela mostra a fase atual', async () => {
+      server.getStudyText.mockResolvedValueOnce(found(study({ phase: 'unraveling' })));
+      await renderAt(base);
+      server.changeStudyPhase.mockImplementationOnce(async () => {
+        server.getStudyText.mockResolvedValue(found(study({ phase: 'practicing' })));
+        return { status: 'conflict', currentPhase: 'practicing' };
+      });
+      const panel = await openPanel();
+      await userEvent.click(panel.getByRole('radio', { name: /80%/ }));
+      await userEvent.click(panel.getByRole('button', { name: 'Mudar para Praticar' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect((await screen.findAllByText('A fase mudou em outra aba.')).length).toBeGreaterThan(0);
+      expect(await screen.findByRole('link', { name: 'Continuar praticando' })).toBeTruthy();
+    });
+  });
+
+  describe('"Começar a desvendar" sem rede ou com conflito', () => {
+    it('sem rede: fica no Detalhe, avisa com "Tentar de novo", e o reenvio usa o mesmo ID e abre o Desvendar', async () => {
+      server.getStudyText.mockResolvedValue(found(study()));
+      server.changeStudyPhase.mockRejectedValueOnce(new Error('rede')).mockResolvedValueOnce({ status: 'recorded' });
+      const { router } = await renderAt(base);
+      await userEvent.click(screen.getByRole('button', { name: 'Começar a desvendar' }));
+      expect((await screen.findAllByText('Não foi possível mudar a fase. Confira a conexão.')).length).toBeGreaterThan(
+        0,
+      );
+      expect(router.state.location.pathname).toBe(base);
+      await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+      await waitFor(() => expect(router.state.location.pathname).toBe(`${base}/desvendar`));
+      expect(sent()).toHaveLength(2);
+      expect(sent()[1]?.id).toBe(sent()[0]?.id);
+    });
+
+    it('outra aba já mudou: não navega, avisa e o cartão passa a mostrar a fase atual', async () => {
+      server.getStudyText.mockResolvedValueOnce(found(study()));
+      const { router } = await renderAt(base);
+      server.changeStudyPhase.mockImplementationOnce(async () => {
+        server.getStudyText.mockResolvedValue(found(study({ phase: 'practicing' })));
+        return { status: 'conflict', currentPhase: 'practicing' };
+      });
+      await userEvent.click(screen.getByRole('button', { name: 'Começar a desvendar' }));
+      expect((await screen.findAllByText('A fase mudou em outra aba.')).length).toBeGreaterThan(0);
+      expect(router.state.location.pathname).toBe(base);
+      expect(await screen.findByRole('link', { name: 'Continuar praticando' })).toBeTruthy();
+    });
+
+    it('clique duplo grava uma vez só', async () => {
+      server.getStudyText.mockResolvedValue(found(study()));
+      const first = deferred<{ status: 'recorded' }>();
+      server.changeStudyPhase.mockImplementation(() => first.promise);
+      const { router } = await renderAt(base);
+      const start = screen.getByRole('button', { name: 'Começar a desvendar' });
+      await userEvent.click(start);
+      await userEvent.click(start);
+      expect(server.changeStudyPhase).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        first.resolve({ status: 'recorded' });
+        await settle();
+      });
+      await waitFor(() => expect(router.state.location.pathname).toBe(`${base}/desvendar`));
+    });
+  });
+
+  describe('C-08: contador dividido e histórico', () => {
+    it('o histórico vem do mais novo ao mais velho, com "Voltou para", "Desvendar iniciado" e "Cadastrado" por último', async () => {
+      const change = (
+        id: string,
+        from: StudyText['phase'],
+        to: StudyText['phase'],
+        selfAssessment: 60 | 80 | 95 | null,
+        day: number,
+      ) => ({
+        id,
+        fromPhase: from,
+        toPhase: to,
+        selfAssessment,
+        changedAt: `2026-12-0${day}T15:00:00.000Z`,
+      });
+      server.getStudyText.mockResolvedValue(
+        found(
+          study({
+            phase: 'practicing',
+            createdAt: '2026-11-30T15:00:00.000Z',
+            phaseChanges: [
+              change('4', 'mastering', 'practicing', 60, 5),
+              change('3', 'practicing', 'mastering', 80, 4),
+              change('2', 'unraveling', 'practicing', 60, 3),
+              change('1', 'new', 'unraveling', null, 2),
+            ],
+          }),
+        ),
+      );
+      await renderAt(base);
+      const items = within(screen.getByRole('region', { name: 'Histórico' })).getAllByRole('listitem');
+      expect(items.map((item) => item.textContent)).toEqual([
+        'Voltou para Praticar · entendimento 60%05 dez',
+        'Dominar · entendimento 80%04 dez',
+        'Praticar · entendimento 60%03 dez',
+        'Desvendar iniciado02 dez',
+        'Cadastrado30 nov',
+      ]);
+    });
+
+    it('sem mudanças só há "Cadastrado"', async () => {
+      server.getStudyText.mockResolvedValue(found(study({ createdAt: '2026-12-01T15:00:00.000Z' })));
+      await renderAt(base);
+      const items = within(screen.getByRole('region', { name: 'Histórico' })).getAllByRole('listitem');
+      expect(items.map((item) => item.textContent)).toEqual(['Cadastrado01 dez']);
+    });
+  });
+
+  it('axe: o Detalhe com o painel aberto não tem violações', async () => {
+    server.getStudyText.mockResolvedValue(found(study({ phase: 'practicing' })));
+    await renderAt(base);
+    await openPanel();
+    expect(await axeViolations(document.body)).toEqual([]);
   });
 });

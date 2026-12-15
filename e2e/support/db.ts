@@ -160,3 +160,14 @@ export async function addPhaseChange(
     );
   });
 }
+
+export async function countPhaseChanges(title: string): Promise<number> {
+  return withClient(async (client, owner) => {
+    const result = await client.query(
+      `select count(*)::int as total from phase_change p join text t on t.id = p.text_id
+       where t.title = $1 and t.user_id = ${owner}`,
+      [title],
+    );
+    return result.rows[0].total;
+  });
+}

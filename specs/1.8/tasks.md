@@ -22,7 +22,7 @@ Situação: protótipos e D1 a D19 aprovados em 15/12/2026. T00 feita e revisada
   `recorded|conflict|not-found|rejected` e `lockUser`; `deleteText` → `has_history` (escuta ou mudança, mesma transação);
   `TextSummary.hasHistory`; `readStudyText` com histórico e `createdAt`; seed e apoio de e2e (`addPhaseChange`, `resetTexts`).
   · feito quando: testes de banco verdes, inclusive duas conexões e mutação do filtro de dono · prova: C-02, C-03 (banco), C-08 (banco)
-- [ ] **T03** Detalhe (design 3.6, protótipo "Entrega 1.8 · Detalhe"): `phase-card`, "Começar a desvendar" como botão que
+- [x] **T03** Detalhe (design 3.6, protótipo "Entrega 1.8 · Detalhe"): `phase-card`, "Começar a desvendar" como botão que
   grava e navega (falha e conflito no `NoticeRegion`), `phase-dialog` (painel no celular, diálogo no computador; de Concluído
   nada marcado), `use-phase-change` (mesmo ID no reenvio, clique duplo, resposta velha ignorada), `phase-history`, contador
   dividido, motivo novo do menu e do diálogo de apagar. E2E existentes afetados atualizados (lista no design 5).
@@ -50,8 +50,8 @@ Situação: protótipos e D1 a D19 aprovados em 15/12/2026. T00 feita e revisada
 | Critério | Prova | Estado |
 |---|---|---|
 | C-01 | `phase.test.ts` + mutação | feito |
-| C-02, C-03 | `phase-change.db.test.ts`, `texts*.db.test.ts`, `apagar-escuta.e2e.ts` | banco feito; e2e na T03 |
-| C-04 a C-08 | DOM do Detalhe e do painel; `fase-mudar`, `fase-comecar`, `fase-falha` e2e | pendente |
+| C-02, C-03 | `phase-change.db.test.ts`, `texts*.db.test.ts`, `apagar-escuta.e2e.ts` | feito (banco e e2e) |
+| C-04 a C-08 | DOM do Detalhe e do painel; `fase-mudar`, `fase-comecar`, `fase-falha` e2e | feito na T03 |
 | C-09 | `repeat.test.ts` + mutação | pendente |
 | C-10 a C-16 | `dominar*.e2e.ts`, `dominate-page.dom.test.tsx` | pendente |
 | C-17, C-18 | e2e de fechamento, axe, capturas | pendente |

@@ -25,13 +25,13 @@ const serverBodies = (page: Page) => {
 };
 
 test.describe('C-11: passar por todas as frases, terminar e ver de novo', () => {
-  test('do Detalhe ao fim e de volta à primeira, sem mudar a fase no banco', async ({ page }) => {
+  test('do Detalhe ao fim e de volta à primeira, e só o começo muda a fase', async ({ page }) => {
     await login(page);
     const { id } = await makeText(page, 'Percurso completo', { sentences: 4 });
     expect(await readPhase('Percurso completo')).toBe('new');
 
     await page.goto(detailUrl(id));
-    await page.getByRole('link', { name: 'Começar a desvendar' }).click();
+    await page.getByRole('button', { name: 'Começar a desvendar' }).click();
     // A primeira frase não leva `frase` na URL.
     await expect(page).toHaveURL(new RegExp(`/textos/${id}/desvendar$`));
     await expectSentence(page, 1);
@@ -51,8 +51,8 @@ test.describe('C-11: passar por todas as frases, terminar e ver de novo', () => 
     await page.getByRole('button', { name: 'Ver de novo' }).click();
     await expectSentence(page, 1);
     expect(search(page)).toEqual({});
-    // Terminar e rever não mexeram na fase: a mudança é manual (1.8).
-    expect(await readPhase('Percurso completo')).toBe('new');
+    // Só o "Começar a desvendar" mudou a fase; terminar e rever não mexeram mais (1.8).
+    expect(await readPhase('Percurso completo')).toBe('unraveling');
   });
 });
 
@@ -61,7 +61,7 @@ test.describe('C-12: a URL guarda a frase', () => {
     await login(page);
     const { id } = await makeText(page, 'URL da frase', { sentences: 4 });
     await page.goto(detailUrl(id));
-    await page.getByRole('link', { name: 'Começar a desvendar' }).click();
+    await page.getByRole('button', { name: 'Começar a desvendar' }).click();
     await next(page).click();
     await next(page).click();
     await expectSentence(page, 3);
@@ -147,7 +147,7 @@ test.describe('"Textos" depois do Desvendar', () => {
     await makeText(page, 'Outro texto', { sentences: 2 });
     await page.goto('/textos?busca=Origem');
     await page.getByRole('link', { name: 'Origem da lista' }).click();
-    await page.getByRole('link', { name: 'Começar a desvendar' }).click();
+    await page.getByRole('button', { name: 'Começar a desvendar' }).click();
     await next(page).click();
     await expectSentence(page, 2);
     await page.getByRole('link', { name: 'Voltar ao texto' }).click();
@@ -163,9 +163,9 @@ test.describe('"Textos" depois do Desvendar', () => {
     await makeText(page, 'Origem duas vezes', { sentences: 2 });
     await page.goto('/textos?busca=Origem');
     await page.getByRole('link', { name: 'Origem duas vezes' }).click();
-    await page.getByRole('link', { name: 'Começar a desvendar' }).click();
+    await page.getByRole('button', { name: 'Começar a desvendar' }).click();
     await page.getByRole('link', { name: 'Voltar ao texto' }).click();
-    await page.getByRole('link', { name: 'Começar a desvendar' }).click();
+    await page.getByRole('link', { name: 'Continuar desvendando' }).click();
     await next(page).click();
     await next(page).click();
     await page.getByRole('link', { name: 'Voltar ao texto' }).last().click();
