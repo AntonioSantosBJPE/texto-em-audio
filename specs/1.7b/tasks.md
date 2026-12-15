@@ -17,7 +17,7 @@ Situação: T00 feita; D1 a D6 decididas pelo dono em 15/12/2026 (spec, "Decisõ
   · feito quando: sem `keepPlayingHidden`, `enterMarking`, `exitMarking` nem `setMarkingRate` em `src/`; um teste por opção;
   `player-practice.test.ts:217-268` só mudou de nome · prova: C-01, C-02 (unitários do motor, e2e `player-*`, `praticar-audio`,
   `marcacao-*`)
-- [ ] **T02** Teclado e casca: `src/shared/lib/use-focus-keys.ts` e `src/shared/components/focus/` (`FocusFrame`,
+- [x] **T02** Teclado e casca: `src/shared/lib/use-focus-keys.ts` e `src/shared/components/focus/` (`FocusFrame`,
   `FocusHeading`). Antes de mexer: `use-focus-keys.dom.test.tsx` contra os três hooks antigos.
   · feito quando: somem `use-unravel-keys.ts`, `use-practice-keys.ts`, `use-marking-keys.ts`; `FocusFrame` fora de
   `unravel-states.tsx`; Desvendar e Praticar usam `FocusHeading` · prova: C-01, C-03 (DOM do hook, e2e `desvendar-foco`,

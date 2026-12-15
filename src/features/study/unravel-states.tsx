@@ -1,12 +1,7 @@
 import { Link, useRouter } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
+import { FocusFrame } from '@/shared/components/focus/focus-frame';
 import { cn } from '@/shared/lib/utils';
 import { Button, buttonVariants } from '@/shared/ui/button';
-
-// Em modo foco a casca não dá margem: os estados fora da tela de estudo trazem a deles.
-export function FocusFrame({ children }: { children: ReactNode }) {
-  return <div className="mx-auto w-full max-w-[640px] px-4 py-6 desk:py-10">{children}</div>;
-}
 
 function Block({ size }: { size: string }) {
   return <i className={`mb-2.5 block rounded-lg bg-muted ${size}`} />;

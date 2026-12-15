@@ -10,6 +10,8 @@ import {
   sentenceParam,
   variantParam,
 } from '@/domain/study';
+import { FocusFrame } from '@/shared/components/focus/focus-frame';
+import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { useStableCallback } from '@/shared/lib/use-stable-callback';
 import { DetailNotFound } from './detail-states';
 import { PlayFailure } from './play-failure';
@@ -25,9 +27,7 @@ import {
   TopBar,
 } from './unravel-parts';
 import { SentencePanel } from './unravel-sentence';
-import { FocusFrame } from './unravel-states';
 import { useScreenAudio, useSentenceAudio } from './use-sentence-audio';
-import { useUnravelKeys } from './use-unravel-keys';
 
 type FocusTarget = 'end' | 'listen';
 
@@ -119,7 +119,9 @@ function Session({
   const listen = useStableCallback(() => {
     if (!ended) audio.listen();
   });
-  useUnravelKeys({ listen, reveal: toggleReveal, previous, next });
+  // Espaço ouve onde quer que esteja o foco; `←` e `→` trocam de frase; `T` mostra ou esconde a tradução. O Enter fica com
+  // o botão focado (comportamento do navegador): aqui ele não é tocado.
+  useFocusKeys({ Space: listen, arrowleft: previous, arrowright: next, t: toggleReveal });
 
   function pick(to: number) {
     setSheetOpen(false);

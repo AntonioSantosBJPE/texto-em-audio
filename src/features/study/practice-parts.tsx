@@ -1,10 +1,11 @@
 import { Link, useLocation } from '@tanstack/react-router';
-import { ChevronLeft, Headphones, Pause, Play, Repeat, SkipBack, SkipForward } from 'lucide-react';
+import { Headphones, Pause, Play, Repeat, SkipBack, SkipForward } from 'lucide-react';
 import { type RefObject, useEffect, useRef } from 'react';
 import { formatRate, isTimed, PLAYBACK_RATES, type PlaybackRate, paragraphsOf, untimedCount } from '@/domain/practice';
 import type { StudySentence } from '@/domain/study';
 import { getPlayer } from '@/shared/audio/player';
 import { usePlayerPosition } from '@/shared/audio/use-player';
+import { FocusHeading } from '@/shared/components/focus/focus-heading';
 import { formatDuration } from '@/shared/lib/format-duration';
 import { originState } from '@/shared/lib/history-state';
 import { useCssVar } from '@/shared/lib/use-css-var';
@@ -61,30 +62,17 @@ export function PracticeTopBar({
   variantLabel: string;
   count: number;
 }) {
-  const origin = originState(useLocation({ select: (location) => location.state }));
   return (
     <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 border-b border-border bg-card py-1.5 pr-3 pl-2 desk:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] desk:gap-4 desk:px-[22px] desk:py-3.5">
-      <div className="flex min-w-0 items-center gap-2">
-        <Link
-          to="/textos/$textId"
-          params={{ textId }}
-          search={{ variante }}
-          state={origin}
-          aria-label="Voltar ao texto"
-          className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'size-11 shrink-0')}
-        >
-          <ChevronLeft aria-hidden />
-        </Link>
-        <div className="flex min-w-0 flex-col">
-          <small className="block truncate font-mono text-[10.5px] font-medium text-muted-foreground uppercase desk:text-[11px]">
-            #{String(number).padStart(3, '0')}
-            {variantLabel === '' ? '' : ` · ${variantLabel}`}
-          </small>
-          <h1 lang={language} className="m-0 truncate font-read text-[15px] leading-tight font-medium desk:text-[17px]">
-            {title}
-          </h1>
-        </div>
-      </div>
+      <FocusHeading
+        textId={textId}
+        variante={variante}
+        number={number}
+        title={title}
+        language={language}
+        layout="stacked"
+        label={variantLabel === '' ? null : variantLabel}
+      />
       <div className="justify-self-end desk:order-last">
         <ListenCounter count={count} />
       </div>

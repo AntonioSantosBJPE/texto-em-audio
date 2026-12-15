@@ -4,6 +4,8 @@ import { type RefObject, useEffect, useMemo, useRef } from 'react';
 import { firstTimedIndex } from '@/domain/practice';
 import { resolveVariantIndex, type StudyText, type StudyVariant, variantParam } from '@/domain/study';
 import { getPlayer } from '@/shared/audio/player';
+import { FocusFrame } from '@/shared/components/focus/focus-frame';
+import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { useStableCallback } from '@/shared/lib/use-stable-callback';
 import { getListenQueue } from '@/shared/listen/listen';
 import { useListenCount, useOnListenDelivered } from '@/shared/listen/use-listen-queue';
@@ -12,9 +14,7 @@ import { PlayFailure } from './play-failure';
 import { Dock, NoAudio, PartialNotice, PracticeTopBar, QueueNotice, Reading } from './practice-parts';
 import { studyKeys, studyTextQueryOptions } from './queries';
 import { NoSentences } from './unravel-parts';
-import { FocusFrame } from './unravel-states';
 import { useCurrentSentence, usePractice } from './use-practice';
-import { usePracticeKeys } from './use-practice-keys';
 import { useScreenAudio } from './use-sentence-audio';
 
 // A rolagem da mão tem a vez: depois dela a tela deixa de seguir a frase por este tempo.
@@ -76,14 +76,20 @@ function Session({
 
   const slower = useStableCallback(() => practice.stepRate(-1));
   const faster = useStableCallback(() => practice.stepRate(1));
-  usePracticeKeys({
-    toggle: practice.toggle,
-    previous: practice.previous,
-    next: practice.next,
-    loop: practice.toggleLoop,
-    slower,
-    faster,
-  });
+  // Espaço toca e pausa onde quer que esteja o foco; Enter fica com o botão focado. A lista de velocidade aberta também
+  // barra as teclas. `+` pede Shift no teclado comum; `=` é a mesma tecla sem ele.
+  useFocusKeys(
+    {
+      Space: practice.toggle,
+      arrowleft: practice.previous,
+      arrowright: practice.next,
+      r: practice.toggleLoop,
+      '-': slower,
+      '+': faster,
+      '=': faster,
+    },
+    { extraBlockSelector: '[role="menu"]' },
+  );
   const pick = useStableCallback((index: number) => practice.jumpTo(index, true));
   const retry = useStableCallback(() => {
     practice.retry();

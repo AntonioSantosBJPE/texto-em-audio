@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { VariantAudio } from '@/domain/audio';
 import { currentGap, isMarked, markedCount } from '@/domain/marking';
 import { formatTenths } from '@/shared/lib/format-duration';
+import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { useIsPhone } from '@/shared/lib/use-phone';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
@@ -14,7 +15,6 @@ import { MarkStrip, MarkWave } from './marking-wave';
 import { RestartDialog } from './restart-dialog';
 import { useFineActions } from './use-fine-actions';
 import { focusMain, MARK_MAIN_ID, useMarkingSession } from './use-marking';
-import { useMarkingKeys } from './use-marking-keys';
 import { type SaveStatus, STATUS_LABELS, type useTextEditor } from './use-text-editor';
 
 type Editor = ReturnType<typeof useTextEditor>;
@@ -106,7 +106,8 @@ export function MarkingScreen(props: MarkingScreenProps) {
     return ok;
   };
   const session = useMarkingSession({ editor, variantKey, variantId, durationMs, offsetMs, onSave: saveAndLeave });
-  useMarkingKeys({ main: session.main, undo: session.undo });
+  // Espaço faz o mesmo que o botão principal; Z desfaz.
+  useFocusKeys({ Space: session.main, z: session.undo });
   const sentences = variant?.sentences ?? [];
   const fine = useFineActions(editor, variant ?? emptyVariant(variantKey), durationMs);
 
