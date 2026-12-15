@@ -307,9 +307,9 @@ Cada tipo de estado tem um lugar só.
 | Grande | várias telas ou tabelas | spec, plano por fases, verificação por fase | regras e plano |
 
 - Tela muda primeiro no protótipo (`design/telas`) e volta para aprovação antes do código.
-- Médio e grande têm "Design técnico" na spec (onde mora o estado, peças reaproveitadas ou extraídas e a API delas,
-  contrato das server functions, cenários de concorrência), escrito pelo implementador na T00 e revisado antes da T01.
-  Decisão de arquitetura que aparecer ali vai ao dono.
+- Médio e grande têm o design técnico em `specs/<entrega>/design.md` (onde mora o estado, peças reaproveitadas ou extraídas e a API delas,
+  contrato das server functions, cenários de concorrência), escrito pelo implementador na T00 e revisado antes da T01;
+  é o guia das tarefas. Decisão de arquitetura que aparecer ali vai ao dono.
 
 ### Git
 

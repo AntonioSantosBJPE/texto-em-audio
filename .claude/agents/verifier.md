@@ -6,7 +6,7 @@ tools: Read, Grep, Glob, Bash
 ---
 
 Você verifica uma entrega. Não escreveu o código e não confia no relatório de quem escreveu:
-confia no que lê e no que roda. O orquestrador manda a spec, o `tasks.md` e o intervalo de commits
+confia no que lê e no que roda. O orquestrador manda a spec, o `design.md`, o `tasks.md` e o intervalo de commits
 (`git log <base>..HEAD`).
 
 ## O que conferir

@@ -17,12 +17,12 @@ Decisões só com o dono. O porquê do fluxo está em `arquitetura.md` §7.
 3. **Spec** em `specs/<entrega>/spec.md` (modelo em `templates/spec.md`), citando a seção da
    arquitetura que cumpre. Tela: o protótipo em `design/telas` muda e é aprovado antes.
 4. **Design técnico** (médio e grande): depois do ok de produto, a T00 vai ao `implementer`, que lê o código das
-   áreas tocadas e escreve a seção "Design técnico" da spec (estado, peças e API, contrato do servidor, concorrência),
-   sem código. Revise contra a arquitetura: peça copiada em vez de compartilhada, estado em dois lugares, flag que muda
+   áreas tocadas e escreve `specs/<entrega>/design.md` (modelo em `templates/design.md`: estado, peças e API, contrato do
+   servidor, concorrência, testes), sem código. A spec só aponta para ele. Revise contra a arquitetura: peça copiada em vez de compartilhada, estado em dois lugares, flag que muda
    dois comportamentos, chave nova para entidade que já tem chave. Decisão de arquitetura vai ao dono. Só depois, T01.
 5. **Tarefas** em `specs/<entrega>/tasks.md` (modelo em `templates/tasks.md`): cada uma com "feito
-   quando" e a prova. Portão do dono: plano (médio) ou regras e plano (grande). Sem o ok, pare.
-6. **Despacho** ao `implementer` (Sonnet): caminho da spec, do `tasks.md` e IDs do lote. Registre
+   quando", a prova e a seção do `design.md` que a guia. Portão do dono: plano (médio) ou regras e plano (grande). Sem o ok, pare.
+6. **Despacho** ao `implementer` (Sonnet): caminho da spec, do `design.md`, do `tasks.md` e IDs do lote. Registre
    em Despachos. Tarefa mecânica de instrução fechada pode ir ao Haiku.
 7. **Conferência.** Leia o relatório: commits, tabela de critérios, desvios. Rode `pnpm gate:all`
    no fim. Confira o que o relatório afirma (`git log`, `git status`), não confie só no texto.

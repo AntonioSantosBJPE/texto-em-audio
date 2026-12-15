@@ -14,13 +14,9 @@ Porte: <pequeno|médio|grande> · Cumpre: arquitetura.md <seções>
 
 - <Decisão e o motivo curto; cite a seção da arquitetura quando houver.>
 
-## Design técnico (médio e grande; escrito na T00, revisado antes da T01)
+## Design técnico (médio e grande)
 
-- **Estado:** <o que é novo, onde mora (servidor, Query, URL, motor, localStorage, useState) e quem é o dono.>
-- **Peças:** <o que existe e será reaproveitado ou estendido, com a mudança de API; o que vira peça compartilhada.>
-- **Servidor:** <server functions novas: entrada, saída `{ status }` e estados; tabela e migração.>
-- **Concorrência:** <duas abas, voltar rápido, sair no meio, rede fora, resposta atrasada: o que o desenho garante.>
-- **Fora do desenho:** <o que fica como está e por quê.>
+Em [design.md](design.md), escrito na T00 e revisado antes da T01.
 
 ## Limites aceitos (registrados na verificação)
 
