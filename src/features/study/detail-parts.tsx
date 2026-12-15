@@ -1,7 +1,6 @@
 import { Link, useLocation } from '@tanstack/react-router';
 import { ChevronDown, ChevronLeft, ExternalLink, Pencil, Play, Volume2 } from 'lucide-react';
 import { type ReactNode, useId, useState } from 'react';
-import type { StudyListens } from '@/domain/study';
 import type { IncompleteReason } from '@/domain/text-list';
 import type { Phase } from '@/domain/texts';
 import { MarkdownNotes } from '@/shared/components/markdown-notes';
@@ -194,20 +193,6 @@ export function PhaseCard({
       {need !== null && need.kind !== 'sentences' && <NeedBox need={need} textId={textId} variante={variante} />}
     </section>
   );
-}
-
-const PHASE_ACTIVITY: Record<Phase, string> = {
-  new: 'Novo',
-  unraveling: 'Desvendar',
-  practicing: 'Praticar',
-  mastering: 'Dominar',
-  done: 'Concluído',
-};
-
-// "Praticar: 23 · Dominar: 41": só com escuta em mais de uma fase (D7).
-export function listenSplit(listens: StudyListens): string | null {
-  if (listens.byPhase.length < 2) return null;
-  return listens.byPhase.map((item) => `${PHASE_ACTIVITY[item.phase]}: ${item.count}`).join(' · ');
 }
 
 export function Stats({

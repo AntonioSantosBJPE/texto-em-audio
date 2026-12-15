@@ -12,11 +12,11 @@ import { getPlayer } from '@/shared/audio/player';
 import { usePlayerState } from '@/shared/audio/use-player';
 import { cameFromList, entriesToList } from '@/shared/lib/history-state';
 import { LANGUAGE_LABELS } from '@/shared/lib/language-labels';
+import { listenSplit } from '@/shared/lib/phases';
 import { useListenCount } from '@/shared/listen/use-listen-queue';
 import {
   BackLink,
   DetailHeader,
-  listenSplit,
   type Need,
   NotesCard,
   PhaseCard,

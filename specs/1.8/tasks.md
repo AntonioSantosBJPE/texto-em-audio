@@ -15,7 +15,7 @@ Situação: protótipos e D1 a D19 aprovados em 15/12/2026. T00 feita e revisada
 
 ### Fase 1: mudança de fase e Detalhe
 
-- [ ] **T01** `src/domain/phase.ts` (design 3.1): transições (de `new` só `unraveling`), avaliação, pergunta, modo e ação por
+- [x] **T01** `src/domain/phase.ts` (design 3.1): transições (de `new` só `unraveling`), avaliação, pergunta, modo e ação por
   fase, `historyEntries`. `shared/lib/phases.ts` ganha `activity` e `listenSplit` (saem de `detail-parts.tsx`).
   · feito quando: unitários verdes e mutação de `phase.ts` sem sobrevivente relevante · prova: C-01
 - [ ] **T02** Dados e servidor (design 2.1–2.5): tabela `phase_change` com CHECKs e migração; `changePhase` com
@@ -49,7 +49,7 @@ Situação: protótipos e D1 a D19 aprovados em 15/12/2026. T00 feita e revisada
 
 | Critério | Prova | Estado |
 |---|---|---|
-| C-01 | `phase.test.ts` + mutação | pendente |
+| C-01 | `phase.test.ts` + mutação | feito |
 | C-02, C-03 | `phase-change.db.test.ts`, `texts*.db.test.ts`, `apagar-escuta.e2e.ts` | pendente |
 | C-04 a C-08 | DOM do Detalhe e do painel; `fase-mudar`, `fase-comecar`, `fase-falha` e2e | pendente |
 | C-09 | `repeat.test.ts` + mutação | pendente |
