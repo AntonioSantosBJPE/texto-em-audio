@@ -103,7 +103,8 @@ i18n, RLS/multi-tenant, prova de plano de consulta, camadas por módulo de API.
 
 - `study_session`: `id`, `user_id`, `text_id`, `variant_id`, `mode`, `started_at`, `ended_at`, `active_seconds`, `received_at`.
 - `listen`: `id`, `user_id`, `text_id`, `variant_id`, `phase`, `source` (`study` | `playlist`), `listened_at`, `received_at`.
-- `phase_change`: `id`, `user_id`, `text_id`, `from_phase`, `to_phase`, `self_assessment` (60 | 80 | 95), `changed_at`, `received_at`.
+- `phase_change`: `id`, `user_id`, `text_id`, `from_phase`, `to_phase`, `self_assessment` (60 | 80 | 95; vazio só
+  na passagem de `new` para `unraveling`, que não tem o que avaliar), `changed_at`, `received_at`.
 - `daily_goal_change`: `id`, `user_id`, `from_minutes`, `to_minutes`, `changed_at`. Cada dia é julgado pela meta
   que valia no fim dele; mudar a meta não altera dias passados. ID e horário do servidor, na mesma transação de
   `user_settings`.

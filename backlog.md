@@ -33,7 +33,7 @@ Estados: ⬜ a fazer · 🟡 em andamento · ✅ feito.
 | 1.6 | Detalhe do texto (com as notas em Markdown formatadas) e Desvendar | grande | 1.5, 1.2c | ✅ |
 | 1.7 | Praticar: karaokê, clique na frase, loop, velocidade; contagem de escuta (regra dos 80%); velocidade padrão em Ajustes; escutas e ordenação "Estudados recentemente" na lista de Textos; texto com escuta não pode mais ser apagado, só arquivado | grande | 1.6, 1.2b | ✅ |
 | 1.7b | Refatoração antes do Dominar: API de sessão do motor de áudio com opções explícitas (sem `keepPlayingHidden`), casca do modo foco e teclado das telas de foco em `shared`, falha/"Tentar de novo" e esqueleto num componente só, uma chave por texto no Query, resultado do servidor num formato só (`{ status }`, sem `throw` de regra de negócio). Sem mudança visível | médio | 1.7 | ✅ |
-| 1.8 | Dominar: repetir N vezes ou por X minutos; mudança de fase com autoavaliação (também impede apagar o texto) | médio | 1.7b | ⬜ |
+| 1.8 | Dominar: repetir N vezes ou por X minutos; mudança de fase com autoavaliação (também impede apagar o texto) | grande | 1.7b | 🟡 |
 | 1.9 | Tempo de estudo: rastreio pelo relógio, batida de 30 s, `sendBeacon`; fuso em Ajustes; sessão de estudo também impede apagar o texto | médio | 1.7 | ⬜ |
 | 1.10 | Ouvir/playlist: por tags, seleção ou fase; embaralhar e repetir | médio | 1.9 | ⬜ |
 | 1.11 | Hoje (tela inicial) | médio | 1.10 | ⬜ |

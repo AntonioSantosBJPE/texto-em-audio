@@ -641,6 +641,208 @@ document.querySelectorAll('[data-u]').forEach(el=>{const desk=el.dataset.u==='de
 </div></div></div>
 </div>
 
+<!-- ================= ENTREGA 1.8 · DOMINAR ================= -->
+<style>
+.x18 .spd{min-width:58px;height:44px;border:1px solid var(--border);background:var(--card);border-radius:99px;font:600 13px var(--font-code);color:var(--foreground);cursor:pointer}
+.x18 .ctrlrow{gap:12px;margin-top:2px}
+.x18 .ctrlrow .btn-icon{width:44px;height:44px}
+.x18 .optbox .lbl{font:600 11px var(--font-code);letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.x18 .stepr .btn{width:44px;height:44px}
+.x18 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:13.5px;margin:10px 16px 0;background:var(--card);text-align:left}
+.x18 .bar.bad{border-color:color-mix(in oklab,var(--destructive) 45%,transparent)}
+.x18 .bar .btn{min-height:36px}
+.x18 .done-msg{font:500 19px/1.3 var(--font-read);margin-top:10px}
+.x18 .done-sub{font:500 12px var(--font-code);color:var(--muted-foreground);margin-top:4px}
+.x18 .again{display:grid;gap:8px;width:100%;margin-top:16px}
+.x18 .again .btn{min-height:44px}
+.x18 .empty{margin:auto;text-align:center;padding:30px 24px;display:grid;gap:10px;justify-items:center;max-width:300px}
+.x18 .empty b{font:500 21px/1.25 var(--font-read)}
+.x18 .empty .btn{min-height:44px;width:100%}
+.x18 .split{font:500 11.5px var(--font-code);color:var(--muted-foreground)}
+.x18 .sk{background:var(--muted);border-radius:50%;width:200px;height:200px;margin:20px auto 0}
+.x18 .skl{background:var(--muted);border-radius:8px;height:14px;width:60%;margin:14px auto 0}
+.x18 .dtop .right .listens{font-size:13px}
+.x18 .note18{font:500 11.5px/1.5 var(--font-code);opacity:.7;max-width:760px;margin:6px auto 0;text-align:center}
+</style>
+<div class="grp">Entrega 1.8 · Dominar<small>só o que entra agora: ouvir sem texto, repetir N vezes ou por X minutos, velocidade e escutas<br>sem “minimizar e navegar” (sair para o áudio, como no Praticar) · sem sessão e meta (1.9) · interativo (acelerado 6×)</small></div>
+<div class="x18">
+<div class="stage">
+  <!-- celular interativo -->
+  <div class="shot"><span class="cap">Celular · N vezes · tocando a 3ª</span>
+  <div class="ds phone">
+    <div class="sbar"><span>9:41</span><span>●●●</span></div>
+    <div class="studybar">
+      <button class="btn btn-ghost btn-icon" aria-label="Voltar ao texto"><svg class="i"><use href="#i-left"/></svg></button>
+      <div class="ttl"><small>#001 · SEM CONTRAÇÕES</small>Oliver Grant</div>
+      <span class="listens js-dlistens" title="escutas do texto"><svg class="i" style="width:15px;height:15px"><use href="#i-head"/></svg><b>64</b></span>
+    </div>
+    <div class="modes m-dom"><span>Desvendar</span><span>Praticar</span><span class="on">Dominar</span></div>
+    <div class="ph-dm">
+      <div class="dm js-dm">
+        <div class="ringbox">
+          <svg class="ring" viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="45" fill="none" stroke-width="4"/><circle class="fg js-ring" cx="50" cy="50" r="45" fill="none" stroke-width="4" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="282.74"/></svg>
+          <div class="ctr"><span class="t js-time">00:00</span><span class="s">de 00:36</span><div class="bars js-bars"></div></div>
+        </div>
+        <div class="reps js-reps"></div>
+        <span class="repl js-repl"></span>
+        <div class="ctrlrow">
+          <button class="btn btn-ghost btn-icon js-back10" aria-label="Voltar 5 segundos"><svg class="i"><use href="#i-prev"/></svg></button>
+          <button class="btn btn-play js-dplay" aria-label="Tocar"><svg class="i"><use href="#i-play" class="js-dicon"/></svg></button>
+          <button class="btn btn-ghost btn-icon js-fwd10" aria-label="Avançar 5 segundos"><svg class="i"><use href="#i-next"/></svg></button>
+          <button class="spd" aria-haspopup="menu" aria-expanded="false" aria-label="Velocidade 1×">1×</button>
+        </div>
+        <div class="optbox">
+          <span class="lbl">Repetir</span>
+          <div class="segc js-mode"><button aria-pressed="true" data-m="n">N vezes</button><button aria-pressed="false" data-m="min">X minutos</button></div>
+          <div class="stepr"><button class="btn btn-outline js-minus" aria-label="Menos">−</button><span class="v js-val"></span><button class="btn btn-outline js-plus" aria-label="Mais">+</button></div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+
+  <!-- celular X minutos -->
+  <div class="shot"><span class="cap">Celular · X minutos · tempo acabou, termina esta vez</span>
+  <div class="ds phone">
+    <div class="sbar"><span>9:41</span><span>●●●</span></div>
+    <div class="studybar">
+      <button class="btn btn-ghost btn-icon" aria-label="Voltar ao texto"><svg class="i"><use href="#i-left"/></svg></button>
+      <div class="ttl"><small>#001 · SEM CONTRAÇÕES</small>Oliver Grant</div>
+      <span class="listens"><svg class="i" style="width:15px;height:15px"><use href="#i-head"/></svg><b>71</b></span>
+    </div>
+    <div class="modes m-dom"><span>Desvendar</span><span>Praticar</span><span class="on">Dominar</span></div>
+    <div class="ph-dm">
+      <div class="dm">
+        <div class="ringbox">
+          <svg class="ring" viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="45" fill="none" stroke-width="4"/><circle class="fg" cx="50" cy="50" r="45" fill="none" stroke-width="4" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="80"/></svg>
+          <div class="ctr"><span class="t">00:26</span><span class="s">de 00:36</span></div>
+        </div>
+        <span class="repl" style="margin-top:14px">tempo acabou · termina esta vez · 7 vezes</span>
+        <div class="ctrlrow" style="margin-top:4px">
+          <button class="btn btn-ghost btn-icon" aria-label="Voltar 5 segundos"><svg class="i"><use href="#i-prev"/></svg></button>
+          <button class="btn btn-play" aria-label="Pausar"><svg class="i"><use href="#i-pause"/></svg></button>
+          <button class="btn btn-ghost btn-icon" aria-label="Avançar 5 segundos"><svg class="i"><use href="#i-next"/></svg></button>
+          <button class="spd" aria-haspopup="menu" aria-expanded="false" aria-label="Velocidade 0,9×">0,9×</button>
+        </div>
+        <div class="optbox">
+          <span class="lbl">Repetir</span>
+          <div class="segc"><button aria-pressed="false">N vezes</button><button aria-pressed="true">X minutos</button></div>
+          <div class="stepr"><button class="btn btn-outline" aria-label="Menos">−</button><span class="v">5<small>min</small></span><button class="btn btn-outline" aria-label="Mais">+</button></div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+
+  <!-- celular fim -->
+  <div class="shot"><span class="cap">Celular · fim das repetições</span>
+  <div class="ds phone">
+    <div class="sbar"><span>9:41</span><span>●●●</span></div>
+    <div class="studybar">
+      <button class="btn btn-ghost btn-icon" aria-label="Voltar ao texto"><svg class="i"><use href="#i-left"/></svg></button>
+      <div class="ttl"><small>#001 · SEM CONTRAÇÕES</small>Oliver Grant</div>
+      <span class="listens"><svg class="i" style="width:15px;height:15px"><use href="#i-head"/></svg><b>69</b></span>
+    </div>
+    <div class="modes m-dom"><span>Desvendar</span><span>Praticar</span><span class="on">Dominar</span></div>
+    <div class="ph-dm">
+      <div class="dm">
+        <div class="ringbox">
+          <svg class="ring" viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="45" fill="none" stroke-width="4"/><circle class="fg" cx="50" cy="50" r="45" fill="none" stroke-width="4" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="282.74"/></svg>
+          <div class="ctr"><span class="t">00:00</span><span class="s">de 00:36</span></div>
+        </div>
+        <div class="reps"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i></div>
+        <p class="done-msg" role="status">Pronto: 5 de 5 vezes.</p>
+        <span class="done-sub">+5 escutas neste texto</span>
+        <div class="again">
+          <button class="btn btn-primary">Ouvir mais 5 vezes</button>
+          <button class="btn btn-ghost">Voltar ao texto</button>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</div>
+
+<div class="stage" style="margin-top:18px">
+  <div class="shot"><span class="cap">Sem áudio · aviso e “Enviar áudio”</span>
+  <div class="ds phone">
+    <div class="sbar"><span>9:41</span><span>●●●</span></div>
+    <div class="studybar">
+      <button class="btn btn-ghost btn-icon" aria-label="Voltar ao texto"><svg class="i"><use href="#i-left"/></svg></button>
+      <div class="ttl"><small>#004 · PADRÃO</small>A Rainy Saturday</div><span></span>
+    </div>
+    <div class="modes m-dom"><span>Desvendar</span><span>Praticar</span><span class="on">Dominar</span></div>
+    <div class="empty"><b>Este texto ainda não tem áudio.</b><span style="color:var(--muted-foreground);font-size:14px">Para ouvir no Dominar, envie o áudio.</span><button class="btn btn-primary">Enviar áudio</button><button class="btn btn-ghost">Voltar ao texto</button></div>
+  </div></div>
+
+  <div class="shot"><span class="cap">Falha ao tocar · barra e “Tentar de novo”</span>
+  <div class="ds phone">
+    <div class="sbar"><span>9:41</span><span>●●●</span></div>
+    <div class="studybar">
+      <button class="btn btn-ghost btn-icon" aria-label="Voltar ao texto"><svg class="i"><use href="#i-left"/></svg></button>
+      <div class="ttl"><small>#001 · SEM CONTRAÇÕES</small>Oliver Grant</div>
+      <span class="listens"><svg class="i" style="width:15px;height:15px"><use href="#i-head"/></svg><b>64</b></span>
+    </div>
+    <div class="modes m-dom"><span>Desvendar</span><span>Praticar</span><span class="on">Dominar</span></div>
+    <div class="bar bad" role="alert"><span>Não foi possível tocar. Confira a conexão.</span><button class="btn btn-outline btn-sm">Tentar de novo</button></div>
+    <div class="ph-dm"><div class="dm">
+      <div class="ringbox"><svg class="ring" viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="45" fill="none" stroke-width="4"/><circle class="fg" cx="50" cy="50" r="45" fill="none" stroke-width="4" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="200"/></svg>
+      <div class="ctr"><span class="t">00:10</span><span class="s">de 00:36</span></div></div>
+      <div class="reps"><i class="done"></i><i class="now"></i><i></i><i></i><i></i></div><span class="repl">vez 2 de 5</span>
+    </div></div>
+  </div></div>
+
+  <div class="shot"><span class="cap">Carregando</span>
+  <div class="ds phone">
+    <div class="sbar"><span>9:41</span><span>●●●</span></div>
+    <div class="studybar"><button class="btn btn-ghost btn-icon" aria-label="Voltar ao texto"><svg class="i"><use href="#i-left"/></svg></button><div class="ttl" style="width:140px"><div class="skl" style="width:100%;margin:0"></div></div><span></span></div>
+    <div class="modes m-dom"><span>Desvendar</span><span>Praticar</span><span class="on">Dominar</span></div>
+    <div role="status" aria-busy="true" aria-label="Carregando"><div class="sk"></div><div class="skl"></div><div class="skl" style="width:80%;height:90px;border-radius:14px;margin-top:24px"></div></div>
+  </div></div>
+</div>
+
+<!-- desktop -->
+<div class="shot" style="width:100%;margin-top:18px"><span class="cap">Dominar · desktop (modo foco) · teclado: espaço, ← →, - +</span>
+<div class="deskwrap"><div class="ds desk">
+  <div class="dtop">
+    <div class="back"><button class="btn btn-ghost btn-icon" aria-label="Voltar ao texto"><svg class="i"><use href="#i-left"/></svg></button>Oliver Grant<small>#001 · SEM CONTRAÇÕES</small></div>
+    <div class="modes m-dom"><span>Desvendar</span><span>Praticar</span><span class="on">Dominar</span></div>
+    <div class="right"><span class="listens"><svg class="i" style="width:15px;height:15px"><use href="#i-head"/></svg><b>64</b> escutas</span></div>
+  </div>
+  <div class="dm-body">
+    <main class="dm-main">
+      <div class="dm">
+        <div class="ringbox">
+          <svg class="ring" viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="45" fill="none" stroke-width="3"/><circle class="fg" cx="50" cy="50" r="45" fill="none" stroke-width="3" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="150"/></svg>
+          <div class="ctr"><span class="t">00:17</span><span class="s">de 00:36</span></div>
+        </div>
+        <div class="reps"><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i></div>
+        <span class="repl">vez 3 de 5</span>
+        <div class="ctrlrow">
+          <button class="btn btn-ghost btn-icon" aria-label="Voltar 5 segundos"><svg class="i"><use href="#i-prev"/></svg></button>
+          <button class="btn btn-play" aria-label="Pausar"><svg class="i"><use href="#i-pause"/></svg></button>
+          <button class="btn btn-ghost btn-icon" aria-label="Avançar 5 segundos"><svg class="i"><use href="#i-next"/></svg></button>
+          <button class="spd" aria-haspopup="menu" aria-expanded="false" aria-label="Velocidade 1×">1×</button>
+        </div>
+        <div class="keys" style="justify-content:center"><span><span class="kbd">espaço</span> tocar</span><span><span class="kbd">←</span> <span class="kbd">→</span> 5 s</span><span><span class="kbd">-</span> <span class="kbd">+</span> velocidade</span></div>
+      </div>
+    </main>
+    <aside class="dm-side">
+      <span class="side-h">Repetir</span>
+      <div class="optbox">
+        <div class="segc"><button aria-pressed="true">N vezes</button><button aria-pressed="false">X minutos</button></div>
+        <div class="stepr"><button class="btn btn-outline" aria-label="Menos">−</button><span class="v">5<small>vezes</small></span><button class="btn btn-outline" aria-label="Mais">+</button></div>
+      </div>
+      <span class="side-h" style="margin-top:6px">Neste texto</span>
+      <div class="statl">
+        <div><b>64</b><span>escutas</span></div>
+        <div><b>Dominar</b><span>fase</span></div>
+      </div>
+      <span class="split">Praticar: 23 · Dominar: 41</span>
+      <p class="hint">A fase muda no Detalhe do texto, em “Mudar de fase”.</p>
+    </aside>
+  </div>
+</div></div></div>
+<p class="note18">A escuta conta como no Praticar (80% do áudio nesta vez, gravada com a fase do texto). “Vezes” conta cada vez que o áudio chega ao fim; pular para a frente chega ao fim sem somar escuta. No modo X minutos, quando o tempo acaba, a vez atual termina e para. Sair tocando para o áudio, como no Praticar (com a tela bloqueada continua).</p>
+</div>
+
 <script>
 (function(){
 const S=[["I am Oliver Grant.","Eu sou Oliver Grant.",1.7],["I am a man","Eu sou um homem",1.0],["and I am 31 years old.","e tenho 31 anos de idade.",1.8,"Para falar de idade usamos o verbo TO BE: I + AM + idade + years old (opcional)."],["I am British.","Eu sou britânico.",1.3,"Nacionalidades sempre com letra maiúscula em inglês."],["I am from Wales,","Eu sou do País de Gales,",1.2,"Origem: I + AM + FROM + lugar."],["so I am Welsh.","então eu sou galês.",1.4],["I am a nurse.","Eu sou enfermeiro.",1.3,"Profissão: I + AM + A + profissão."],["I am short, thin and calm.","Eu sou baixo, magro e calmo.",2.1],["My sister Emma is a girl:","Minha irmã Emma é uma garota:",1.8],["she is 12 years old.","ela tem 12 anos de idade.",1.6],["She is from Wales too.","Ela é do País de Gales também.",1.6],["She is a student,","Ela é estudante,",1.2],["and she is a swimmer.","e ela é nadadora.",1.7],["She is very brave.","Ela é muito corajosa.",1.4],["She is short, thin and funny.","Ela é baixa, magra e engraçada.",2.0],["I am very fond of her!","Eu tenho muito carinho por ela!",1.6,"Também pode ser traduzido como “tenho muito orgulho dela”."],["You are Italian.","Você é italiano.",1.4],["You are a teacher, right?","Você é professor, certo?",1.7],["You are very polite!","Você é muito educado!",1.3],["I am happy to meet you.","Estou feliz em te conhecer.",1.6,"Muito usada logo depois de conhecer alguém."]];
@@ -698,19 +900,20 @@ document.querySelectorAll('.js-dm').forEach(dm=>{
     q('.js-time').textContent=fmt(t);
     const reps=q('.js-reps');reps.innerHTML='';
     if(mode==='n'){for(let i=0;i<N;i++){const e=document.createElement('i');if(i<rep)e.className='done';else if(i===rep)e.className='now';reps.appendChild(e)}
-      q('.js-repl').textContent=rep>=N?'Repetições concluídas':'escuta '+(rep+1)+' de '+N;}
-    else{q('.js-repl').textContent='restam '+fmt(remain)+' de '+MIN+' min · '+rep+' escutas nesta sessão'}
+      q('.js-repl').textContent=rep>=N?'Pronto: '+N+' de '+N+' vezes':'vez '+(rep+1)+' de '+N;}
+    else{q('.js-repl').textContent=remain>0?'restam '+fmt(remain)+' · '+rep+' vezes':'tempo acabou · termina esta vez · '+rep+' vezes'}
     qa('.js-dlistens b,.js-dl2').forEach(e=>e.textContent=listens);
     const sl=q('.js-sess');if(sl)sl.textContent='sessão '+fmt(sess);const s2=q('.js-sess2');if(s2)s2.textContent=fmt(sess);
     bars.classList.toggle('on',playing);[...bars.children].forEach((b,i)=>b.style.height=playing?(6+Math.abs(Math.sin(t*3+i*1.7))*20)+'px':'6px');
   }
   function setPlay(p){playing=p;q('.js-dicon').setAttribute('href',p?'#i-pause':'#i-play');q('.js-dplay').setAttribute('aria-label',p?'Pausar':'Tocar');last=performance.now();if(p){if(mode==='n'&&rep>=N)rep=0;requestAnimationFrame(tick)}render()}
   function tick(now){if(!playing)return;const dt=(now-last)/1000;last=now;const adv=dt*ACC*rate;t+=adv;sess+=adv;if(mode==='min')remain-=adv;
-    if(t>=TOTAL){t=0;rep++;listens++;if(mode==='n'&&rep>=N){setPlay(false);return}}
-    if(mode==='min'&&remain<=0){remain=0;setPlay(false);return}
+    if(t>=TOTAL){t=0;rep++;listens++;if((mode==='n'&&rep>=N)||(mode==='min'&&remain<=0)){setPlay(false);return}}
+    if(mode==='min'&&remain<=0)remain=0;
     render();requestAnimationFrame(tick)}
   q('.js-dplay').onclick=()=>setPlay(!playing);
   q('.js-back10').onclick=()=>{t=Math.max(0,t-5);render()};
+  const fw=q('.js-fwd10');if(fw)fw.onclick=()=>{t=Math.min(TOTAL-0.1,t+5);render()};
   qa('.js-speed button').forEach(b=>b.onclick=()=>{rate=+b.dataset.r;qa('.js-speed button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
   qa('.js-mode button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;rep=0;remain=MIN*60;opts();render()});
   qa('.js-minus').forEach(b=>b.onclick=()=>{if(mode==='n')N=Math.max(1,N-1);else{MIN=Math.max(5,MIN-5);remain=MIN*60}opts();render()});
