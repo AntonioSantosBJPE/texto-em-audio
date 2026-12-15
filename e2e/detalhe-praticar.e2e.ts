@@ -52,7 +52,7 @@ test.describe('C-17: "Praticar" no Detalhe', () => {
     const phone = { main: await main.boundingBox(), practice: await practiceLink(page).boundingBox() };
     if (phone.main === null || phone.practice === null) throw new Error('sem caixa');
     expect(phone.practice.y).toBeGreaterThanOrEqual(phone.main.y + phone.main.height);
-    expect(phone.practice.height).toBeGreaterThanOrEqual(36);
+    expect(phone.practice.height).toBeGreaterThanOrEqual(44);
     await page.setViewportSize({ width: 1280, height: 800 });
 
     await practiceLink(page).click();

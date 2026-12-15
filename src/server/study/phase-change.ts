@@ -37,43 +37,51 @@ export async function changePhase(
 ): Promise<ChangePhaseResult> {
   if (input.changedAt.getTime() > now.getTime() + LISTEN_FUTURE_TOLERANCE_MS) return { status: 'rejected' };
   if (!UUID.test(input.textId)) return { status: 'not-found' };
-  return db.transaction(async (tx): Promise<ChangePhaseResult> => {
-    await lockUser(tx, userId);
-    const [row] = await tx
-      .select({ phase: textTable.phase })
-      .from(textTable)
-      .where(and(eq(textTable.id, input.textId), eq(textTable.userId, userId)));
-    if (!row) return { status: 'not-found' };
-    const [known] = await tx
-      .select({ userId: phaseChange.userId, textId: phaseChange.textId })
-      .from(phaseChange)
-      .where(eq(phaseChange.id, input.id));
-    if (known)
-      return known.userId === userId && known.textId === input.textId
-        ? { status: 'recorded' }
-        : { status: 'not-found' };
-    const currentPhase = PHASES.find((candidate) => candidate === row.phase);
-    if (currentPhase === undefined) throw new Error('Fase desconhecida em text');
-    if (currentPhase !== input.fromPhase) return { status: 'conflict', currentPhase };
-    // A fase não é do documento editável: `revision` e `updated_at` ficam, e salvar em outra aba não vira conflito.
-    // O `update` vem primeiro para o CHECK do evento provar que a falha de um desfaz o outro.
-    await tx
-      .update(textTable)
-      .set({ phase: input.toPhase, updatedAt: sql`${textTable.updatedAt}` })
-      .where(and(eq(textTable.id, input.textId), eq(textTable.userId, userId)));
-    await tx
-      .insert(phaseChange)
-      .values({
-        id: input.id,
-        userId,
-        textId: input.textId,
-        fromPhase: input.fromPhase,
-        toPhase: input.toPhase,
-        selfAssessment: input.selfAssessment,
-        changedAt: input.changedAt,
-        receivedAt: now,
-      })
-      .onConflictDoNothing();
-    return { status: 'recorded' };
-  });
+  return db
+    .transaction(async (tx): Promise<ChangePhaseResult> => {
+      await lockUser(tx, userId);
+      const [row] = await tx
+        .select({ phase: textTable.phase })
+        .from(textTable)
+        .where(and(eq(textTable.id, input.textId), eq(textTable.userId, userId)));
+      if (!row) return { status: 'not-found' };
+      const [known] = await tx
+        .select({ textId: phaseChange.textId })
+        .from(phaseChange)
+        .where(and(eq(phaseChange.id, input.id), eq(phaseChange.userId, userId)));
+      if (known) return known.textId === input.textId ? { status: 'recorded' } : { status: 'not-found' };
+      const currentPhase = PHASES.find((candidate) => candidate === row.phase);
+      if (currentPhase === undefined) throw new Error('Fase desconhecida em text');
+      if (currentPhase !== input.fromPhase) return { status: 'conflict', currentPhase };
+      // A fase não é do documento editável: `revision` e `updated_at` ficam, e salvar em outra aba não vira conflito.
+      // O `update` vem primeiro para o CHECK do evento provar que a falha de um desfaz o outro.
+      await tx
+        .update(textTable)
+        .set({ phase: input.toPhase, updatedAt: sql`${textTable.updatedAt}` })
+        .where(and(eq(textTable.id, input.textId), eq(textTable.userId, userId)));
+      const inserted = await tx
+        .insert(phaseChange)
+        .values({
+          id: input.id,
+          userId,
+          textId: input.textId,
+          fromPhase: input.fromPhase,
+          toPhase: input.toPhase,
+          selfAssessment: input.selfAssessment,
+          changedAt: input.changedAt,
+          receivedAt: now,
+        })
+        .onConflictDoNothing()
+        .returning({ id: phaseChange.id });
+      // ID de outra conta: a consulta acima não o enxerga, e o conflito na chave primária não grava. Desfaz o `update`
+      // lançando, sem revelar que o ID existe.
+      if (inserted.length === 0) throw new IdTakenElsewhere();
+      return { status: 'recorded' };
+    })
+    .catch((error: unknown) => {
+      if (error instanceof IdTakenElsewhere) return { status: 'not-found' };
+      throw error;
+    });
 }
+
+class IdTakenElsewhere extends Error {}

@@ -178,15 +178,37 @@ describe('mudar de fase (banco)', () => {
         changedAt: NOW,
       });
     }
-    it('recusa fase desconhecida, mesma fase, voltar a new, avaliação fora de 60/80/95 e a regra da avaliação vazia', async () => {
+    // Cada caso roda no próprio savepoint: o insert recusado aborta a transação, e sem isso os casos seguintes falhariam
+    // por "transação abortada" mesmo com o CHECK removido. O nome da constraint prova qual CHECK recusou.
+    async function violated(textId: string, from: string, to: string, assessment: number | null) {
+      const client = getDb().$client;
+      await client.query('savepoint check_case');
+      try {
+        await insertRaw(textId, from, to, assessment);
+      } catch (error) {
+        await client.query('rollback to savepoint check_case');
+        const cause = error instanceof Error ? error.cause : undefined;
+        return (cause as { constraint?: string } | undefined)?.constraint;
+      }
+      throw new Error('esperava o banco recusar');
+    }
+    it.each([
+      ['fase de origem desconhecida', 'x', 'practicing', 60, 'phase_change_from_phase_check'],
+      ['fase de destino desconhecida', 'practicing', 'x', 60, 'phase_change_to_phase_check'],
+      ['mesma fase', 'practicing', 'practicing', 60, 'phase_change_different_check'],
+      ['voltar a new', 'practicing', 'new', 60, 'phase_change_not_to_new_check'],
+      ['avaliação fora de 60/80/95', 'practicing', 'mastering', 70, 'phase_change_self_assessment_check'],
+      [
+        'avaliação vazia fora de new para unraveling',
+        'practicing',
+        'mastering',
+        null,
+        'phase_change_assessment_rule_check',
+      ],
+      ['avaliação preenchida em new para unraveling', 'new', 'unraveling', 60, 'phase_change_assessment_rule_check'],
+    ] as const)('recusa %s', async (_name, from, to, assessment, constraint) => {
       const text = await save(me);
-      await expect(insertRaw(text.id, 'x', 'practicing', 60)).rejects.toThrow();
-      await expect(insertRaw(text.id, 'practicing', 'x', 60)).rejects.toThrow();
-      await expect(insertRaw(text.id, 'practicing', 'practicing', 60)).rejects.toThrow();
-      await expect(insertRaw(text.id, 'practicing', 'new', 60)).rejects.toThrow();
-      await expect(insertRaw(text.id, 'practicing', 'mastering', 70)).rejects.toThrow();
-      await expect(insertRaw(text.id, 'practicing', 'mastering', null)).rejects.toThrow();
-      await expect(insertRaw(text.id, 'new', 'unraveling', 60)).rejects.toThrow();
+      expect(await violated(text.id, from, to, assessment)).toBe(constraint);
     });
   });
 
