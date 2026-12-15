@@ -34,7 +34,7 @@ Situação: protótipos e D1 a D19 aprovados em 15/12/2026. T00 feita e revisada
 
 ### Fase 2: Dominar
 
-- [ ] **T05** `src/domain/repeat.ts` (design 3.1): limites, busca ↔ modo, passo, `PlayClock`, `afterPass`, textos de estado.
+- [x] **T05** `src/domain/repeat.ts` (design 3.1): limites, busca ↔ modo, passo, `PlayClock`, `afterPass`, textos de estado.
   · feito quando: unitários verdes e mutação de `repeat.ts` sem sobrevivente relevante · prova: C-09
 - [ ] **T06** Extração sem mudar o Praticar (design 3.2): `useListenSession`, `listen-parts.tsx` (`ListenCounter`, `SpeedMenu`,
   `QueueNotice`, `NoAudio` com `message`, `ListenTopBar`), `ModeSwitch` com `StudyMode` e o link Dominar. Commit próprio.
@@ -55,7 +55,7 @@ Situação: protótipos e D1 a D19 aprovados em 15/12/2026. T00 feita e revisada
 | C-01 | `phase.test.ts` + mutação | feito |
 | C-02, C-03 | `phase-change.db.test.ts`, `texts*.db.test.ts`, `apagar-escuta.e2e.ts` | feito (banco e e2e) |
 | C-04 a C-08 | DOM do Detalhe e do painel; `fase-mudar`, `fase-comecar`, `fase-falha` e2e | feito na T03 |
-| C-09 | `repeat.test.ts` + mutação | pendente |
+| C-09 | `repeat.test.ts` + mutação | feito |
 | C-10 a C-16 | `dominar*.e2e.ts`, `dominate-page.dom.test.tsx` | pendente |
 | C-17, C-18 | e2e de fechamento, axe, capturas | pendente |
 | C-19 | `pnpm gate`, `gate:all`, CI | pendente |
