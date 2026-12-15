@@ -141,7 +141,7 @@ describe('C-08: trecho com a aba escondida', () => {
   it('sem quadros, o temporizador para o trecho, com a espera de acordo com a velocidade', async () => {
     const ctx = setup();
     await playing(ctx);
-    ctx.engine.enterMarking(ID1, 0.75);
+    ctx.engine.openSession(ID1, { rate: 0.75, pauseWhenHidden: true, restorePrior: false });
     ctx.rig.setVisible(false);
     ctx.engine.playClip(ID1, 2000, 5000);
     ctx.el.startPlayback();
@@ -150,7 +150,7 @@ describe('C-08: trecho com a aba escondida', () => {
     expect(ctx.rig.pendingFrames()).toBe(0);
     ctx.el.currentTime = 5;
     ctx.rig.fireTimeouts();
-    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'paused', clip: false, marking: true });
+    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'paused', clip: false, session: true });
     expect(ctx.el.paused).toBe(true);
     expect(ctx.rig.timeoutCount()).toBe(0);
   });
@@ -158,12 +158,12 @@ describe('C-08: trecho com a aba escondida', () => {
   it('na sessão de marcação, esconder a página no meio do trecho o pausa e volta ao ponto', async () => {
     const ctx = setup();
     await playing(ctx);
-    ctx.engine.enterMarking(ID1, 1);
+    ctx.engine.openSession(ID1, { rate: 1, pauseWhenHidden: true, restorePrior: false });
     ctx.engine.playFrom(8000);
     ctx.el.startPlayback();
     ctx.engine.playClip(ID1, 2000, 5000);
     ctx.rig.setVisible(false);
-    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'paused', clip: false, marking: true });
+    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'paused', clip: false, session: true });
     expect(ctx.engine.getPositionMs()).toBe(8000);
   });
 

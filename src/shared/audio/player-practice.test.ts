@@ -5,11 +5,11 @@ import { audio, createRig, settle, variantId } from './player-test-kit';
 
 const ID = variantId(1);
 
-async function practicing(options: { keepPlayingHidden: boolean }) {
+async function practicing(options: { pauseWhenHidden: boolean; restorePrior: boolean }) {
   const rig = createRig([audio(ID, { durationMs: 36_000 })]);
   const engine = new PlayerEngine(rig.deps);
   engine.signIn('usuario-1');
-  engine.enterMarking(ID, 0.75, options);
+  engine.openSession(ID, { rate: 0.75, ...options });
   await settle();
   rig.element.loaded();
   return { rig, engine, el: rig.element };
@@ -17,13 +17,13 @@ async function practicing(options: { keepPlayingHidden: boolean }) {
 
 describe('sessão do Praticar (mesma da marcação, sem pausar ao esconder)', () => {
   it('a marcação pausa ao esconder a página; o Praticar segue tocando', async () => {
-    const marking = await practicing({ keepPlayingHidden: false });
+    const marking = await practicing({ pauseWhenHidden: true, restorePrior: false });
     marking.engine.playFrom(0);
     marking.el.startPlayback();
     marking.rig.setVisible(false);
     expect(marking.engine.getSnapshot().status).toBe('paused');
 
-    const practice = await practicing({ keepPlayingHidden: true });
+    const practice = await practicing({ pauseWhenHidden: false, restorePrior: true });
     practice.engine.playFrom(0);
     practice.el.startPlayback();
     practice.rig.setVisible(false);
@@ -32,16 +32,16 @@ describe('sessão do Praticar (mesma da marcação, sem pausar ao esconder)', ()
   });
 
   it('toca na velocidade pedida, com o tom preservado', async () => {
-    const { engine, el } = await practicing({ keepPlayingHidden: true });
+    const { engine, el } = await practicing({ pauseWhenHidden: false, restorePrior: true });
     expect(el.playbackRate).toBe(0.75);
     expect(el.preservesPitch).toBe(true);
-    engine.setMarkingRate(1.25);
+    engine.setSessionRate(1.25);
     expect(el.playbackRate).toBe(1.25);
     expect(engine.getSnapshot().rate).toBe(1.25);
   });
 
   it('com a página escondida o limite ainda vale: o temporizador para o áudio e avisa', async () => {
-    const { rig, engine, el } = await practicing({ keepPlayingHidden: true });
+    const { rig, engine, el } = await practicing({ pauseWhenHidden: false, restorePrior: true });
     const reached = vi.fn();
     engine.playFrom(2000, { limitMs: 3000, onReached: reached });
     el.startPlayback();
@@ -54,7 +54,7 @@ describe('sessão do Praticar (mesma da marcação, sem pausar ao esconder)', ()
   });
 
   it('`setLimit` troca o limite sem mexer na posição, e `null` o tira', async () => {
-    const { rig, engine, el } = await practicing({ keepPlayingHidden: true });
+    const { rig, engine, el } = await practicing({ pauseWhenHidden: false, restorePrior: true });
     const first = vi.fn();
     const second = vi.fn();
     engine.playFrom(1000, { limitMs: 2000, onReached: first });
@@ -82,7 +82,7 @@ describe('sessão do Praticar (mesma da marcação, sem pausar ao esconder)', ()
   });
 
   it('o fim do áudio avisa uma vez, com o áudio terminado', async () => {
-    const { engine, el } = await practicing({ keepPlayingHidden: true });
+    const { engine, el } = await practicing({ pauseWhenHidden: false, restorePrior: true });
     const reached = vi.fn(() => engine.getSnapshot().ended);
     engine.playFrom(35_000, { onReached: reached });
     el.startPlayback();
@@ -94,7 +94,7 @@ describe('sessão do Praticar (mesma da marcação, sem pausar ao esconder)', ()
 
 describe('o que tocou, medido pelo elemento de áudio', () => {
   async function listening() {
-    const ctx = await practicing({ keepPlayingHidden: true });
+    const ctx = await practicing({ pauseWhenHidden: false, restorePrior: true });
     const played: { startMs: number; endMs: number }[] = [];
     ctx.engine.subscribePlayed((event) => {
       expect(event.variantId).toBe(ID);
@@ -231,7 +231,7 @@ describe('áudio de antes ao entrar e sair do Praticar', () => {
     await settle();
     engine.pause();
     engine.flush();
-    engine.enterMarking(A, 1, { keepPlayingHidden: true });
+    engine.openSession(A, { rate: 1, pauseWhenHidden: false, restorePrior: true });
     await settle();
     rig.element.loaded();
     return { rig, engine, el: rig.element };
@@ -239,10 +239,10 @@ describe('áudio de antes ao entrar e sair do Praticar', () => {
 
   it('entrar e sair sem tocar devolve o áudio de antes, no mesmo ponto', async () => {
     const { rig, engine, el } = await enteredAfterListening();
-    engine.exitMarking();
+    engine.closeSession();
     await settle();
     el.loaded();
-    expect(engine.getSnapshot()).toMatchObject({ status: 'paused', variantId: B, marking: false });
+    expect(engine.getSnapshot()).toMatchObject({ status: 'paused', variantId: B, session: false });
     expect(engine.getPositionMs()).toBe(12_000);
     expect(stored(rig)).toMatchObject({ variantIds: [A, B], index: 1, positionMs: 12_000 });
   });
@@ -252,7 +252,7 @@ describe('áudio de antes ao entrar e sair do Praticar', () => {
     engine.playFrom(0);
     el.startPlayback();
     engine.pause();
-    engine.exitMarking();
+    engine.closeSession();
     engine.flush();
     expect(stored(rig)).toMatchObject({ variantIds: [A, B], index: 1, positionMs: 12_000 });
   });
@@ -262,7 +262,7 @@ describe('áudio de antes ao entrar e sair do Praticar', () => {
     engine.playFrom(0);
     el.startPlayback();
     engine.pause();
-    engine.exitMarking();
-    expect(engine.getSnapshot()).toMatchObject({ variantId: A, marking: false });
+    engine.closeSession();
+    expect(engine.getSnapshot()).toMatchObject({ variantId: A, session: false });
   });
 });

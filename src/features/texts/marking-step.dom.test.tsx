@@ -512,7 +512,7 @@ describe('C-11, C-13: marcando no computador', () => {
     expect(screen.getByRole('button', { name: 'Voltar ao passo 3' })).toBeTruthy();
     await waitFor(() => expect(document.activeElement).toBe(main()));
     expect(main().textContent).toContain('Começar');
-    expect(player()?.getSnapshot()).toMatchObject({ marking: true, rate: 0.75, status: 'paused' });
+    expect(player()?.getSnapshot()).toMatchObject({ session: true, rate: 0.75, status: 'paused' });
     expect(screen.getByRole('button', { name: '0,75×' }).getAttribute('aria-pressed')).toBe('true');
     // O passo 3 comum fica escondido: não há duas barras de passos na árvore de acessibilidade.
     expect(screen.queryByRole('button', { name: /^Texto e frases/ })).toBeNull();
@@ -666,7 +666,7 @@ describe('C-11, C-13: marcando no computador', () => {
   it('Voltar sai do modo e o foco vai ao botão que abriu a tela', async () => {
     const user = await openMarking();
     await user.click(screen.getByRole('button', { name: 'Voltar ao passo 3' }));
-    expect(player()?.getSnapshot().marking).toBe(false);
+    expect(player()?.getSnapshot().session).toBe(false);
     await waitFor(() => expect(document.activeElement?.id).toBe('mark-enter'));
   });
 });

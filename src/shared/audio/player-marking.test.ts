@@ -29,7 +29,7 @@ async function listening(ctx: Ctx, id = ID2, atS = 12) {
 // Entra na sessão e deixa o áudio carregado.
 async function marking(ctx: Ctx, rate = 0.75) {
   await listening(ctx);
-  ctx.engine.enterMarking(ID1, rate);
+  ctx.engine.openSession(ID1, { rate: rate, pauseWhenHidden: true, restorePrior: false });
   await settle();
   ctx.el.loaded();
 }
@@ -44,13 +44,13 @@ describe('C-08: sessão de marcação', () => {
   it('entrar carrega a variante sozinha na fila, pausada e no começo, e o estado diz que há sessão', async () => {
     const ctx = setup();
     await listening(ctx);
-    ctx.engine.enterMarking(ID1, 0.75);
+    ctx.engine.openSession(ID1, { rate: 0.75, pauseWhenHidden: true, restorePrior: false });
     await settle();
     ctx.el.loaded();
     expect(ctx.el.src).toContain(ID1);
     expect(ctx.el.paused).toBe(true);
     expect(ctx.engine.getSnapshot()).toMatchObject({
-      marking: true,
+      session: true,
       clip: false,
       status: 'paused',
       queue: [ID1],
@@ -63,8 +63,8 @@ describe('C-08: sessão de marcação', () => {
   it('entrar com a mesma variante já tocando pausa e volta ao começo', async () => {
     const ctx = setup();
     await listening(ctx, ID1, 12);
-    ctx.engine.enterMarking(ID1, 1);
-    expect(ctx.engine.getSnapshot()).toMatchObject({ marking: true, status: 'paused', queue: [ID1] });
+    ctx.engine.openSession(ID1, { rate: 1, pauseWhenHidden: true, restorePrior: false });
+    expect(ctx.engine.getSnapshot()).toMatchObject({ session: true, status: 'paused', queue: [ID1] });
     expect(ctx.el.paused).toBe(true);
     expect(ctx.engine.getPositionMs()).toBe(0);
   });
@@ -91,7 +91,7 @@ describe('C-08: sessão de marcação', () => {
     expect(ctx.engine.getSnapshot().status).toBe('playing');
     frame(ctx, 0.12);
     expect(reached).toHaveBeenCalledExactlyOnceWith(5020);
-    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'paused', marking: true });
+    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'paused', session: true });
     expect(ctx.el.paused).toBe(true);
     ctx.rig.fireTimeouts();
     expect(reached).toHaveBeenCalledTimes(1);
@@ -134,7 +134,7 @@ describe('C-08: sessão de marcação', () => {
     ctx.el.startPlayback();
     ctx.el.finish();
     expect(reached).toHaveBeenCalledExactlyOnceWith(36_000);
-    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'paused', marking: true });
+    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'paused', session: true });
   });
 
   it('um playFrom novo troca o limite e o aviso; o do limite antigo não dispara', async () => {
@@ -159,7 +159,7 @@ describe('C-08: sessão de marcação', () => {
     ctx.el.startPlayback();
     ctx.engine.playClip(ID1, 1000, 2000);
     expect(ctx.el.playbackRate).toBe(0.75);
-    expect(ctx.engine.getSnapshot()).toMatchObject({ clip: true, marking: true });
+    expect(ctx.engine.getSnapshot()).toMatchObject({ clip: true, session: true });
     frame(ctx, 1);
     expect(ctx.engine.getSnapshot()).toMatchObject({ clip: false, status: 'paused' });
     expect(ctx.engine.getPositionMs()).toBe(6000);
@@ -178,7 +178,7 @@ describe('C-08: sessão de marcação', () => {
     expect(ctx.engine.getSnapshot()).toMatchObject({ clip: true, status: 'playing' });
     frame(ctx, 0.12);
     // Parou em 3 s, no fim do trecho, e não no limite de 8 s; voltou ao ponto de antes.
-    expect(ctx.engine.getSnapshot()).toMatchObject({ clip: false, status: 'paused', marking: true });
+    expect(ctx.engine.getSnapshot()).toMatchObject({ clip: false, status: 'paused', session: true });
     expect(ctx.engine.getPositionMs()).toBe(2000);
     expect(reached).not.toHaveBeenCalled();
     // O limite segue armado: continuar toca até 8 s e só então avisa.
@@ -207,7 +207,7 @@ describe('C-08: sessão de marcação', () => {
     ctx.el.startPlayback();
     frame(ctx, 2);
     ctx.engine.pause();
-    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'paused', marking: true });
+    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'paused', session: true });
     expect(ctx.engine.getPositionMs()).toBe(5000);
     ctx.engine.resume();
     ctx.el.startPlayback();
@@ -221,7 +221,7 @@ describe('C-08: sessão de marcação', () => {
     ctx.engine.playFrom(3000);
     ctx.el.startPlayback();
     ctx.rig.setVisible(false);
-    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'paused', marking: true });
+    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'paused', session: true });
     expect(ctx.el.paused).toBe(true);
     ctx.rig.setVisible(true);
     expect(ctx.engine.getSnapshot().status).toBe('paused');
@@ -231,15 +231,15 @@ describe('C-08: sessão de marcação', () => {
     const ctx = setup();
     await listening(ctx);
     ctx.rig.failNextFetch();
-    ctx.engine.enterMarking(ID1, 0.75);
+    ctx.engine.openSession(ID1, { rate: 0.75, pauseWhenHidden: true, restorePrior: false });
     await settle();
-    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'failed', marking: true });
+    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'failed', session: true });
     ctx.engine.playFrom(7000);
     await settle();
     ctx.el.loaded();
     expect(ctx.el.currentTime).toBe(7);
     ctx.el.startPlayback();
-    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'playing', marking: true });
+    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'playing', session: true });
     expect(ctx.el.playbackRate).toBe(0.75);
   });
 
@@ -249,8 +249,8 @@ describe('C-08: sessão de marcação', () => {
     ctx.engine.playFrom(9000);
     ctx.el.startPlayback();
     frame(ctx, 1);
-    ctx.engine.exitMarking();
-    expect(ctx.engine.getSnapshot()).toMatchObject({ marking: false, clip: false, status: 'paused', rate: 1 });
+    ctx.engine.closeSession();
+    expect(ctx.engine.getSnapshot()).toMatchObject({ session: false, clip: false, status: 'paused', rate: 1 });
     expect(ctx.el.paused).toBe(true);
     expect(ctx.el.playbackRate).toBe(1);
     expect(ctx.el.defaultPlaybackRate).toBe(1);
@@ -261,7 +261,7 @@ describe('C-08: sessão de marcação', () => {
   it('depois de sair, o motor volta a gravar normalmente', async () => {
     const ctx = setup();
     await marking(ctx);
-    ctx.engine.exitMarking();
+    ctx.engine.closeSession();
     ctx.engine.seekTo(8000);
     expect(stored(ctx)).toMatchObject({ variantIds: [ID1], positionMs: 8000 });
   });
@@ -271,7 +271,7 @@ describe('C-08: sessão de marcação', () => {
     await marking(ctx, 0.75);
     ctx.engine.play([ID2]);
     await settle();
-    expect(ctx.engine.getSnapshot()).toMatchObject({ marking: false, rate: 1 });
+    expect(ctx.engine.getSnapshot()).toMatchObject({ session: false, rate: 1 });
     expect(ctx.el.playbackRate).toBe(1);
     expect(ctx.el.defaultPlaybackRate).toBe(1);
   });
@@ -285,7 +285,7 @@ describe('C-09: velocidade', () => {
     expect(ctx.el.defaultPlaybackRate).toBe(0.75);
     expect(ctx.el.preservesPitch).toBe(true);
     // A carga zera a velocidade para o padrão; o padrão é o da sessão.
-    ctx.engine.enterMarking(ID2, 0.75);
+    ctx.engine.openSession(ID2, { rate: 0.75, pauseWhenHidden: true, restorePrior: false });
     await settle();
     expect(ctx.el.src).toContain(ID2);
     expect(ctx.el.playbackRate).toBe(0.75);
@@ -304,7 +304,7 @@ describe('C-09: velocidade', () => {
     ctx.engine.playFrom(0, { limitMs: 3000, onReached: () => undefined });
     ctx.el.startPlayback();
     expect(ctx.rig.timeoutDelays()).toEqual([4000]);
-    ctx.engine.setMarkingRate(1);
+    ctx.engine.setSessionRate(1);
     expect(ctx.el.playbackRate).toBe(1);
     expect(ctx.el.defaultPlaybackRate).toBe(1);
     expect(ctx.engine.getSnapshot().rate).toBe(1);
@@ -315,7 +315,7 @@ describe('C-09: velocidade', () => {
   it('fora da sessão, pedir velocidade não faz nada', async () => {
     const ctx = setup();
     await listening(ctx);
-    ctx.engine.setMarkingRate(0.75);
+    ctx.engine.setSessionRate(0.75);
     expect(ctx.el.playbackRate).toBe(1);
   });
 
@@ -323,7 +323,7 @@ describe('C-09: velocidade', () => {
     const ctx = setup();
     await marking(ctx, 5);
     expect(ctx.engine.getRate()).toBe(2);
-    ctx.engine.setMarkingRate(0.1);
+    ctx.engine.setSessionRate(0.1);
     expect(ctx.engine.getRate()).toBe(0.5);
   });
 });
@@ -334,7 +334,7 @@ describe('C-10: durante a sessão nada é gravado no aparelho', () => {
     await listening(ctx);
     const before = stored(ctx);
     const writes = ctx.rig.storage.writes;
-    ctx.engine.enterMarking(ID1, 0.75);
+    ctx.engine.openSession(ID1, { rate: 0.75, pauseWhenHidden: true, restorePrior: false });
     await settle();
     ctx.el.loaded();
     ctx.engine.playFrom(3000, { limitMs: 8000, onReached: () => undefined });
@@ -362,7 +362,7 @@ describe('C-10: durante a sessão nada é gravado no aparelho', () => {
   it('recarregar a página durante a sessão restaura o ponto de antes', async () => {
     const ctx = setup();
     await listening(ctx, ID2, 12);
-    ctx.engine.enterMarking(ID1, 0.75);
+    ctx.engine.openSession(ID1, { rate: 0.75, pauseWhenHidden: true, restorePrior: false });
     await settle();
     ctx.el.loaded();
     ctx.engine.playFrom(5000);
@@ -375,7 +375,7 @@ describe('C-10: durante a sessão nada é gravado no aparelho', () => {
     engine.signIn(USER);
     await settle();
     reloaded.element.loaded();
-    expect(engine.getSnapshot()).toMatchObject({ variantId: ID2, marking: false, status: 'paused' });
+    expect(engine.getSnapshot()).toMatchObject({ variantId: ID2, session: false, status: 'paused' });
     expect(engine.getPositionMs()).toBe(12_000);
   });
 
@@ -385,7 +385,7 @@ describe('C-10: durante a sessão nada é gravado no aparelho', () => {
     const before = stored(ctx);
     ctx.engine.sessionExpired();
     expect(stored(ctx)).toEqual(before);
-    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'empty', marking: false });
+    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'empty', session: false });
   });
 });
 
@@ -405,18 +405,18 @@ describe('verificação da fase 2: guardado, carga pendente e velocidade', () =>
   it('entrar e sair da marcação depois desse trecho grava o novo estado ao sair', async () => {
     const ctx = setup();
     await afterSubstitutingClip(ctx);
-    ctx.engine.enterMarking(ID1, 0.75);
-    ctx.engine.exitMarking();
+    ctx.engine.openSession(ID1, { rate: 0.75, pauseWhenHidden: true, restorePrior: false });
+    ctx.engine.closeSession();
     expect(stored(ctx)).toEqual({ userId: USER, variantIds: [ID1], index: 0, positionMs: 0 });
   });
 
   it('entrar na marcação de outra variante depois desse trecho e sair também libera', async () => {
     const ctx = setup();
     await afterSubstitutingClip(ctx);
-    ctx.engine.enterMarking(ID2, 1);
+    ctx.engine.openSession(ID2, { rate: 1, pauseWhenHidden: true, restorePrior: false });
     await settle();
     ctx.el.loaded();
-    ctx.engine.exitMarking();
+    ctx.engine.closeSession();
     expect(stored(ctx)).toEqual({ userId: USER, variantIds: [ID2], index: 0, positionMs: 0 });
   });
 
@@ -436,15 +436,15 @@ describe('verificação da fase 2: guardado, carga pendente e velocidade', () =>
     await listening(ctx, ID2, 12);
     const before = stored(ctx);
     ctx.rig.catalog.delete(ID1);
-    ctx.engine.enterMarking(ID1, 0.75);
+    ctx.engine.openSession(ID1, { rate: 0.75, pauseWhenHidden: true, restorePrior: false });
     await settle();
-    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'missing', marking: true, rate: 0.75 });
+    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'missing', session: true, rate: 0.75 });
     expect(stored(ctx)).toEqual(before);
     // O estado e o elemento dizem a mesma velocidade.
     expect(ctx.el.playbackRate).toBe(0.75);
     expect(ctx.el.defaultPlaybackRate).toBe(0.75);
-    ctx.engine.exitMarking();
-    expect(ctx.engine.getSnapshot()).toMatchObject({ marking: false, clip: false, rate: 1 });
+    ctx.engine.closeSession();
+    expect(ctx.engine.getSnapshot()).toMatchObject({ session: false, clip: false, rate: 1 });
     expect(ctx.el.playbackRate).toBe(1);
     expect(ctx.el.defaultPlaybackRate).toBe(1);
     expect(stored(ctx)).toEqual(before);
@@ -493,7 +493,7 @@ describe('verificação da fase 2: guardado, carga pendente e velocidade', () =>
     const ctx = setup();
     ctx.engine.signIn(USER);
     const slow = ctx.rig.hold();
-    ctx.engine.enterMarking(ID1, 0.75);
+    ctx.engine.openSession(ID1, { rate: 0.75, pauseWhenHidden: true, restorePrior: false });
     const first = vi.fn();
     const second = vi.fn();
     ctx.engine.playFrom(1000, { limitMs: 2000, onReached: first });
@@ -530,7 +530,7 @@ describe('verificação da fase 2: guardado, carga pendente e velocidade', () =>
       await marking(ctx, 0.75);
       expect(ctx.el.playbackRate).toBe(0.75);
       leave(ctx);
-      expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'empty', marking: false, rate: 1 });
+      expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'empty', session: false, rate: 1 });
       expect(ctx.el.playbackRate).toBe(1);
       expect(ctx.el.defaultPlaybackRate).toBe(1);
     });

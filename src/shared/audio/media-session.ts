@@ -52,10 +52,10 @@ export function bindMediaSession(
   let queued = false;
 
   const syncState = () => {
-    const { status, current, queue, marking } = engine.getSnapshot();
-    if (marking !== seekMarking) {
-      seekMarking = marking;
-      setSeekHandlers(marking);
+    const { status, current, queue, session: inSession } = engine.getSnapshot();
+    if (inSession !== seekMarking) {
+      seekMarking = inSession;
+      setSeekHandlers(inSession);
     }
     // Título e nome da variante podem mudar com o mesmo áudio tocando (texto salvo com título novo).
     const shown = current ? `${current.audioFileId}\u0000${current.title}\u0000${current.variantLabel}` : null;

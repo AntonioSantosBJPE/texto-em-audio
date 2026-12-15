@@ -11,7 +11,7 @@ Situação: T00 feita; D1 a D6 decididas pelo dono em 15/12/2026 (spec, "Decisõ
 
 - [x] **T00** Design técnico na spec: ler o código das áreas tocadas e escrever a seção, sem código.
   · feito quando: o orquestrador revisou; decisão de arquitetura levada ao dono · prova: seção na spec
-- [ ] **T01** Motor: `openSession(id, { rate, pauseWhenHidden, restorePrior })`, `closeSession`, `setSessionRate`; snapshot
+- [x] **T01** Motor: `openSession(id, { rate, pauseWhenHidden, restorePrior })`, `closeSession`, `setSessionRate`; snapshot
   `marking` vira `session`. Marcação e Praticar passam as opções (spec, "Design técnico" 1). Antes de mexer: testes das
   opções isoladas contra a API antiga (a, b, c da tabela 7), vistos passar.
   · feito quando: sem `keepPlayingHidden`, `enterMarking`, `exitMarking` nem `setMarkingRate` em `src/`; um teste por opção;

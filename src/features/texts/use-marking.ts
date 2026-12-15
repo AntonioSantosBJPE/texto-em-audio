@@ -45,8 +45,8 @@ export function useMarkingSession({
     editor.updateVariant(variantKey, (variant: VariantState) => ({ ...variant, sentences: next }));
 
   useEffect(() => {
-    player?.enterMarking(variantId, MARK_START_RATE);
-    return () => player?.exitMarking();
+    player?.openSession(variantId, { rate: MARK_START_RATE, pauseWhenHidden: true, restorePrior: false });
+    return () => player?.closeSession();
   }, [player, variantId]);
 
   // Abre na primeira frase sem tempo: assim que o áudio carrega, o relógio vai para o início dela.
@@ -54,7 +54,7 @@ export function useMarkingSession({
     const gap = currentGap(sentences(), durationMs);
     if (gap !== null) player?.seekTo(gap.fromMs);
   });
-  const ready = state.marking && state.status === 'paused' && state.current !== null;
+  const ready = state.session && state.status === 'paused' && state.current !== null;
   useEffect(() => {
     if (!ready || seeded.current) return;
     seeded.current = true;
@@ -150,7 +150,7 @@ export function useMarkingSession({
     player?.seekTo(0);
   });
 
-  const setRate = useStableCallback((rate: number) => player?.setMarkingRate(rate));
+  const setRate = useStableCallback((rate: number) => player?.setSessionRate(rate));
 
   return { state, running, failed, over, main, pause, undo, restartAll, setRate };
 }

@@ -236,7 +236,7 @@ export function MiniPlayer({ layout, collapsed = false }: { layout: Layout; coll
   const root = useRef<HTMLElement>(null);
   const controls = useControls(root);
   // Marcando, o áudio é só da marcação: o mini-player some (no computador e no celular) e volta ao sair.
-  if (state.status === 'empty' || state.marking) return null;
+  if (state.status === 'empty' || state.session) return null;
   const durationMs = state.current?.durationMs ?? 0;
   const { status } = state;
   const title = state.current?.title ?? 'Áudio';
