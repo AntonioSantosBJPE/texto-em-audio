@@ -505,28 +505,50 @@ async function setArchived(db: Executor, userId: string, id: string, archived: b
 export const archiveText = (db: Executor, userId: string, id: string) => setArchived(db, userId, id, true);
 export const unarchiveText = (db: Executor, userId: string, id: string) => setArchived(db, userId, id, false);
 
+export type DeleteTextResult = { status: 'ok' } | { status: 'has_listens' };
+
+// Violação de chave estrangeira (23503): a escuta entrou entre a conferência e o apagar. O driver às vezes embrulha o erro.
+function isForeignKeyViolation(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null)?.code;
+  const cause = (error as { cause?: unknown } | null)?.cause;
+  return code === '23503' || (cause !== undefined && isForeignKeyViolation(cause));
+}
+
 // Remove o texto (variantes, frases e vínculos de tag saem em cascata) e as tags que ficaram sem texto. Mesma trava
 // do salvamento: um salvamento simultâneo termina antes ou depois, nunca no meio. Apagar o que já não existe é
-// sucesso, igual a apagar texto de outro usuário (nada revela se existe).
+// sucesso, igual a apagar texto de outro usuário (nada revela se existe). Texto com escuta não se apaga (D14): a
+// conferência é feita na mesma transação do apagar, e o banco recusa também (a chave de `listen.text_id` não cascateia),
+// o que cobre a escuta que chega entre as duas instruções. Nada é apagado nesse caso.
 export async function deleteText(
   db: Executor,
   userId: string,
   id: string,
   storage?: StorageAdapter,
-): Promise<{ status: 'ok' }> {
+): Promise<DeleteTextResult> {
   if (!UUID.test(id)) return { status: 'ok' };
   let released: AudioRef[] = [];
-  await db.transaction(async (tx) => {
-    await lockUser(tx, userId);
-    // As chaves são lidas aqui, sob a trava; os arquivos saem do storage só depois do commit.
-    const [owned] = await tx
-      .select({ id: textTable.id })
-      .from(textTable)
-      .where(and(eq(textTable.id, id), eq(textTable.userId, userId)));
-    released = owned ? await audioOfVariantsLeaving(tx, owned.id) : [];
-    await tx.delete(textTable).where(and(eq(textTable.id, id), eq(textTable.userId, userId)));
-    await deleteUnusedTags(tx, userId);
-  });
+  try {
+    const refused = await db.transaction(async (tx) => {
+      await lockUser(tx, userId);
+      // As chaves são lidas aqui, sob a trava; os arquivos saem do storage só depois do commit.
+      const [owned] = await tx
+        .select({ id: textTable.id })
+        .from(textTable)
+        .where(and(eq(textTable.id, id), eq(textTable.userId, userId)));
+      if (owned) {
+        const [heard] = await tx.select({ id: listen.id }).from(listen).where(eq(listen.textId, owned.id)).limit(1);
+        if (heard) return true;
+      }
+      released = owned ? await audioOfVariantsLeaving(tx, owned.id) : [];
+      await tx.delete(textTable).where(and(eq(textTable.id, id), eq(textTable.userId, userId)));
+      await deleteUnusedTags(tx, userId);
+      return false;
+    });
+    if (refused) return { status: 'has_listens' };
+  } catch (error) {
+    if (isForeignKeyViolation(error)) return { status: 'has_listens' };
+    throw error;
+  }
   if (storage) await removeAudioFiles(db, storage, released);
   return { status: 'ok' };
 }

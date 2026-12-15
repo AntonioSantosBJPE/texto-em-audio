@@ -1,6 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Headphones } from 'lucide-react';
-import { memo } from 'react';
+import { memo, useId } from 'react';
 import type { TextSummary } from '@/domain/texts';
 import { PhaseBars } from '@/shared/components/phase-bars';
 import { FROM_LIST_STATE } from '@/shared/lib/history-state';
@@ -33,8 +33,12 @@ export type CardActions = {
   remove: (text: TextSummary) => void;
 };
 
-function ActionsMenu({ text, actions }: { text: TextSummary; actions: CardActions }) {
+export const DELETE_BLOCKED_REASON = 'Tem escutas. Dá para arquivar.';
+
+function ActionsMenu({ text, actions, listens }: { text: TextSummary; actions: CardActions; listens: number }) {
   const navigate = useNavigate();
+  const reasonId = useId();
+  const heard = listens > 0;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -68,8 +72,20 @@ function ActionsMenu({ text, actions }: { text: TextSummary; actions: CardAction
         ) : (
           <DropdownMenuItem onClick={() => actions.archive(text)}>Arquivar</DropdownMenuItem>
         )}
-        <DropdownMenuItem variant="destructive" onClick={() => actions.remove(text)}>
+        {/* Texto com escuta não se apaga (D14): o item continua no menu, desligado, com o motivo. */}
+        <DropdownMenuItem
+          variant="destructive"
+          disabled={heard}
+          aria-describedby={heard ? reasonId : undefined}
+          className={heard ? 'flex-col items-start gap-0.5 opacity-70' : undefined}
+          onClick={() => actions.remove(text)}
+        >
           Apagar
+          {heard && (
+            <small id={reasonId} aria-hidden className="text-[12.5px] leading-[1.35] text-muted-foreground">
+              {DELETE_BLOCKED_REASON}
+            </small>
+          )}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -107,7 +123,7 @@ export const TextCard = memo(function TextCard({
       </h2>
       <div className="flex items-center gap-2 desk:pt-[3px]">
         <PhaseBars filled={phase.filled} />
-        <ActionsMenu text={text} actions={actions} />
+        <ActionsMenu text={text} actions={actions} listens={listens} />
       </div>
       <div className="col-start-2 col-end-4 flex min-w-0 flex-wrap items-center gap-1.5 desk:col-[2/4]">
         <Badge variant={phase.variant}>{phase.label}</Badge>

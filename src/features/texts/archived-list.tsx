@@ -56,7 +56,12 @@ export function ArchivedList() {
         <CardList texts={archived} actions={cardActions} />
       )}
       <NoticeRegion notice={notice} />
-      <DeleteTextDialog target={deleting} onClose={() => setDeleting(null)} onConfirm={actions.remove} />
+      <DeleteTextDialog
+        target={deleting}
+        onClose={() => setDeleting(null)}
+        onConfirm={actions.remove}
+        onArchive={(id) => actions.archive({ id })}
+      />
     </div>
   );
 }

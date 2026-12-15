@@ -8,6 +8,7 @@ import { newId } from '@/shared/lib/id';
 import type { Db } from '../db/client';
 import * as schema from '../db/schema';
 import { sentence, tag, textTable, user } from '../db/schema';
+import { recordListen } from '../study/listen';
 import { deleteText, listUserTags, readText, saveText } from './texts';
 import { asInput, draft } from './texts.fixtures';
 
@@ -190,6 +191,37 @@ describe('textos (gravações simultâneas)', () => {
     } finally {
       if (!released) await holder.query('rollback');
       holder.release();
+    }
+  });
+
+  it('C-15: escuta e apagar ao mesmo tempo: ou o texto some sem escuta, ou fica com ela e o apagar é recusado; nunca erro nem texto sem escuta que sumiu pela metade', async () => {
+    const all = await rounds(async (userId) => {
+      const first = await saveText(db, userId, draft());
+      if (first.status !== 'saved') throw new Error('criação falhou');
+      const variantId = first.text.variants[0]?.id ?? '';
+      const [deleted] = await Promise.all([
+        deleteText(db, userId, first.text.id),
+        recordListen(db, userId, {
+          id: newId(),
+          userId,
+          textId: first.text.id,
+          variantId,
+          listenedAt: new Date(Date.now() - 1000),
+        }),
+      ]);
+      const stored = await readText(db, userId, first.text.id);
+      const heard = await db.select().from(schema.listen).where(eq(schema.listen.userId, userId));
+      return { deleted, stored, heard };
+    });
+    for (const { deleted, stored, heard } of all) {
+      if (deleted.status === 'has_listens') {
+        expect(stored).not.toBeNull();
+        expect(heard).toHaveLength(1);
+      } else {
+        // Apagou primeiro: a escuta chegou a um texto que já não existe e foi descartada.
+        expect(stored).toBeNull();
+        expect(heard).toHaveLength(0);
+      }
     }
   });
 });

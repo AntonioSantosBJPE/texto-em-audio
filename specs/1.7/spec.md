@@ -137,6 +137,5 @@ passada completa vira uma escuta guardada no servidor, que aparece no Praticar, 
   A tela bloqueada de verdade fica para o percurso no celular do dono, no fim do MVP.
 - Um intervalo de mais de 2,5 s entre dois `timeupdate` é descartado da passada (protege contra salto). Se um navegador espaçar tanto os
   eventos com a tela bloqueada, a passada pode não contar.
-- Até a T09 (fase 2), apagar um texto com escuta falha com o aviso genérico: o banco recusa. Fica resolvido no mesmo PR.
 - Se outra aba troca de conta e depois volta à dona da fila, esta aba só volta a enviar ao recarregar ou entrar de novo. A escuta
   fica guardada e sai no próximo carregamento.

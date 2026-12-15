@@ -34,7 +34,7 @@ Autorizada pelo dono em 15/12/2026.
 
 - [x] **T08** Detalhe: "Praticar" e contador. Lista: contador, "Estudados recentemente". Seed com escutas.
   · feito quando: confere com o protótipo · prova: C-13, C-14, C-17
-- [ ] **T09** Apagar só sem escuta: servidor na transação, menu desligado com o motivo.
+- [x] **T09** Apagar só sem escuta: servidor na transação, menu desligado com o motivo.
   · feito quando: banco e e2e de duas abas · prova: C-15
 - [ ] **T10** Ajustes: velocidade padrão.
   · feito quando: salva sozinha e vale no Praticar · prova: C-16

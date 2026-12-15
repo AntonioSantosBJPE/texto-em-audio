@@ -10,6 +10,7 @@ import {
   AlertDialogTitle,
 } from '@/shared/ui/alert-dialog';
 import { cardActionsId } from './text-card';
+import type { DeleteOutcome } from './use-text-actions';
 
 export type DeleteTarget = Pick<TextSummary, 'id' | 'title' | 'archived'>;
 
@@ -19,13 +20,17 @@ export function DeleteTextDialog({
   target,
   onClose,
   onConfirm,
+  onArchive,
 }: {
   target: DeleteTarget | null;
   onClose: () => void;
-  onConfirm: (id: string) => Promise<boolean>;
+  onConfirm: (id: string) => Promise<DeleteOutcome>;
+  onArchive: (id: string) => void;
 }) {
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
+  // O servidor recusou: o texto ganhou escuta depois de a lista carregar (outra aba). Só dá para fechar ou arquivar.
+  const [heard, setHeard] = useState(false);
   const sending = useRef(false);
   const cancel = useRef<HTMLButtonElement>(null);
   const removed = useRef(false);
@@ -40,15 +45,33 @@ export function DeleteTextDialog({
     removed.current = false;
     setPending(true);
     setFailed(false);
-    const ok = await onConfirm(current.id);
+    const outcome = await onConfirm(current.id);
     sending.current = false;
     setPending(false);
-    if (ok) {
+    if (outcome === 'deleted') {
       removed.current = true;
       onClose();
+    } else if (outcome === 'has_listens') {
+      setHeard(true);
     } else {
       setFailed(true);
     }
+  }
+
+  function close() {
+    removed.current = false;
+    setFailed(false);
+    setHeard(false);
+    onClose();
+  }
+
+  function archive() {
+    if (current === null) return;
+    // O cartão sai da lista ao arquivar: o foco é da tela, como depois de apagar.
+    removed.current = true;
+    setHeard(false);
+    onArchive(current.id);
+    onClose();
   }
 
   return (
@@ -56,9 +79,7 @@ export function DeleteTextDialog({
       open={target !== null}
       onOpenChange={(open) => {
         if (open || sending.current) return;
-        removed.current = false;
-        setFailed(false);
-        onClose();
+        close();
       }}
     >
       <AlertDialogContent
@@ -73,6 +94,11 @@ export function DeleteTextDialog({
           O texto, as frases, as notas e o áudio somem de vez.
           {current?.archived === true ? '' : ' Para só tirar da lista, arquive.'}
         </AlertDialogDescription>
+        {heard && (
+          <p role="alert" className="text-[13.5px] text-destructive">
+            Este texto ganhou uma escuta e não pode mais ser apagado. Dá para arquivar.
+          </p>
+        )}
         {failed && (
           <p role="alert" className="text-[13.5px] text-destructive">
             Não foi possível apagar. Confira a conexão e tente de novo.
@@ -80,17 +106,25 @@ export function DeleteTextDialog({
         )}
         <AlertDialogFooter>
           <AlertDialogCancel ref={cancel} disabled={pending} className="max-desk:min-h-11">
-            Cancelar
+            {heard ? 'Fechar' : 'Cancelar'}
           </AlertDialogCancel>
-          <AlertDialogAction
-            variant="ghost"
-            focusableWhenDisabled
-            disabled={pending}
-            onClick={() => void confirm()}
-            className="bg-destructive text-card hover:bg-destructive/90 max-desk:min-h-11"
-          >
-            Apagar texto
-          </AlertDialogAction>
+          {heard ? (
+            current?.archived === false && (
+              <AlertDialogAction variant="outline" onClick={archive} className="max-desk:min-h-11">
+                Arquivar
+              </AlertDialogAction>
+            )
+          ) : (
+            <AlertDialogAction
+              variant="ghost"
+              focusableWhenDisabled
+              disabled={pending}
+              onClick={() => void confirm()}
+              className="bg-destructive text-card hover:bg-destructive/90 max-desk:min-h-11"
+            >
+              Apagar texto
+            </AlertDialogAction>
+          )}
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

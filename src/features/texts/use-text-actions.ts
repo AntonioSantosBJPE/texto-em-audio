@@ -6,6 +6,8 @@ import type { Notice } from '@/shared/components/notice-region';
 import { textKeys } from './queries';
 import { archiveText, deleteText, unarchiveText } from './texts.server';
 
+export type DeleteOutcome = 'deleted' | 'has_listens' | 'failed';
+
 type Show = (notice: Omit<Notice, 'key'>) => void;
 type Kind = 'archive' | 'unarchive';
 
@@ -82,28 +84,36 @@ export function useTextActions({ show, onLeave }: { show: Show; onLeave: (id: st
     [dropFromSearches, forget, queryClient, refresh],
   );
 
-  const archive = useCallback((text: TextSummary) => void toggle('archive', text.id), [toggle]);
-  const unarchive = useCallback((text: TextSummary) => void toggle('unarchive', text.id), [toggle]);
+  const archive = useCallback((text: Pick<TextSummary, 'id'>) => void toggle('archive', text.id), [toggle]);
+  const unarchive = useCallback((text: Pick<TextSummary, 'id'>) => void toggle('unarchive', text.id), [toggle]);
 
-  // Falha volta como `false`: a falha aparece no próprio diálogo, que continua aberto.
+  // Falha e recusa aparecem no próprio diálogo, que continua aberto. Com escuta (gravada em outra aba depois que a lista
+  // carregou), o cartão passa a mostrar a escuta e a desligar o "Apagar" sem esperar a lista de novo.
   const remove = useCallback(
-    async (id: string): Promise<boolean> => {
+    async (id: string): Promise<DeleteOutcome> => {
       const key = `delete:${id}`;
-      if (busy.current.has(key)) return false;
+      if (busy.current.has(key)) return 'failed';
       busy.current.add(key);
       try {
-        await deleteText({ data: { id } });
+        const result = await deleteText({ data: { id } });
+        if (result.status === 'has_listens') {
+          queryClient.setQueryData<TextSummary[]>(textKeys.list(), (list) =>
+            list?.map((text) => (text.id === id ? { ...text, listens: Math.max(1, text.listens) } : text)),
+          );
+          refresh();
+          return 'has_listens';
+        }
         forget(id);
         queryClient.removeQueries({ queryKey: textKeys.detail(id) });
         showRef.current({ kind: 'ok', message: 'Texto apagado' });
-        return true;
+        return 'deleted';
       } catch {
-        return false;
+        return 'failed';
       } finally {
         busy.current.delete(key);
       }
     },
-    [forget, queryClient],
+    [forget, queryClient, refresh],
   );
 
   return { archive, unarchive, remove };

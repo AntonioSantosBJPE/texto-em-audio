@@ -337,6 +337,87 @@ describe('C-12: arquivar, desarquivar e apagar', () => {
     expect(server.deleteText).toHaveBeenCalledTimes(2);
   });
 
+  describe('C-15: texto com escuta', () => {
+    it('"Apagar" fica desligado no menu, com o motivo lido junto, e clicar não abre o diálogo', async () => {
+      b().listens = 4;
+      await renderScreens(structuredClone(db));
+      const u = user();
+      await u.click(screen.getByRole('button', { name: 'Ações do texto Na estação' }));
+      const item = await screen.findByRole('menuitem', { name: 'Apagar' });
+      expect(item.getAttribute('aria-disabled')).toBe('true');
+      expect(item.getAttribute('aria-describedby')).toBe(screen.getByText('Tem escutas. Dá para arquivar.').id);
+      await u.click(item);
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      expect(server.deleteText).not.toHaveBeenCalled();
+      // Os outros itens seguem ligados, e "Arquivar" funciona.
+      expect(screen.getByRole('menuitem', { name: 'Arquivar' }).getAttribute('aria-disabled')).toBeNull();
+    });
+
+    it('sem escuta, o "Apagar" segue ligado e sem motivo', async () => {
+      await renderScreens(structuredClone(db));
+      await user().click(screen.getByRole('button', { name: 'Ações do texto Na estação' }));
+      const item = await screen.findByRole('menuitem', { name: 'Apagar' });
+      expect(item.getAttribute('aria-disabled')).toBeNull();
+      expect(screen.queryByText('Tem escutas. Dá para arquivar.')).toBeNull();
+    });
+
+    it('com o diálogo aberto, o servidor recusa: aparece o motivo, o texto fica e o menu passa a mostrar o "Apagar" desligado', async () => {
+      // Outra aba gravou a escuta depois de a lista carregar: o servidor de mentira passa a ter o total.
+      server.deleteText.mockImplementationOnce(async () => {
+        b().listens = 1;
+        return { status: 'has_listens' };
+      });
+      await renderScreens(structuredClone(db));
+      const u = user();
+      await menuOf(u, 'Na estação', 'Apagar');
+      const dialog = await screen.findByRole('alertdialog');
+      await u.click(within(dialog).getByRole('button', { name: 'Apagar texto' }));
+      expect((await within(dialog).findByRole('alert')).textContent).toBe(
+        'Este texto ganhou uma escuta e não pode mais ser apagado. Dá para arquivar.',
+      );
+      expect(within(dialog).queryByRole('button', { name: 'Apagar texto' })).toBeNull();
+      expect(within(dialog).getByRole('button', { name: 'Fechar' })).toBeTruthy();
+      expect(titles()).toContain('Na estação');
+      expect(screen.queryByText('Texto apagado')).toBeNull();
+      expect(await axeViolations(dialog)).toEqual([]);
+      await u.click(within(dialog).getByRole('button', { name: 'Fechar' }));
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+      await u.click(screen.getByRole('button', { name: 'Ações do texto Na estação' }));
+      expect((await screen.findByRole('menuitem', { name: 'Apagar' })).getAttribute('aria-disabled')).toBe('true');
+    });
+
+    it('a recusa oferece "Arquivar", que arquiva o texto e fecha o diálogo', async () => {
+      server.deleteText.mockResolvedValueOnce({ status: 'has_listens' });
+      await renderScreens(structuredClone(db));
+      const u = user();
+      await menuOf(u, 'Na estação', 'Apagar');
+      const dialog = await screen.findByRole('alertdialog');
+      await u.click(within(dialog).getByRole('button', { name: 'Apagar texto' }));
+      await within(dialog).findByRole('alert');
+      await u.click(within(dialog).getByRole('button', { name: 'Arquivar' }));
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+      expect(server.archiveText).toHaveBeenCalledTimes(1);
+      expect(server.archiveText.mock.calls[0]?.[0]).toEqual({ data: { id: b().id } });
+      await waitFor(() => expect(titles()).not.toContain('Na estação'));
+      expect(screen.getByText('Texto arquivado')).toBeTruthy();
+    });
+
+    it('depois de recusar, abrir o diálogo de outro texto volta ao pedido normal', async () => {
+      server.deleteText.mockResolvedValueOnce({ status: 'has_listens' });
+      await renderScreens(structuredClone(db));
+      const u = user();
+      await menuOf(u, 'Na estação', 'Apagar');
+      await u.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Apagar texto' }));
+      await within(screen.getByRole('alertdialog')).findByRole('alert');
+      await u.click(screen.getByRole('button', { name: 'Fechar' }));
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+      await menuOf(u, 'Zebra', 'Apagar');
+      const next = await screen.findByRole('alertdialog');
+      expect(within(next).queryByRole('alert')).toBeNull();
+      expect(within(next).getByRole('button', { name: 'Apagar texto' })).toBeTruthy();
+    });
+  });
+
   it('sem violações de acessibilidade (axe) com o menu aberto e os arquivados', async () => {
     c().archived = true;
     const { container } = await renderScreens(structuredClone(db));
