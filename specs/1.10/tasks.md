@@ -9,7 +9,7 @@ sobre trabalho não commitado; antes de mutar, commit ou cópia do arquivo. Test
 defeito: reproduza e relate. Limite aceito entra em "Limites aceitos" da spec no mesmo commit do teste que o documenta.
 
 Situação: protótipo e D1 a D14 aprovados em 16/12/2026. T00 feita e revisada; decisões 1 a 7 do design aprovadas pelo dono no
-mesmo dia, todas na recomendação (revisão do orquestrador no `design.md`). Plano aprovado pelo dono em 16/12/2026.
+mesmo dia, todas na recomendação (revisão do orquestrador no `design.md`). Plano aprovado pelo dono em 16/12/2026. Verificação (T10) sem achado que bloqueie; correções em `9b94ffb`.
 
 - [x] **T00** Design técnico: ler o código das áreas tocadas e escrever `design.md`, sem código.
   · feito quando: o orquestrador revisou; decisão de arquitetura levada ao dono · prova: `design.md`
@@ -46,7 +46,7 @@ mesmo dia, todas na recomendação (revisão do orquestrador no `design.md`). Pl
   `ouvir-captura` (1280 e 390 px, claro e escuro), apoio em `e2e/support/db.ts` (textos com áudio, `readListens` por `source`), e linhas
   de tabela de e2e em `.claude/rules/testing.md`.
   · feito quando: C-03 a C-09 provados no navegador e capturas comparadas com o protótipo · prova: os e2e acima e as capturas · design 5
-- [ ] **T10** Verificação: `verifier` (Sonnet, contexto novo) e `conformance` (Haiku); percurso do orquestrador no navegador sobre o build.
+- [x] **T10** Verificação: `verifier` (Sonnet, contexto novo) e `conformance` (Haiku); percurso do orquestrador no navegador sobre o build.
   · feito quando: sem achado "bloqueia" aberto; limites registrados na spec · prova: relatórios
 
 ## Checagens
@@ -61,7 +61,7 @@ mesmo dia, todas na recomendação (revisão do orquestrador no `design.md`). Pl
 | C-06 | `playlist-tracking.dom.test.tsx`, banco; `ouvir-escuta` (origem e fase, pular não conta, rede fora chega uma vez) | provado |
 | C-07 | `study-time-tracker.dom.test.tsx`, `study.server.db.test.ts` (T05, T06); sem e2e próprio (faixas de 3 s ficam abaixo do piso de 5 s) | provado em unidade, DOM e banco |
 | C-08 | `player-missing.test.ts`, `playlist-tracking.dom.test.tsx`; `ouvir-falha` (sumido pula com aviso, fila guardada sumida, rede fora com "Tentar de novo" do mesmo ponto) | provado |
-| C-09 | `ouvir-axe`, `ouvir-celular`; capturas em `captures/2026-12-16/ouvir-*` (1280 e 390 px, claro e escuro) comparadas com o protótipo (relatório) | provado; dono revê as diferenças |
+| C-09 | `ouvir-axe`, `ouvir-celular`; capturas em `captures/2026-12-16/ouvir-*` (1280 e 390 px, claro e escuro) comparadas com o protótipo (relatório) | provado; percurso do orquestrador no build (1280 escuro, 390 claro e escuro) |
 
 ## Despachos
 
@@ -70,4 +70,4 @@ mesmo dia, todas na recomendação (revisão do orquestrador no `design.md`). Pl
 - 16/12/2026 · T04–T06 · implementer (Sonnet) · T04 `617a11c`, T05 `ca40fa8`, T06 neste commit
 - 16/12/2026 · T07–T08 · implementer (Sonnet) · T07 `aedf941`, T08 neste commit
 - 16/12/2026 · ajuste e T09 · implementer (Sonnet) · ajuste `49f1c03`, T09 neste commit
-- 16/12/2026 · T10 · verifier (Sonnet) + conformance (Haiku), sem achado que bloqueie; percurso do orquestrador no navegador do T3 Code sobre o build; correções: implementer (Sonnet) · neste commit
+- 16/12/2026 · T10 · verifier (Sonnet) + conformance (Haiku), sem achado que bloqueie; percurso do orquestrador no navegador do T3 Code sobre o build; correções: implementer (Sonnet) · `9b94ffb`; percurso: fila de 3 textos tocou em sequência e seguiu na tela Textos, 3 escutas e 3 sessões `playlist` no banco, vista Tocando no celular, claro e escuro, console sem erro
