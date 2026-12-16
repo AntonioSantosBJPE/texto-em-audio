@@ -9,7 +9,7 @@ sobre trabalho não commitado; antes de mutar, commit ou cópia do arquivo. Test
 defeito: reproduza e relate. Limite aceito entra em "Limites aceitos" da spec no mesmo commit do teste que o documenta.
 
 Situação: protótipo e D1 a D12 aprovados em 16/12/2026. T00 feita e revisada; decisões 1 a 4 do design respondidas pelo dono no
-mesmo dia (revisão do orquestrador no `design.md`).
+mesmo dia (revisão do orquestrador no `design.md`). Plano aprovado pelo dono em 16/12/2026.
 
 - [x] **T00** Design técnico: ler o código das áreas tocadas e escrever `design.md`, sem código.
   · feito quando: o orquestrador revisou; decisão de arquitetura levada ao dono · prova: `design.md`
