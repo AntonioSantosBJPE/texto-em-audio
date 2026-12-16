@@ -31,7 +31,7 @@ mesmo dia, todas na recomendação (revisão do orquestrador no `design.md`). Pl
   · prova: `player-playlist.test.ts`, `player-persistence.test.ts`, `player-missing.test.ts`, `media-session.test.ts` (C-02, C-05, C-08 parte) · design 3.3
 - [x] **T05** Extrair o relógio do tempo de estudo para `shared/study-time/study-time-tracker.ts`; `use-study-time.ts` vira o fino.
   · feito quando: comportamento idêntico · prova: `use-study-time.dom.test.tsx` sem alteração e verde, mais teste do rastreador · design 3.5
-- [ ] **T06** `PlaylistTracking` no `_authed.tsx`: escuta (`source: 'playlist'`), rastreador por faixa, aviso de faixa pulada, contador da sessão.
+- [x] **T06** `PlaylistTracking` no `_authed.tsx`: escuta (`source: 'playlist'`), rastreador por faixa, aviso de faixa pulada, contador da sessão.
   · feito quando: a playlist grava escuta e sessão em qualquer tela; pular antes dos 80% não grava; Praticar e Dominar não contam em dobro
   · prova: `playlist-tracking.dom.test.tsx`, `study-time-tracker.dom.test.tsx` (C-06, C-07, C-08) · design 3.4, 3.5
 - [ ] **T07** Tela Ouvir, montagem e lista da fila: rota com `validateSearch` e loader, rápidas, seletor, escolher textos, `queue-list`
@@ -59,3 +59,4 @@ mesmo dia, todas na recomendação (revisão do orquestrador no `design.md`). Pl
 
 - 16/12/2026 · T00 · implementer (Sonnet) · `35a1e33`
 - 16/12/2026 · T01–T03 · implementer (Sonnet) · T01 `1fc9780`, T02 `7306cfb`, T03 neste commit
+- 16/12/2026 · T04–T06 · implementer (Sonnet) · T04 `617a11c`, T05 `ca40fa8`, T06 neste commit
