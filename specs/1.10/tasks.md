@@ -29,7 +29,7 @@ mesmo dia, todas na recomendação (revisão do orquestrador no `design.md`). Pl
   `subscribeTrackEnded`, `textId` no `PlayedEvent`, velocidade da playlist, `PriorAudio`, `tea.player.v1` com `playlist`.
   · feito quando: fila de playlist toca, repete, reordena sem recarregar, restaura do aparelho; suítes do motor existentes sem alteração
   · prova: `player-playlist.test.ts`, `player-persistence.test.ts`, `player-missing.test.ts`, `media-session.test.ts` (C-02, C-05, C-08 parte) · design 3.3
-- [ ] **T05** Extrair o relógio do tempo de estudo para `shared/study-time/study-time-tracker.ts`; `use-study-time.ts` vira o fino.
+- [x] **T05** Extrair o relógio do tempo de estudo para `shared/study-time/study-time-tracker.ts`; `use-study-time.ts` vira o fino.
   · feito quando: comportamento idêntico · prova: `use-study-time.dom.test.tsx` sem alteração e verde, mais teste do rastreador · design 3.5
 - [ ] **T06** `PlaylistTracking` no `_authed.tsx`: escuta (`source: 'playlist'`), rastreador por faixa, aviso de faixa pulada, contador da sessão.
   · feito quando: a playlist grava escuta e sessão em qualquer tela; pular antes dos 80% não grava; Praticar e Dominar não contam em dobro
