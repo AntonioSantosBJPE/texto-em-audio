@@ -37,7 +37,7 @@ describe('gravar escuta (banco)', () => {
   const input = (
     textId: string,
     variantId: string,
-    overrides: Partial<{ id: string; userId: string; listenedAt: Date }> = {},
+    overrides: Partial<{ id: string; userId: string; listenedAt: Date; source: 'study' | 'playlist' }> = {},
   ) => ({
     id: newId(),
     userId: me,
@@ -65,6 +65,19 @@ describe('gravar escuta (banco)', () => {
       });
       expect(row?.listenedAt.toISOString()).toBe(listenedAt.toISOString());
       expect(row?.receivedAt.toISOString()).toBe(NOW.toISOString());
+    });
+
+    it('origem playlist grava source playlist com a fase do texto; sem origem grava study', async () => {
+      const text = await save(me);
+      const variantId = text.variants[0]?.id ?? '';
+      await getDb().update(textTable).set({ phase: 'practicing' }).where(eq(textTable.id, text.id));
+      const fromPlaylist = input(text.id, variantId, { source: 'playlist' });
+      const fromStudy = input(text.id, variantId);
+      await recordListen(getDb(), me, fromPlaylist, NOW);
+      await recordListen(getDb(), me, fromStudy, NOW);
+      const byId = new Map((await rows()).map((row) => [row.id, row]));
+      expect(byId.get(fromPlaylist.id)).toMatchObject({ source: 'playlist', phase: 'practicing' });
+      expect(byId.get(fromStudy.id)).toMatchObject({ source: 'study', phase: 'practicing' });
     });
 
     it('a fase gravada é a do texto agora, não "novo" fixo', async () => {

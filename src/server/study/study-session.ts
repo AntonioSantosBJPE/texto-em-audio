@@ -34,7 +34,7 @@ export async function recordStudySession(
 ): Promise<RecordStudySessionResult> {
   if (input.userId !== userId) return { status: 'wrong_account' };
   if (input.endedAt.getTime() > now.getTime() + LISTEN_FUTURE_TOLERANCE_MS) return { status: 'rejected' };
-  const mayCreate = isRecordableSession(input.activeSeconds);
+  const mayCreate = isRecordableSession(input.activeSeconds, input.mode);
   await db.transaction(async (tx) => {
     await lockUser(tx, userId);
     await tx.execute(sql`

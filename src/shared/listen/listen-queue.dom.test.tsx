@@ -167,7 +167,33 @@ describe('C-03: fila de escutas no aparelho', () => {
     const queue = makeQueue(server.send);
     queue.signIn(ME);
     const id = queue.enqueue(input);
-    expect(stored(ME)).toEqual([{ id, textId: TEXT, variantId: VARIANT, listenedAt: '2026-12-14T12:00:00.000Z' }]);
+    expect(stored(ME)).toEqual([
+      { id, textId: TEXT, variantId: VARIANT, source: 'study', listenedAt: '2026-12-14T12:00:00.000Z' },
+    ]);
+  });
+
+  it('a origem da playlist vai no item guardado e no envio; sem origem, vale study', async () => {
+    const server = fakeServer();
+    server.state.online = false;
+    const queue = makeQueue(server.send);
+    queue.signIn(ME);
+    const fromPlaylist = queue.enqueue({ ...input, source: 'playlist' });
+    const fromStudy = queue.enqueue(input);
+    expect(stored(ME).map((item) => [item.id, item.source])).toEqual([
+      [fromPlaylist, 'playlist'],
+      [fromStudy, 'study'],
+    ]);
+  });
+
+  it('item guardado antes da 1.10, sem origem, é enviado como study', async () => {
+    const old = { id: newId(), textId: TEXT, variantId: VARIANT, listenedAt: '2026-12-14T11:00:00.000Z' };
+    window.localStorage.setItem(`${LISTEN_QUEUE_KEY_PREFIX}${ME}`, JSON.stringify([old]));
+    const server = fakeServer();
+    const queue = makeQueue(server.send);
+    queue.signIn(ME);
+    expect(queue.getSnapshot().pending).toBe(1);
+    await queue.flush();
+    expect(server.recorded.get(old.id)?.source).toBe('study');
   });
 
   it('os três gatilhos de reenvio disparam sozinhos: abrir o app, voltar a rede e o tique de 30 s', async () => {
@@ -309,6 +335,7 @@ describe('C-03: fila de escutas no aparelho', () => {
       id: newId(),
       textId: TEXT,
       variantId: VARIANT,
+      source: 'study',
       listenedAt: '2026-12-14T11:00:00.000Z',
     };
     window.localStorage.setItem(
@@ -357,6 +384,7 @@ describe('C-03: fila de escutas no aparelho', () => {
       id: newId(),
       textId: TEXT,
       variantId: VARIANT,
+      source: 'study',
       listenedAt: '2026-12-14T11:00:00.000Z',
     };
     const adulterated = { ...good, id: crypto.randomUUID() };
@@ -397,6 +425,7 @@ describe('C-03: fila de escutas no aparelho', () => {
       id: newId(),
       textId: TEXT,
       variantId: VARIANT,
+      source: 'study',
       listenedAt: '2026-12-14T11:59:00.000Z',
     };
     window.localStorage.setItem(`${LISTEN_QUEUE_KEY_PREFIX}${ME}`, JSON.stringify([item]));

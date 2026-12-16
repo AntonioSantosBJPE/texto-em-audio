@@ -58,7 +58,10 @@ export function useStudyTime({ textId, variantId, mode }: Options): void {
 
     const closeSession = (closed: ClosedSession | null) => {
       if (closed === null) return;
-      if (isRecordableSession(closed.activeSeconds) && closed.activeSeconds > deliveredSeconds) {
+      if (
+        isRecordableSession(closed.activeSeconds, studySessionMode(mode)) &&
+        closed.activeSeconds > deliveredSeconds
+      ) {
         put(closed.startedAtMs, closed.lastActiveAtMs, closed.activeSeconds);
       }
       sessionId = null;
@@ -74,7 +77,7 @@ export function useStudyTime({ textId, variantId, mode }: Options): void {
       if (
         snapshot.startedAtMs !== null &&
         snapshot.lastActiveAtMs !== null &&
-        isRecordableSession(snapshot.activeSeconds) &&
+        isRecordableSession(snapshot.activeSeconds, studySessionMode(mode)) &&
         snapshot.activeSeconds > deliveredSeconds
       ) {
         put(snapshot.startedAtMs, snapshot.lastActiveAtMs, snapshot.activeSeconds);

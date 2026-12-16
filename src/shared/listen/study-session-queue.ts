@@ -8,7 +8,7 @@ export type QueuedStudySession = {
   id: string;
   textId: string;
   variantId: string;
-  mode: 'unravel' | 'practice' | 'master';
+  mode: 'unravel' | 'practice' | 'master' | 'playlist';
   startedAt: string;
   endedAt: string;
   activeSeconds: number;
@@ -29,7 +29,7 @@ const itemSchema = z.strictObject({
   id: z.uuid({ version: 'v7' }),
   textId: z.uuid(),
   variantId: z.uuid(),
-  mode: z.enum(['unravel', 'practice', 'master']),
+  mode: z.enum(['unravel', 'practice', 'master', 'playlist']),
   startedAt: z.iso.datetime({ offset: true }),
   endedAt: z.iso.datetime({ offset: true }),
   activeSeconds: z.number().int().min(0),

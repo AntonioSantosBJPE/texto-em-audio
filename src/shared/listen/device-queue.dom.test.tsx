@@ -171,8 +171,17 @@ describe('C-02: fila de sessões de estudo', () => {
   it('item com modo fora da lista é descartado na leitura', () => {
     window.localStorage.setItem(
       `${STUDY_QUEUE_KEY_PREFIX}${ME}`,
-      JSON.stringify([{ ...beat(30), mode: 'playlist' }, beat(40, newId())]),
+      JSON.stringify([{ ...beat(30), mode: 'outro' }, beat(40, newId())]),
     );
+    const server = fakeServer();
+    server.state.online = false;
+    const queue = makeQueue(server.send);
+    queue.signIn(ME);
+    expect(queue.getSnapshot().pending).toBe(1);
+  });
+
+  it('item do modo playlist é aceito na leitura', () => {
+    window.localStorage.setItem(`${STUDY_QUEUE_KEY_PREFIX}${ME}`, JSON.stringify([{ ...beat(30), mode: 'playlist' }]));
     const server = fakeServer();
     server.state.online = false;
     const queue = makeQueue(server.send);

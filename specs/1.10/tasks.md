@@ -14,7 +14,7 @@ mesmo dia, todas na recomendação (revisão do orquestrador no `design.md`). Pl
 - [x] **T00** Design técnico: ler o código das áreas tocadas e escrever `design.md`, sem código.
   · feito quando: o orquestrador revisou; decisão de arquitetura levada ao dono · prova: `design.md`
 
-- [ ] **T01** Servidor: migração `0013` (`mode` aceita `playlist`), `source` na escuta (Zod, `recordListen`, `ListenQueue.enqueue`,
+- [x] **T01** Servidor: migração `0013` (`mode` aceita `playlist`), `source` na escuta (Zod, `recordListen`, `ListenQueue.enqueue`,
   item antigo vale `study`), `mode: 'playlist'` no Zod, no tipo e na fila de sessões, piso por modo (decisão 1: 5 s no `playlist`); corrigir o comentário de `schemas.ts` sobre `source` (decisão 4).
   · feito quando: banco grava escuta `playlist` com a fase do texto e sessão `playlist`; Praticar e Dominar seguem gravando `study`
   · prova: `study.server.db.test.ts`, `listen-queue.test.ts`, `study-clock.test.ts` · design 2.1, 2.2, 2.3

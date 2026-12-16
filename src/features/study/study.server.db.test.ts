@@ -77,6 +77,12 @@ describe('server function de gravar escuta', () => {
     expect((await execute(recordStudyListen, valid())).error).toBeUndefined();
   });
 
+  it('a origem study e a playlist passam, e a ausência vale study', async () => {
+    expect((await execute(recordStudyListen, { ...valid(), source: 'playlist' })).error).toBeUndefined();
+    expect((await execute(recordStudyListen, { ...valid(), source: 'study' })).error).toBeUndefined();
+    expect((await execute(recordStudyListen, valid())).error).toBeUndefined();
+  });
+
   it('C-02: o horário com deslocamento também vale', async () => {
     const data = { ...valid(), listenedAt: '2026-01-01T10:00:00-03:00' };
     expect((await execute(recordStudyListen, data)).error).toBeUndefined();
@@ -91,7 +97,8 @@ describe('server function de gravar escuta', () => {
       ['horário que não é data', () => ({ ...valid(), listenedAt: 'ontem' })],
       ['horário só com a data', () => ({ ...valid(), listenedAt: '2026-01-01' })],
       ['fase vinda do cliente', () => ({ ...valid(), phase: 'done' })],
-      ['origem vinda do cliente', () => ({ ...valid(), source: 'playlist' })],
+      ['origem fora do enum', () => ({ ...valid(), source: 'importada' })],
+      ['origem que não é texto', () => ({ ...valid(), source: 1 })],
       ['userId que não é UUID', () => ({ ...valid(), userId: 'outro' })],
       ['sem corpo', () => undefined],
     ];
