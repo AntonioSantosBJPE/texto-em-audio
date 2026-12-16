@@ -25,7 +25,7 @@ mesmo dia (revisão do orquestrador no `design.md`). Plano aprovado pelo dono em
   · feito quando: unitários, banco e o teste do Detalhe verdes · prova: C-06 (dado, servidor e histórico)
 - [x] **T04** Extração da fila (design 3.2) sem mudar comportamento: `DeviceQueue<T>`, `ListenQueue` como subclasse; commit próprio.
   · feito quando: o teste da fila de escutas e os do Praticar e do Dominar passam sem alterar asserção · prova: suíte DOM existente
-- [ ] **T05** Fila de sessões (design 3.2, 4.1): `put` com `merge`, item que mudou em voo, `StudySessionQueue`, `configureStudyQueue`
+- [x] **T05** Fila de sessões (design 3.2, 4.1): `put` com `merge`, item que mudou em voo, `StudySessionQueue`, `configureStudyQueue`
   com `keepalive` na raiz, `useStudyQueueState`.
   · feito quando: testes de fila verdes, inclusive corrida (envio pendente) com mutação · prova: C-02, C-04 (fila)
 - [ ] **T06** Rastreio nas três telas (design 3.3): `useStudyTime` e uma chamada em cada `Session`.

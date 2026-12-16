@@ -156,7 +156,16 @@ export class DeviceQueue<T extends { id: string; textId: string }> {
           skipped.add(next.id);
           continue;
         }
-        this.#items = this.#read().filter((item) => item.id !== next.id);
+        // O item pode ter mudado durante o envio (a sessão aberta recebe batida nova): a resposta velha não solta o novo, que
+        // segue na fila e vai na volta seguinte do laço.
+        const stored = this.#read();
+        const current = stored.find((item) => item.id === next.id);
+        if (current !== undefined && JSON.stringify(current) !== JSON.stringify(next)) {
+          this.#items = stored;
+          this.#publish();
+          continue;
+        }
+        this.#items = stored.filter((item) => item.id !== next.id);
         this.#write();
         this.#publish();
         for (const listener of this.#deliveredListeners) listener(next);

@@ -4,19 +4,27 @@ import { getCookie } from '@tanstack/react-start/server';
 import { useEffect } from 'react';
 import { getSessionUser } from '@/features/auth/session.server';
 import { getPlayableAudios } from '@/features/player/player.server';
-import { recordStudyListen } from '@/features/study/study.server';
+import { recordStudyListen, recordStudySessionBeat } from '@/features/study/study.server';
 import { configurePlayer, getPlayer } from '@/shared/audio/player';
 import { AppShell } from '@/shared/components/app-shell/app-shell';
 import { AppError } from '@/shared/components/load-failure';
 import { readConfirmedUser, rememberUser } from '@/shared/lib/confirmed-user';
 import { parseSidebar, readSidebarCookie } from '@/shared/lib/sidebar';
 import { configureListenQueue, getListenQueue } from '@/shared/listen/listen';
+import { configureStudyQueue, getStudyQueue } from '@/shared/listen/study-queue';
 
 // O motor do player não conhece o servidor: a raiz do app diz como buscar as URLs. Antes do primeiro render, porque os hooks
 // leem o motor uma vez só. No servidor `getPlayer()` é `null` e isto não cria nada.
 configurePlayer((variantIds) => getPlayableAudios({ data: { variantIds } }));
 // Idem a fila de escutas: ela guarda no aparelho e reenvia; só a raiz sabe qual server function usar.
 configureListenQueue((item, userId) => recordStudyListen({ data: { ...item, userId } }));
+// A fila de sessões envia com `keepalive`: a requisição sobrevive ao fechar a aba (spec 1.9, C-03), pela mesma server function.
+configureStudyQueue((item, userId) =>
+  recordStudySessionBeat({
+    data: { ...item, userId },
+    fetch: (input, init) => fetch(input, { ...init, keepalive: true }),
+  }),
+);
 
 // Preferência de interface, não dado do usuário: leitura direta do cookie, sem server function.
 const readCollapsed = createIsomorphicFn()
@@ -53,6 +61,16 @@ function AuthedLayout() {
   // A fila de escutas é desta conta; ao abrir o app e a cada 30 s ela reenvia o que ficou para trás (spec 1.7, D6).
   useEffect(() => {
     const queue = getListenQueue();
+    queue?.signIn(user.id);
+    const stop = queue?.start();
+    return () => {
+      stop?.();
+      queue?.signOut();
+    };
+  }, [user.id]);
+  // Idem as sessões de estudo (spec 1.9, D8).
+  useEffect(() => {
+    const queue = getStudyQueue();
     queue?.signIn(user.id);
     const stop = queue?.start();
     return () => {
