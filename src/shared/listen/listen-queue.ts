@@ -13,7 +13,9 @@ import {
 // Fila de escutas no aparelho (spec 1.7, D6; arquitetura §4 e §5): a escuta nasce aqui, com ID e horário do aparelho, e a
 // mecânica da fila (guardar, reenviar, esperar a rede) é a `DeviceQueue`, a mesma das sessões de estudo.
 
-export type QueuedListen = { id: string; textId: string; variantId: string; listenedAt: string };
+export type ListenSource = 'study' | 'playlist';
+
+export type QueuedListen = { id: string; textId: string; variantId: string; source: ListenSource; listenedAt: string };
 
 export type SendListen = (item: QueuedListen, userId: string) => Promise<SendResult>;
 
@@ -40,6 +42,8 @@ const itemSchema = z.strictObject({
   id: z.uuid({ version: 'v7' }),
   textId: z.uuid(),
   variantId: z.uuid(),
+  // Item gravado antes da 1.10 não tem origem: vale `study`.
+  source: z.enum(['study', 'playlist']).default('study'),
   listenedAt: z.iso.datetime({ offset: true }),
 });
 
@@ -64,11 +68,12 @@ export class ListenQueue extends DeviceQueue<QueuedListen> {
   }
 
   // O contador sobe na hora (otimista); o envio vem em seguida. `null` sem conta no app.
-  enqueue(input: { textId: string; variantId: string }): string | null {
+  enqueue(input: { textId: string; variantId: string; source?: ListenSource }): string | null {
     const item: QueuedListen = {
       id: this.#listenDeps.newId(),
       textId: input.textId,
       variantId: input.variantId,
+      source: input.source ?? 'study',
       listenedAt: new Date(this.#listenDeps.now()).toISOString(),
     };
     return this.put(item) ? item.id : null;

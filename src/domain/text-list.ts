@@ -9,7 +9,7 @@ export type ListFilters = { search: string; phase: Phase | null; tags: string[];
 export const NO_FILTERS: ListFilters = { search: '', phase: null, tags: [], order: DEFAULT_ORDER };
 
 // Valores da URL em português.
-const PHASE_PARAMS: Record<Phase, string> = {
+export const PHASE_PARAMS: Record<Phase, string> = {
   new: 'novo',
   unraveling: 'desvendando',
   practicing: 'praticando',
@@ -26,7 +26,7 @@ export type ListSearchParams = { busca?: string; fase?: string; tags?: string; o
 
 // O roteador lê "?busca=12" como número; aqui volta a ser texto. Zeros à esquerda ("012") só sobrevivem se o
 // valor chegou como texto: quem escreve a URL precisa mantê-lo assim.
-function asText(value: unknown): string {
+export function asText(value: unknown): string {
   if (typeof value === 'string') return value;
   return typeof value === 'number' && Number.isFinite(value) ? String(value) : '';
 }
@@ -38,16 +38,21 @@ function asSearchTerm(value: unknown): string {
   return asText(value);
 }
 
+// Lista separada por vírgula da URL: sem vazios nem repetidos, na ordem em que veio.
+export function parseNameList(value: string): string[] {
+  return value
+    .split(',')
+    .map((name) => name.trim())
+    .filter((name, index, all) => name !== '' && all.indexOf(name) === index);
+}
+
 // Valor inválido é ignorado, sem erro.
 export function parseListSearch(raw: Record<string, unknown>): ListFilters {
   const phaseParam = asText(raw.fase);
   const phase = PHASES.find((candidate) => PHASE_PARAMS[candidate] === phaseParam) ?? null;
   const orderParam = asText(raw.ordem);
   const order = TEXT_ORDERS.find((candidate) => candidate !== 'recent' && ORDER_PARAMS[candidate] === orderParam);
-  const tags = asText(raw.tags)
-    .split(',')
-    .map((name) => name.trim())
-    .filter((name, index, all) => name !== '' && all.indexOf(name) === index);
+  const tags = parseNameList(asText(raw.tags));
   const search = clampSearch(asSearchTerm(raw.busca));
   return { search: isBlankSearch(search) ? '' : search, phase, tags, order: order ?? DEFAULT_ORDER };
 }

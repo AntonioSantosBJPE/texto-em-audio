@@ -36,13 +36,16 @@ export const dominateSearch = z.object({ variante: variantSearch, repetir: repea
 export const unravelSearch = z.object({ variante: variantSearch, frase: sentenceSearch });
 
 // A escuta que o aparelho guarda e envia (spec 1.7, D6). O ID é do aparelho (UUID v7); o horário é o do aparelho, e o
-// servidor confere que não passa de 5 min no futuro. `phase`, `source` e `userId` nunca vêm do cliente.
+// servidor confere que não passa de 5 min no futuro. `phase` vem do texto e `userId` da sessão, nunca do cliente. `source`
+// vem do aparelho (Praticar e Dominar gravam `study`, a playlist grava `playlist`): é só um rótulo, limitado ao enum, e sem
+// efeito de segurança (spec 1.10, decisão 4).
 export const recordListenInput = z.strictObject({
   id: z.uuid({ version: 'v7' }),
   // A conta que o aparelho acha que está no app: se a sessão for de outra (troca em outra aba), o servidor não grava.
   userId: z.uuid(),
   textId: z.uuid(),
   variantId: z.uuid(),
+  source: z.enum(['study', 'playlist']).default('study'),
   listenedAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
 });
 
@@ -55,7 +58,7 @@ export const recordStudySessionInput = z
     userId: z.uuid(),
     textId: z.uuid(),
     variantId: z.uuid(),
-    mode: z.enum(['unravel', 'practice', 'master']),
+    mode: z.enum(['unravel', 'practice', 'master', 'playlist']),
     startedAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
     endedAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
     activeSeconds: z.number().int().min(0).max(604_800),

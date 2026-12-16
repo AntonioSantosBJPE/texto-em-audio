@@ -32,7 +32,10 @@ import type { StorageAdapter } from '../storage/storage';
 import { lockUser } from './lock';
 
 // O teste usa a conexão da transação; o app, o pool. Os dois têm a mesma interface de consulta.
-export type Executor = Pick<Db, 'select' | 'insert' | 'update' | 'delete' | 'execute' | 'transaction'>;
+export type Executor = Pick<
+  Db,
+  'select' | 'selectDistinctOn' | 'insert' | 'update' | 'delete' | 'execute' | 'transaction'
+>;
 
 export type SaveTextResult =
   // `timingsDiscarded`: IDs das variantes cujos tempos vinham de outro áudio e não foram gravados.

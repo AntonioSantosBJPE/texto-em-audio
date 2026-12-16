@@ -1,9 +1,18 @@
 import { z } from 'zod';
 import { PLAYABLE_MAX_VARIANTS } from '@/domain/audio';
+import type { PlaylistInit } from './player-playlist';
+import { MARK_MAX_RATE, MARK_MIN_RATE } from './player-types';
 
 // O que o aparelho guarda do player: quem ouvia, a fila, onde estava. Nunca a URL (vale por horas e é segredo) nem o
 // título (a volta busca de novo).
-export type SavedPlayer = { userId: string; variantIds: string[]; index: number; positionMs: number };
+export type SavedPlayer = {
+  userId: string;
+  variantIds: string[];
+  index: number;
+  positionMs: number;
+  // Só quando a fila é uma playlist (1.10); o dado antigo, sem o campo, continua válido.
+  playlist?: PlaylistInit | undefined;
+};
 
 export interface PlayerStore {
   // Só o que é do usuário e confere com o esquema; o resto some do aparelho e volta `null`.
@@ -26,6 +35,15 @@ const savedSchema = z
       .finite()
       .min(0)
       .max(24 * 60 * 60 * 1000),
+    playlist: z
+      .strictObject({
+        origin: z.string().max(4000),
+        repeat: z.boolean(),
+        shuffled: z.boolean(),
+        baseOrder: z.array(z.uuid()).max(PLAYABLE_MAX_VARIANTS),
+        rate: z.number().finite().min(MARK_MIN_RATE).max(MARK_MAX_RATE),
+      })
+      .optional(),
   })
   .refine((saved) => saved.index < saved.variantIds.length);
 
@@ -61,6 +79,7 @@ export function createPlayerStore(storage: StorageLike | null): PlayerStore {
         variantIds: saved.variantIds,
         index: saved.index,
         positionMs: Math.max(0, Math.round(saved.positionMs)),
+        ...(saved.playlist ? { playlist: saved.playlist } : {}),
       });
       attempt(() => storage.setItem(PLAYER_STORAGE_KEY, body));
     },

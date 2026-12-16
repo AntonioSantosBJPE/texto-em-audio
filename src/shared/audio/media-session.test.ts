@@ -245,4 +245,25 @@ describe('C-09: Media Session na sessão de marcação', () => {
     engine.play([ID1, ID2]);
     expect(session.has('nexttrack')).toBe(true);
   });
+
+  it('playlist: próxima e anterior valem, e "próxima" na última com repetir volta à primeira', async () => {
+    const ctx = setup();
+    const session = ctx.session as FakeMediaSession;
+    ctx.engine.prepare(ID2);
+    await settle();
+    ctx.engine.play([ID1, ID2], 1, {
+      playlist: { origin: 'fase:praticando', repeat: true, shuffled: false, baseOrder: [ID1, ID2], rate: 1 },
+    });
+    ctx.el.loaded();
+    ctx.el.startPlayback();
+    await settle();
+    expect(session.has('nexttrack')).toBe(true);
+    session.call('nexttrack');
+    await settle();
+    expect(ctx.engine.getSnapshot()).toMatchObject({ index: 0, variantId: ID1 });
+    ctx.el.advance(0.5);
+    session.call('previoustrack');
+    await settle();
+    expect(ctx.engine.getSnapshot().index).toBe(0);
+  });
 });

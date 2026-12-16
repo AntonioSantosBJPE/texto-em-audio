@@ -185,10 +185,15 @@ describe('C-01: relógio do tempo de estudo', () => {
 });
 
 describe('C-05: limiar de 30 s', () => {
-  it('29 s não grava e 30 s grava', () => {
-    expect(isRecordableSession(29)).toBe(false);
-    expect(isRecordableSession(30)).toBe(true);
-    expect(isRecordableSession(0)).toBe(false);
+  it.each(['unravel', 'practice', 'master'] as const)('%s: 29 s não grava e 30 s grava', (mode) => {
+    expect(isRecordableSession(29, mode)).toBe(false);
+    expect(isRecordableSession(30, mode)).toBe(true);
+    expect(isRecordableSession(0, mode)).toBe(false);
+  });
+
+  it('playlist: o piso é de 5 s (spec 1.10, decisão 1)', () => {
+    expect(isRecordableSession(4, 'playlist')).toBe(false);
+    expect(isRecordableSession(5, 'playlist')).toBe(true);
   });
 });
 

@@ -27,7 +27,7 @@ export const studySession = pgTable(
   (table) => [
     index('study_session_user_id_started_at_idx').on(table.userId, table.startedAt),
     index('study_session_text_id_idx').on(table.textId),
-    check('study_session_mode_check', sql`${table.mode} in ('unravel', 'practice', 'master')`),
+    check('study_session_mode_check', sql`${table.mode} in ('unravel', 'practice', 'master', 'playlist')`),
     check('study_session_active_seconds_check', sql`${table.activeSeconds} >= 0`),
     check('study_session_ended_after_started_check', sql`${table.endedAt} >= ${table.startedAt}`),
   ],

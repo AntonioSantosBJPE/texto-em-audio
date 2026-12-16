@@ -1,9 +1,10 @@
-import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
+import { createFileRoute, Outlet, redirect, useLocation } from '@tanstack/react-router';
 import { createIsomorphicFn } from '@tanstack/react-start';
 import { getCookie } from '@tanstack/react-start/server';
 import { useEffect } from 'react';
 import { getSessionUser } from '@/features/auth/session.server';
 import { getPlayableAudios } from '@/features/player/player.server';
+import { PlaylistTracking } from '@/features/playlist/playlist-tracking';
 import { recordStudyListen, recordStudySessionBeat } from '@/features/study/study.server';
 import { configurePlayer, getPlayer } from '@/shared/audio/player';
 import { AppShell } from '@/shared/components/app-shell/app-shell';
@@ -54,6 +55,8 @@ export const Route = createFileRoute('/_authed')({
 
 function AuthedLayout() {
   const { user, sidebarCollapsed } = Route.useRouteContext();
+  // Só na tela Ouvir a interação sustenta o relógio da playlist pausada (D11).
+  const onListenScreen = useLocation({ select: (location) => location.pathname === '/ouvir' });
   // Conta nova (ou outra aba trocou de conta) para o áudio; a mesma conta volta pausada no ponto guardado.
   useEffect(() => {
     getPlayer()?.signIn(user.id);
@@ -85,6 +88,7 @@ function AuthedLayout() {
   return (
     <AppShell initialCollapsed={sidebarCollapsed}>
       <Outlet />
+      <PlaylistTracking interactive={onListenScreen} />
     </AppShell>
   );
 }

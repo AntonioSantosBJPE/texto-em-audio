@@ -43,12 +43,14 @@ export function useNotice() {
 
 // Região viva sempre montada (o leitor de tela só anuncia o que muda dentro dela). No celular fica acima da barra
 // de baixo; no desktop, no canto da tela.
-export function NoticeRegion({ notice }: { notice: Notice | null }) {
+// `layout`: a do layout autenticado (avisos que valem em qualquer tela). Sem `role="status"`, só `aria-live`, para a tela
+// seguir com uma única região de status própria (os testes e o leitor de tela a encontram sem ambiguidade).
+export function NoticeRegion({ notice, layout = false }: { notice: Notice | null; layout?: boolean }) {
   // O mini-player fica acima da barra de baixo: o aviso sobe junto para não ficar atrás dele.
   const miniOn = useMobileMiniVisible();
   return (
     <div
-      role="status"
+      role={layout ? undefined : 'status'}
       aria-live="polite"
       aria-atomic="true"
       className={cn(

@@ -1,0 +1,2 @@
+ALTER TABLE "study_session" DROP CONSTRAINT "study_session_mode_check";--> statement-breakpoint
+ALTER TABLE "study_session" ADD CONSTRAINT "study_session_mode_check" CHECK ("study_session"."mode" in ('unravel', 'practice', 'master', 'playlist'));

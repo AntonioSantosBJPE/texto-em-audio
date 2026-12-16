@@ -10,6 +10,14 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 - **Aconteceu:** <fato, sem culpa>
 - **Mudar:** <o que fazer diferente; se repetir, regra ou script>
 
+### 2026-12-16 · 1.10 · Componente do Base UI com `style` inline quebrou no SSR e só o e2e viu
+
+- **Aconteceu:** o `Checkbox` do Base UI escreve `style` inline no HTML do servidor e a CSP (`style-src 'self'`) o bloqueia. O
+  DOM de teste não aplica CSP, então gate e testes DOM passaram; só o e2e acusou. Trocado por `<input type="checkbox">` nativo.
+- **Mudar:** antes de usar um componente do Base UI/shadcn em tela com SSR, ver se ele emite `style` inline; se emitir, usar o
+  elemento nativo ou outra peça. Segunda ocorrência da lição da 1.6 (`style` inline só reprovou no navegador): candidata a regra
+  em `.claude/rules/frontend.md`, a decidir com o dono.
+
 ## Lições
 
 ### 2026-12-16 · 1.9 · O design dobrou duas frases da arquitetura e só uma foi ao dono

@@ -36,3 +36,7 @@ export function useCardShown(variantId: string | null): boolean {
 export function useRegisterCard(variantId: string): void {
   useEffect(() => registerCard(variantId), [variantId]);
 }
+
+// O painel "Tocando" do computador (Ouvir) mostra a faixa que toca; o mini-player do menu lateral cede a ele. É outra chave:
+// os cartões de Detalhe e Praticar não escondem o do menu (o protótipo o mantém), só o do celular.
+export const panelKey = (variantId: string) => `panel:${variantId}`;

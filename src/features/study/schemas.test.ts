@@ -29,7 +29,8 @@ describe('C-02: entrada da batida da sessão de estudo', () => {
     expect(
       recordStudySessionInput.safeParse({ ...base(), startedAt: '2026-12-14T12:00:00.000Z', activeSeconds: 0 }).success,
     ).toBe(false);
-    expect(recordStudySessionInput.safeParse({ ...base(), mode: 'playlist' }).success).toBe(false);
+    expect(recordStudySessionInput.safeParse({ ...base(), mode: 'playlist' }).success).toBe(true);
+    expect(recordStudySessionInput.safeParse({ ...base(), mode: 'outro' }).success).toBe(false);
     expect(recordStudySessionInput.safeParse({ ...base(), mode: 'dominate' }).success).toBe(false);
     expect(recordStudySessionInput.safeParse({ ...base(), activeSeconds: -1 }).success).toBe(false);
     expect(recordStudySessionInput.safeParse({ ...base(), activeSeconds: 10.5 }).success).toBe(false);

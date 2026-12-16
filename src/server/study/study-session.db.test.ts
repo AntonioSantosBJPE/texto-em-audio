@@ -178,6 +178,19 @@ describe('gravar sessão de estudo (banco)', () => {
       expect(await rows()).toHaveLength(1);
     });
 
+    it('modo playlist: 4 s não grava e 5 s grava; os outros modos seguem em 30 s', async () => {
+      const text = await save(me);
+      const variantId = text.variants[0]?.id ?? '';
+      const playlist = (activeSeconds: number) => input(text.id, variantId, { mode: 'playlist', activeSeconds });
+      await recordStudySession(getDb(), me, playlist(4), NOW);
+      expect(await rows()).toHaveLength(0);
+      await recordStudySession(getDb(), me, { ...playlist(5), mode: 'practice' }, NOW);
+      expect(await rows()).toHaveLength(0);
+      const item = playlist(5);
+      await recordStudySession(getDb(), me, item, NOW);
+      expect(await rows()).toMatchObject([{ id: item.id, mode: 'playlist', activeSeconds: 5 }]);
+    });
+
     it('linha que já existe abaixo de 30 s ainda sobe: a regra do limiar vale só para criar', async () => {
       const text = await save(me);
       const item = input(text.id, text.variants[0]?.id ?? '', { activeSeconds: 20 });

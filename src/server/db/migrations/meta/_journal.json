@@ -92,6 +92,13 @@
       "when": 1797430549833,
       "tag": "0012_flimsy_sphinx",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797436417621,
+      "tag": "0013_friendly_raider",
+      "breakpoints": true
     }
   ]
 }

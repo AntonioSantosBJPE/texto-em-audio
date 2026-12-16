@@ -35,7 +35,7 @@ Estados: ⬜ a fazer · 🟡 em andamento · ✅ feito.
 | 1.7b | Refatoração antes do Dominar: API de sessão do motor de áudio com opções explícitas (sem `keepPlayingHidden`), casca do modo foco e teclado das telas de foco em `shared`, falha/"Tentar de novo" e esqueleto num componente só, uma chave por texto no Query, resultado do servidor num formato só (`{ status }`, sem `throw` de regra de negócio). Sem mudança visível | médio | 1.7 | ✅ |
 | 1.8 | Dominar: repetir N vezes ou por X minutos; mudança de fase com autoavaliação (também impede apagar o texto) | grande | 1.7b | ✅ |
 | 1.9 | Tempo de estudo: rastreio pelo relógio, batida de 30 s, último envio com `keepalive`; fuso em Ajustes (fusos do Brasil); sessão de estudo também impede apagar o texto | médio | 1.7 | ✅ |
-| 1.10 | Ouvir/playlist: por tags, seleção ou fase; embaralhar e repetir | médio | 1.9 | ⬜ |
+| 1.10 | Ouvir/playlist: por tags, seleção ou fase; embaralhar e repetir | médio | 1.9 | ✅ |
 | 1.11 | Hoje (tela inicial) | médio | 1.10 | ⬜ |
 | 1.12 | Deploy: Dockerfile, `/health`, logs com pino, GHCR, Garage e app no Coolify, webhook no merge para `main` | médio | 1.11 + domínio | ⬜ |
 

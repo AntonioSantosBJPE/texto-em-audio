@@ -1,6 +1,8 @@
 import { Link } from '@tanstack/react-router';
 import { Pause, Play, RotateCw, SkipForward, X } from 'lucide-react';
 import { useLayoutEffect, useRef } from 'react';
+import { canGoNext } from '@/domain/playlist';
+import { panelKey, useCardShown } from '@/shared/audio/card-presence';
 import { useFocusRescue } from '@/shared/audio/use-focus-rescue';
 import { useMobileMiniVisible } from '@/shared/audio/use-mini-player-visible';
 import { usePlayer, usePlayerPosition, usePlayerState } from '@/shared/audio/use-player';
@@ -171,15 +173,15 @@ function ToggleButton({ layout, controls }: ControlsProps) {
 
 function NextButton({ layout }: { layout: Layout }) {
   const player = usePlayer();
-  const { queue, index } = usePlayerState();
-  if (queue.length < 2) return null;
+  const state = usePlayerState();
+  if (state.queue.length < 2) return null;
   return (
     <Button
       variant="ghost"
       size="icon"
       aria-label="Próximo"
       focusableWhenDisabled
-      disabled={index + 1 >= queue.length}
+      disabled={!canGoNext(state)}
       className={cn(
         ICON_BUTTON,
         'aria-disabled:pointer-events-none aria-disabled:opacity-50',
@@ -226,6 +228,7 @@ function StepButton({ delta, controls }: { delta: -5 | 5; controls: ReturnType<t
 export function MiniPlayer({ layout, collapsed = false }: { layout: Layout; collapsed?: boolean }) {
   const state = usePlayerState();
   const mobileVisible = useMobileMiniVisible();
+  const panelShown = useCardShown(state.variantId === null ? null : panelKey(state.variantId));
   const root = useRef<HTMLElement>(null);
   const controls = useControls(root);
   // Marcando, o áudio é só da marcação: o mini-player some (no computador e no celular) e volta ao sair.
@@ -257,6 +260,9 @@ export function MiniPlayer({ layout, collapsed = false }: { layout: Layout; coll
       </div>
     );
   }
+
+  // O painel "Tocando" do computador já mostra e controla esta faixa.
+  if (panelShown) return null;
 
   if (collapsed) {
     return (

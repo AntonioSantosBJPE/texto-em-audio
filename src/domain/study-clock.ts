@@ -10,6 +10,8 @@ export const SESSION_GAP_MS = 30 * 60_000;
 export const AUDIO_PULSE_GRACE_MS = 5_000;
 // Abaixo disto a sessão não é gravada (D6).
 export const STUDY_SESSION_MIN_SECONDS = 30;
+// Na playlist cada faixa é uma sessão e muitas duram menos de 30 s (spec 1.10, decisão 1): o piso é menor.
+export const PLAYLIST_SESSION_MIN_SECONDS = 5;
 // Intervalo da batida que reenvia o total.
 export const STUDY_SESSION_BEAT_MS = 30_000;
 
@@ -119,9 +121,9 @@ export function readClock(state: ClockState): ClockSnapshot {
   };
 }
 
-// Cliente e servidor usam a mesma função (D6): a partir de 30 s.
-export function isRecordableSession(activeSeconds: number): boolean {
-  return activeSeconds >= STUDY_SESSION_MIN_SECONDS;
+// Cliente e servidor usam a mesma função (D6): a partir de 30 s, e de 5 s no modo `playlist`.
+export function isRecordableSession(activeSeconds: number, mode: StudySessionMode): boolean {
+  return activeSeconds >= (mode === 'playlist' ? PLAYLIST_SESSION_MIN_SECONDS : STUDY_SESSION_MIN_SECONDS);
 }
 
 // Conferência da entrada: o tempo ativo não passa do que cabe entre o início e o fim (1 s de folga do arredondamento).
@@ -131,8 +133,8 @@ export function isConsistentSession(input: { startedAtMs: number; endedAtMs: num
   return input.activeSeconds <= Math.ceil((input.endedAtMs - input.startedAtMs) / 1000) + 1;
 }
 
-// O domínio chama o terceiro modo `dominate`; a tabela guarda `master` (spec 1.9).
-export type StudySessionMode = 'unravel' | 'practice' | 'master';
+// O domínio chama o terceiro modo `dominate`; a tabela guarda `master` (spec 1.9). `playlist` é da tela Ouvir (spec 1.10).
+export type StudySessionMode = 'unravel' | 'practice' | 'master' | 'playlist';
 
 export function studySessionMode(mode: StudyMode): StudySessionMode {
   return mode === 'dominate' ? 'master' : mode;
