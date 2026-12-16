@@ -59,3 +59,4 @@ mesmo dia (revisão do orquestrador no `design.md`). Plano aprovado pelo dono em
 ## Despachos
 
 - 16/12/2026 · T00 · implementer (Sonnet) · `2632254`
+- 16/12/2026 · T01–T03 · implementer (Sonnet) · `9d18a05`, `9427d5b`, `089bed7`
