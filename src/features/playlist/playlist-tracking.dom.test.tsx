@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { configurePlayer, getPlayer, resetPlayer } from '@/shared/audio/player';
 import type { PlaylistInit } from '@/shared/audio/player-playlist';
@@ -255,7 +255,9 @@ describe('C-08: o aviso de áudio pulado', () => {
     await startPlaylist([V1, V2, V3]);
     act(() => getPlayer()?.next());
     await act(settle);
-    expect(screen.getByRole('status').textContent).toBe('2 áudios não existem mais e foram pulados');
+    expect(document.querySelector('[aria-live="polite"]')?.textContent ?? 'sem região').toBe(
+      '2 áudios não existem mais e foram pulados',
+    );
   });
 
   it('um só: no singular', async () => {
@@ -264,7 +266,9 @@ describe('C-08: o aviso de áudio pulado', () => {
     await startPlaylist([V1, V2, V3]);
     act(() => getPlayer()?.next());
     await act(settle);
-    expect(screen.getByRole('status').textContent).toBe('1 áudio não existe mais e foi pulado');
+    expect(document.querySelector('[aria-live="polite"]')?.textContent ?? 'sem região').toBe(
+      '1 áudio não existe mais e foi pulado',
+    );
   });
 
   it('sem aviso quando nada sumiu', async () => {
@@ -272,6 +276,6 @@ describe('C-08: o aviso de áudio pulado', () => {
     await startPlaylist();
     act(() => getPlayer()?.next());
     await act(settle);
-    expect(screen.getByRole('status').textContent).toBe('');
+    expect(document.querySelector('[aria-live="polite"]')?.textContent ?? 'sem região').toBe('');
   });
 });

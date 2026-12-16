@@ -218,3 +218,27 @@ export async function countPhaseChanges(title: string): Promise<number> {
     return result.rows[0].total;
   });
 }
+
+// O mesmo arquivo de áudio nas variantes de outros textos: o teste quer vários textos tocáveis sem enviar um arquivo para cada.
+export async function shareAudio(fromTitle: string, toTitles: string[]) {
+  await withClient(async (client, owner) => {
+    await client.query(
+      `update text_variant set audio_file_id = (
+         select v.audio_file_id from text_variant v join text t on t.id = v.text_id
+         where t.title = $1 and t.user_id = ${owner} and v.position = 0)
+       where position = 0 and text_id in (select id from text where title = any($2) and user_id = ${owner})`,
+      [fromTitle, toTitles],
+    );
+  });
+}
+
+// As escutas gravadas da conta, da mais antiga para a mais nova, com a origem (`study` ou `playlist`) e o texto.
+export async function readListens(): Promise<{ title: string; source: string; phase: string }[]> {
+  return withClient(async (client, owner) => {
+    const result = await client.query(
+      `select t.title, l.source, l.phase from listen l join text t on t.id = l.text_id
+       where l.user_id = ${owner} order by l.listened_at`,
+    );
+    return result.rows.map((row) => ({ title: row.title, source: row.source, phase: row.phase }));
+  });
+}

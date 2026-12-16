@@ -24,5 +24,5 @@ export function PlaylistTracking({ interactive }: { interactive: boolean }) {
     if (added > 0) show({ kind: 'info', message: skippedMessage(added) });
   }, [state.skipped, show]);
 
-  return <NoticeRegion notice={notice} />;
+  return <NoticeRegion layout notice={notice} />;
 }

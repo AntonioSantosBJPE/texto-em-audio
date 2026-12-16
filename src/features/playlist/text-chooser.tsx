@@ -1,7 +1,6 @@
 import type { PlayableText } from '@/domain/playlist';
 import { PHASE_INFO } from '@/shared/lib/phases';
 import { Badge } from '@/shared/ui/badge';
-import { Checkbox } from '@/shared/ui/checkbox';
 import { numberLabel } from './labels';
 
 // "Escolher textos": todos os textos tocáveis com uma caixa cada. O número é a identidade (estável na conta, curto na URL).
@@ -22,10 +21,13 @@ export function TextChooser({
             htmlFor={`ouvir-texto-${text.number}`}
             className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 hover:bg-muted desk:min-h-0"
           >
-            <Checkbox
+            {/* Caixa nativa: a do Base UI traz um `style` no HTML do servidor, que a CSP (`style-src 'self'`) barra ao abrir o link com `modo=textos`. */}
+            <input
+              type="checkbox"
               id={`ouvir-texto-${text.number}`}
               checked={chosen.includes(text.number)}
-              onCheckedChange={(on) => onToggle(text.number, on)}
+              onChange={(event) => onToggle(text.number, event.target.checked)}
+              className="size-[18px] shrink-0 cursor-pointer accent-primary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
             />
             <span className="w-8 font-mono text-xs font-semibold text-muted-foreground">
               {numberLabel(text.number)}

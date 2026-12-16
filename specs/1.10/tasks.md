@@ -42,7 +42,7 @@ mesmo dia, todas na recomendação (revisão do orquestrador no `design.md`). Pl
   `NextButton` com `canGoNext`, cartão registrado para o mini-player sumir.
   · feito quando: tocar, próxima, anterior, repetir e embaralhar pela tela, pelo mini-player e pela Media Session
   · prova: `ouvir-page.dom.test.tsx`, `mini-player.dom.test.tsx` (C-02, C-05) · design 3.2, 3.6
-- [ ] **T09** E2E e capturas: `ouvir-fila`, `ouvir-url`, `ouvir-tocar`, `ouvir-escuta`, `ouvir-falha`, `ouvir-axe`, `ouvir-celular`,
+- [x] **T09** E2E e capturas: `ouvir-fila`, `ouvir-url`, `ouvir-tocar`, `ouvir-escuta`, `ouvir-falha`, `ouvir-axe`, `ouvir-celular`,
   `ouvir-captura` (1280 e 390 px, claro e escuro), apoio em `e2e/support/db.ts` (textos com áudio, `readListens` por `source`), e linhas
   de tabela de e2e em `.claude/rules/testing.md`.
   · feito quando: C-03 a C-09 provados no navegador e capturas comparadas com o protótipo · prova: os e2e acima e as capturas · design 5
@@ -53,7 +53,15 @@ mesmo dia, todas na recomendação (revisão do orquestrador no `design.md`). Pl
 
 | Critério | Prova | Estado |
 |---|---|---|
-| C-01 a C-09 | `design.md` seção 5 (prova por critério) | pendente |
+| C-01 | `domain/playlist.test.ts`, `playable.db.test.ts`, `playlist.server.db.test.ts` (T02, T03) | provado |
+| C-02 | `playlist.test.ts`, `player-playlist.test.ts`, `ouvir-page.dom.test.tsx` (T02, T04, T08); ao vivo no `ouvir-tocar` | provado |
+| C-03 | `queue-list.dom.test.tsx`; `ouvir-fila` (×, Alt+↑/↓, arrastar, fila tocando, alça desligada) e `ouvir-celular` (editar) | provado |
+| C-04 | `playlist.test.ts`; `ouvir-url` (`fases=` vazio no roteador e ao recarregar, link refaz, valor inválido, fila volta da mesma faixa e posição) | provado |
+| C-05 | `mini-player.dom.test.tsx`; `ouvir-tocar` (tela, mini-player ao navegar, Media Session, repetir) | provado |
+| C-06 | `playlist-tracking.dom.test.tsx`, banco; `ouvir-escuta` (origem e fase, pular não conta, rede fora chega uma vez) | provado |
+| C-07 | `study-time-tracker.dom.test.tsx`, `study.server.db.test.ts` (T05, T06); sem e2e próprio (faixas de 3 s ficam abaixo do piso de 5 s) | provado em unidade, DOM e banco |
+| C-08 | `player-missing.test.ts`, `playlist-tracking.dom.test.tsx`; `ouvir-falha` (sumido pula com aviso, fila guardada sumida, rede fora com "Tentar de novo" do mesmo ponto) | provado |
+| C-09 | `ouvir-axe`, `ouvir-celular`; capturas em `captures/2026-12-16/ouvir-*` (1280 e 390 px, claro e escuro) comparadas com o protótipo (relatório) | provado; dono revê as diferenças |
 
 ## Despachos
 
@@ -61,3 +69,4 @@ mesmo dia, todas na recomendação (revisão do orquestrador no `design.md`). Pl
 - 16/12/2026 · T01–T03 · implementer (Sonnet) · T01 `1fc9780`, T02 `7306cfb`, T03 neste commit
 - 16/12/2026 · T04–T06 · implementer (Sonnet) · T04 `617a11c`, T05 `ca40fa8`, T06 neste commit
 - 16/12/2026 · T07–T08 · implementer (Sonnet) · T07 `aedf941`, T08 neste commit
+- 16/12/2026 · ajuste e T09 · implementer (Sonnet) · ajuste `49f1c03`, T09 neste commit
