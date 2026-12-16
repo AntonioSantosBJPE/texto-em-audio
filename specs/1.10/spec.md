@@ -36,7 +36,7 @@ do texto, com origem `playlist`, e o tempo ouvido conta como tempo de estudo, em
 | D11 | Tempo de estudo | Cada faixa é uma sessão do texto, modo `playlist` (§5). Conta enquanto a fila toca, em qualquer tela do app (inclusive com a tela do celular apagada), porque ouvir navegando é o uso principal. Pausado, conta até 3 min depois da última interação só na tela Ouvir. Diferente do Dominar, que fecha a sessão ao sair da tela (D7 da 1.9) |
 | D12 | Velocidade | Toca na velocidade padrão de Ajustes, sem controle na tela, como no protótipo |
 | D13 | Áudio que falha | Áudio apagado ou sumido: pula para a próxima e avisa no rodapé. Falha de rede: para na faixa com "Tentar de novo" e volta do mesmo ponto (estados do mini-player da 1.4) |
-| D14 | Tocando no celular | "Tocar" abre a vista "Tocando" em tela cheia dentro de Ouvir (protótipo); voltar mostra a montagem. O mini-player, como hoje, abre o Detalhe do texto que toca |
+| D14 | Tocando no celular | "Tocar" abre a vista "Tocando" em tela cheia dentro de Ouvir (protótipo); voltar mostra a montagem. Entrar em Ouvir com a playlist na fila do motor já abre a vista "Tocando" (ajuste do dono, 16/12/2026). O mini-player, como hoje, abre o Detalhe do texto que toca |
 
 ## Decisões
 
@@ -53,7 +53,9 @@ Em [design.md](design.md), escrito na T00 e revisado antes da T01.
 
 ## Limites aceitos (registrados na verificação)
 
-- (vazio)
+- Fila cortada em 500 textos, depois do sorteio, com a linha "Fila limitada a 500 textos" (decisão 5 do design, aprovada pelo dono em 16/12/2026).
+- No celular, a barra "n min · n textos · Tocar" fica logo depois das opções, não fixa no pé (aceito pelo dono em 16/12/2026: a navegação e o mini-player já ficam fixos; protótipo ajustado).
+- O contador "sessão n" zera quando a playlist muda de origem, não em cada "Tocar fila" com a mesma origem (decorativo; decisão do orquestrador).
 
 ## Critérios
 

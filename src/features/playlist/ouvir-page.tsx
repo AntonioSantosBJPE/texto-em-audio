@@ -3,7 +3,7 @@ import { Link, useRouter } from '@tanstack/react-router';
 import { Play } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { phaseCounts, quickLists, summarize, tagCounts } from '@/domain/playlist';
-import { usePlayer } from '@/shared/audio/use-player';
+import { usePlayer, usePlayerState } from '@/shared/audio/use-player';
 import { LoadFailure } from '@/shared/components/load-failure';
 import { SkeletonBlock, SkeletonStatus } from '@/shared/components/skeleton';
 import { useIsPhone } from '@/shared/lib/use-phone';
@@ -53,8 +53,12 @@ export function OuvirPage() {
   const player = usePlayer();
   const phone = useIsPhone();
   const [editing, setEditing] = useState(false);
-  // D14: no celular "Tocar" abre a vista cheia; "Minimizar" volta à montagem, com o foco no botão que a abriu.
-  const [view, setView] = useState<'assemble' | 'playing'>('assemble');
+  const playerState = usePlayerState();
+  // D14: no celular "Tocar" abre a vista cheia; "Minimizar" volta à montagem, com o foco no botão que a abriu. Entrar em
+  // Ouvir com a playlist na fila do motor já abre a vista cheia (ajuste de 16/12/2026); só vale na entrada, não a cada troca.
+  const [view, setView] = useState<'assemble' | 'playing'>(() =>
+    phone && playerState.playlist !== null && playerState.status !== 'empty' ? 'playing' : 'assemble',
+  );
   const playButton = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef(false);
   useEffect(() => {

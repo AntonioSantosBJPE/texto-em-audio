@@ -20,7 +20,7 @@ Inventário feito lendo o código em 16/12/2026 (branch `feat/1.10-ouvir`). O qu
 | Passada de cada faixa (trechos que tocaram) | `ref` no `PlaylistTracking` (3.4), zera ao trocar de faixa e ao fim dela | o rastreio | Mesma regra de `useListenSession` (`addPlayedSpan`, `passCounts`); o motor só entrega os trechos |
 | Relógio do tempo de estudo da faixa | `ref` com `ClockState` dentro do rastreador (3.5) | o rastreador, um por faixa | Igual ao do `useStudyTime` (1.9): nada renderiza o tempo |
 | Escutas da sessão de reprodução ("sessão n" do protótipo) | contador em memória do `PlaylistTracking`, lido pela tela com `useSyncExternalStore` | o rastreio; zera em `play` | Só decorativo (protótipo). Perdeu ao recarregar: aceito |
-| Aba "Tocando" aberta no celular (D14) | `useState` em `OuvirPage` | a tela | Passageiro. A fila toca com a vista fechada; "voltar" mostra a montagem. Não vai à URL |
+| Aba "Tocando" aberta no celular (D14) | `useState` em `OuvirPage` | a tela | Passageiro. A fila toca com a vista fechada; "voltar" mostra a montagem. Nasce aberta se, ao entrar em Ouvir, a fila do motor tem `playlist` (ajuste de 16/12/2026). Não vai à URL |
 | Modo "editar" da lista no celular | `useState` na lista | a lista | Liga os controles (×, subir, descer) |
 | Escutas na fila de reenvio | `tea.listen-queue.v1.<userId>` (existe), item ganha `source` | `ListenQueue.enqueue` | `source` ausente em item antigo vale `study` (default no esquema do item) |
 | Sessões na fila de reenvio | `tea.study-queue.v1.<userId>` (existe), `mode` aceita `playlist` | o rastreador | |
@@ -215,6 +215,7 @@ playlist (outro dono, mesma regra) a lógica vira peça compartilhada, sem mudar
   nenhum é necessário: a vista "Tocando" é uma `div` de tela cheia dentro da página (o `focus-mode` do app-shell esconde a
   navegação como o Desvendar), a barra de progresso é a do mini-player/Detalhe (somente leitura, o protótipo não tem arrastar
   o tempo). Dependência nova: nenhuma.
+- Entrada: no celular, abrir Ouvir com `state.playlist !== null` já mostra a vista "Tocando" (o estado inicial do `useState` lê o motor); "Minimizar" mostra a montagem. No computador nada muda.
 - Foco e leitor de tela: abrir "Tocando" leva o foco ao título da faixa; "voltar" devolve ao botão "Tocar" da montagem; o
   aviso de faixa pulada é `role="status"`.
 

@@ -456,6 +456,31 @@ describe('T08: Tocando', () => {
     expect(getPlayer()?.getSnapshot().status).toBe('playing');
   });
 
+  it('celular: voltar a Ouvir com a playlist na fila abre a vista cheia; sem playlist, a montagem; no computador, nada muda', async () => {
+    const first = await start('/ouvir?embaralhar=nao', true);
+    // Nada tocou ainda: entra na montagem.
+    expect(screen.queryByRole('button', { name: 'Minimizar' })).toBeNull();
+    await first.begin();
+    await first.user.click(within(first.panel()).getByRole('button', { name: 'Minimizar' }));
+    expect(screen.getByRole('button', { name: 'Tocar' })).toBeTruthy();
+    // Sai de Ouvir (a fila segue no motor) e volta: já abre "Tocando".
+    first.unmount();
+    expect(getPlayer()?.getSnapshot().playlist).not.toBeNull();
+    await renderOuvir('/ouvir?embaralhar=nao');
+    const view = screen.getByRole('region', { name: 'Tocando' });
+    expect(within(view).getByRole('button', { name: 'Minimizar' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Tocar' })).toBeNull();
+    // "Minimizar" mostra a montagem.
+    await first.user.click(within(view).getByRole('button', { name: 'Minimizar' }));
+    expect(screen.getByRole('button', { name: 'Tocar' })).toBeTruthy();
+    // No computador o painel já está ao lado: sem vista cheia.
+    cleanup();
+    setPhone(false);
+    await renderOuvir('/ouvir?embaralhar=nao');
+    expect(screen.queryByRole('button', { name: 'Minimizar' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Tocar fila' })).toBeTruthy();
+  });
+
   it('axe sem violação: pronto, tocando e vista cheia do celular', async () => {
     const desk = await start();
     expect(await axeViolations(desk.container)).toEqual([]);
