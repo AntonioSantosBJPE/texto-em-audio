@@ -26,4 +26,7 @@ O porquê está em `arquitetura.md` §1 e §4.
 - Fronteiras (o Biome reprova): uma feature não importa outra; `domain` não importa React; só
   `*.server.ts` importa `server/`; sem `index.ts` reexportando.
 - Telas de áudio também usam SSR: o motor é inerte no servidor (§4). Interface só em português, sem i18n.
+- Nada de `style` inline no HTML do servidor (nem nosso, nem de componente de terceiros): a CSP é `style-src 'self'`.
+  Estilo dinâmico por `useCssVar` (`shared/lib/use-css-var.ts`). O `pnpm lint` reprova a prop `style` no JSX
+  (`scripts/check-inline-style.ts`) e `shared/ui/no-inline-style.dom.test.tsx` renderiza no servidor cada peça de `shared/ui`.
 - Acessibilidade ligada no Biome; telas principais ganham teste com axe.
