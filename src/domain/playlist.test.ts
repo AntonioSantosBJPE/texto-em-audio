@@ -5,6 +5,7 @@ import {
   type Criterion,
   canGoNext,
   criterionKey,
+  DEFAULT_CRITERION,
   DEFAULT_OUVIR_SEARCH,
   EMPTY_CRITERION,
   moveItem,
@@ -127,7 +128,7 @@ describe('C-01: contagens e rápidas', () => {
       ['tag:x', 'x', 2, 90_000],
       ['tag:y', 'y', 2, 70_000],
     ]);
-    expect(quick[2]?.criterion).toEqual(crit({ mode: 'tags', tags: ['x'] }));
+    expect(quick[2]?.criterion).toEqual(crit({ mode: 'tags', phases: ['mastering', 'done'], tags: ['x'] }));
     expect(quick[0]?.criterion).toEqual(crit({ mode: 'phase', phases: ['done'] }));
   });
 
@@ -209,9 +210,19 @@ describe('C-01/C-02: buildQueue', () => {
   it('embaralhado: sorteia o que sobrou e ignora a ordem manual; a semente decide', () => {
     const edit = { removed: [1], order: [4, 3, 2] };
     const a = buildQueue(selected, edit, { shuffle: true, seed: 5 }).items;
-    expect(numbers(a)).toEqual(numbers(shuffleWithSeed([text(2), text(3), text(4)], 5)));
+    expect(numbers(a)).toEqual(
+      numbers(shuffleWithSeed([text(1), text(2), text(3), text(4)], 5).filter((item) => item.number !== 1)),
+    );
     expect(numbers(buildQueue(selected, edit, { shuffle: true, seed: 5 }).items)).toEqual(numbers(a));
     expect([...numbers(a)].sort()).toEqual([2, 3, 4]);
+  });
+
+  it('embaralhado, tirar um texto não muda a ordem dos outros (a prévia não se reembaralha)', () => {
+    const all = Array.from({ length: 12 }, (_, index) => text(index + 1));
+    const full = numbers(buildQueue(all, NO_EDIT, { shuffle: true, seed: 11 }).items);
+    const out = full[4] as number;
+    const without = numbers(buildQueue(all, { removed: [out], order: null }, { shuffle: true, seed: 11 }).items);
+    expect(without).toEqual(full.filter((number) => number !== out));
   });
 
   it('seleção vazia dá fila vazia, sem corte', () => {
@@ -426,6 +437,17 @@ describe('C-04: URL de /ouvir', () => {
     expect(parse({ fases: ['x'], modo: {}, textos: null, tags: true })).toEqual(DEFAULT_OUVIR_SEARCH);
   });
 
+  it('sem `fases` na URL valem Dominando e Concluídos; `fases=` vazio é nenhuma fase e volta na ida e volta', () => {
+    expect(parse({}).criterion.phases).toEqual(['mastering', 'done']);
+    expect(parse({ fases: '' }).criterion.phases).toEqual([]);
+    const none: OuvirSearch = { ...DEFAULT_OUVIR_SEARCH, criterion: crit({ phases: [] }) };
+    expect(ouvirSearchParams(none)).toEqual({ fases: '' });
+    expect(parse(ouvirSearchParams(none))).toEqual(none);
+    expect(ouvirSearchParams({ ...DEFAULT_OUVIR_SEARCH, criterion: crit({ phases: ['done', 'mastering'] }) })).toEqual(
+      {},
+    );
+  });
+
   it('fases saem na ordem das fases, sem repetir', () => {
     expect(parse({ fases: 'concluido,novo,concluido' }).criterion.phases).toEqual(['new', 'done']);
   });
@@ -459,7 +481,9 @@ describe('C-04: URL de /ouvir', () => {
     });
     expect(ouvirSearchParams({ ...DEFAULT_OUVIR_SEARCH, shuffle: false })).toEqual({ embaralhar: 'nao' });
     expect(ouvirSearchParams({ ...DEFAULT_OUVIR_SEARCH, repeat: true })).toEqual({ repetir: 'sim' });
-    expect(ouvirSearchParams({ ...DEFAULT_OUVIR_SEARCH, criterion: crit({ mode: 'tags' }) })).toEqual({ modo: 'tags' });
+    expect(ouvirSearchParams({ ...DEFAULT_OUVIR_SEARCH, criterion: { ...DEFAULT_CRITERION, mode: 'tags' } })).toEqual({
+      modo: 'tags',
+    });
   });
 
   it('escrever e ler devolve o mesmo (ida e volta)', () => {

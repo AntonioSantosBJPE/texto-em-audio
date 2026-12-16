@@ -81,18 +81,18 @@ export function summarize(items: readonly Pick<PlayableText, 'durationMs'>[]): {
 // D4: Concluídos e Dominando, mais as duas tags com mais textos. A que não tem texto não sai.
 export function quickLists(texts: readonly PlayableText[]): QuickList[] {
   const candidates: Omit<QuickList, 'count' | 'durationMs'>[] = [
-    { key: 'phase:done', label: 'Concluídos', criterion: { ...EMPTY_CRITERION, mode: 'phase', phases: ['done'] } },
+    { key: 'phase:done', label: 'Concluídos', criterion: { ...DEFAULT_CRITERION, mode: 'phase', phases: ['done'] } },
     {
       key: 'phase:mastering',
       label: 'Dominando',
-      criterion: { ...EMPTY_CRITERION, mode: 'phase', phases: ['mastering'] },
+      criterion: { ...DEFAULT_CRITERION, mode: 'phase', phases: ['mastering'] },
     },
     ...tagCounts(texts)
       .slice(0, QUICK_TAG_COUNT)
       .map(({ tag }) => ({
         key: `tag:${tag}`,
         label: tag,
-        criterion: { ...EMPTY_CRITERION, mode: 'tags' as const, tags: [tag] },
+        criterion: { ...DEFAULT_CRITERION, mode: 'tags' as const, tags: [tag] },
       })),
   ];
   return candidates
@@ -131,16 +131,18 @@ export function buildQueue<T extends Pick<PlayableText, 'number'>>(
   edit: QueueEdit,
   options: { shuffle: boolean; seed: number },
 ): { items: T[]; truncated: boolean } {
-  const kept = selected.filter((item) => !edit.removed.includes(item.number)).sort(byNumber);
+  const sorted = [...selected].sort(byNumber);
+  const isKept = (item: T) => !edit.removed.includes(item.number);
   let ordered: T[];
   if (options.shuffle) {
-    ordered = shuffleWithSeed(kept, options.seed);
+    // Sorteia tudo e só depois tira os removidos: tirar um da prévia não embaralha os outros de novo.
+    ordered = shuffleWithSeed(sorted, options.seed).filter(isKept);
   } else if (edit.order === null) {
-    ordered = kept;
+    ordered = sorted.filter(isKept);
   } else {
     const order = edit.order;
-    // Os que a ordem não cita ficam no fim, por número (`kept` já está assim e o `sort` é estável).
-    ordered = sortByRank(kept, (item) => order.indexOf(item.number));
+    // Os que a ordem não cita ficam no fim, por número (`sorted` já está assim e o `sort` é estável).
+    ordered = sortByRank(sorted.filter(isKept), (item) => order.indexOf(item.number));
   }
   return { items: ordered.slice(0, PLAYABLE_MAX_VARIANTS), truncated: ordered.length > PLAYABLE_MAX_VARIANTS };
 }
@@ -220,7 +222,11 @@ export type OuvirSearchParams = {
   repetir?: string;
 };
 
-export const DEFAULT_OUVIR_SEARCH: OuvirSearch = { criterion: EMPTY_CRITERION, shuffle: true, repeat: false };
+// Sem `fases` na URL, a montagem começa em Dominando e Concluídos, como o protótipo. Escolher nenhuma fase escreve `fases=`
+// (vazio): é diferente de a URL não dizer nada.
+export const DEFAULT_PHASES: readonly Phase[] = ['mastering', 'done'];
+export const DEFAULT_CRITERION: Criterion = { ...EMPTY_CRITERION, phases: DEFAULT_PHASES };
+export const DEFAULT_OUVIR_SEARCH: OuvirSearch = { criterion: DEFAULT_CRITERION, shuffle: true, repeat: false };
 
 const MODE_PARAMS: Record<CriterionMode, string> = { phase: 'fase', tags: 'tags', texts: 'textos' };
 
@@ -229,7 +235,10 @@ export function parseOuvirSearch(raw: Record<string, unknown>): OuvirSearch {
   const modeParam = asText(raw.modo);
   const mode = (Object.keys(MODE_PARAMS) as CriterionMode[]).find((candidate) => MODE_PARAMS[candidate] === modeParam);
   const phaseParams = parseNameList(asText(raw.fases));
-  const phases = PHASES.filter((phase) => phaseParams.includes(PHASE_PARAMS[phase]));
+  const phases =
+    typeof raw.fases !== 'string'
+      ? DEFAULT_PHASES
+      : PHASES.filter((phase) => phaseParams.includes(PHASE_PARAMS[phase]));
   const tags = parseNameList(asText(raw.tags)).slice(0, OUVIR_MAX_TAGS);
   const numbers = parseNameList(asText(raw.textos))
     .filter((value) => /^[1-9]\d{0,8}$/.test(value))
@@ -247,10 +256,9 @@ export function ouvirSearchParams(search: OuvirSearch): OuvirSearchParams {
   const { criterion } = search;
   const params: OuvirSearchParams = {};
   if (criterion.mode !== 'phase') params.modo = MODE_PARAMS[criterion.mode];
-  if (criterion.phases.length > 0)
-    params.fases = sortedPhases(criterion.phases)
-      .map((phase) => PHASE_PARAMS[phase])
-      .join(',');
+  const phases = sortedPhases(criterion.phases);
+  if (phases.join(',') !== sortedPhases(DEFAULT_PHASES).join(','))
+    params.fases = phases.map((phase) => PHASE_PARAMS[phase]).join(',');
   if (criterion.tags.length > 0) params.tags = criterion.tags.join(',');
   if (criterion.numbers.length > 0) params.textos = sortedNumbers(criterion.numbers).join(',');
   if (!search.shuffle) params.embaralhar = 'nao';

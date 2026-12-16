@@ -10,7 +10,7 @@ Inventário feito lendo o código em 16/12/2026 (branch `feat/1.10-ouvir`). O qu
 
 | Estado | Lugar | Dono (quem escreve) | Observação |
 |---|---|---|---|
-| Critério da montagem (modo, fases, tags, textos escolhidos), embaralhar, repetir | URL de `/ouvir` (search params com Zod, 3.2) | a tela, por `navigate({ search, replace: true })` | D6, arquitetura §4. Padrões fora da URL: modo `fase`, embaralhar ligado, repetir desligado. Valor inválido é ignorado (molde de `domain/text-list`) |
+| Critério da montagem (modo, fases, tags, textos escolhidos), embaralhar, repetir | URL de `/ouvir` (search params com Zod, 3.2) | a tela, por `navigate({ search, replace: true })` | D6, arquitetura §4. Padrões fora da URL: modo `fase` com Dominando e Concluídos marcados (como o protótipo; `fases=` vazio é "nenhuma fase"), embaralhar ligado, repetir desligado. Valor inválido é ignorado (molde de `domain/text-list`) |
 | Textos tocáveis (D2, D3) e velocidade padrão | Query `playlistKeys.texts()`, loader com `fetchQuery` e `staleTime: 0` | `getPlayableTexts` (2.2) | Uma consulta só: a tela deriva fases, tags, contagens e rápidas dela com a regra pura (3.1). Não há consulta de tags |
 | Fila em reprodução (ordem das variantes, posição, faixa atual) | motor (`PlayerEngine.queue/index`) e `tea.player.v1` | o motor | Já existe. A fila só tem IDs de variante; o `textId` de cada faixa vem do que o motor já sabe do que carrega (`NowPlaying.textId`) |
 | Ser "playlist", repetir, "foi embaralhada", ordem-base, velocidade, origem | motor: `PlaylistMode` novo (3.3), exposto em `PlayerState.playlist` e guardado em `tea.player.v1` (campo opcional `playlist`) | o motor, por `play(..., { playlist })`, `setRepeat`, `setQueue` | D6: "a fila em reprodução (ordem, posição, repetir) fica no aparelho". `origin` é a chave canônica do critério que a montou (`criterionKey`), para a tela saber se a lista que mostra é esta fila |
@@ -81,7 +81,7 @@ Contradição achada: o comentário de `schemas.ts` diz que `source` nunca vem d
 | `phaseCounts(texts)`, `tagCounts(texts)` | contagens da montagem (chips do protótipo). Fase e tag sem texto tocável: 0 e não aparece (D3). Tags por contagem descendente e nome |
 | `quickLists(texts)` | D4: `Concluídos` (fase `done`), `Dominando` (fase `mastering`) e as duas tags com mais textos (empate: nome). Cada uma `{ key, label, criterion, count, durationMs }`; a de `count === 0` não sai |
 | `shuffleWithSeed(items, seed)` | Fisher-Yates com PRNG de semente (mulberry32); mesma semente, mesma ordem; não muda a entrada |
-| `buildQueue(selected, edit, { shuffle, seed })` | tira os `removed` (por número); embaralhado, sorteia o que sobrou (ignora a ordem manual); senão usa `edit.order` quando há, e o número ascendente quando não. Corta em `PLAYABLE_MAX_VARIANTS` e diz se cortou |
+| `buildQueue(selected, edit, { shuffle, seed })` | embaralhado, sorteia tudo e só depois tira os `removed` (ignora a ordem manual; tirar um texto da prévia não reembaralha os outros); senão tira os `removed` e usa `edit.order` quando há, e o número ascendente quando não. Corta em `PLAYABLE_MAX_VARIANTS` e diz se cortou |
 | `summarize(items)` | `{ count, durationMs }` (o "8 min · 12 textos" do protótipo) |
 | `moveItem(list, from, to)`, `removeAt(list, at)` | edição pura; índice fora da lista não muda nada |
 | `reorderRest(queue, index, baseOrder, { shuffle, seed })` | D8: mantém `queue[0..index]` como está e reordena só as seguintes: sorteadas com a semente (ligado) ou na ordem de `baseOrder` (desligado) |

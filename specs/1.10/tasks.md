@@ -34,7 +34,7 @@ mesmo dia, todas na recomendação (revisão do orquestrador no `design.md`). Pl
 - [x] **T06** `PlaylistTracking` no `_authed.tsx`: escuta (`source: 'playlist'`), rastreador por faixa, aviso de faixa pulada, contador da sessão.
   · feito quando: a playlist grava escuta e sessão em qualquer tela; pular antes dos 80% não grava; Praticar e Dominar não contam em dobro
   · prova: `playlist-tracking.dom.test.tsx`, `study-time-tracker.dom.test.tsx` (C-06, C-07, C-08) · design 3.4, 3.5
-- [ ] **T07** Tela Ouvir, montagem e lista da fila: rota com `validateSearch` e loader, rápidas, seletor, escolher textos, `queue-list`
+- [x] **T07** Tela Ouvir, montagem e lista da fila: rota com `validateSearch` e loader, rápidas, seletor, escolher textos, `queue-list`
   (×, arrastar, Alt+↑/↓, modo editar), `use-playlist-queue`, vazio. Consulte o protótipo `design/telas/ouvir.html` em 1280 e 390 px.
   · feito quando: critério na URL refaz a montagem; editar e tocar a fila funcionam; axe sem violação
   · prova: `ouvir-page.dom.test.tsx`, `queue-list.dom.test.tsx` (C-01, C-02, C-03, C-04) · design 3.2

@@ -1,0 +1,325 @@
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PLAYABLE_MAX_VARIANTS } from '@/domain/audio';
+import { configurePlayer, getPlayer, resetPlayer } from '@/shared/audio/player';
+import { settle } from '@/shared/audio/player-test-kit';
+import { axeViolations } from '@/shared/lib/test/axe';
+import { playable, renderOuvir, rigFor, setPhone } from './ouvir-test-utils';
+
+const server = vi.hoisted(() => ({ getPlayableTexts: vi.fn() }));
+vi.mock('./playlist.server', () => server);
+
+const texts = [
+  playable(1, 'practicing', ['casa']),
+  playable(2, 'new', ['casa', 'viagem']),
+  playable(3, 'mastering', ['viagem']),
+  playable(4, 'done', ['viagem']),
+  playable(5, 'done', []),
+];
+
+function serve(list = texts) {
+  server.getPlayableTexts.mockResolvedValue({ status: 'ok', texts: list, playbackRate: 1 });
+  const rig = rigFor(list);
+  configurePlayer(rig.fetchPlayable, { ...rig.deps });
+  return rig;
+}
+
+const queueTitles = () =>
+  within(screen.getByRole('list', { name: 'Fila' }))
+    .getAllByRole('listitem')
+    .map((item) => within(item).getByRole('heading').textContent);
+// O chip do seletor (tem `aria-pressed`); a playlist rápida de mesmo nome não tem.
+const chip = (name: string) => {
+  const found = screen
+    .getAllByRole('button', { name: new RegExp(`^${name}`) })
+    .find((b) => b.hasAttribute('aria-pressed'));
+  if (!found) throw new Error(`sem chip ${name}`);
+  return found;
+};
+const pressed = (name: string) => chip(name).getAttribute('aria-pressed');
+
+beforeEach(() => {
+  window.localStorage.clear();
+  setPhone(false);
+});
+afterEach(() => {
+  cleanup();
+  resetPlayer();
+  vi.resetAllMocks();
+});
+
+describe('C-01/C-04: montagem e URL', () => {
+  it('sem parâmetros começa em Por fase com Dominando e Concluídos marcados', async () => {
+    serve();
+    await renderOuvir('/ouvir?embaralhar=nao');
+    expect(pressed('Dominando')).toBe('true');
+    expect(pressed('Concluídos')).toBe('true');
+    expect(pressed('Praticando')).toBe('false');
+    expect(queueTitles()).toEqual(['Texto 3', 'Texto 4', 'Texto 5']);
+    expect(screen.getByText('3 min')).toBeTruthy();
+  });
+
+  it('fase sem texto tocável não aparece como chip', async () => {
+    serve();
+    await renderOuvir('/ouvir');
+    expect(screen.queryByRole('button', { name: /^Desvendando/ })).toBeNull();
+  });
+
+  it('escolher uma fase escreve a URL e refaz a fila; abrir o link refaz do mesmo jeito', async () => {
+    serve();
+    const user = userEvent.setup();
+    const { router } = await renderOuvir('/ouvir?embaralhar=nao');
+    await user.click(chip('Praticando'));
+    await waitFor(() => expect(queueTitles()).toEqual(['Texto 1', 'Texto 3', 'Texto 4', 'Texto 5']));
+    expect(router.state.location.search).toMatchObject({ fases: 'praticando,dominando,concluido', embaralhar: 'nao' });
+    cleanup();
+    await renderOuvir('/ouvir?fases=praticando,dominando,concluido&embaralhar=nao');
+    expect(queueTitles()).toEqual(['Texto 1', 'Texto 3', 'Texto 4', 'Texto 5']);
+  });
+
+  it('tirar todas as fases deixa a fila vazia, com a mensagem, e a URL guarda `fases=`', async () => {
+    serve();
+    const user = userEvent.setup();
+    const { router } = await renderOuvir('/ouvir');
+    await user.click(chip('Dominando'));
+    await user.click(chip('Concluídos'));
+    expect(screen.getByText('Nenhum texto nessa seleção. Escolha uma fase, tag ou textos acima.')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Tocar fila' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(router.state.location.search).toMatchObject({ fases: '' });
+  });
+
+  it('por tags junta as escolhidas e mostra a contagem de cada tag', async () => {
+    serve();
+    const user = userEvent.setup();
+    const { router } = await renderOuvir('/ouvir?embaralhar=nao');
+    await user.click(screen.getByRole('button', { name: 'Por tags' }));
+    expect(chip('casa').textContent).toContain('2');
+    await user.click(chip('casa'));
+    await user.click(chip('viagem'));
+    expect(queueTitles()).toEqual(['Texto 1', 'Texto 2', 'Texto 3', 'Texto 4']);
+    expect(router.state.location.search).toMatchObject({ modo: 'tags', tags: 'casa,viagem' });
+  });
+
+  it('escolher textos monta a fila com os marcados', async () => {
+    serve();
+    const user = userEvent.setup();
+    const { router } = await renderOuvir('/ouvir?embaralhar=nao');
+    await user.click(screen.getByRole('button', { name: 'Escolher textos' }));
+    await user.click(screen.getByRole('checkbox', { name: /Texto 2/ }));
+    await user.click(screen.getByRole('checkbox', { name: /Texto 5/ }));
+    expect(queueTitles()).toEqual(['Texto 2', 'Texto 5']);
+    expect(router.state.location.search).toMatchObject({ modo: 'textos', textos: '2,5' });
+  });
+
+  it('uma playlist rápida muda o critério sem tocar', async () => {
+    const rig = serve();
+    const user = userEvent.setup();
+    const { router } = await renderOuvir('/ouvir?embaralhar=nao');
+    await user.click(screen.getByRole('button', { name: /^#viagem/ }));
+    expect(router.state.location.search).toMatchObject({ modo: 'tags', tags: 'viagem' });
+    expect(queueTitles()).toEqual(['Texto 2', 'Texto 3', 'Texto 4']);
+    expect(rig.element.playCalls).toBe(0);
+  });
+
+  it('conta sem texto tocável: mensagem e atalho para Textos', async () => {
+    serve([]);
+    await renderOuvir('/ouvir');
+    expect(screen.getByText(/Nenhum texto nessa seleção/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Ir para Textos' })).toBeTruthy();
+  });
+
+  it('fila acima de 500 é cortada com o aviso', async () => {
+    const many = Array.from({ length: PLAYABLE_MAX_VARIANTS + 3 }, (_, index) => playable(index + 1, 'done'));
+    serve(many);
+    await renderOuvir('/ouvir?embaralhar=nao');
+    expect(queueTitles()).toHaveLength(PLAYABLE_MAX_VARIANTS);
+    expect(screen.getByText('Fila limitada a 500 textos')).toBeTruthy();
+  });
+});
+
+describe('C-03: editar a fila', () => {
+  it('× tira o texto da fila e o total acompanha', async () => {
+    serve();
+    const user = userEvent.setup();
+    await renderOuvir('/ouvir?embaralhar=nao');
+    await user.click(screen.getByRole('button', { name: 'Tirar o texto 004 da fila' }));
+    expect(queueTitles()).toEqual(['Texto 3', 'Texto 5']);
+    expect(screen.getByText('2 textos', { selector: 'span.block' })).toBeTruthy();
+  });
+
+  it('embaralhado, tirar um texto não reembaralha os outros', async () => {
+    const many = Array.from({ length: 10 }, (_, index) => playable(index + 1, 'done'));
+    serve(many);
+    const user = userEvent.setup();
+    await renderOuvir('/ouvir');
+    const before = queueTitles();
+    await user.click(
+      screen.getByRole('button', { name: `Tirar o texto ${String(before[3]?.slice(6)).padStart(3, '0')} da fila` }),
+    );
+    expect(queueTitles()).toEqual(before.filter((_, index) => index !== 3));
+  });
+
+  it('com Embaralhar ligado e nada tocando a alça fica desligada, com a dica; o × segue valendo', async () => {
+    serve();
+    const user = userEvent.setup();
+    await renderOuvir('/ouvir');
+    const grip = screen.getAllByRole('button', { name: /^Reordenar o texto/ })[0] as HTMLElement;
+    expect(grip.getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByText('Desligue Embaralhar para reordenar.')).toBeTruthy();
+    const before = queueTitles();
+    grip.focus();
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    expect(queueTitles()).toEqual(before);
+    expect(screen.getAllByRole('button', { name: /^Tirar o texto/ }).length).toBe(3);
+  });
+
+  it('desligado o embaralhar, Alt+↓ move e o foco fica no mesmo item; a nova ordem vale ao tocar', async () => {
+    const rig = serve();
+    const user = userEvent.setup();
+    await renderOuvir('/ouvir?embaralhar=nao');
+    const grip = () => screen.getByRole('button', { name: 'Reordenar o texto 003' });
+    grip().focus();
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    expect(queueTitles()).toEqual(['Texto 4', 'Texto 3', 'Texto 5']);
+    expect(document.activeElement).toBe(grip());
+    expect(screen.getByText('Texto 003 na posição 2 de 3')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Tocar fila' }));
+    await act(settle);
+    expect(getPlayer()?.getSnapshot().queue).toEqual(['v4', 'v3', 'v5']);
+    expect(rig.fetchPlayable).toHaveBeenCalled();
+  });
+
+  it('trocar o critério zera a edição', async () => {
+    serve();
+    const user = userEvent.setup();
+    await renderOuvir('/ouvir?embaralhar=nao');
+    await user.click(screen.getByRole('button', { name: 'Tirar o texto 004 da fila' }));
+    await user.click(chip('Praticando'));
+    expect(queueTitles()).toEqual(['Texto 1', 'Texto 3', 'Texto 4', 'Texto 5']);
+  });
+});
+
+describe('C-02/C-05: tocar a fila (a lista acompanha o motor)', () => {
+  async function startQueue(url = '/ouvir?embaralhar=nao') {
+    const rig = serve();
+    const user = userEvent.setup();
+    const view = await renderOuvir(url);
+    await user.click(screen.getByRole('button', { name: 'Tocar fila' }));
+    await act(async () => {
+      rig.element.loaded();
+      rig.element.startPlayback();
+      await settle();
+    });
+    return { rig, user, ...view };
+  }
+
+  it('toca a fila como playlist, com a origem do critério, e destaca a faixa; essa não tem ×', async () => {
+    await startQueue();
+    const state = getPlayer()?.getSnapshot();
+    expect(state?.queue).toEqual(['v3', 'v4', 'v5']);
+    expect(state?.playlist).toMatchObject({ origin: 'phase:mastering,done', repeat: false, shuffled: false });
+    const current = screen.getByRole('listitem', { current: true });
+    expect(within(current).getByRole('heading').textContent).toBe('Texto 3');
+    expect(within(current).queryByRole('button', { name: /^Tirar/ })).toBeNull();
+  });
+
+  it('tirar da fila que toca muda a fila do motor sem recarregar o áudio', async () => {
+    const { rig, user } = await startQueue();
+    const plays = rig.element.playCalls;
+    await user.click(screen.getByRole('button', { name: 'Tirar o texto 004 da fila' }));
+    expect(getPlayer()?.getSnapshot().queue).toEqual(['v3', 'v5']);
+    expect(getPlayer()?.getSnapshot().status).toBe('playing');
+    expect(rig.element.playCalls).toBe(plays);
+  });
+
+  it('com a fila tocando, arrastar vale mesmo embaralhado', async () => {
+    const { user } = await startQueue('/ouvir');
+    const grip = screen.getAllByRole('button', { name: /^Reordenar o texto/ })[0] as HTMLElement;
+    expect(grip.getAttribute('aria-disabled')).toBe('false');
+    const before = getPlayer()?.getSnapshot().queue ?? [];
+    const last = screen.getAllByRole('button', { name: /^Reordenar o texto/ })[2] as HTMLElement;
+    last.focus();
+    await user.keyboard('{Alt>}{ArrowUp}{/Alt}');
+    const after = getPlayer()?.getSnapshot().queue ?? [];
+    expect(after).toEqual([before[0], before[2], before[1]]);
+  });
+
+  it('mudar o critério mostra a prévia nova e a fila antiga segue tocando', async () => {
+    const { user } = await startQueue();
+    await user.click(chip('Praticando'));
+    expect(queueTitles()).toEqual(['Texto 1', 'Texto 3', 'Texto 4', 'Texto 5']);
+    expect(screen.queryByRole('listitem', { current: true })).toBeNull();
+    expect(getPlayer()?.getSnapshot().queue).toEqual(['v3', 'v4', 'v5']);
+  });
+
+  it('voltar ao critério da fila que toca reencontra a fila', async () => {
+    const { user } = await startQueue();
+    await user.click(chip('Praticando'));
+    await user.click(chip('Praticando'));
+    expect(within(screen.getByRole('listitem', { current: true })).getByRole('heading').textContent).toBe('Texto 3');
+  });
+
+  it('cada "Tocar fila" embaralhado sorteia uma ordem nova', async () => {
+    const many = Array.from({ length: 12 }, (_, index) => playable(index + 1, 'done'));
+    const rig = serve(many);
+    const user = userEvent.setup();
+    await renderOuvir('/ouvir');
+    const orders = new Set<string>();
+    const playOnce = async () => {
+      await user.click(screen.getByRole('button', { name: 'Tocar fila' }));
+      await act(async () => {
+        rig.element.loaded();
+        rig.element.startPlayback();
+        await settle();
+      });
+      orders.add((getPlayer()?.getSnapshot().queue ?? []).join());
+    };
+    await playOnce();
+    await playOnce();
+    await playOnce();
+    expect(orders.size).toBeGreaterThan(1);
+  });
+});
+
+describe('celular: editar liga os controles', () => {
+  it('sem editar não há ×; com editar aparecem ×, subir e descer', async () => {
+    setPhone(true);
+    serve();
+    const user = userEvent.setup();
+    await renderOuvir('/ouvir?embaralhar=nao');
+    expect(screen.queryByRole('button', { name: /^Tirar o texto/ })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'editar' }));
+    await user.click(screen.getByRole('button', { name: 'Descer o texto 003' }));
+    expect(queueTitles()).toEqual(['Texto 4', 'Texto 3', 'Texto 5']);
+    await user.click(screen.getByRole('button', { name: 'Tirar o texto 005 da fila' }));
+    expect(queueTitles()).toEqual(['Texto 4', 'Texto 3']);
+    expect((screen.getByRole('button', { name: 'Subir o texto 004' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe('acessibilidade', () => {
+  it('axe sem violação: montagem por fase, por tags, escolher textos, vazio', async () => {
+    serve();
+    const user = userEvent.setup();
+    const { container } = await renderOuvir('/ouvir');
+    expect(await axeViolations(container)).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Por tags' }));
+    expect(await axeViolations(container)).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Escolher textos' }));
+    expect(await axeViolations(container)).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Por fase' }));
+    await user.click(chip('Dominando'));
+    await user.click(chip('Concluídos'));
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('axe sem violação no celular, editando', async () => {
+    setPhone(true);
+    serve();
+    const user = userEvent.setup();
+    const { container } = await renderOuvir('/ouvir');
+    await user.click(screen.getByRole('button', { name: 'editar' }));
+    expect(await axeViolations(container)).toEqual([]);
+  });
+});
