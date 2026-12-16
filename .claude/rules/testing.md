@@ -39,8 +39,10 @@ O porquê está em `arquitetura.md` §1 (Testes) e §7 (Verificação).
   | Detalhe do texto (`src/features/study`, `src/server/study`, rotas `textos.$textId`), caminhos até ele (cartão, mini-player, "Concluir") | `detalhe-estados`, `detalhe-audio`, `detalhe-variantes`, `detalhe-caminhos`, `detalhe-falha`, `detalhe-praticar`, `desvendar` (o link para o Desvendar e a origem), `lista`, `player-shell` |
   | Desvendar (`src/features/study/unravel-*`, rota `textos.$textId.desvendar`, modo foco da casca) | `desvendar`, `desvendar-audio`, `desvendar-foco`, `desvendar-falha`, `desvendar-abas`, `desvendar-axe`, `desvendar-200`, `detalhe-caminhos`, `shell` |
   | Praticar (`src/features/study/practice-*`, `use-practice*`, rota `textos.$textId.praticar`, `src/shared/listen`, `src/domain/listen.ts`, `src/domain/practice.ts`) | `praticar`, `praticar-audio`, `praticar-escuta`, `praticar-falha`, `praticar-fila`, `praticar-200`, `detalhe-praticar`, `ajustes-velocidade`, `desvendar-foco`, `shell`, e todos os de player e de marcação (a sessão é a do motor) |
+  | Dominar (`src/features/study/dominate-*`, rota `textos.$textId.dominar`) | `dominar`, `dominar-audio`, `dominar-escondida`, `dominar-fechamento`, `detalhe-caminhos`, `shell`, e todos os de player |
+  | Tempo de estudo (sessões, fila, `src/server/study`) | `tempo-estudo`, `dominar-fechamento`, `praticar-fila`, `ajustes-fuso` |
   | Cadastro e edição de texto, variantes | `cadastro`, `fluxo`, `traducoes`, `audio` |
-  | Ajustes | `ajustes`, `ajustes-velocidade`, `fluxo` |
+  | Ajustes | `ajustes`, `ajustes-velocidade`, `ajustes-fuso` (fuso horário), `fluxo` |
   | Autenticação, `_authed`, `src/server/auth` | `login`, `cadastro`, `shell` |
   | Casca do app (menu, rotas, tema, `__root`) | `shell`, `player-shell`, `login`, `lista`, `ajustes` |
   | Seed (`src/server/db/seed*`) | `0-seed`, `audio`, `lista` |

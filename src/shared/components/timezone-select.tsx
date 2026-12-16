@@ -53,10 +53,7 @@ export function TimezoneSelect({
       </SelectTrigger>
       <SelectContent align="end" alignItemWithTrigger={false} className="min-w-[300px]">
         {suggestion !== null && (
-          <SelectItem
-            value={DEVICE}
-            className="mb-1 bg-[color-mix(in_oklab,var(--primary)_9%,transparent)] font-semibold"
-          >
+          <SelectItem value={DEVICE} className="mb-1 bg-primary-soft font-semibold">
             <span className="flex-1">
               Usar o do aparelho: {TIMEZONES.find(({ name }) => name === suggestion)?.city}
             </span>

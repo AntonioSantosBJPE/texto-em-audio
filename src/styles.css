@@ -15,6 +15,7 @@
   --border: #dcd3c2;
   --primary: #be4312;
   --primary-foreground: #fff7ef;
+  --primary-soft: color-mix(in oklab, var(--primary) 9%, transparent);
   --ring: #be4312;
   --destructive: #b4362b;
   --highlight: rgba(240, 190, 70, 0.55);
@@ -39,6 +40,7 @@
   --border: #3a332a;
   --primary: #f0804f;
   --primary-foreground: #1a120c;
+  --primary-soft: color-mix(in oklab, var(--primary) 9%, transparent);
   --ring: #f0804f;
   --destructive: #eb6b5e;
   --highlight: rgba(227, 168, 72, 0.4);
@@ -62,6 +64,7 @@
   --color-popover-foreground: var(--foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
   --color-secondary: var(--muted);
   --color-secondary-foreground: var(--foreground);
   --color-muted: var(--muted);
