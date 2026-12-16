@@ -62,3 +62,4 @@ mesmo dia (revisão do orquestrador no `design.md`). Plano aprovado pelo dono em
 - 16/12/2026 · T01–T03 · implementer (Sonnet) · `9d18a05`, `9427d5b`, `089bed7`
 - 16/12/2026 · T04–T07 · implementer (Sonnet) · `a3ee6ea`, `d5628e6`, `18f264b`, `33dfd43`
 - 16/12/2026 · T08–T09 · implementer (Sonnet) · T08 `6e2ce17`, T09 neste commit
+- 16/12/2026 · T08–T09 · implementer (Sonnet) · `6e2ce17`, `1d1e9de`
