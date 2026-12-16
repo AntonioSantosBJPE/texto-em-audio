@@ -32,7 +32,7 @@ mesmo dia (revisão do orquestrador no `design.md`). Plano aprovado pelo dono em
   · feito quando: DOM do hook e um caso por tela verdes, sem regressão no Desvendar, Praticar e Dominar · prova: C-02, C-04, C-05 (DOM)
 - [x] **T07** Apagar no cliente (design 2.4): o menu considera a fila de sessões.
   · feito quando: DOM do menu verde · prova: C-07 (DOM)
-- [ ] **T08** Fuso em Ajustes (design 3.4, protótipo "Entrega 1.9 · Fuso horário"): `TimezoneSelect` no molde do `LanguageSelect`,
+- [x] **T08** Fuso em Ajustes (design 3.4, protótipo "Entrega 1.9 · Fuso horário"): `TimezoneSelect` no molde do `LanguageSelect`,
   a linha em "Estudo".
   · feito quando: DOM e axe verdes e capturas 1280/390 claro/escuro iguais ao protótipo, fechado e aberto (com e sem "Usar o do
   aparelho") · prova: C-06 (DOM e capturas)

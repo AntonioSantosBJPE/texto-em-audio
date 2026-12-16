@@ -6,6 +6,7 @@ import { GOAL_MAX, GOAL_MIN, GOAL_STEP, MARK_OFFSET_MAX, MARK_OFFSET_MIN, MARK_O
 import { LanguageSelect } from '@/shared/components/language-select';
 import { NumberStepper } from '@/shared/components/number-stepper';
 import { RetryButton } from '@/shared/components/retry-button';
+import { TimezoneSelect } from '@/shared/components/timezone-select';
 import { setTheme, type Theme } from '@/shared/lib/theme';
 import { Button } from '@/shared/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group';
@@ -159,6 +160,19 @@ export function SettingsPage({ email, initialTheme, onSignOut }: SettingsPagePro
           >
             <RowTitle>Velocidade padrão</RowTitle>
             <RowHint>Com que velocidade o Praticar começa. Mudar lá não muda aqui.</RowHint>
+          </SettingsRow>
+          <SettingsRow
+            control={
+              <TimezoneSelect
+                label="Fuso horário"
+                value={settings.timezone}
+                onChange={(timezone) => save.change({ timezone })}
+                triggerClassName="w-full desk:w-auto"
+              />
+            }
+          >
+            <RowTitle>Fuso horário</RowTitle>
+            <RowHint>Em que dia conta o seu estudo.</RowHint>
           </SettingsRow>
         </SettingsSection>
 

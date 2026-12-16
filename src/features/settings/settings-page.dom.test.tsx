@@ -3,10 +3,16 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, type Settings } from '@/domain/settings';
+import { deviceTimezone } from '@/domain/timezones';
 import { axeViolations } from '@/shared/lib/test/axe';
 import { settingsQueryOptions } from './queries';
 
 // Borda: a rede (server functions).
+// Borda: o fuso que o navegador diz ter (o do aparelho).
+vi.mock('@/domain/timezones', async (original) => ({
+  ...(await original<typeof import('@/domain/timezones')>()),
+  deviceTimezone: vi.fn(() => null),
+}));
 vi.mock('./settings.server', () => ({ getSettings: vi.fn(), updateSettings: vi.fn() }));
 const { getSettings, updateSettings } = await import('./settings.server');
 const { SettingsPage } = await import('./settings-page');
@@ -236,6 +242,109 @@ describe('Velocidade padrão (C-16)', () => {
       await queryClient.refetchQueries({ queryKey: settingsQueryOptions().queryKey });
     });
     expect(pressed()).toEqual(['0,5×']);
+  });
+});
+
+describe('Fuso horário (C-06)', () => {
+  const trigger = () => screen.getByRole('combobox', { name: 'Fuso horário' });
+
+  it('mostra Recife (UTC−3) por padrão, com o texto de apoio do protótipo', () => {
+    renderPage();
+    expect(trigger().textContent).toContain('Recife (UTC−3)');
+    expect(screen.getByText('Em que dia conta o seu estudo.')).toBeTruthy();
+  });
+
+  it('abre com os quatro fusos do leste para o oeste e a escolhida marcada, sem atalho se o aparelho não é da lista', async () => {
+    const u = user();
+    renderPage();
+    await u.click(trigger());
+    const options = await screen.findAllByRole('option');
+    expect(options.map((option) => option.textContent?.replace(/\s+/g, ' '))).toEqual([
+      'Fernando de NoronhaUTC−2',
+      'RecifeUTC−3',
+      'ManausUTC−4',
+      'Rio BrancoUTC−5',
+    ]);
+    expect(options.map((option) => option.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false', 'false']);
+  });
+
+  it('escolher uma cidade salva sozinho só o fuso, e a tela já mostra a nova', async () => {
+    const u = user();
+    renderPage();
+    await u.click(trigger());
+    await u.click(await screen.findByRole('option', { name: /Manaus/ }));
+    expect(trigger().textContent).toContain('Manaus (UTC−4)');
+    await advance(499);
+    expect(calls).toHaveLength(0);
+    await advance(1);
+    expect(calls.map((call) => call.patch)).toEqual([{ timezone: 'America/Manaus' }]);
+    await act(async () => calls[0]?.ok());
+    expect(queryClient.getQueryData(settingsQueryOptions().queryKey)).toEqual({
+      ...DEFAULT_SETTINGS,
+      timezone: 'America/Manaus',
+    });
+    expect(status().textContent).toContain('Salvo');
+  });
+
+  it('escolher a cidade já escolhida não envia nada', async () => {
+    const u = user();
+    renderPage();
+    await u.click(trigger());
+    await u.click(await screen.findByRole('option', { name: /Recife/ }));
+    await advance(500);
+    expect(calls).toEqual([]);
+  });
+
+  it('o do aparelho em outro fuso da lista vira o atalho no topo, e escolhê-lo salva esse fuso', async () => {
+    vi.mocked(deviceTimezone).mockReturnValue('America/Manaus');
+    const u = user();
+    renderPage();
+    await u.click(trigger());
+    const options = await screen.findAllByRole('option');
+    expect(options).toHaveLength(5);
+    expect(options[0]?.textContent).toContain('Usar o do aparelho: Manaus');
+    await u.click(options[0] as HTMLElement);
+    expect(trigger().textContent).toContain('Manaus (UTC−4)');
+    await advance(500);
+    expect(calls.map((call) => call.patch)).toEqual([{ timezone: 'America/Manaus' }]);
+  });
+
+  it('o do aparelho igual ao escolhido não mostra o atalho', async () => {
+    vi.mocked(deviceTimezone).mockReturnValue('America/Recife');
+    const u = user();
+    renderPage();
+    await u.click(trigger());
+    expect(await screen.findAllByRole('option')).toHaveLength(4);
+    expect(screen.queryByText(/Usar o do aparelho/)).toBeNull();
+  });
+
+  it('o fuso salvo vem do servidor', () => {
+    renderPage({ ...DEFAULT_SETTINGS, timezone: 'America/Rio_Branco' });
+    expect(trigger().textContent).toContain('Rio Branco (UTC−5)');
+  });
+
+  it('falha ao salvar mostra o aviso, mantém a cidade e "Tentar de novo" reenvia', async () => {
+    const u = user();
+    renderPage();
+    await u.click(trigger());
+    await u.click(await screen.findByRole('option', { name: /Noronha/ }));
+    await advance(500);
+    await act(async () => calls[0]?.fail());
+    expect(screen.getByRole('alert').textContent).toContain('Não foi possível salvar');
+    expect(trigger().textContent).toContain('Fernando de Noronha (UTC−2)');
+    await u.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(calls.map((call) => call.patch)).toEqual([{ timezone: 'America/Noronha' }, { timezone: 'America/Noronha' }]);
+  });
+
+  it('axe: sem violações com a página fechada e com a lista aberta com o atalho', async () => {
+    vi.mocked(deviceTimezone).mockReturnValue('America/Manaus');
+    const u = user();
+    const { container } = renderPage();
+    expect(await axe(container)).toEqual([]);
+    await u.click(trigger());
+    const listbox = await screen.findByRole('listbox');
+    // Só a lista: com ela aberta o resto da página fica oculto ao leitor de tela (o happy-dom não conhece `inert`).
+    expect(await axe(listbox.parentElement ?? listbox)).toEqual([]);
   });
 });
 
