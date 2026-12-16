@@ -39,7 +39,7 @@ mesmo dia (revisão do orquestrador no `design.md`). Plano aprovado pelo dono em
 - [x] **T09** E2E (design 5): `tempo-estudo.e2e.ts` (fechar aba, rede fora), `ajustes-fuso.e2e.ts`, apagar com sessão, e os e2e
   existentes das áreas mexidas atualizados.
   · feito quando: os arquivos da lista do design 5 verdes na máquina · prova: C-03, C-04, C-06, C-07
-- [ ] **T10** Verificação (verifier) e conformance; percurso no navegador sobre o build (1280 e 390, claro e escuro, rede fora,
+- [x] **T10** Verificação (verifier) e conformance; percurso no navegador sobre o build (1280 e 390, claro e escuro, rede fora,
   teclado no seletor); limites aceitos na spec; lição, backlog e a linha do Dominar e do tempo de estudo no `testing.md`.
   · feito quando: C-01 a C-08 verdes · prova: relatório do verifier
 
@@ -47,14 +47,14 @@ mesmo dia (revisão do orquestrador no `design.md`). Plano aprovado pelo dono em
 
 | Critério | Prova | Estado |
 |---|---|---|
-| C-01 | unitários de `study-clock.ts` + mutação | pendente |
-| C-02 | banco (`recordStudySession`), fila e DOM do hook | pendente |
-| C-03 | banco e e2e `tempo-estudo` (fechar a aba) | pendente |
-| C-04 | fila, DOM e e2e `tempo-estudo` (rede fora) | pendente |
-| C-05 | unitário do limiar, banco e DOM | pendente |
-| C-06 | unitários, banco, DOM, e2e `ajustes-fuso`, capturas | pendente |
-| C-07 | banco (duas conexões) e DOM do menu | pendente |
-| C-08 | banco (outra conta, texto apagado) | pendente |
+| C-01 | unitários de `study-clock.ts` + mutação | verde |
+| C-02 | banco (`recordStudySession`), fila e DOM do hook | verde |
+| C-03 | banco e e2e `tempo-estudo` (fechar a aba) | verde |
+| C-04 | fila, DOM e e2e `tempo-estudo` (rede fora) | verde |
+| C-05 | unitário do limiar, banco e DOM | verde |
+| C-06 | unitários, banco, DOM, e2e `ajustes-fuso`, capturas | verde |
+| C-07 | banco (duas conexões) e DOM do menu | verde |
+| C-08 | banco (outra conta, texto apagado) | verde |
 
 ## Despachos
 
@@ -63,3 +63,4 @@ mesmo dia (revisão do orquestrador no `design.md`). Plano aprovado pelo dono em
 - 16/12/2026 · T04–T07 · implementer (Sonnet) · `a3ee6ea`, `d5628e6`, `18f264b`, `33dfd43`
 - 16/12/2026 · T08–T09 · implementer (Sonnet) · T08 `6e2ce17`, T09 neste commit
 - 16/12/2026 · T08–T09 · implementer (Sonnet) · `6e2ce17`, `1d1e9de`
+- 16/12/2026 · T10 · verifier (Sonnet) + conformance (Haiku), sem achado que bloqueie; correções: implementer (Sonnet) · `1ca9ad7`; percurso do orquestrador no navegador do T3 Code sobre o build (Ajustes 1280 escuro e 390 claro, teclado no seletor, salvar e recarregar, console sem erro do app)

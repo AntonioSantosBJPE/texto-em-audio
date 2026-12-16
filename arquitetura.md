@@ -237,7 +237,8 @@ Cada tipo de estado tem um lugar só.
   grava com `ON CONFLICT DO NOTHING`. Reenviar nunca duplica.
 - O horário do evento vem do aparelho. O servidor rejeita horário mais de 5 min no futuro
   e guarda `received_at`.
-- Eventos são **imutáveis**: só se acrescenta. Exceção: `active_seconds` da sessão aberta.
+- Eventos são **imutáveis**: só se acrescenta. Exceção: `active_seconds` e `ended_at` da sessão aberta,
+  que só sobem.
   Voltar de fase é um novo `phase_change`.
 
 ## 6. Autenticação e segurança

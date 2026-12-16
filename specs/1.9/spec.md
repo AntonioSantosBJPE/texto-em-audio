@@ -55,6 +55,12 @@ Em [design.md](design.md), escrito na T00 e revisado antes da T01.
 ## Limites aceitos (registrados na verificação)
 
 - Duas abas estudando ao mesmo tempo contam o tempo em dobro (aceito pelo dono em 16/12/2026, na revisão do design).
+- `ended_at` da sessão aberta sobe junto com `active_seconds`: a exceção da arquitetura §5 passou a citar os dois campos
+  (autorizado pelo dono em 16/12/2026, achado da conformance).
+- No celular, a linha "Fuso horário" não mostra o texto de apoio que o protótipo mostra, como as outras linhas de Ajustes no
+  celular (decisão do orquestrador na verificação, para seguir o padrão da tela).
+- O `keepalive` só é distinguível de um `fetch` comum pelo teste que intercepta o envio do `pagehide`
+  (`e2e/tempo-estudo.e2e.ts`): o Chromium entrega o envio ao fechar a aba mesmo sem a flag.
 
 ## Critérios
 

@@ -12,6 +12,14 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 
 ## Lições
 
+### 2026-12-16 · 1.9 · O design dobrou duas frases da arquitetura e só uma foi ao dono
+
+- **Aconteceu:** o design técnico levou ao dono a troca do `sendBeacon` pelo `keepalive`, mas o `ended_at` que também sobe na
+  sessão aberta passou calado; só a conformance viu que contrariava a exceção da §5. Do outro lado, a lição da 1.8 pegou: o
+  implementador abriu cada captura e disse o que ela mostrava.
+- **Mudar:** o design cita, numa lista própria, cada frase da arquitetura que o desenho estende ou contraria, mesmo quando
+  parece óbvio, e cada uma vai à seção 7.
+
 ### 2026-12-15 · 1.8 · Captura de prova que não mostrava o estado
 
 - **Aconteceu:** três capturas do Dominar (sem áudio, falha, carregando) saíram com o player normal: o passo do script não
