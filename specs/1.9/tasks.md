@@ -13,7 +13,7 @@ mesmo dia (revisão do orquestrador no `design.md`). Plano aprovado pelo dono em
 
 - [x] **T00** Design técnico: ler o código das áreas tocadas e escrever `design.md`, sem código.
   · feito quando: o orquestrador revisou; decisão de arquitetura levada ao dono · prova: `design.md`
-- [ ] **T01** `src/domain/study-clock.ts` (design 3.1): constantes, `createClock`, `advanceClock`, `applyClockEvent`, `readClock`,
+- [x] **T01** `src/domain/study-clock.ts` (design 3.1): constantes, `createClock`, `advanceClock`, `applyClockEvent`, `readClock`,
   `isRecordableSession`, `isConsistentSession`, `studySessionMode`.
   · feito quando: unitários verdes (cada regra de C-01 e o limiar de C-05) e mutação do arquivo sem sobrevivente relevante · prova: C-01
 - [ ] **T02** Sessão no servidor (design 2.1, 2.3, 2.4): tabela e migração 0011, `recordStudySession` com trava e `ON CONFLICT` que
