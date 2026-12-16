@@ -4,7 +4,7 @@ Porte: médio · Cumpre: arquitetura.md §2 (`study_session`, `user_settings.tim
 estudo, Sessão, Gravação) e ideia.md §6 (Histórico: sessões de estudo; Tempo de estudo) · Protótipo:
 `design/telas/textos-login-ajustes.html`, bloco "Entrega 1.9 · Fuso horário"
 
-Situação: rascunho, à espera da decisão do dono sobre D1 a D12 e do ok do protótipo.
+Situação: protótipo e recomendações D1 a D12 aprovados pelo dono em 16/12/2026 ("sim").
 
 ## Objetivo
 
@@ -19,7 +19,7 @@ aparecem na Hoje (1.11) e no Progresso (3.1); aqui só se mede e grava.
 - Sessão da playlist (modo `playlist`): 1.10. Cards: Fase 2.
 - Cadastro e marcação não contam (arquitetura §5).
 
-## Dúvidas e recomendações (para o dono)
+## Dúvidas e recomendações (decididas pelo dono em 16/12/2026: todas as recomendações)
 
 | # | Dúvida | Recomendação |
 |---|---|---|
