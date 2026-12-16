@@ -18,6 +18,7 @@ import { NoSentences } from './unravel-parts';
 import { useCurrentSentence, usePractice } from './use-practice';
 import { useRefreshStudyOnDelivery } from './use-refresh-study-on-delivery';
 import { useScreenAudio } from './use-sentence-audio';
+import { useStudyTime } from './use-study-time';
 
 // A rolagem da mão tem a vez: depois dela a tela deixa de seguir a frase por este tempo.
 export const FOLLOW_PAUSE_MS = 4000;
@@ -62,6 +63,7 @@ function Session({
   });
   const practice = usePractice({ variant, initialRate: text.defaultPlaybackRate, onListen });
   useRefreshStudyOnDelivery(text.id);
+  useStudyTime({ textId: text.id, variantId: variant.id, mode: 'practice' });
   const current = useCurrentSentence(sentences);
   // Antes do primeiro toque nada está aceso (o áudio parado no começo não é "tocando a frase 1").
   const lit = current !== null && (practice.playing || (getPlayer()?.getPositionMs() ?? 0) > 0) ? current : null;

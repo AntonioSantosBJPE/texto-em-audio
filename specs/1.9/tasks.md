@@ -28,7 +28,7 @@ mesmo dia (revisão do orquestrador no `design.md`). Plano aprovado pelo dono em
 - [x] **T05** Fila de sessões (design 3.2, 4.1): `put` com `merge`, item que mudou em voo, `StudySessionQueue`, `configureStudyQueue`
   com `keepalive` na raiz, `useStudyQueueState`.
   · feito quando: testes de fila verdes, inclusive corrida (envio pendente) com mutação · prova: C-02, C-04 (fila)
-- [ ] **T06** Rastreio nas três telas (design 3.3): `useStudyTime` e uma chamada em cada `Session`.
+- [x] **T06** Rastreio nas três telas (design 3.3): `useStudyTime` e uma chamada em cada `Session`.
   · feito quando: DOM do hook e um caso por tela verdes, sem regressão no Desvendar, Praticar e Dominar · prova: C-02, C-04, C-05 (DOM)
 - [ ] **T07** Apagar no cliente (design 2.4): o menu considera a fila de sessões.
   · feito quando: DOM do menu verde · prova: C-07 (DOM)

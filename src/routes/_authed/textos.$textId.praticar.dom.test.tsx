@@ -16,6 +16,8 @@ import { audio, createRig, type Rig, settle, variantId } from '@/shared/audio/pl
 import { newId } from '@/shared/lib/id';
 import { configureListenQueue, getListenQueue, resetListenQueue } from '@/shared/listen/listen';
 import type { QueuedListen } from '@/shared/listen/listen-queue';
+import { configureStudyQueue, getStudyQueue, resetStudyQueue } from '@/shared/listen/study-queue';
+import type { QueuedStudySession } from '@/shared/listen/study-session-queue';
 
 const server = vi.hoisted(() => ({ getStudyText: vi.fn() }));
 vi.mock('@/features/study/study.server', () => server);
@@ -23,6 +25,7 @@ const { Route: PracticeRoute } = await import('./textos.$textId.praticar');
 
 const TEXT_ID = '019f0000-0000-7000-8000-00000000aaaa';
 let rig: Rig;
+let studySent: QueuedStudySession[];
 
 function sentence(n: number, overrides: Partial<StudySentence> = {}): StudySentence {
   return {
@@ -125,6 +128,14 @@ beforeEach(() => {
     return deliver();
   });
   getListenQueue()?.signIn('usuario-1');
+  // A fila de sessões de estudo (spec 1.9): guarda no aparelho e envia pelo fake.
+  resetStudyQueue();
+  studySent = [];
+  configureStudyQueue(async (item) => {
+    studySent.push(item);
+    return { status: 'recorded' };
+  });
+  getStudyQueue()?.signIn('usuario-1');
   rig = createRig([1, 2].map((n) => audio(variantId(n), { textId: TEXT_ID })));
   rig.element.durationSeconds = 36;
   configurePlayer(rig.fetchPlayable, { ...rig.deps });
@@ -745,5 +756,24 @@ describe('C-12: falha e demora', () => {
     expect(alert.textContent).toContain('Este áudio não existe mais.');
     expect(within(alert).queryByRole('button')).toBeNull();
     expect(screen.getByRole('button', { name: 'Original 2' })).toBeTruthy();
+  });
+});
+
+describe('C-02: tempo de estudo na tela', () => {
+  it('interagir por 35 s e sair entrega uma sessão do modo "practice" desta variante pela fila', async () => {
+    await open();
+    const start = Date.now();
+    vi.useFakeTimers({ toFake: ['Date'], now: start });
+    document.dispatchEvent(new Event('pointerdown'));
+    vi.setSystemTime(start + 35_000);
+    cleanup();
+    await act(settle);
+    expect(studySent).toHaveLength(1);
+    expect(studySent[0]).toMatchObject({
+      textId: TEXT_ID,
+      variantId: variantId(1),
+      mode: 'practice',
+      activeSeconds: 35,
+    });
   });
 });
