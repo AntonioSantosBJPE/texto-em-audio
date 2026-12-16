@@ -227,7 +227,8 @@ Cada tipo de estado tem um lugar só.
 - Uma sessão por **(texto, modo) contínuo**. Trocar de texto ou de modo, ou ficar 30 min
   parado, abre outra. Na playlist, cada faixa é uma sessão do texto que está tocando (modo `playlist`).
 - **Batida a cada 30 s** com o **total** de segundos ativos; o servidor guarda o maior valor.
-  Ao esconder ou fechar a aba, um último envio com `sendBeacon`.
+  Ao esconder ou fechar a aba, um último envio que sobrevive ao fechamento (`fetch` com `keepalive`,
+  pela server function de sempre; o `sendBeacon` exigiria rota fora do `authed`). O que não chegar fica na fila do aparelho.
 - O dia da sessão é o dia em que ela começou, no fuso do usuário.
 
 ### Gravação

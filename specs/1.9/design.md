@@ -220,33 +220,28 @@ que não é gravável e some.
 
 ### 3.4 Fuso em Ajustes (D9) e datas (D10, D11)
 
-`src/domain/timezones.ts` (puro; nomes das cidades em `domain/timezone-names.ts`):
+Revisto depois da decisão do dono (seção 7, item 2): só os quatro fusos oficiais do Brasil, por cidade. Lista fixa no código, sem
+tabela curada nem `Intl.supportedValuesOf`.
+
+`src/domain/timezones.ts` (puro):
 
 | Assinatura | O que faz |
 |---|---|
-| `supportedTimezones(): string[]` | `Intl.supportedValuesOf('timeZone')` mais `UTC`; no servidor (Node 24) e no navegador |
-| `isValidTimezone(name): boolean` | `Intl.DateTimeFormat(…, { timeZone: name })` não lança **e** `resolvedOptions().timeZone === name` (rejeita apelidos e caixa trocada, para a lista e o banco falarem a mesma língua); até 64 caracteres. Usada no Zod do patch, em `toSettings` e em `StudyText` |
-| `deviceTimezone(): string \| null` | o do aparelho se for válido |
-| `timezoneCity(name): string` | o nome em português da tabela curada (`domain/timezone-names.ts`); sem entrada, o último trecho do nome IANA com `_` virando espaço |
-| `timezoneOffsetMinutes(name, atMs): number` | pelo `Intl` (`timeZoneName: 'longOffset'`), o deslocamento **no instante dado** (o de hoje: Santiago hoje é UTC−3, como no protótipo) |
-| `formatUtcOffset(minutes): string` | `UTC−3`, `UTC+0`, `UTC+5:30` (com o sinal de menos tipográfico do protótipo) |
-| `timezoneOptions(nowMs): TimezoneOption[]` | `{ id, city, offset, label }` em ordem alfabética pt-BR sem acento; `label` = `"Recife (UTC−3)"` (o texto do botão fechado) |
-| `searchTimezones(options, term): TimezoneOption[]` | busca sem acento nem caixa, por cidade ou por nome IANA ("sao paulo", "lisboa", "america/recife"); termo vazio devolve tudo |
+| `TIMEZONES` | lista fixa e ordenada por deslocamento: `America/Noronha` "Fernando de Noronha", `America/Recife` "Recife", `America/Manaus` "Manaus", `America/Rio_Branco` "Rio Branco"; `type Timezone` derivado dela. Padrão `America/Recife` (§2) |
+| `isTimezone(name): name is Timezone` | pertence à lista. Usada no Zod do patch (`z.enum`), em `toSettings` (valor fora da lista cai no padrão) e em `StudyText` |
+| `timezoneOffsetMinutes(name, atMs): number` | pelo `Intl` (`timeZoneName: 'longOffset'`), o deslocamento no instante dado |
+| `formatUtcOffset(minutes): string` | `UTC−3` (sinal de menos tipográfico do protótipo) |
+| `timezoneLabel(name, nowMs): string` | `"Recife (UTC−3)"`, o texto do botão fechado e das opções |
+| `deviceTimezone(): Timezone \| null` | o do aparelho, só se estiver na lista |
 | `localDay(iso, timezone): string` | `AAAA-MM-DD` do instante naquele fuso; é a função que a 1.11 e a 3.1 usam para o dia da sessão (D10); aqui `formatHistoryDate` passa a usá-la |
 
-`TimezoneSelect` (`shared/components/timezone-select.tsx`, ao lado de `language-select.tsx`): botão de gatilho `aria-haspopup="listbox"`
-com o `label` do valor; aberto, uma caixa com busca, o atalho "Usar o do aparelho: <cidade> <UTC±>" no topo **só quando o do aparelho é
-outro** e válido, e a lista `role="listbox"` de opções `role="option"`, a selecionada com `aria-selected` e "✓", exatamente como o bloco
-"Entrega 1.9 · Fuso horário" do protótipo (`textos-login-ajustes.html:751-805`; no celular a linha ocupa a largura toda). Base: o
-`Combobox` do `@base-ui/react` já instalado, no modo busca dentro da caixa, gerado pelo CLI do shadcn em `shared/ui/combobox.tsx`
-(`shared/ui` é só CLI, `frontend.md`); se o gerado não deixar a busca dentro da caixa como o protótipo pede, a alternativa é `Popover` +
-`Input` + lista própria, sem mudar o contrato do componente. Antes de hidratar mostra só o rótulo (como `SelectFallback`,
-`language-select.tsx:30`), porque a lista vem do navegador. Escolher grava `save.change({ timezone })` (`settings-page.tsx`, linha nova
-em "Estudo", depois da velocidade padrão, antes de `</SettingsSection>`), com o texto de apoio "Em que dia conta o seu estudo."
+`TimezoneSelect` (`shared/components/timezone-select.tsx`, ao lado de `language-select.tsx`, **no mesmo molde dele**: o `Select` que os
+idiomas já usam, sem combobox nem busca). Aberto: "Usar o do aparelho: <cidade> (UTC±)" no topo só quando o do aparelho está na lista e
+é outro; depois as quatro opções, a selecionada com "✓". Conforme o bloco "Entrega 1.9 · Fuso horário" do protótipo
+(`textos-login-ajustes.html`); no celular a linha ocupa a largura toda. Escolher grava `save.change({ timezone })` (`settings-page.tsx`,
+linha nova em "Estudo", depois da velocidade padrão), com o texto de apoio "Em que dia conta o seu estudo."
 
-Nome da cidade em português: o `Intl` não expõe cidades exemplares, então há uma tabela curada pequena (os fusos do Brasil, de Portugal,
-das Américas e da Europa mais usados, as capitais da Ásia e da África mais comuns); o resto cai no nome IANA legível, em inglês, e vale como
-está. A escolha do alcance da tabela é da seção 7.
+Migração 0012: `timezone text not null default 'America/Recife'` com `CHECK` nos quatro valores (o banco também barra valor fora da lista).
 
 ### 3.5 Resumo do que muda onde
 
@@ -255,12 +250,12 @@ está. A escolha do alcance da tabela é da seção 7.
 | `domain/study-clock.ts` (+ teste) | regra do relógio, constantes, modo | T01 |
 | `server/db/schema/study-session.ts`, migração 0011, `server/study/study-session.ts`, `study.server.ts`, `schemas.ts` | tabela, batida, Zod | T02 |
 | `server/texts/texts.ts` (`deleteText`, `listTexts`) | sessão trava o apagar e entra em `hasHistory` | T02 |
-| `domain/timezones.ts`, `timezone-names.ts`, `domain/settings.ts`, `settings/schemas.ts`, `server/settings/settings.ts`, schema `settings.ts`, migração 0012, `domain/study.ts`, `server/study/study.ts`, `domain/phase.ts`, `phase-history.tsx`, `detail-page.tsx` | fuso: dado, validação, histórico do Detalhe | T03 |
+| `domain/timezones.ts`, `domain/settings.ts`, `settings/schemas.ts`, `server/settings/settings.ts`, schema `settings.ts`, migração 0012, `domain/study.ts`, `server/study/study.ts`, `domain/phase.ts`, `phase-history.tsx`, `detail-page.tsx` | fuso: dado, validação, histórico do Detalhe | T03 |
 | `shared/listen/device-queue.ts`, `listen-queue.ts` | extração sem mudar comportamento (commit próprio) | T04 |
 | `shared/listen/study-session-queue.ts`, `use-listen-queue.ts`, `routes/_authed.tsx` | fila de sessões, `merge`, item que mudou em voo, `keepalive` | T05 |
 | `features/study/use-study-time.ts` e as três `Session` | rastreio nas três telas | T06 |
 | `features/texts/text-card.tsx` (menu "Apagar") | considera a fila de sessões | T07 |
-| `shared/ui/combobox.tsx` (CLI), `shared/components/timezone-select.tsx`, `settings-page.tsx` | fuso em Ajustes | T08 |
+| `shared/components/timezone-select.tsx`, `settings-page.tsx` | fuso em Ajustes | T08 |
 | `e2e/*`, `e2e/support/db.ts` | provas de fechar aba, rede fora, apagar, fuso | T09 |
 
 ## 4. Concorrência e falhas
@@ -358,7 +353,7 @@ rascunho, o CI roda tudo.
 - Limites candidatos a "Limites aceitos" da spec (registrar na verificação, com o teste que os documenta):
   1. **Duas abas ativas ao mesmo tempo contam em dobro** (4.2).
   2. Sessão de menos de 30 s não existe (D6) e a leitura rápida, repetida, de um texto novo não se soma.
-  3. Cidades fora da tabela curada aparecem em inglês no seletor de fuso.
+  3. Só os quatro fusos do Brasil (decisão do dono); outros países ficam para quando forem pedidos.
   4. Item de uma sessão que chega depois de o relógio do aparelho voltar mais de 5 min fica na fila até o servidor alcançar (igual à escuta).
 - `pnpm gate` não cobre o navegador real: a prova de `keepalive` e de fechar a aba é só do e2e (C-03).
 
@@ -393,7 +388,7 @@ Para o `tasks.md`. Cada tarefa: um commit, gate verde, marcada `[x]` no mesmo co
   server function, `deleteText` e `listTexts` com a sessão, `textHasEvents`, apoio de e2e (`resetTexts`, `addStudySession`). · feito quando:
   testes de banco verdes, inclusive duas conexões (batida × apagar), a ordem inversa das batidas e mutação do filtro de dono e do `greatest`
   · prova: C-02 (banco), C-03 (banco), C-05 (banco), C-07 (banco), C-08
-- **T03** Fuso: dado e domínio (2.2, 2.5, 3.4): `domain/timezones.ts` e tabela de nomes, `timezone` em `Settings`, schema, migração 0012, Zod,
+- **T03** Fuso: dado e domínio (2.2, 2.5, 3.4): `domain/timezones.ts` (quatro fusos do Brasil), `timezone` em `Settings`, schema, migração 0012, Zod,
   `toSettings`, `StudyText.timezone`, `PhaseHistory` e `formatHistoryDate` com o fuso. · feito quando: unitários, banco e o teste do Detalhe verdes ·
   prova: C-06 (dado, servidor e histórico)
 - **T04** Extração da fila (3.2) **sem mudar comportamento**: `DeviceQueue<T>`, `ListenQueue` como subclasse; commit próprio. · feito quando: o teste da fila
@@ -403,8 +398,8 @@ Para o `tasks.md`. Cada tarefa: um commit, gate verde, marcada `[x]` no mesmo co
 - **T06** Rastreio nas três telas (3.3): `useStudyTime` e uma chamada em cada `Session`. · feito quando: DOM do hook e um caso por tela verdes,
   sem regressão no Desvendar, Praticar e Dominar · prova: C-02 (DOM), C-04 (DOM), C-05 (DOM)
 - **T07** Apagar no cliente (2.4): o menu considera a fila de sessões. · feito quando: DOM do menu verde · prova: C-07 (DOM)
-- **T08** Fuso em Ajustes (3.4, protótipo "Entrega 1.9 · Fuso horário"): `combobox` pelo CLI, `TimezoneSelect`, a linha em "Estudo". · feito quando:
-  DOM e axe verdes e capturas 1280/390 claro/escuro iguais ao protótipo, fechado e aberto (sem busca, com busca, com o do aparelho) · prova: C-06 (DOM e capturas)
+- **T08** Fuso em Ajustes (3.4, protótipo "Entrega 1.9 · Fuso horário"): `TimezoneSelect` no molde do `LanguageSelect`, a linha em "Estudo". · feito quando:
+  DOM e axe verdes e capturas 1280/390 claro/escuro iguais ao protótipo, fechado e aberto (com e sem "Usar o do aparelho") · prova: C-06 (DOM e capturas)
 - **T09** E2E (seção 5): `tempo-estudo.e2e.ts` (fechar aba, rede fora), `ajustes-fuso.e2e.ts`, apagar com sessão, e os e2e existentes das áreas
   mexidas atualizados. · feito quando: os arquivos da lista da seção 5 verdes na máquina · prova: C-03, C-04, C-06, C-07
 - **T10** Verificação (verifier) e conformance; percurso no navegador sobre o build (1280 e 390, claro e escuro, rede fora, teclado no seletor);
@@ -413,4 +408,12 @@ Para o `tasks.md`. Cada tarefa: um commit, gate verde, marcada `[x]` no mesmo co
 
 ## Revisão do orquestrador
 
-<Data, o que foi resolvido e o que foi ao dono.>
+16/12/2026. Revisado contra a arquitetura: a fila vira peça genérica (sem cópia), o rastreio é um hook só para as três telas, o
+limiar de 30 s é a mesma função no cliente e no servidor, o dia é calculado na leitura (sem coluna). Decisões do dono, no mesmo dia:
+1. `fetch` com `keepalive` no lugar do `sendBeacon` literal: aprovado; `arquitetura.md` §5, a spec (D1, C-03) e o backlog atualizados.
+2. Fuso: só os quatro fusos oficiais do Brasil, por cidade (Fernando de Noronha, Recife, Manaus, Rio Branco), sem busca; padrão Recife.
+   A seção 3.4, a T03 e a T08 foram reescritas, e o protótipo também.
+3. Pulso do áudio de 5 s: mantido.
+4. Duas abas contam em dobro: aceito como limite.
+Avisos resolvidos sem o dono: `dominate` no domínio e `master` no banco por `studySessionMode`; limiar `>= 30`. A linha do Dominar e do
+tempo de estudo no `.claude/rules/testing.md` entra na T10 (é regra de processo, não de produto).

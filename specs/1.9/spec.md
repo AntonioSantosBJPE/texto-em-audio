@@ -18,12 +18,13 @@ aparecem na Hoje (1.11) e no Progresso (3.1); aqui só se mede e grava.
 - Mostrar tempo de estudo e meta em alguma tela: Hoje (1.11) e Progresso (3.1).
 - Sessão da playlist (modo `playlist`): 1.10. Cards: Fase 2.
 - Cadastro e marcação não contam (arquitetura §5).
+- Fusos fora do Brasil (D9): quando o dono pedir.
 
 ## Dúvidas e recomendações (decididas pelo dono em 16/12/2026: todas as recomendações)
 
 | # | Dúvida | Recomendação |
 |---|---|---|
-| D1 | Porte | Médio, uma fase: tabela e migração, regra pura do relógio, rastreio nas três telas de estudo, batida e `sendBeacon`, fuso em Ajustes, regra do "Apagar" |
+| D1 | Porte | Médio, uma fase: tabela e migração, regra pura do relógio, rastreio nas três telas de estudo, batida e último envio ao fechar a aba, fuso em Ajustes, regra do "Apagar" |
 | D2 | O que é "interação" | Toque, clique, tecla e rolagem na tela de estudo, com a aba visível. Mover o mouse não conta (ficaria contando com o computador parado e o mouse esbarrado) |
 | D3 | Contar com a aba escondida | Só se o áudio estiver tocando (Dominar com tela apagada conta). Áudio pausado e aba escondida: para de contar na hora, sem esperar os 3 min |
 | D4 | Desvendar sem áudio | Conta pelas interações, com o teto de 3 min da §5: ler uma frase longa sem tocar em nada por mais de 3 min perde o excedente. Aceitar, como está na arquitetura |
@@ -31,7 +32,7 @@ aparecem na Hoje (1.11) e no Progresso (3.1); aqui só se mede e grava.
 | D6 | Sessão mínima | A sessão só é gravada quando passa de 30 s ativos (a primeira batida). Abaixo disso não conta tempo nem trava o "Apagar": abrir o Desvendar por engano num texto novo não o prende para sempre |
 | D7 | Fim da sessão | Fecha ao sair da tela, trocar de texto, modo ou variante, ou ao ficar 30 min sem contar (§5). `ended_at` é o horário do último instante ativo, enviado em cada batida; voltar depois de 30 min abre outra |
 | D8 | Sem rede | Batida que falha não se perde: a próxima leva o total (o servidor guarda o maior). A última de cada sessão vai para a fila do aparelho da 1.7 (D6 da 1.7), por conta, e é reenviada ao voltar a rede ou abrir o app |
-| D9 | Fuso em Ajustes | Lista de cidades (fusos IANA do navegador), com nome em português e o deslocamento atual ("Recife (UTC−3)"), busca sem acento, e "Usar o do aparelho" no topo quando o do aparelho é outro. Padrão `America/Recife`. Salva sozinho, como os outros ajustes. Protótipo no bloco "Entrega 1.9" |
+| D9 | Fuso em Ajustes | Só os quatro fusos oficiais do Brasil, por cidade: Fernando de Noronha (UTC−2), Recife (UTC−3), Manaus (UTC−4), Rio Branco (UTC−5), sem busca (decisão do dono na revisão do design). "Usar o do aparelho" no topo quando o do aparelho é um desses e é outro. Padrão `America/Recife`. Salva sozinho, como os outros ajustes. Protótipo no bloco "Entrega 1.9" |
 | D10 | Mudar o fuso | Vale para tudo, inclusive o passado: o dia de cada sessão é calculado na leitura com o fuso atual, sem coluna de dia gravada. Viajar e trocar o fuso pode mudar o dia de sessões antigas perto da meia-noite; aceitável para um usuário só |
 | D11 | Datas que já aparecem | O histórico de fases do Detalhe (hoje com `America/Recife` fixo, combinado na 1.8) passa a usar o fuso de Ajustes |
 | D12 | "Apagar" | Sessão gravada trava como escuta e mudança de fase, com o mesmo motivo ("Tem histórico de estudo. Dá para arquivar."), conferido no servidor na mesma transação. Batida que chega para texto já apagado é descartada sem erro e sai da fila |
@@ -53,13 +54,15 @@ Em [design.md](design.md), escrito na T00 e revisado antes da T01.
 
 ## Limites aceitos (registrados na verificação)
 
+- Duas abas estudando ao mesmo tempo contam o tempo em dobro (aceito pelo dono em 16/12/2026, na revisão do design).
+
 ## Critérios
 
 - **C-01** Relógio: áudio tocando conta todo o tempo; parado, conta até 3 min depois da última interação; aba escondida sem áudio
   não conta; 30 min sem contar abre sessão nova. Prova: testes de unidade da regra com relógio falso.
 - **C-02** Sessão: Desvendar, Praticar e Dominar gravam uma sessão por texto, modo e variante, com os segundos ativos; a batida de
   30 s sobe o total e o servidor guarda o maior; reenviar não duplica. Prova: DOM e banco.
-- **C-03** Fechar ou esconder a aba manda um último envio com `sendBeacon`, aceito pelo servidor com a sessão do usuário. Prova:
+- **C-03** Fechar ou esconder a aba manda um último envio que sobrevive ao fechamento (`fetch` com `keepalive`, decisão do dono na revisão do design), aceito pelo servidor com a sessão do usuário. Prova:
   banco e e2e.
 - **C-04** Sem rede, o tempo não se perde: volta a rede e o total chega uma vez só. Prova: DOM e e2e.
 - **C-05** Sessão abaixo de 30 s não é gravada (D6). Prova: DOM.
