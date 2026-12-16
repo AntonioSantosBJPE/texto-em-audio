@@ -18,7 +18,7 @@ mesmo dia, todas na recomendação (revisão do orquestrador no `design.md`). Pl
   item antigo vale `study`), `mode: 'playlist'` no Zod, no tipo e na fila de sessões, piso por modo (decisão 1: 5 s no `playlist`); corrigir o comentário de `schemas.ts` sobre `source` (decisão 4).
   · feito quando: banco grava escuta `playlist` com a fase do texto e sessão `playlist`; Praticar e Dominar seguem gravando `study`
   · prova: `study.server.db.test.ts`, `listen-queue.test.ts`, `study-clock.test.ts` · design 2.1, 2.2, 2.3
-- [ ] **T02** Regra pura `src/domain/playlist.ts` (seleção, contagens, rápidas, semente, `buildQueue`, `reorderRest`, `moveItem`,
+- [x] **T02** Regra pura `src/domain/playlist.ts` (seleção, contagens, rápidas, semente, `buildQueue`, `reorderRest`, `moveItem`,
   `removeAt`, `criterionKey`, `canGoNext`) e `parseOuvirSearch`/`ouvirSearchParams`; exportar de `domain/text-list` o que a URL reaproveita.
   · feito quando: C-01 e C-02 (parte pura) e C-04 (URL) provados em unidade · prova: `domain/playlist.test.ts`, Stryker no arquivo · design 3.1
 - [ ] **T03** `getPlayableTexts`: `readPlayableTexts` (primeira variante com áudio pronto, não arquivado, tags, escutas, velocidade),
