@@ -36,7 +36,7 @@ mesmo dia (revisão do orquestrador no `design.md`). Plano aprovado pelo dono em
   a linha em "Estudo".
   · feito quando: DOM e axe verdes e capturas 1280/390 claro/escuro iguais ao protótipo, fechado e aberto (com e sem "Usar o do
   aparelho") · prova: C-06 (DOM e capturas)
-- [ ] **T09** E2E (design 5): `tempo-estudo.e2e.ts` (fechar aba, rede fora), `ajustes-fuso.e2e.ts`, apagar com sessão, e os e2e
+- [x] **T09** E2E (design 5): `tempo-estudo.e2e.ts` (fechar aba, rede fora), `ajustes-fuso.e2e.ts`, apagar com sessão, e os e2e
   existentes das áreas mexidas atualizados.
   · feito quando: os arquivos da lista do design 5 verdes na máquina · prova: C-03, C-04, C-06, C-07
 - [ ] **T10** Verificação (verifier) e conformance; percurso no navegador sobre o build (1280 e 390, claro e escuro, rede fora,
@@ -61,3 +61,4 @@ mesmo dia (revisão do orquestrador no `design.md`). Plano aprovado pelo dono em
 - 16/12/2026 · T00 · implementer (Sonnet) · `2632254`
 - 16/12/2026 · T01–T03 · implementer (Sonnet) · `9d18a05`, `9427d5b`, `089bed7`
 - 16/12/2026 · T04–T07 · implementer (Sonnet) · `a3ee6ea`, `d5628e6`, `18f264b`, `33dfd43`
+- 16/12/2026 · T08–T09 · implementer (Sonnet) · T08 `6e2ce17`, T09 neste commit

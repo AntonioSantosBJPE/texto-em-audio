@@ -241,6 +241,10 @@ idiomas já usam, sem combobox nem busca). Aberto: "Usar o do aparelho: <cidade>
 (`textos-login-ajustes.html`); no celular a linha ocupa a largura toda. Escolher grava `save.change({ timezone })` (`settings-page.tsx`,
 linha nova em "Estudo", depois da velocidade padrão), com o texto de apoio "Em que dia conta o seu estudo."
 
+Implementação (T08): o atalho "Usar o do aparelho" é um `SelectItem` de valor `device` (não um botão solto), para a lista continuar um
+`listbox` só de `option` (axe) e navegável por teclado; escolhê-lo grava o fuso do aparelho, nunca o valor `device`. A cidade escolhida
+sai em negrito (`data-selected`), como no protótipo. O script de capturas ganhou os passos `+~abrir:<combobox>` e `+~aparelho:<fuso>`.
+
 Migração 0012: `timezone text not null default 'America/Recife'` com `CHECK` nos quatro valores (o banco também barra valor fora da lista).
 
 ### 3.5 Resumo do que muda onde

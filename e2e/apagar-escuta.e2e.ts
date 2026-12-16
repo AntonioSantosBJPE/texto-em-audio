@@ -3,6 +3,7 @@ import { login } from './support/auth';
 import { axeViolations } from './support/axe';
 import {
   addListens,
+  addStudySession,
   countArchived,
   countListens,
   countPhaseChanges,
@@ -131,6 +132,34 @@ test.describe('C-15: apagar só sem escuta', () => {
     await actions(page, 'Apagar fechar').click();
     await expect(page.getByRole('menuitem', { name: 'Apagar' })).toHaveAttribute('aria-disabled', 'true');
     void context;
+  });
+
+  test('com sessão de estudo o "Apagar" fica desligado no menu, com o motivo (C-07)', async ({ page }) => {
+    await login(page);
+    await createText(page, 'Apagar com sessão');
+    await addStudySession('Apagar com sessão', 60, 'practice');
+    await page.goto('/textos');
+    await actions(page, 'Apagar com sessão').click();
+    const apagar = page.getByRole('menuitem', { name: 'Apagar' });
+    await expect(apagar).toHaveAttribute('aria-disabled', 'true');
+    await expect(apagar).toHaveAccessibleDescription(REASON);
+    await apagar.click({ force: true });
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    expect(await countTexts()).toBe(1);
+  });
+
+  test('sessão gravada com o diálogo aberto: o servidor recusa e o texto fica (C-07)', async ({ page }) => {
+    await login(page);
+    await createText(page, 'Apagar sessão em voo');
+    await page.goto('/textos');
+    await actions(page, 'Apagar sessão em voo').click();
+    await page.getByRole('menuitem', { name: 'Apagar' }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toBeVisible();
+    await addStudySession('Apagar sessão em voo', 45, 'master');
+    await dialog.getByRole('button', { name: 'Apagar texto' }).click();
+    await expect(dialog.getByRole('alert')).toHaveText(REFUSED);
+    expect(await countTexts()).toBe(1);
   });
 
   test('sem escuta o apagar continua como antes', async ({ page }) => {
