@@ -23,7 +23,7 @@ mesmo dia (revisão do orquestrador no `design.md`). Plano aprovado pelo dono em
 - [x] **T03** Fuso: dado e domínio (design 2.2, 2.5, 3.4): `domain/timezones.ts` com os quatro fusos do Brasil, `timezone` em
   `Settings`, schema, migração 0012 com CHECK, Zod, `toSettings`, `StudyText.timezone`, `PhaseHistory` e `formatHistoryDate` com o fuso.
   · feito quando: unitários, banco e o teste do Detalhe verdes · prova: C-06 (dado, servidor e histórico)
-- [ ] **T04** Extração da fila (design 3.2) sem mudar comportamento: `DeviceQueue<T>`, `ListenQueue` como subclasse; commit próprio.
+- [x] **T04** Extração da fila (design 3.2) sem mudar comportamento: `DeviceQueue<T>`, `ListenQueue` como subclasse; commit próprio.
   · feito quando: o teste da fila de escutas e os do Praticar e do Dominar passam sem alterar asserção · prova: suíte DOM existente
 - [ ] **T05** Fila de sessões (design 3.2, 4.1): `put` com `merge`, item que mudou em voo, `StudySessionQueue`, `configureStudyQueue`
   com `keepalive` na raiz, `useStudyQueueState`.
