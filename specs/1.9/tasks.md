@@ -16,7 +16,7 @@ mesmo dia (revisão do orquestrador no `design.md`). Plano aprovado pelo dono em
 - [x] **T01** `src/domain/study-clock.ts` (design 3.1): constantes, `createClock`, `advanceClock`, `applyClockEvent`, `readClock`,
   `isRecordableSession`, `isConsistentSession`, `studySessionMode`.
   · feito quando: unitários verdes (cada regra de C-01 e o limiar de C-05) e mutação do arquivo sem sobrevivente relevante · prova: C-01
-- [ ] **T02** Sessão no servidor (design 2.1, 2.3, 2.4): tabela e migração 0011, `recordStudySession` com trava e `ON CONFLICT` que
+- [x] **T02** Sessão no servidor (design 2.1, 2.3, 2.4): tabela e migração 0011, `recordStudySession` com trava e `ON CONFLICT` que
   só sobe, Zod, server function, `deleteText` e `listTexts` com a sessão, `textHasEvents`, apoio de e2e (`resetTexts`, `addStudySession`).
   · feito quando: testes de banco verdes, inclusive duas conexões (batida × apagar), ordem inversa das batidas e mutação do filtro de
   dono e do `greatest` · prova: C-02, C-03, C-05, C-07 (banco), C-08

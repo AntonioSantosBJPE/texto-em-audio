@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest';
+import { newId } from '@/shared/lib/id';
+import { recordStudySessionInput } from './schemas';
+
+const base = () => ({
+  id: newId(),
+  userId: newId(),
+  textId: newId(),
+  variantId: newId(),
+  mode: 'practice',
+  startedAt: '2026-12-14T11:58:00.000Z',
+  endedAt: '2026-12-14T11:59:00.000Z',
+  activeSeconds: 60,
+});
+
+describe('C-02: entrada da batida da sessão de estudo', () => {
+  it('aceita a batida coerente e converte os horários', () => {
+    const parsed = recordStudySessionInput.parse(base());
+    expect(parsed.startedAt).toEqual(new Date('2026-12-14T11:58:00.000Z'));
+    expect(parsed.endedAt).toEqual(new Date('2026-12-14T11:59:00.000Z'));
+  });
+
+  it('recusa mais segundos ativos do que cabe entre o início e o fim', () => {
+    expect(recordStudySessionInput.safeParse({ ...base(), activeSeconds: 62 }).success).toBe(false);
+    expect(recordStudySessionInput.safeParse({ ...base(), activeSeconds: 61 }).success).toBe(true);
+  });
+
+  it('recusa fim antes do início, modo desconhecido, segundos negativos ou fracionados e campo extra', () => {
+    expect(
+      recordStudySessionInput.safeParse({ ...base(), startedAt: '2026-12-14T12:00:00.000Z', activeSeconds: 0 }).success,
+    ).toBe(false);
+    expect(recordStudySessionInput.safeParse({ ...base(), mode: 'playlist' }).success).toBe(false);
+    expect(recordStudySessionInput.safeParse({ ...base(), mode: 'dominate' }).success).toBe(false);
+    expect(recordStudySessionInput.safeParse({ ...base(), activeSeconds: -1 }).success).toBe(false);
+    expect(recordStudySessionInput.safeParse({ ...base(), activeSeconds: 10.5 }).success).toBe(false);
+    expect(recordStudySessionInput.safeParse({ ...base(), extra: 1 }).success).toBe(false);
+  });
+
+  it('recusa ID que não é UUID v7', () => {
+    expect(recordStudySessionInput.safeParse({ ...base(), id: crypto.randomUUID() }).success).toBe(false);
+  });
+});

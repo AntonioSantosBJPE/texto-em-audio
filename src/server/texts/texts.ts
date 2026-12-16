@@ -15,7 +15,17 @@ import {
 import { newId } from '@/shared/lib/id';
 import { type AudioRef, audioOfVariantsLeaving, removeAudioFiles } from '../audio/audio';
 import type { Db } from '../db/client';
-import { audioFile, listen, phaseChange, sentence, tag, textTable, textTag, textVariant } from '../db/schema';
+import {
+  audioFile,
+  listen,
+  phaseChange,
+  sentence,
+  studySession,
+  tag,
+  textTable,
+  textTag,
+  textVariant,
+} from '../db/schema';
 import { normalizeSql } from '../db/schema/search-normalize';
 import { readSettings } from '../settings/settings';
 import type { StorageAdapter } from '../storage/storage';
@@ -180,12 +190,7 @@ export async function listTexts(db: Executor, userId: string): Promise<TextSumma
     .where(and(eq(listen.userId, userId), inArray(listen.textId, textIds)))
     .groupBy(listen.textId);
   const listensByText = new Map(listenRows.map((row) => [row.textId, row]));
-  const movedRows = await db
-    .select({ textId: phaseChange.textId })
-    .from(phaseChange)
-    .where(and(eq(phaseChange.userId, userId), inArray(phaseChange.textId, textIds)))
-    .groupBy(phaseChange.textId);
-  const textsWithPhaseChange = new Set(movedRows.map((row) => row.textId));
+  const textsWithOtherEvents = await textIdsWithOtherEvents(db, userId, textIds);
   const countsByVariant = new Map(countRows.map((row) => [row.variantId, row]));
   const variantsByText = new Map<string, { sentenceCount: number; hasAudio: boolean; markedCount: number }[]>();
   for (const variant of variantRows) {
@@ -214,7 +219,7 @@ export async function listTexts(db: Executor, userId: string): Promise<TextSumma
       createdAt: row.createdAt.toISOString(),
       listens: listensByText.get(row.id)?.total ?? 0,
       lastListenAt: listensByText.get(row.id)?.last?.toISOString() ?? null,
-      hasHistory: listensByText.has(row.id) || textsWithPhaseChange.has(row.id),
+      hasHistory: listensByText.has(row.id) || textsWithOtherEvents.has(row.id),
     };
   });
 }
@@ -514,7 +519,42 @@ export const unarchiveText = (db: Executor, userId: string, id: string) => setAr
 
 export type DeleteTextResult = { status: 'ok' } | { status: 'has_history' };
 
-// Violação de chave estrangeira (23503): a escuta ou a mudança de fase entrou entre a conferência e o apagar. O driver às vezes embrulha o erro.
+// Texto com escuta, mudança de fase ou sessão de estudo não se apaga (D14, D19, D12 da 1.9).
+async function textHasEvents(db: Executor, textId: string): Promise<boolean> {
+  const [heard] = await db.select({ id: listen.id }).from(listen).where(eq(listen.textId, textId)).limit(1);
+  if (heard) return true;
+  const [moved] = await db
+    .select({ id: phaseChange.id })
+    .from(phaseChange)
+    .where(eq(phaseChange.textId, textId))
+    .limit(1);
+  if (moved) return true;
+  const [studied] = await db
+    .select({ id: studySession.id })
+    .from(studySession)
+    .where(eq(studySession.textId, textId))
+    .limit(1);
+  return studied !== undefined;
+}
+
+// Dos textos dados, os que têm mudança de fase ou sessão de estudo (a escuta a lista traz à parte, com a contagem).
+async function textIdsWithOtherEvents(db: Executor, userId: string, textIds: string[]): Promise<Set<string>> {
+  const [moved, studied] = await Promise.all([
+    db
+      .select({ textId: phaseChange.textId })
+      .from(phaseChange)
+      .where(and(eq(phaseChange.userId, userId), inArray(phaseChange.textId, textIds)))
+      .groupBy(phaseChange.textId),
+    db
+      .select({ textId: studySession.textId })
+      .from(studySession)
+      .where(and(eq(studySession.userId, userId), inArray(studySession.textId, textIds)))
+      .groupBy(studySession.textId),
+  ]);
+  return new Set([...moved, ...studied].map((row) => row.textId));
+}
+
+// Violação de chave estrangeira (23503): a escuta, a mudança de fase ou a sessão entrou entre a conferência e o apagar. O driver às vezes embrulha o erro.
 function isForeignKeyViolation(error: unknown): boolean {
   const code = (error as { code?: unknown } | null)?.code;
   const cause = (error as { cause?: unknown } | null)?.cause;
@@ -523,8 +563,8 @@ function isForeignKeyViolation(error: unknown): boolean {
 
 // Remove o texto (variantes, frases e vínculos de tag saem em cascata) e as tags que ficaram sem texto. Mesma trava
 // do salvamento: um salvamento simultâneo termina antes ou depois, nunca no meio. Apagar o que já não existe é
-// sucesso, igual a apagar texto de outro usuário (nada revela se existe). Texto com escuta ou mudança de fase não se apaga (D14, D19): a
-// conferência é feita na mesma transação do apagar, e o banco recusa também (a chave de `listen.text_id` e a de `phase_change.text_id` não cascateiam),
+// sucesso, igual a apagar texto de outro usuário (nada revela se existe). Texto com escuta, mudança de fase ou sessão de estudo não se apaga (D14, D19): a
+// conferência é feita na mesma transação do apagar, e o banco recusa também (as chaves de `listen.text_id`, `phase_change.text_id` e `study_session.text_id` não cascateiam),
 // o que cobre o evento que chega entre as duas instruções. Nada é apagado nesse caso.
 export async function deleteText(
   db: Executor,
@@ -543,14 +583,7 @@ export async function deleteText(
         .from(textTable)
         .where(and(eq(textTable.id, id), eq(textTable.userId, userId)));
       if (owned) {
-        const [heard] = await tx.select({ id: listen.id }).from(listen).where(eq(listen.textId, owned.id)).limit(1);
-        if (heard) return true;
-        const [moved] = await tx
-          .select({ id: phaseChange.id })
-          .from(phaseChange)
-          .where(eq(phaseChange.textId, owned.id))
-          .limit(1);
-        if (moved) return true;
+        if (await textHasEvents(tx, owned.id)) return true;
       }
       released = owned ? await audioOfVariantsLeaving(tx, owned.id) : [];
       await tx.delete(textTable).where(and(eq(textTable.id, id), eq(textTable.userId, userId)));
