@@ -233,6 +233,21 @@ describe('C-07: o tempo de estudo da playlist, por faixa', () => {
     expect([...sessions.values()].map((row) => row.activeSeconds)).toEqual([9]);
   });
 
+  it('a faixa que segue tocando fora da playlist deixa de contar no mesmo instante', async () => {
+    mount();
+    await startPlaylist();
+    await seconds(8);
+    // Na mesma rodada, antes de o React soltar o rastreador: a mesma faixa passa a tocar fora da playlist.
+    act(() => {
+      getPlayer()?.play([V1], 0);
+      rig.element.loaded();
+      rig.element.startPlayback();
+      vi.advanceTimersByTime(5000);
+    });
+    await act(settle);
+    expect([...sessions.values()].map((row) => row.activeSeconds)).toEqual([8]);
+  });
+
   it('pausado fora da tela Ouvir, a interação não conta; na tela Ouvir, conta até 3 min', async () => {
     const view = mount(false);
     await startPlaylist();

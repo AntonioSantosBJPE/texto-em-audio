@@ -56,6 +56,12 @@ Em [design.md](design.md), escrito na T00 e revisado antes da T01.
 - Fila cortada em 500 textos, depois do sorteio, com a linha "Fila limitada a 500 textos" (decisão 5 do design, aprovada pelo dono em 16/12/2026).
 - No celular, a barra "n min · n textos · Tocar" fica logo depois das opções, não fixa no pé (aceito pelo dono em 16/12/2026: a navegação e o mini-player já ficam fixos; protótipo ajustado).
 - O contador "sessão n" zera quando a playlist muda de origem, não em cada "Tocar fila" com a mesma origem (decorativo; decisão do orquestrador).
+- No celular não há alça de arrastar: o modo "editar" mostra subir, descer e × (decisão 6 do design, aprovada pelo dono). Motivo: arrastar por toque conflita com a rolagem e não tem equivalente acessível melhor que os botões.
+- "Escolher textos" usa `<input type="checkbox">` nativo. Motivo: o `Checkbox` do Base UI põe `style` inline no HTML do servidor e a CSP (`style-src 'self'`) o bloqueia (lição em `specs/LESSONS.md`).
+- O `NoticeRegion` do layout ganhou a opção `layout` (com `aria-live`, sem `role="status"`). Motivo: não haver dois `status` na página.
+- Com todos os valores de `fases` inválidos na URL, a montagem fica sem fase: o valor inválido é ignorado, não volta ao padrão (só a ausência de `fases` dá o padrão).
+- Recarregar a página no celular abre na montagem, não na vista "Tocando": a vista abre ao entrar na aba Ouvir com a playlist na fila.
+- Um texto só na URL sai como `textos=2` (número, sem aspas); a leitura da forma antiga `textos=%222%22` continua valendo.
 
 ## Critérios
 

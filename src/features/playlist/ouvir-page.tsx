@@ -112,6 +112,7 @@ export function OuvirPage() {
 
   const track = {
     idle: queue.items[0],
+    idleNext: queue.items.slice(1),
     byVariant: queue.byVariant,
     shuffleOn: queue.shuffleOn,
     repeatOn: queue.repeatOn,

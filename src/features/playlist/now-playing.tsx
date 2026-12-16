@@ -1,6 +1,7 @@
 import { Headphones, Pause, Play, Repeat, Shuffle, SkipBack, SkipForward } from 'lucide-react';
 import { type ReactNode, useRef } from 'react';
 import { canGoNext, type PlayableText } from '@/domain/playlist';
+import { panelKey, useRegisterCard } from '@/shared/audio/card-presence';
 import { usePlayer, usePlayerPosition, usePlayerState } from '@/shared/audio/use-player';
 import { PHASE_COLOR } from '@/shared/components/filter-chip';
 import { RetryButton } from '@/shared/components/retry-button';
@@ -28,8 +29,9 @@ export type TrackControls = {
 };
 
 type BodyProps = TrackControls & {
-  // A faixa que aparece quando nada da playlist toca ("Pronto para tocar").
+  // A faixa que aparece quando nada da playlist toca ("Pronto para tocar"), e as que viriam depois dela.
   idle: PlayableText | undefined;
+  idleNext: readonly PlayableText[];
   byVariant: ReadonlyMap<string, PlayableText>;
   size: 'panel' | 'full';
   // Título que recebe o foco ao abrir a vista cheia.
@@ -55,14 +57,26 @@ function Elapsed({ active }: { active: boolean }) {
   return <>{formatDuration(active && !state.ended ? position : 0)}</>;
 }
 
+// A faixa que o cartão mostra: a que toca (se for da playlist) ou a primeira da fila montada.
+function useShownText(idle: PlayableText | undefined, byVariant: ReadonlyMap<string, PlayableText>) {
+  const state = usePlayerState();
+  const active = state.playlist !== null && state.status !== 'empty';
+  return { active, text: active ? byVariant.get(state.variantId ?? '') : idle };
+}
+
+// Com o cartão na tela ele já controla o áudio: o mini-player some enquanto ele mostra a faixa que toca.
+export function CardPresence({ variantId, panel = false }: { variantId: string; panel?: boolean }) {
+  useRegisterCard(panel ? panelKey(variantId) : variantId);
+  return null;
+}
+
 // O cartão da faixa, o mesmo no painel do computador e na vista cheia do celular: disco, título, barra, controles, escutas e
 // "a seguir". Tudo vem do motor; o que não é do motor (número, fase, escutas) vem do texto tocável.
-export function TrackBody({ idle, byVariant, size, titleRef, ...controls }: BodyProps) {
+export function TrackBody({ idle, idleNext, byVariant, size, titleRef, ...controls }: BodyProps) {
   const player = usePlayer();
   const state = usePlayerState();
   const sessionCount = useSessionListens();
-  const active = state.playlist !== null && state.status !== 'empty';
-  const text = active ? byVariant.get(state.variantId ?? '') : idle;
+  const { active, text } = useShownText(idle, byVariant);
   const title = text?.title ?? (active ? (state.current?.title ?? 'Áudio') : 'Nada tocando');
   const durationMs = active ? (state.current?.durationMs ?? text?.durationMs ?? 0) : (text?.durationMs ?? 0);
   const listens = useListenCount(text?.textId ?? '', text?.listens ?? 0);
@@ -74,7 +88,7 @@ export function TrackBody({ idle, byVariant, size, titleRef, ...controls }: Body
         .slice(state.index + 1)
         .flatMap((id) => byVariant.get(id) ?? [])
         .slice(0, NEXT_LIST)
-    : [];
+    : idleNext.slice(0, NEXT_LIST);
   const rest = active ? state.queue.length - state.index - 1 : 0;
   const restMs = active
     ? state.queue.slice(state.index + 1).reduce((sum, id) => sum + (byVariant.get(id)?.durationMs ?? 0), 0)
@@ -98,11 +112,7 @@ export function TrackBody({ idle, byVariant, size, titleRef, ...controls }: Body
           {text === undefined ? '—' : numberLabel(text.number)}
         </span>
       </div>
-      {text !== undefined && (
-        <Badge variant={PHASE_INFO[text.phase].variant} className="mb-2 justify-self-start">
-          {PHASE_INFO[text.phase].label}
-        </Badge>
-      )}
+      {big && text !== undefined && <PhaseBadge phase={text.phase} className="mb-2 justify-self-start" />}
       <h2
         ref={titleRef}
         tabIndex={titleRef ? -1 : undefined}
@@ -226,9 +236,9 @@ export function TrackBody({ idle, byVariant, size, titleRef, ...controls }: Body
             </span>
           </div>
         ))}
-        {upNext.length === 0 && (
+        {upNext.length === 0 && text !== undefined && (
           <p className="m-0 text-[13px] text-muted-foreground">
-            {!active ? '' : controls.repeatOn ? 'A fila recomeça do início.' : 'Fim da fila.'}
+            {controls.repeatOn ? 'A fila recomeça do início.' : 'Fim da fila.'}
           </p>
         )}
       </div>
@@ -236,10 +246,18 @@ export function TrackBody({ idle, byVariant, size, titleRef, ...controls }: Body
   );
 }
 
+function PhaseBadge({ phase, className }: { phase: PlayableText['phase']; className?: string }) {
+  return (
+    <Badge variant={PHASE_INFO[phase].variant} className={className}>
+      {PHASE_INFO[phase].label}
+    </Badge>
+  );
+}
+
 // O painel do computador (à direita da montagem).
 export function NowPlaying(props: Omit<BodyProps, 'size' | 'titleRef'>) {
   const state = usePlayerState();
-  const active = state.playlist !== null && state.status !== 'empty';
+  const { active, text } = useShownText(props.idle, props.byVariant);
   let heading: ReactNode = 'Pronto para tocar';
   if (active) heading = `Tocando · ${state.index + 1} de ${state.queue.length}`;
   return (
@@ -247,9 +265,13 @@ export function NowPlaying(props: Omit<BodyProps, 'size' | 'titleRef'>) {
       aria-label="Tocando"
       className="sticky top-5 grid gap-0 rounded-[14px] border border-border bg-card p-5 shadow-card"
     >
-      <p className="m-0 font-mono text-[11px] font-medium tracking-[0.06em] text-muted-foreground uppercase">
-        {heading}
-      </p>
+      {active && state.variantId !== null && <CardPresence panel variantId={state.variantId} />}
+      <div className="flex items-center justify-between gap-2">
+        <p className="m-0 font-mono text-[11px] font-medium tracking-[0.06em] text-muted-foreground uppercase">
+          {heading}
+        </p>
+        {text !== undefined && <PhaseBadge phase={text.phase} />}
+      </div>
       <TrackBody {...props} size="panel" />
     </section>
   );

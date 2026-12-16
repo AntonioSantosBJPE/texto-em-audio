@@ -109,7 +109,7 @@ textos: `textos.index.tsx`). Componentes novos, todos em `features/playlist` (ca
 | `ouvir-page.tsx` | lê a URL e a consulta, mantém o estado passageiro (1), liga as peças. Duas colunas no computador (montagem à esquerda, "Tocando" à direita); no celular a montagem e a vista "Tocando" (D14) |
 | `quick-lists.tsx` | os atalhos: clicar muda o critério na URL (não toca), como no protótipo |
 | `criterion-picker.tsx` | o seletor Por fase / Por tags / Escolher textos e os chips; usa `ToggleGroup` e as classes de chip do protótipo |
-| `text-chooser.tsx` | a lista com caixas de "Escolher textos" (`Checkbox` do shadcn, já instalado) |
+| `text-chooser.tsx` | a lista com caixas de "Escolher textos" (`<input type="checkbox">` nativo: o `Checkbox` do Base UI põe `style` inline e a CSP o bloqueia) |
 | `queue-list.tsx` | a lista da fila: faixa atual destacada, ×, arrastar, Alt+↑/↓ e, no modo editar do celular, subir/descer |
 | `now-playing.tsx` | o cartão "Tocando": posição "n de total", fase, título, barra, tempo, anterior, tocar/pausar, próximo, embaralhar, repetir, escutas do texto, "sessão n", "a seguir" (até 4) |
 | `playing-view.tsx` | a vista cheia do celular que abre o `now-playing` (D14) |
@@ -176,7 +176,7 @@ Componente sem interface própria, montado uma vez no layout autenticado (a rota
 2. **Tempo de estudo (D11, C-07).** Um rastreador por faixa (3.5): ao mudar `variantId` entre faixas da playlist, entrega e
    descarta o anterior e abre outro com a faixa nova; ao sair da playlist (`playlist` vira `null`), entrega e solta.
 3. **Aviso (D13).** Quando `skipped` sobe, mostra "N áudio(s) não existe(m) mais e foi(ram) pulado(s)" numa `NoticeRegion` do
-   próprio componente (uma região viva a mais no layout, a mesma do resto do app). Falha de rede não usa aviso: o estado
+   layout, com a opção `layout` (`aria-live` sem `role="status"`, para não haver dois `status` na página). Falha de rede não usa aviso: o estado
    `failed` do motor já mostra "Tentar de novo" no mini-player e na tela "Tocando" (D13, 1.4).
 
 Não duplica Praticar e Dominar: na sessão deles o motor desliga a playlist (3.3), o rastreio solta tudo, e o hook de cada tela
@@ -208,9 +208,10 @@ playlist (outro dono, mesma regra) a lógica vira peça compartilhada, sem mudar
 - `mini-player.tsx`: o rótulo "Fila · n/total" já existe e vale para a playlist; `NextButton` troca `index + 1 >= queue.length`
   por `!canGoNext(state)` (com repetir, "Próximo" nunca fica desabilitado numa fila de mais de uma faixa). O mini-player continua
   abrindo o Detalhe do texto que toca (D14). Sem botão novo (decisão 3 da seção 7).
-- Com a tela "Tocando" do celular aberta, o cartão da faixa já controla: o mini-player some por `useCardShown`, registrando o
+- O painel do computador registra o cartão com `panelKey(variantId)` (`CardPresence panel` em `now-playing.tsx`) enquanto mostra a
+  faixa que toca: só o mini-player do menu lateral lê essa chave e some; Detalhe e Praticar não mexem nele. Com a tela "Tocando" do celular aberta, o cartão da faixa já controla: o mini-player some por `useCardShown`, registrando o
   `variantId` da faixa atual com `useRegisterCard` (peça existente, `shared/audio/card-presence.ts`), trocando a cada faixa.
-- Componentes do shadcn: `ToggleGroup` (modo do critério), `Checkbox` (escolher textos), `Button`, `Badge`, `Tooltip`,
+- Componentes do shadcn: `ToggleGroup` (modo do critério), checkbox nativo (escolher textos), `Button`, `Badge`, `Tooltip`,
   `Separator`, `Kbd` (dica Alt+↑/↓), todos já em `shared/ui`. Não há `Sheet`, `Tabs`, `Slider` nem biblioteca de arraste e
   nenhum é necessário: a vista "Tocando" é uma `div` de tela cheia dentro da página (o `focus-mode` do app-shell esconde a
   navegação como o Desvendar), a barra de progresso é a do mini-player/Detalhe (somente leitura, o protótipo não tem arrastar

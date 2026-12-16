@@ -70,3 +70,4 @@ mesmo dia, todas na recomendação (revisão do orquestrador no `design.md`). Pl
 - 16/12/2026 · T04–T06 · implementer (Sonnet) · T04 `617a11c`, T05 `ca40fa8`, T06 neste commit
 - 16/12/2026 · T07–T08 · implementer (Sonnet) · T07 `aedf941`, T08 neste commit
 - 16/12/2026 · ajuste e T09 · implementer (Sonnet) · ajuste `49f1c03`, T09 neste commit
+- 16/12/2026 · T10 · verifier (Sonnet) + conformance (Haiku), sem achado que bloqueie; percurso do orquestrador no navegador do T3 Code sobre o build; correções: implementer (Sonnet) · neste commit

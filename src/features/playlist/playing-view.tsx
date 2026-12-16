@@ -1,19 +1,13 @@
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { PlayableText } from '@/domain/playlist';
-import { useRegisterCard } from '@/shared/audio/card-presence';
 import { usePlayerState } from '@/shared/audio/use-player';
 import { Button } from '@/shared/ui/button';
-import { TrackBody, type TrackControls } from './now-playing';
-
-// Com a vista aberta o cartão da faixa já controla o áudio: o mini-player do celular some enquanto ela está na tela.
-function CardPresence({ variantId }: { variantId: string }) {
-  useRegisterCard(variantId);
-  return null;
-}
+import { CardPresence, TrackBody, type TrackControls } from './now-playing';
 
 type Props = TrackControls & {
   idle: PlayableText | undefined;
+  idleNext: readonly PlayableText[];
   byVariant: ReadonlyMap<string, PlayableText>;
   // O que montou a fila ("Concluídos + Dominando"); vazio quando a fila que toca não é a da tela.
   criterion: string;

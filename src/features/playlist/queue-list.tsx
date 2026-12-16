@@ -116,12 +116,14 @@ export function QueueList({ items, currentIndex, reorderable, phone, editing, on
               </span>
               <div className="min-w-0">
                 <h3 className="m-0 truncate font-read text-[15.5px]/[1.25] font-medium">{item.title}</h3>
-                <Badge
-                  variant={PHASE_INFO[item.phase].variant}
-                  className="mt-[3px] px-[7px] py-0.5 pl-1.5 text-[10.5px]"
-                >
-                  {PHASE_INFO[item.phase].label}
-                </Badge>
+                {!phone && (
+                  <Badge
+                    variant={PHASE_INFO[item.phase].variant}
+                    className="mt-[3px] px-[7px] py-0.5 pl-1.5 text-[10.5px]"
+                  >
+                    {PHASE_INFO[item.phase].label}
+                  </Badge>
+                )}
               </div>
               <span className="font-mono text-[11.5px] font-medium text-muted-foreground">
                 {formatDuration(item.durationMs)}

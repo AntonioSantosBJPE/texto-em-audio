@@ -217,7 +217,8 @@ export type OuvirSearchParams = {
   modo?: string;
   fases?: string;
   tags?: string;
-  textos?: string;
+  // Um número só sai como número: o roteador poria aspas (`%222%22`) num texto que parece número.
+  textos?: string | number;
   embaralhar?: string;
   repetir?: string;
 };
@@ -260,7 +261,8 @@ export function ouvirSearchParams(search: OuvirSearch): OuvirSearchParams {
   if (phases.join(',') !== sortedPhases(DEFAULT_PHASES).join(','))
     params.fases = phases.map((phase) => PHASE_PARAMS[phase]).join(',');
   if (criterion.tags.length > 0) params.tags = criterion.tags.join(',');
-  if (criterion.numbers.length > 0) params.textos = sortedNumbers(criterion.numbers).join(',');
+  const [only, ...others] = sortedNumbers(criterion.numbers);
+  if (only !== undefined) params.textos = others.length === 0 ? only : [only, ...others].join(',');
   if (!search.shuffle) params.embaralhar = 'nao';
   if (search.repeat) params.repetir = 'sim';
   return params;

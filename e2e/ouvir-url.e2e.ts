@@ -92,8 +92,8 @@ test.describe('C-04: o critério vive na URL', () => {
     await page.getByRole('button', { name: 'Escolher textos' }).click();
     await page.getByRole('checkbox').nth(1).click();
     await expect(queueTitles(page)).toHaveCount(1);
-    // Um número só vai à URL entre aspas (o roteador as põe em texto que parece número); o que importa é voltar igual.
-    await expect.poll(() => search(page)).toContain('textos=');
+    // Um texto só vai à URL sem aspas, como as outras listas.
+    await expect.poll(() => search(page)).toMatch(/textos=\d+(&|$)/);
     await page.reload();
     await expect(queueTitles(page)).toHaveCount(1);
     await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(1);

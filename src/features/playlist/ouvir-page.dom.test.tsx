@@ -2,7 +2,7 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PLAYABLE_MAX_VARIANTS } from '@/domain/audio';
-import { useCardShown } from '@/shared/audio/card-presence';
+import { panelKey, useCardShown } from '@/shared/audio/card-presence';
 import { configurePlayer, getPlayer, resetPlayer } from '@/shared/audio/player';
 import { settle } from '@/shared/audio/player-test-kit';
 import { axeViolations } from '@/shared/lib/test/axe';
@@ -364,6 +364,37 @@ describe('T08: Tocando', () => {
     expect(within(panel()).getByText('Tocando · 1 de 3')).toBeTruthy();
     expect(within(panel()).getByText('Texto 4')).toBeTruthy();
     expect(within(panel()).getByText('Texto 5')).toBeTruthy();
+  });
+
+  it('computador: o cartão do painel esconde o mini-player enquanto mostra a faixa que toca; o selo da fase fica no topo', async () => {
+    const { panel, begin, unmount } = await start();
+    // Parado: o painel só mostra a primeira da fila, não há faixa tocando para o mini-player ceder.
+    expect(cardShown(panelKey('v3'))).toBe(false);
+    const top = within(panel()).getByText('Pronto para tocar').parentElement as HTMLElement;
+    expect(within(top).getByText('Dominando')).toBeTruthy();
+    await begin();
+    expect(cardShown(panelKey('v3'))).toBe(true);
+    expect(
+      within(within(panel()).getByText('Tocando · 1 de 3').parentElement as HTMLElement).getByText('Dominando'),
+    ).toBeTruthy();
+    expect(within(panel()).getAllByText('Dominando')).toHaveLength(1);
+    unmount();
+    expect(cardShown(panelKey('v3'))).toBe(false);
+  });
+
+  it('fila parada com um texto só: "A seguir" traz a nota; com repetir, a outra', async () => {
+    const first = await start('/ouvir?modo=textos&textos=3&embaralhar=nao');
+    expect(within(first.panel()).getByText('Fim da fila.')).toBeTruthy();
+    first.unmount();
+    cleanup();
+    const again = await start('/ouvir?modo=textos&textos=3&embaralhar=nao&repetir=sim');
+    expect(within(again.panel()).getByText('A fila recomeça do início.')).toBeTruthy();
+  });
+
+  it('fila parada com vários textos: "A seguir" lista os próximos, sem nota', async () => {
+    const { panel } = await start();
+    expect(within(panel()).getByText('Texto 4')).toBeTruthy();
+    expect(within(panel()).queryByText('Fim da fila.')).toBeNull();
   });
 
   it('próximo, anterior e pausa pela tela mexem no motor', async () => {

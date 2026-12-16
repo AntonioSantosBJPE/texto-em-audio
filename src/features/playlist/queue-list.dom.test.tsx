@@ -31,6 +31,16 @@ function Harness({ reorderable = true, phone = false, editing = false, currentIn
 
 const titles = () => screen.getAllByRole('listitem').map((item) => within(item).getByRole('heading').textContent);
 
+describe('selo da fase nas linhas', () => {
+  it('o computador mostra o selo; o celular, só número, título e tempo', () => {
+    const { rerender } = render(<Harness />);
+    expect(screen.getAllByText('Praticando')).toHaveLength(1);
+    rerender(<Harness phone />);
+    expect(screen.queryByText('Praticando')).toBeNull();
+    expect(screen.queryByText('Concluído')).toBeNull();
+  });
+});
+
 describe('C-03: a lista da fila', () => {
   it('× tira o texto', async () => {
     render(<Harness />);

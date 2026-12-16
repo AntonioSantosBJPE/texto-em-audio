@@ -9,7 +9,7 @@ import {
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
-import { registerCard } from '@/shared/audio/card-presence';
+import { panelKey, registerCard } from '@/shared/audio/card-presence';
 import { configurePlayer, getPlayer, resetPlayer } from '@/shared/audio/player';
 import { audio, createRig, settle } from '@/shared/audio/player-test-kit';
 import { axeViolations } from '@/shared/lib/test/axe';
@@ -209,6 +209,25 @@ describe('C-15: mini-player, cada estado do protótipo', () => {
 });
 
 describe('C-15: no pé do menu lateral', () => {
+  it('o painel Tocando do mesmo áudio o esconde; um cartão comum (Detalhe, Praticar) não', async () => {
+    const { playing } = await setup('side');
+    await playing();
+    expect(screen.getByRole('region', { name: 'Player' })).toBeTruthy();
+    let unregister: () => void = () => undefined;
+    let plain: () => void = () => undefined;
+    await act(async () => {
+      plain = registerCard('a');
+    });
+    expect(screen.getByRole('region', { name: 'Player' })).toBeTruthy();
+    await act(async () => plain());
+    await act(async () => {
+      unregister = registerCard(panelKey('a'));
+    });
+    expect(screen.queryByRole('region', { name: 'Player' })).toBeNull();
+    await act(async () => unregister());
+    expect(screen.getByRole('region', { name: 'Player' })).toBeTruthy();
+  });
+
   it('expandido: título, tempo, −5, tocar/pausar, +5 e fechar; os ±5 andam 5 s', async () => {
     const { rig, playing, region } = await setup('side');
     await playing();

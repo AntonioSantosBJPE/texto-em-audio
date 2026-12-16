@@ -35,6 +35,8 @@ test.describe('C-05: a fila toca e responde a próxima e anterior', () => {
   test('tela: tocar, pausar, próximo e anterior; o título e a Media Session acompanham', async ({ page }) => {
     await start(page);
     await expect(panel(page).getByRole('heading', { level: 2, name: 'Tocar A' })).toBeVisible();
+    // O painel já mostra a faixa: o mini-player do menu lateral não a repete.
+    await expect(MINI(page)).toHaveCount(0);
     await expect.poll(() => mediaTitle(page)).toContain('Tocar A');
     await panel(page).getByRole('button', { name: 'Próximo texto' }).click();
     await expect(panel(page).getByText('Tocando · 2 de 3')).toBeVisible();
@@ -59,6 +61,7 @@ test.describe('C-05: a fila toca e responde a próxima e anterior', () => {
     // De volta a Ouvir, a tela reconhece a fila e o painel mostra a mesma faixa.
     await page.getByRole('navigation', { name: 'Menu lateral' }).getByRole('link', { name: 'Ouvir' }).click();
     await expect(panel(page).getByText('Tocando · 2 de 3')).toBeVisible();
+    await expect(MINI(page)).toHaveCount(0);
   });
 
   test('Media Session: próxima e anterior movem a fila; com repetir, a última volta à primeira', async ({ page }) => {
