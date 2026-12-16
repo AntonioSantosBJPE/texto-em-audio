@@ -25,7 +25,7 @@ mesmo dia, todas na recomendação (revisão do orquestrador no `design.md`). Pl
   server function, `queries.ts` da feature `playlist`.
   · feito quando: só textos do dono, não arquivados, um áudio por texto · prova: `playable.db.test.ts`, `playlist.server.db.test.ts`
   (C-01) · design 2.2
-- [ ] **T04** Motor: `PlaylistMode`, `play(..., { playlist })`, `setRepeat`, `setQueue`, repetir no fim e no `next`, `skipped`,
+- [x] **T04** Motor: `PlaylistMode`, `play(..., { playlist })`, `setRepeat`, `setQueue`, repetir no fim e no `next`, `skipped`,
   `subscribeTrackEnded`, `textId` no `PlayedEvent`, velocidade da playlist, `PriorAudio`, `tea.player.v1` com `playlist`.
   · feito quando: fila de playlist toca, repete, reordena sem recarregar, restaura do aparelho; suítes do motor existentes sem alteração
   · prova: `player-playlist.test.ts`, `player-persistence.test.ts`, `player-missing.test.ts`, `media-session.test.ts` (C-02, C-05, C-08 parte) · design 3.3

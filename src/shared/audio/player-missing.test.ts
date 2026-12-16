@@ -201,3 +201,55 @@ describe('fila grande com áudios sumidos: uma consulta para o resto, não uma p
     expect(ctx.el.src).toContain(keep[0]);
   });
 });
+
+describe('C-08: playlist com áudio sumido', () => {
+  const playlist = {
+    origin: 'fase:praticando',
+    repeat: false,
+    shuffled: false,
+    baseOrder: [ID1, ID2, ID3, ID4],
+    rate: 1,
+  };
+
+  it('pula o sumido, conta em `skipped` e a fila anda', async () => {
+    const ctx = setup([ID1, ID3, ID4]);
+    ctx.engine.prepare(ID1);
+    await settle();
+    ctx.engine.play([ID1, ID2, ID3, ID4], 0, { playlist });
+    ctx.el.loaded();
+    ctx.el.startPlayback();
+    await settle();
+    expect(ctx.engine.getSnapshot().skipped).toBe(0);
+    ctx.engine.next();
+    await settle();
+    expect(ctx.engine.getSnapshot()).toMatchObject({ queue: [ID1, ID3, ID4], index: 1, variantId: ID3, skipped: 1 });
+  });
+
+  it('o que sumiu na renovação da URL também conta, e tocar outra fila zera', async () => {
+    const ctx = setup();
+    await playing(ctx, [ID1, ID2, ID3]);
+    ctx.engine.play([ID1, ID2, ID3], 0, { playlist });
+    ctx.rig.catalog.delete(ID1);
+    ctx.el.fail();
+    await settle();
+    expect(ctx.engine.getSnapshot()).toMatchObject({ variantId: ID2, skipped: 1 });
+    ctx.engine.play([ID2, ID3]);
+    expect(ctx.engine.getSnapshot().skipped).toBe(0);
+  });
+
+  it('todos sumidos: `missing`, com o que sumiu contado', async () => {
+    const ctx = setup([]);
+    ctx.engine.play([ID1, ID2, ID3], 0, { playlist });
+    await settle();
+    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'missing', skipped: 3, playlist: null });
+  });
+
+  it('sem playlist nada é contado', async () => {
+    const ctx = setup([ID1, ID3]);
+    ctx.engine.play([ID1, ID2, ID3]);
+    await settle();
+    ctx.engine.next();
+    await settle();
+    expect(ctx.engine.getSnapshot().skipped).toBe(0);
+  });
+});

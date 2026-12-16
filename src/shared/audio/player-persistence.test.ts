@@ -303,3 +303,75 @@ describe('C-08: sair da conta, trocar de conta e sessão vencida', () => {
     expect(engine.getPositionMs()).toBe(0);
   });
 });
+
+describe('C-04: a playlist no aparelho', () => {
+  const playlist = { origin: 'fase:praticando', repeat: true, shuffled: true, baseOrder: IDS, rate: 1.25 };
+
+  it('grava a playlist com a fila e a devolve pausada ao recarregar', async () => {
+    const before = setup();
+    before.engine.signIn(USER);
+    before.engine.prepare(ID2);
+    await settle();
+    before.engine.play([ID3, ID2, ID1], 1, { playlist });
+    before.el.loaded();
+    before.el.startPlayback();
+    await settle();
+    before.el.advance(6);
+    before.engine.pause();
+    expect(stored(before.rig)).toEqual({
+      userId: USER,
+      variantIds: [ID3, ID2, ID1],
+      index: 1,
+      positionMs: 6000,
+      playlist,
+    });
+
+    const after = createRig(IDS.map((id) => audio(id)));
+    for (const [key, value] of before.rig.storage.data) after.storage.data.set(key, value);
+    const engine = new PlayerEngine(after.deps);
+    engine.signIn(USER);
+    await settle();
+    after.element.loaded();
+    expect(engine.getSnapshot()).toMatchObject({ status: 'paused', index: 1, queue: [ID3, ID2, ID1] });
+    expect(engine.getSnapshot().playlist).toEqual({ origin: 'fase:praticando', repeat: true, shuffled: true });
+    expect(after.element.currentTime).toBe(6);
+    expect(after.element.playbackRate).toBe(1.25);
+  });
+
+  it('repetir ligado no meio da reprodução é guardado', async () => {
+    const ctx = setup();
+    ctx.engine.signIn(USER);
+    ctx.engine.prepare(ID1);
+    await settle();
+    ctx.engine.play(IDS, 0, { playlist: { ...playlist, repeat: false } });
+    ctx.el.loaded();
+    ctx.el.startPlayback();
+    await settle();
+    ctx.engine.setRepeat(true);
+    expect(stored(ctx.rig).playlist.repeat).toBe(true);
+  });
+
+  it('o dado antigo, sem playlist, continua válido e restaura sem playlist', async () => {
+    const before = await playing();
+    before.engine.pause();
+    expect(stored(before.rig)).not.toHaveProperty('playlist');
+    const after = createRig(IDS.map((id) => audio(id)));
+    for (const [key, value] of before.rig.storage.data) after.storage.data.set(key, value);
+    const engine = new PlayerEngine(after.deps);
+    engine.signIn(USER);
+    await settle();
+    expect(engine.getSnapshot()).toMatchObject({ status: 'paused', playlist: null });
+  });
+
+  it('playlist guardada com velocidade fora do limite invalida o guardado', async () => {
+    const before = await playing();
+    before.engine.pause();
+    const bad = { ...stored(before.rig), playlist: { ...playlist, rate: 9 } };
+    const after = createRig(IDS.map((id) => audio(id)));
+    after.storage.data.set(PLAYER_STORAGE_KEY, JSON.stringify(bad));
+    const engine = new PlayerEngine(after.deps);
+    engine.signIn(USER);
+    await settle();
+    expect(engine.getSnapshot().status).toBe('empty');
+  });
+});

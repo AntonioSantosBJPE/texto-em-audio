@@ -1,4 +1,6 @@
+import { canGoNext } from '@/domain/playlist';
 import { clampRate, PlaybackMode, type PriorAudio } from './player-mode';
+import type { PlaylistInit } from './player-playlist';
 import {
   type AudioElementLike,
   EMPTY_PLAYER_STATE,
@@ -12,6 +14,7 @@ import {
   PREVIOUS_RESTARTS_AFTER_MS,
   SAVE_EVERY_MS,
   SKIP_MS,
+  type TrackEndedEvent,
   URL_MIN_VALIDITY_MS,
 } from './player-types';
 import { PlaybackWatch } from './player-watch';
@@ -30,6 +33,7 @@ export class PlayerEngine {
   private readonly positionListeners = new Set<Listener>();
   private readonly timelineListeners = new Set<Listener>();
   private readonly playedListeners = new Set<(event: PlayedEvent) => void>();
+  private readonly trackEndedListeners = new Set<(event: TrackEndedEvent) => void>();
   // Onde o último `timeupdate` viu o áudio tocando; `null` parado, pulando ou sem fonte.
   private playedFromMs: number | null = null;
   private readonly cache = new Map<string, PlayableAudio>();
@@ -151,6 +155,12 @@ export class PlayerEngine {
     return () => this.playedListeners.delete(listener);
   };
 
+  // O áudio da playlist acabou por si, antes de a fila andar. Pular, trocar e fechar não avisam.
+  subscribeTrackEnded = (listener: (event: TrackEndedEvent) => void): (() => void) => {
+    this.trackEndedListeners.add(listener);
+    return () => this.trackEndedListeners.delete(listener);
+  };
+
   private elementMs(): number {
     return Math.round(this.element.currentTime * 1000);
   }
@@ -165,7 +175,12 @@ export class PlayerEngine {
     const step = to - from;
     if (step <= 0 || step > PLAYED_MAX_STEP_MS) return;
     for (const listener of [...this.playedListeners]) {
-      listener({ variantId: item.variantId, span: { startMs: from, endMs: to }, durationMs: item.durationMs });
+      listener({
+        variantId: item.variantId,
+        textId: item.textId,
+        span: { startMs: from, endMs: to },
+        durationMs: item.durationMs,
+      });
     }
   }
 
@@ -178,16 +193,22 @@ export class PlayerEngine {
     this.getItem(variantId, false).catch(() => undefined);
   }
 
-  // Toca a fila a partir de `startIndex`.
-  play(variantIds: readonly string[], startIndex = 0): void {
+  // Toca a fila a partir de `startIndex`. Com `playlist` a fila é uma playlist (repete no fim, velocidade própria); sem ela,
+  // qualquer playlist anterior deixa de valer.
+  play(variantIds: readonly string[], startIndex = 0, options: { playlist?: PlaylistInit } = {}): void {
     const id = variantIds[startIndex];
     if (id === undefined) return;
     this.cancelClip();
     this.endSession();
     this.mode.holdSave = false;
+    this.mode.playlist.init = options.playlist
+      ? { ...options.playlist, baseOrder: [...options.playlist.baseOrder] }
+      : null;
+    this.mode.playlist.skipped = 0;
     if (this.item?.variantId === id && this.status !== 'failed') {
       this.queue = [...variantIds];
       this.index = startIndex;
+      this.applyRate();
       this.commit();
       this.resume();
       return;
@@ -195,6 +216,36 @@ export class PlayerEngine {
     this.queue = [...variantIds];
     this.index = startIndex;
     this.loadAt(startIndex, 1, true, 0, false, () => this.settleMissing(id, null));
+  }
+
+  // Repetir ligado ou desligado com a playlist tocando. Nada recarrega.
+  setRepeat(on: boolean): void {
+    const init = this.mode.playlist.init;
+    if (init === null || init.repeat === on) return;
+    this.mode.playlist.init = { ...init, repeat: on };
+    this.commit();
+    this.persist();
+  }
+
+  // Troca a ordem ou o conjunto da fila da playlist sem tocar de novo: `next` precisa conter o áudio da vez, senão é ignorada.
+  // Com o áudio ainda carregando, a carga recomeça no lugar certo da fila nova.
+  setQueue(next: readonly string[], options: { shuffled?: boolean } = {}): void {
+    const init = this.mode.playlist.init;
+    const current = this.queue[this.index];
+    if (init === null || current === undefined || this.status === 'empty' || this.status === 'missing') return;
+    const at = next.indexOf(current);
+    if (at < 0) return;
+    if (options.shuffled !== undefined) this.mode.playlist.init = { ...init, shuffled: options.shuffled };
+    this.queue = [...next];
+    this.index = at;
+    if (this.item === null && this.status === 'loading') {
+      this.loadAt(at, 1, this.wantsPlay, this.resumeAtMs, false, () => this.settleMissing(current, this.now));
+      return;
+    }
+    this.commit();
+    this.persist();
+    const upcoming = this.queue[at + 1];
+    if (upcoming !== undefined) this.prepare(upcoming);
   }
 
   resume(): void {
@@ -276,9 +327,12 @@ export class PlayerEngine {
   // Próximo da fila; os que não existem mais são pulados. Sem próximo, não faz nada.
   next(): void {
     const previous = this.item;
-    if (previous === null || this.index + 1 >= this.queue.length) return;
+    if (previous === null || !canGoNext({ index: this.index, queue: this.queue, playlist: this.playlistInfo() }))
+      return;
     this.cancelClip();
-    this.loadAt(this.index + 1, 1, true, 0, false, () => this.settleAtEnd(previous, this.now, false));
+    // Na última com "repetir", a próxima é a primeira.
+    const target = this.index + 1 < this.queue.length ? this.index + 1 : 0;
+    this.loadAt(target, 1, true, 0, false, () => this.settleAtEnd(previous, this.now, false));
   }
 
   // Depois de 3 s tocados, volta ao começo; antes, vai ao áudio anterior (e no primeiro, ao começo).
@@ -410,6 +464,7 @@ export class PlayerEngine {
     if (saved === null) return;
     this.queue = saved.variantIds;
     this.index = saved.index;
+    this.mode.playlist.init = saved.playlist ?? null;
     this.loadAt(saved.index, 1, false, saved.positionMs, false, () => {
       this.closeInternal();
       this.deps.store.clear();
@@ -425,6 +480,7 @@ export class PlayerEngine {
       variantIds: [...this.queue],
       index: this.index,
       positionMs: this.ended ? 0 : this.getPositionMs(),
+      ...(this.mode.playlist.init ? { playlist: this.mode.playlist.init } : {}),
     });
   }
 
@@ -543,7 +599,9 @@ export class PlayerEngine {
               const inRest = (at: number) => (step === 1 ? at > position : at < position);
               const gone = (id: string) => this.validCached(id) === null && !present.has(id);
               const keptBefore = this.queue.filter((id, at) => at < position && !(inRest(at) && gone(id))).length;
+              const before = this.queue.length;
               this.queue = this.queue.filter((id, at) => at !== position && !(inRest(at) && gone(id)));
+              this.mode.playlist.countSkipped(before - this.queue.length);
               tryAt(step === 1 ? position : keptBefore - 1, false);
             },
             () => {
@@ -584,6 +642,7 @@ export class PlayerEngine {
     this.watch.clear();
     this.queue = [variantId];
     this.index = 0;
+    this.mode.playlist.init = null;
     this.item = null;
     this.now = known;
     this.ended = false;
@@ -690,6 +749,7 @@ export class PlayerEngine {
         // O áudio foi apagado: segue para o próximo da fila; sem próximo, não existe mais.
         const known = this.now;
         this.queue = this.queue.filter((_, at) => at !== this.index);
+        this.mode.playlist.countSkipped(1);
         this.loadAt(this.index, 1, resume, 0, false, () => this.settleMissing(id, known));
       },
       () => {
@@ -749,9 +809,15 @@ export class PlayerEngine {
     }
     this.watch.clear();
     const now = this.now;
-    // Segue para o próximo que exista; no fim da fila, para.
+    if (this.mode.playlist.active && this.mode.session === null) {
+      const event = { variantId: finished.variantId, textId: finished.textId, durationMs: finished.durationMs };
+      for (const listener of [...this.trackEndedListeners]) listener(event);
+    }
+    // Segue para o próximo que exista; no fim da fila, volta à primeira se a playlist repete, senão para.
     if (this.index + 1 < this.queue.length) {
       this.loadAt(this.index + 1, 1, true, 0, false, () => this.settleAtEnd(finished, now, true));
+    } else if (this.mode.playlist.repeat) {
+      this.loadAt(0, 1, true, 0, false, () => this.settleAtEnd(finished, now, true));
     } else {
       this.settleAtEnd(finished, now, true);
       this.reachSessionLimit(finished.durationMs);
@@ -785,6 +851,7 @@ export class PlayerEngine {
   private closeInternal(): void {
     this.mode.clip = null;
     this.mode.session = null;
+    this.mode.playlist.init = null;
     this.watch.clear();
     this.generation++;
     this.attempt++;
@@ -826,6 +893,7 @@ export class PlayerEngine {
     if (!same) {
       this.queue = [variantId];
       this.index = 0;
+      this.mode.playlist.init = null;
       this.loadAt(0, 1, true, startMs, false, () => this.settleMissing(variantId, null));
       return;
     }
@@ -855,8 +923,15 @@ export class PlayerEngine {
     const loaded = this.status !== 'empty' && this.status !== 'missing' && this.index >= 0;
     const prior =
       restorePrior && loaded
-        ? { queue: [...this.queue], index: this.index, positionMs: this.ended ? 0 : this.getPositionMs() }
+        ? {
+            queue: [...this.queue],
+            index: this.index,
+            positionMs: this.ended ? 0 : this.getPositionMs(),
+            playlist: this.mode.playlist.init,
+          }
         : null;
+    // A sessão toca uma variante só: a playlist fica guardada em `prior` e desliga enquanto ela dura.
+    this.mode.playlist.init = null;
     this.mode.session = {
       rate: clampRate(rate),
       limitMs: null,
@@ -923,6 +998,7 @@ export class PlayerEngine {
     const id = prior.queue[prior.index] ?? '';
     this.queue = [...prior.queue];
     this.index = prior.index;
+    this.mode.playlist.init = prior.playlist;
     if (this.item?.variantId === id && this.status !== 'failed') {
       this.element.pause();
       this.ended = false;
@@ -1069,6 +1145,16 @@ export class PlayerEngine {
     this.commit();
   }
 
+  private playlistInfo(): PlayerState['playlist'] {
+    const init = this.mode.playlist.init;
+    if (init === null) return null;
+    const shown = this.state.playlist;
+    if (shown && shown.origin === init.origin && shown.repeat === init.repeat && shown.shuffled === init.shuffled) {
+      return shown;
+    }
+    return { origin: init.origin, repeat: init.repeat, shuffled: init.shuffled };
+  }
+
   private commit(): void {
     const next: PlayerState = {
       status: this.status,
@@ -1080,6 +1166,8 @@ export class PlayerEngine {
       session: this.mode.session !== null,
       clip: this.mode.clip !== null,
       rate: this.currentRate(),
+      playlist: this.playlistInfo(),
+      skipped: this.mode.playlist.skipped,
     };
     const previous = this.state;
     if (
@@ -1091,7 +1179,9 @@ export class PlayerEngine {
       previous.ended === next.ended &&
       previous.session === next.session &&
       previous.clip === next.clip &&
-      previous.rate === next.rate
+      previous.rate === next.rate &&
+      previous.playlist === next.playlist &&
+      previous.skipped === next.skipped
     ) {
       return;
     }

@@ -1,4 +1,5 @@
 import type { PlayableAudio } from '@/domain/audio';
+import type { PlaylistInfo } from './player-playlist';
 import type { PlayerStore } from './player-store';
 
 export type { PlayableAudio };
@@ -25,6 +26,9 @@ export type PlayerState = {
   clip: boolean;
   // Velocidade aplicada ao elemento: 1 fora da sessão de marcação.
   rate: number;
+  // A fila é uma playlist (tela Ouvir) e quantos áudios dela sumiram e foram pulados (só sobe; zera ao tocar uma fila).
+  playlist: PlaylistInfo | null;
+  skipped: number;
 };
 
 export const EMPTY_PLAYER_STATE: PlayerState = {
@@ -37,6 +41,8 @@ export const EMPTY_PLAYER_STATE: PlayerState = {
   session: false,
   clip: false,
   rate: 1,
+  playlist: null,
+  skipped: 0,
 };
 
 // Busca as URLs assinadas das variantes pedidas; as que não existem mais não voltam. Vem de fora: o motor não conhece o
@@ -82,7 +88,15 @@ export type PlayerDeps = {
 };
 
 // Um trecho do áudio que de fato tocou, medido pelo elemento (não pelo laço de quadros, que para com a aba escondida).
-export type PlayedEvent = { variantId: string; span: { startMs: number; endMs: number }; durationMs: number };
+export type PlayedEvent = {
+  variantId: string;
+  textId: string;
+  span: { startMs: number; endMs: number };
+  durationMs: number;
+};
+
+// O áudio da playlist terminou por si (não foi pulado nem trocado): é o "chegou ao fim" da regra dos 80%.
+export type TrackEndedEvent = { variantId: string; textId: string; durationMs: number };
 
 // Maior avanço entre dois `timeupdate` que ainda vale como "tocou": mais que isto é salto (pulo, carga), não som.
 export const PLAYED_MAX_STEP_MS = 2500;
