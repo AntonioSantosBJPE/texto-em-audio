@@ -21,7 +21,7 @@ mesmo dia, todas na recomendação (revisão do orquestrador no `design.md`). Pl
 - [x] **T02** Regra pura `src/domain/playlist.ts` (seleção, contagens, rápidas, semente, `buildQueue`, `reorderRest`, `moveItem`,
   `removeAt`, `criterionKey`, `canGoNext`) e `parseOuvirSearch`/`ouvirSearchParams`; exportar de `domain/text-list` o que a URL reaproveita.
   · feito quando: C-01 e C-02 (parte pura) e C-04 (URL) provados em unidade · prova: `domain/playlist.test.ts`, Stryker no arquivo · design 3.1
-- [ ] **T03** `getPlayableTexts`: `readPlayableTexts` (primeira variante com áudio pronto, não arquivado, tags, escutas, velocidade),
+- [x] **T03** `getPlayableTexts`: `readPlayableTexts` (primeira variante com áudio pronto, não arquivado, tags, escutas, velocidade),
   server function, `queries.ts` da feature `playlist`.
   · feito quando: só textos do dono, não arquivados, um áudio por texto · prova: `playable.db.test.ts`, `playlist.server.db.test.ts`
   (C-01) · design 2.2
@@ -58,4 +58,4 @@ mesmo dia, todas na recomendação (revisão do orquestrador no `design.md`). Pl
 ## Despachos
 
 - 16/12/2026 · T00 · implementer (Sonnet) · `35a1e33`
-- 16/12/2026 · T01–T03 · implementer (Sonnet) · em andamento
+- 16/12/2026 · T01–T03 · implementer (Sonnet) · T01 `1fc9780`, T02 `7306cfb`, T03 neste commit
