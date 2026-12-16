@@ -8,16 +8,14 @@ dos arquivos das áreas mexidas (`.claude/rules/testing.md`), com o `workers: 1`
 sobre trabalho não commitado; antes de mutar, commit ou cópia do arquivo. Teste que precisa de espera extra para passar é
 defeito: reproduza e relate. Limite aceito entra em "Limites aceitos" da spec no mesmo commit do teste que o documenta.
 
-Situação: protótipo e D1 a D14 aprovados em 16/12/2026. T00 feita; as tarefas T01 em diante dependem da revisão do `design.md`
-(seção 7: decisões para o dono).
+Situação: protótipo e D1 a D14 aprovados em 16/12/2026. T00 feita e revisada; decisões 1 a 7 do design aprovadas pelo dono no
+mesmo dia, todas na recomendação (revisão do orquestrador no `design.md`). Plano aprovado pelo dono em 16/12/2026.
 
 - [x] **T00** Design técnico: ler o código das áreas tocadas e escrever `design.md`, sem código.
   · feito quando: o orquestrador revisou; decisão de arquitetura levada ao dono · prova: `design.md`
 
-Proposta de tarefas (entram depois da revisão do `design.md`; ordem = dependência):
-
 - [ ] **T01** Servidor: migração `0013` (`mode` aceita `playlist`), `source` na escuta (Zod, `recordListen`, `ListenQueue.enqueue`,
-  item antigo vale `study`), `mode: 'playlist'` no Zod, no tipo e na fila de sessões, piso por modo (decisão 1 se aprovada).
+  item antigo vale `study`), `mode: 'playlist'` no Zod, no tipo e na fila de sessões, piso por modo (decisão 1: 5 s no `playlist`); corrigir o comentário de `schemas.ts` sobre `source` (decisão 4).
   · feito quando: banco grava escuta `playlist` com a fase do texto e sessão `playlist`; Praticar e Dominar seguem gravando `study`
   · prova: `study.server.db.test.ts`, `listen-queue.test.ts`, `study-clock.test.ts` · design 2.1, 2.2, 2.3
 - [ ] **T02** Regra pura `src/domain/playlist.ts` (seleção, contagens, rápidas, semente, `buildQueue`, `reorderRest`, `moveItem`,
@@ -48,6 +46,8 @@ Proposta de tarefas (entram depois da revisão do `design.md`; ordem = dependên
   `ouvir-captura` (1280 e 390 px, claro e escuro), apoio em `e2e/support/db.ts` (textos com áudio, `readListens` por `source`), e linhas
   de tabela de e2e em `.claude/rules/testing.md`.
   · feito quando: C-03 a C-09 provados no navegador e capturas comparadas com o protótipo · prova: os e2e acima e as capturas · design 5
+- [ ] **T10** Verificação: `verifier` (Sonnet, contexto novo) e `conformance` (Haiku); percurso do orquestrador no navegador sobre o build.
+  · feito quando: sem achado "bloqueia" aberto; limites registrados na spec · prova: relatórios
 
 ## Checagens
 
@@ -57,4 +57,5 @@ Proposta de tarefas (entram depois da revisão do `design.md`; ordem = dependên
 
 ## Despachos
 
-- 16/12/2026 · T00 · implementer (Sonnet) · neste commit
+- 16/12/2026 · T00 · implementer (Sonnet) · `35a1e33`
+- 16/12/2026 · T01–T03 · implementer (Sonnet) · em andamento

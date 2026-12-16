@@ -310,4 +310,9 @@ faixa e a condição `playlist !== null` do `isPlaying`; ver cair, desfazer. Str
 
 ## Revisão do orquestrador
 
-(pendente)
+16/12/2026: revisado contra a arquitetura (§2, §3, §4, §5). Sem peça copiada (o relógio da 1.9 vira peça compartilhada, 3.5),
+sem estado em dois lugares (critério na URL, fila só no motor), sem chave nova para entidade existente, sem dependência nova.
+As decisões 1 a 7 da seção 7 foram aprovadas pelo dono em 16/12/2026, todas na recomendação: piso de 5 s só no modo
+`playlist`; arrastar desligado com embaralhar ligado e nada tocando; mini-player só com "Próximo" (C-05 lido assim);
+`source` vindo do cliente, limitado ao enum; fila cortada em 500 com aviso (vai a "Limites aceitos"); arrastar nativo, Alt+↑/↓
+e subir/descer no celular; sem × na faixa que toca.
