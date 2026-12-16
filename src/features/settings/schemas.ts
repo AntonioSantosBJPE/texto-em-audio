@@ -9,6 +9,7 @@ import {
   MARK_OFFSET_MIN,
   MARK_OFFSET_STEP,
 } from '@/domain/settings';
+import { TIMEZONE_NAMES } from '@/domain/timezones';
 
 const language = z.enum(LANGUAGES);
 
@@ -19,6 +20,7 @@ export const settingsPatch = z
     defaultTranslationLanguage: language,
     dailyGoalMinutes: z.number().int().min(GOAL_MIN).max(GOAL_MAX).multipleOf(GOAL_STEP),
     defaultPlaybackRate: z.literal(PLAYBACK_RATES),
+    timezone: z.enum(TIMEZONE_NAMES),
     markOffsetMs: z.number().int().min(MARK_OFFSET_MIN).max(MARK_OFFSET_MAX).multipleOf(MARK_OFFSET_STEP),
   })
   .partial()

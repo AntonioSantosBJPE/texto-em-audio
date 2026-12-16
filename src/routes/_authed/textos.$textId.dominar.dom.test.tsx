@@ -64,6 +64,7 @@ function study(overrides: Partial<StudyText> = {}): StudyText {
     createdAt: '2026-12-01T09:00:00.000Z',
     phaseChanges: [],
     defaultPlaybackRate: 0.75,
+    timezone: 'America/Recife',
     variants: [variant(1), variant(2)],
     ...overrides,
   };

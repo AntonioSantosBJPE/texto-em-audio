@@ -15,6 +15,8 @@ export const userSettings = pgTable(
     markOffsetMs: integer('mark_offset_ms').notNull().default(150),
     // Velocidade com que o Praticar abre (spec 1.7, D10); 0,5, 0,75, 0,9, 1 ou 1,25.
     defaultPlaybackRate: doublePrecision('default_playback_rate').notNull().default(1),
+    // Fuso do dia de estudo (spec 1.9, D9): os quatro do Brasil, por nome IANA.
+    timezone: text('timezone').notNull().default('America/Recife'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .defaultNow()
@@ -25,6 +27,10 @@ export const userSettings = pgTable(
     check(
       'user_settings_mark_offset_check',
       sql`${table.markOffsetMs} between 0 and 500 and ${table.markOffsetMs} % 25 = 0`,
+    ),
+    check(
+      'user_settings_timezone_check',
+      sql`${table.timezone} in ('America/Noronha', 'America/Recife', 'America/Manaus', 'America/Rio_Branco')`,
     ),
     check('user_settings_playback_rate_check', sql`${table.defaultPlaybackRate} in (0.5, 0.75, 0.9, 1, 1.25)`),
   ],

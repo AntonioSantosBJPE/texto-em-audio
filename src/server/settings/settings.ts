@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { isPlaybackRate } from '@/domain/practice';
 import { DEFAULT_SETTINGS, isLanguage, languagesConflict, type Settings } from '@/domain/settings';
+import { isTimezone } from '@/domain/timezones';
 import { newId } from '@/shared/lib/id';
 import type { Db } from '../db/client';
 import { dailyGoalChange, userSettings } from '../db/schema';
@@ -24,12 +25,14 @@ function toSettings(row: Row): Settings {
     throw new Error('Idioma desconhecido em user_settings');
   }
   if (!isPlaybackRate(row.defaultPlaybackRate)) throw new Error('Velocidade desconhecida em user_settings');
+  if (!isTimezone(row.timezone)) throw new Error('Fuso desconhecido em user_settings');
   return {
     defaultTextLanguage: row.defaultTextLanguage,
     defaultTranslationLanguage: row.defaultTranslationLanguage,
     dailyGoalMinutes: row.dailyGoalMinutes,
     markOffsetMs: row.markOffsetMs,
     defaultPlaybackRate: row.defaultPlaybackRate,
+    timezone: row.timezone,
   };
 }
 
@@ -62,6 +65,7 @@ async function writeSettings(db: Executor, userId: string, patch: SettingsPatch)
       dailyGoalMinutes: patch.dailyGoalMinutes ?? before.dailyGoalMinutes,
       markOffsetMs: patch.markOffsetMs ?? before.markOffsetMs,
       defaultPlaybackRate: patch.defaultPlaybackRate ?? before.defaultPlaybackRate,
+      timezone: patch.timezone ?? before.timezone,
     };
     if (languagesConflict(next)) throw new LanguagesConflict();
 

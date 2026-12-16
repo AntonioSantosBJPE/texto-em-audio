@@ -20,7 +20,7 @@ mesmo dia (revisão do orquestrador no `design.md`). Plano aprovado pelo dono em
   só sobe, Zod, server function, `deleteText` e `listTexts` com a sessão, `textHasEvents`, apoio de e2e (`resetTexts`, `addStudySession`).
   · feito quando: testes de banco verdes, inclusive duas conexões (batida × apagar), ordem inversa das batidas e mutação do filtro de
   dono e do `greatest` · prova: C-02, C-03, C-05, C-07 (banco), C-08
-- [ ] **T03** Fuso: dado e domínio (design 2.2, 2.5, 3.4): `domain/timezones.ts` com os quatro fusos do Brasil, `timezone` em
+- [x] **T03** Fuso: dado e domínio (design 2.2, 2.5, 3.4): `domain/timezones.ts` com os quatro fusos do Brasil, `timezone` em
   `Settings`, schema, migração 0012 com CHECK, Zod, `toSettings`, `StudyText.timezone`, `PhaseHistory` e `formatHistoryDate` com o fuso.
   · feito quando: unitários, banco e o teste do Detalhe verdes · prova: C-06 (dado, servidor e histórico)
 - [ ] **T04** Extração da fila (design 3.2) sem mudar comportamento: `DeviceQueue<T>`, `ListenQueue` como subclasse; commit próprio.

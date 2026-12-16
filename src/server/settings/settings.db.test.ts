@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '@/domain/settings';
 import { newId } from '@/shared/lib/id';
@@ -101,6 +101,54 @@ describe('ajustes (banco)', () => {
         ),
       ).rejects.toThrow();
       expect((await readSettings(getDb(), me)).defaultPlaybackRate).toBe(0.9);
+    });
+
+    it('C-06: o fuso padrão é Recife, salva sem mexer nos outros campos, vale por usuário e o Detalhe o lê', async () => {
+      const outro = await createUser(getDb(), 'outro');
+      expect((await readSettings(getDb(), me)).timezone).toBe('America/Recife');
+      await saveSettings(getDb(), me, { markOffsetMs: 225 });
+      await saveSettings(getDb(), me, { timezone: 'America/Manaus' });
+      expect(await readSettings(getDb(), me)).toEqual({
+        ...DEFAULT_SETTINGS,
+        markOffsetMs: 225,
+        timezone: 'America/Manaus',
+      });
+      await saveSettings(getDb(), me, { dailyGoalMinutes: 30 });
+      expect((await readSettings(getDb(), me)).timezone).toBe('America/Manaus');
+      expect((await readSettings(getDb(), outro)).timezone).toBe('America/Recife');
+      const saved = await saveText(getDb(), me, draft());
+      if (saved.status !== 'saved') throw new Error('esperava salvo');
+      const result = await readStudyText(getDb(), me, saved.text.id);
+      expect(result.status === 'found' && result.text.timezone).toBe('America/Manaus');
+      // Mudar o fuso não é mudança de meta.
+      expect(await changes(getDb(), me)).toEqual([{ from: 20, to: 30 }]);
+    });
+
+    it('C-06: sem linha em Ajustes, o Detalhe usa o fuso padrão', async () => {
+      const saved = await saveText(getDb(), me, draft());
+      if (saved.status !== 'saved') throw new Error('esperava salvo');
+      const result = await readStudyText(getDb(), me, saved.text.id);
+      expect(result.status === 'found' && result.text.timezone).toBe('America/Recife');
+    });
+
+    it('C-06: o banco recusa fuso fora dos quatro do Brasil', async () => {
+      await saveSettings(getDb(), me, { timezone: 'America/Noronha' });
+      for (const bad of ['America/Sao_Paulo', 'UTC', '']) {
+        // biome-ignore lint/performance/noAwaitInLoops: o teste usa uma conexão só, uma tentativa de cada vez
+        await expect(
+          getDb().transaction((tx) =>
+            tx.update(userSettings).set({ timezone: bad }).where(eq(userSettings.userId, me)),
+          ),
+        ).rejects.toThrow();
+      }
+      expect((await readSettings(getDb(), me)).timezone).toBe('America/Noronha');
+    });
+
+    it('C-06: linha editada à mão com fuso desconhecido faz a leitura lançar, não devolver lixo', async () => {
+      await saveSettings(getDb(), me, { dailyGoalMinutes: 25 });
+      await getDb().execute(sql`alter table user_settings drop constraint user_settings_timezone_check`);
+      await getDb().update(userSettings).set({ timezone: 'Marte/Olympus' }).where(eq(userSettings.userId, me));
+      await expect(readSettings(getDb(), me)).rejects.toThrow('Fuso desconhecido');
     });
 
     it('C-07: o banco recusa desconto fora de 0 a 500 ou fora do passo de 25', async () => {

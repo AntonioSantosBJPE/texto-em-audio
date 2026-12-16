@@ -32,7 +32,13 @@ function Title({ entry }: { entry: HistoryEntry }) {
 }
 
 // As mudanças de fase, da mais nova para a mais velha, e o cadastro por último (D17).
-export function PhaseHistory({ text, now }: { text: Pick<StudyText, 'createdAt' | 'phaseChanges'>; now: string }) {
+export function PhaseHistory({
+  text,
+  now,
+}: {
+  text: Pick<StudyText, 'createdAt' | 'phaseChanges' | 'timezone'>;
+  now: string;
+}) {
   const entries = historyEntries(text.phaseChanges, text.createdAt);
   return (
     <section aria-labelledby="phase-history-title">
@@ -53,7 +59,7 @@ export function PhaseHistory({ text, now }: { text: Pick<StudyText, 'createdAt' 
           >
             <Title entry={entry} />
             <span className="block font-mono text-[11px] font-medium text-muted-foreground">
-              {formatHistoryDate(entry.at, now)}
+              {formatHistoryDate(entry.at, now, text.timezone)}
             </span>
           </li>
         ))}
