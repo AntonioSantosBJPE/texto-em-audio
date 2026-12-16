@@ -1,7 +1,8 @@
-import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PLAYABLE_MAX_VARIANTS } from '@/domain/audio';
+import { useCardShown } from '@/shared/audio/card-presence';
 import { configurePlayer, getPlayer, resetPlayer } from '@/shared/audio/player';
 import { settle } from '@/shared/audio/player-test-kit';
 import { axeViolations } from '@/shared/lib/test/axe';
@@ -321,5 +322,149 @@ describe('acessibilidade', () => {
     const { container } = await renderOuvir('/ouvir');
     await user.click(screen.getByRole('button', { name: 'editar' }));
     expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
+// Lê a presença do cartão pelo mesmo canal do mini-player.
+function cardShown(id: string) {
+  let shown = false;
+  const probe = render(<CardProbe id={id} onRead={(value) => (shown = value)} />);
+  probe.unmount();
+  return shown;
+}
+function CardProbe({ id, onRead }: { id: string; onRead: (shown: boolean) => void }) {
+  onRead(useCardShown(id));
+  return null;
+}
+
+describe('T08: Tocando', () => {
+  async function start(url = '/ouvir?embaralhar=nao', phone = false) {
+    setPhone(phone);
+    const rig = serve();
+    const user = userEvent.setup();
+    const view = await renderOuvir(url);
+    const panel = () => screen.getByRole('region', { name: 'Tocando' });
+    const begin = async () => {
+      await user.click(screen.getByRole('button', { name: phone ? 'Tocar' : 'Tocar fila' }));
+      await act(async () => {
+        rig.element.loaded();
+        rig.element.startPlayback();
+        await settle();
+      });
+    };
+    return { rig, user, panel, begin, ...view };
+  }
+  const next = () => screen.getByRole('button', { name: 'Próximo texto' });
+
+  it('antes de tocar: "Pronto para tocar" com a primeira faixa; depois, posição, título e "a seguir"', async () => {
+    const { panel, begin } = await start();
+    expect(within(panel()).getByText('Pronto para tocar')).toBeTruthy();
+    expect(within(panel()).getByRole('heading', { name: 'Texto 3' })).toBeTruthy();
+    await begin();
+    expect(within(panel()).getByText('Tocando · 1 de 3')).toBeTruthy();
+    expect(within(panel()).getByText('Texto 4')).toBeTruthy();
+    expect(within(panel()).getByText('Texto 5')).toBeTruthy();
+  });
+
+  it('próximo, anterior e pausa pela tela mexem no motor', async () => {
+    const { user, panel, begin, rig } = await start();
+    await begin();
+    await user.click(next());
+    await act(async () => {
+      rig.element.loaded();
+      rig.element.startPlayback();
+      await settle();
+    });
+    expect(getPlayer()?.getSnapshot().index).toBe(1);
+    expect(within(panel()).getByRole('heading', { name: 'Texto 4' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Texto anterior' }));
+    expect(getPlayer()?.getSnapshot().variantId).toBe('v3');
+    await user.click(screen.getByRole('button', { name: 'Pausar' }));
+    expect(getPlayer()?.getSnapshot().status).toBe('paused');
+  });
+
+  it('na última faixa sem repetir, "Próximo texto" fica desligado e a fila acaba; com repetir, liga', async () => {
+    const { user, begin, panel } = await start();
+    await begin();
+    await act(async () => {
+      getPlayer()?.play(['v3', 'v4', 'v5'], 2, {
+        playlist: {
+          origin: 'phase:mastering,done',
+          repeat: false,
+          shuffled: false,
+          baseOrder: ['v3', 'v4', 'v5'],
+          rate: 1,
+        },
+      });
+      await settle();
+    });
+    expect(next().getAttribute('aria-disabled')).toBe('true');
+    expect(within(panel()).getByText('Fim da fila.')).toBeTruthy();
+    await user.click(within(panel()).getByRole('button', { name: 'Repetir a fila' }));
+    expect(getPlayer()?.getSnapshot().playlist?.repeat).toBe(true);
+    expect(next().getAttribute('aria-disabled')).not.toBe('true');
+    expect(within(panel()).getByText('A fila recomeça do início.')).toBeTruthy();
+  });
+
+  it('embaralhar ao vivo mantém a faixa que toca, reordena o resto e não recarrega o áudio', async () => {
+    const many = Array.from({ length: 12 }, (_, index) => playable(index + 1, 'done'));
+    const rig = serve(many);
+    const user = userEvent.setup();
+    await renderOuvir('/ouvir?embaralhar=nao');
+    await user.click(screen.getByRole('button', { name: 'Tocar fila' }));
+    await act(async () => {
+      rig.element.loaded();
+      rig.element.startPlayback();
+      await settle();
+    });
+    const before = getPlayer()?.getSnapshot().queue ?? [];
+    const plays = rig.element.playCalls;
+    await user.click(
+      within(screen.getByRole('region', { name: 'Tocando' })).getByRole('button', { name: 'Embaralhar' }),
+    );
+    const after = getPlayer()?.getSnapshot();
+    expect(after?.playlist?.shuffled).toBe(true);
+    expect(after?.variantId).toBe(before[0]);
+    expect(after?.queue[0]).toBe(before[0]);
+    expect([...(after?.queue ?? [])].sort()).toEqual([...before].sort());
+    expect(after?.queue).not.toEqual(before);
+    expect(rig.element.playCalls).toBe(plays);
+  });
+
+  it('falha ao tocar: aviso e "Tentar de novo"', async () => {
+    const { rig, begin, panel } = await start();
+    await begin();
+    await act(async () => rig.element.fail());
+    await act(settle);
+    await act(async () => rig.element.fail());
+    expect(within(panel()).getByText('Falha ao tocar')).toBeTruthy();
+    expect(within(panel()).getByRole('button', { name: /Tentar de novo/ })).toBeTruthy();
+  });
+
+  it('celular: "Tocar" abre a vista cheia (foco no título, mini-player escondido); "Minimizar" volta ao botão', async () => {
+    const { user, begin } = await start('/ouvir?embaralhar=nao', true);
+    await begin();
+    const view = screen.getByRole('region', { name: 'Tocando' });
+    expect(document.activeElement).toBe(within(view).getByRole('heading', { name: 'Texto 3' }));
+    expect(view.textContent).toContain('1 de 3');
+    // O cartão da faixa está registrado: o mini-player do celular some. Um segundo registro só sobe a contagem; ao sair, solta.
+    expect(cardShown('v3')).toBe(true);
+    await user.click(within(view).getByRole('button', { name: 'Minimizar' }));
+    expect(screen.queryByRole('region', { name: 'Tocando' })).toBeNull();
+    expect(cardShown('v3')).toBe(false);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Tocar' }));
+    expect(getPlayer()?.getSnapshot().status).toBe('playing');
+  });
+
+  it('axe sem violação: pronto, tocando e vista cheia do celular', async () => {
+    const desk = await start();
+    expect(await axeViolations(desk.container)).toEqual([]);
+    await desk.begin();
+    expect(await axeViolations(desk.container)).toEqual([]);
+    cleanup();
+    resetPlayer();
+    const phone = await start('/ouvir?embaralhar=nao', true);
+    await phone.begin();
+    expect(await axeViolations(phone.container)).toEqual([]);
   });
 });

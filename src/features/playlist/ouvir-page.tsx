@@ -1,7 +1,7 @@
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { Link, useRouter } from '@tanstack/react-router';
 import { Play } from 'lucide-react';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { phaseCounts, quickLists, summarize, tagCounts } from '@/domain/playlist';
 import { usePlayer } from '@/shared/audio/use-player';
 import { LoadFailure } from '@/shared/components/load-failure';
@@ -11,7 +11,9 @@ import { cn } from '@/shared/lib/utils';
 import { useOnListenDelivered } from '@/shared/listen/use-listen-queue';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { CriterionPicker, PlayOptions } from './criterion-picker';
-import { textsLabel, totalLabel } from './labels';
+import { criterionLabel, textsLabel, totalLabel } from './labels';
+import { NowPlaying } from './now-playing';
+import { PlayingView } from './playing-view';
 import { playableTextsQueryOptions, playlistKeys } from './queries';
 import { QueueList, ReorderHint } from './queue-list';
 import { QuickLists } from './quick-lists';
@@ -51,6 +53,15 @@ export function OuvirPage() {
   const player = usePlayer();
   const phone = useIsPhone();
   const [editing, setEditing] = useState(false);
+  // D14: no celular "Tocar" abre a vista cheia; "Minimizar" volta à montagem, com o foco no botão que a abriu.
+  const [view, setView] = useState<'assemble' | 'playing'>('assemble');
+  const playButton = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
+  useEffect(() => {
+    if (view !== 'assemble' || !restoreFocus.current) return;
+    restoreFocus.current = false;
+    playButton.current?.focus();
+  }, [view]);
   const queue = usePlaylistQueue({ texts: data.texts, playbackRate: data.playbackRate, search, change });
   const { criterion } = search;
 
@@ -81,15 +92,42 @@ export function OuvirPage() {
         </span>
       </div>
       <Button
+        ref={playButton}
         disabled={summary.count === 0}
         className="h-[46px] px-[22px] text-[15px] max-desk:h-11 max-desk:px-4"
-        onClick={queue.play}
+        onClick={() => {
+          queue.play();
+          if (phone) setView('playing');
+        }}
       >
         <Play aria-hidden className="fill-current" />
         {phone ? 'Tocar' : 'Tocar fila'}
       </Button>
     </div>
   );
+
+  const track = {
+    idle: queue.items[0],
+    byVariant: queue.byVariant,
+    shuffleOn: queue.shuffleOn,
+    repeatOn: queue.repeatOn,
+    onShuffle: queue.toggleShuffle,
+    onRepeat: queue.toggleRepeat,
+    onPlay: queue.play,
+  };
+
+  if (phone && view === 'playing') {
+    return (
+      <PlayingView
+        {...track}
+        criterion={queue.linked ? criterionLabel(criterion) : ''}
+        onBack={() => {
+          restoreFocus.current = true;
+          setView('assemble');
+        }}
+      />
+    );
+  }
 
   return (
     <div className="grid gap-8 desk:grid-cols-[minmax(0,1fr)_360px] desk:items-start">
@@ -165,6 +203,7 @@ export function OuvirPage() {
         )}
         {!phone && summaryBar}
       </div>
+      {!phone && <NowPlaying {...track} />}
     </div>
   );
 }

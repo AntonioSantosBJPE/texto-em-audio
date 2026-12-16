@@ -157,6 +157,26 @@ describe('C-15: mini-player, cada estado do protótipo', () => {
     expect(within(region()).getByRole('button', { name: 'Próximo' }).getAttribute('aria-disabled')).toBe('true');
   });
 
+  it('playlist com repetir: no último texto "Próximo" segue ligado e volta à primeira', async () => {
+    const { region, player, rig } = await setup();
+    await act(async () => {
+      player.prepare('b');
+      await settle();
+      player.play(['a', 'b'], 1, {
+        playlist: { origin: 'fase:x', repeat: true, shuffled: false, baseOrder: ['a', 'b'], rate: 1 },
+      });
+      rig.element.loaded();
+      rig.element.startPlayback();
+      await settle();
+    });
+    expect(within(region()).getByText('Fila · 2/2')).toBeTruthy();
+    const next = within(region()).getByRole('button', { name: 'Próximo' });
+    expect(next.getAttribute('aria-disabled')).not.toBe('true');
+    await userEvent.click(next);
+    await act(settle);
+    expect(player.getSnapshot().index).toBe(0);
+  });
+
   it('o título leva ao Detalhe do texto, na variante que toca', async () => {
     const { playing, region, router } = await setup();
     await playing();

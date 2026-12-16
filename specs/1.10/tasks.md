@@ -38,7 +38,7 @@ mesmo dia, todas na recomendação (revisão do orquestrador no `design.md`). Pl
   (×, arrastar, Alt+↑/↓, modo editar), `use-playlist-queue`, vazio. Consulte o protótipo `design/telas/ouvir.html` em 1280 e 390 px.
   · feito quando: critério na URL refaz a montagem; editar e tocar a fila funcionam; axe sem violação
   · prova: `ouvir-page.dom.test.tsx`, `queue-list.dom.test.tsx` (C-01, C-02, C-03, C-04) · design 3.2
-- [ ] **T08** "Tocando": `now-playing` no computador, `playing-view` no celular (D14), embaralhar e repetir ao vivo, escutas e "sessão n",
+- [x] **T08** "Tocando": `now-playing` no computador, `playing-view` no celular (D14), embaralhar e repetir ao vivo, escutas e "sessão n",
   `NextButton` com `canGoNext`, cartão registrado para o mini-player sumir.
   · feito quando: tocar, próxima, anterior, repetir e embaralhar pela tela, pelo mini-player e pela Media Session
   · prova: `ouvir-page.dom.test.tsx`, `mini-player.dom.test.tsx` (C-02, C-05) · design 3.2, 3.6
@@ -60,3 +60,4 @@ mesmo dia, todas na recomendação (revisão do orquestrador no `design.md`). Pl
 - 16/12/2026 · T00 · implementer (Sonnet) · `35a1e33`
 - 16/12/2026 · T01–T03 · implementer (Sonnet) · T01 `1fc9780`, T02 `7306cfb`, T03 neste commit
 - 16/12/2026 · T04–T06 · implementer (Sonnet) · T04 `617a11c`, T05 `ca40fa8`, T06 neste commit
+- 16/12/2026 · T07–T08 · implementer (Sonnet) · T07 `aedf941`, T08 neste commit

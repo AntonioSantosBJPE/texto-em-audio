@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { Pause, Play, RotateCw, SkipForward, X } from 'lucide-react';
 import { useLayoutEffect, useRef } from 'react';
+import { canGoNext } from '@/domain/playlist';
 import { useFocusRescue } from '@/shared/audio/use-focus-rescue';
 import { useMobileMiniVisible } from '@/shared/audio/use-mini-player-visible';
 import { usePlayer, usePlayerPosition, usePlayerState } from '@/shared/audio/use-player';
@@ -171,15 +172,15 @@ function ToggleButton({ layout, controls }: ControlsProps) {
 
 function NextButton({ layout }: { layout: Layout }) {
   const player = usePlayer();
-  const { queue, index } = usePlayerState();
-  if (queue.length < 2) return null;
+  const state = usePlayerState();
+  if (state.queue.length < 2) return null;
   return (
     <Button
       variant="ghost"
       size="icon"
       aria-label="Próximo"
       focusableWhenDisabled
-      disabled={index + 1 >= queue.length}
+      disabled={!canGoNext(state)}
       className={cn(
         ICON_BUTTON,
         'aria-disabled:pointer-events-none aria-disabled:opacity-50',
