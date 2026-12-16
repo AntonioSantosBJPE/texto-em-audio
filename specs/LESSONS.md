@@ -15,8 +15,12 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 - **Aconteceu:** o `Checkbox` do Base UI escreve `style` inline no HTML do servidor e a CSP (`style-src 'self'`) o bloqueia. O
   DOM de teste não aplica CSP, então gate e testes DOM passaram; só o e2e acusou. Trocado por `<input type="checkbox">` nativo.
 - **Mudar:** antes de usar um componente do Base UI/shadcn em tela com SSR, ver se ele emite `style` inline; se emitir, usar o
-  elemento nativo ou outra peça. Segunda ocorrência da lição da 1.6 (`style` inline só reprovou no navegador): candidata a regra
-  em `.claude/rules/frontend.md`, a decidir com o dono.
+  elemento nativo ou outra peça.
+  Segunda ocorrência: virou regra em `.claude/rules/frontend.md` e no gate com o ok do dono (2026-12-16). Prova: o script
+  `scripts/check-inline-style.ts` reprova os três `style=` de `detail-states.tsx` e `detail-parts.tsx` de antes da correção da 1.6
+  (`git show 688dbaa^`), e `no-inline-style.dom.test.tsx` cai com o `Checkbox` cru na tabela (o `<input>` escondido sai com
+  `style="clip-path:inset(50%);…"`). O `Select` cru também escreve `style`, mas as telas só o montam no navegador (`SelectFallback`),
+  por isso o e2e nunca o acusou; o teste confere o uso real (`LanguageSelect`, `TimezoneSelect`).
 
 ## Lições
 
