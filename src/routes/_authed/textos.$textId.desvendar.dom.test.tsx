@@ -14,6 +14,8 @@ import type { StudySentence, StudyText, StudyTextResult, StudyVariant } from '@/
 import { configurePlayer, getPlayer, resetPlayer } from '@/shared/audio/player';
 import { audio, createRig, type Rig, settle, variantId } from '@/shared/audio/player-test-kit';
 import { axeViolations } from '@/shared/lib/test/axe';
+import { configureStudyQueue, getStudyQueue, resetStudyQueue } from '@/shared/listen/study-queue';
+import type { QueuedStudySession } from '@/shared/listen/study-session-queue';
 
 const server = vi.hoisted(() => ({ getStudyText: vi.fn() }));
 vi.mock('@/features/study/study.server', () => server);
@@ -21,6 +23,7 @@ const { Route: UnravelRoute } = await import('./textos.$textId.desvendar');
 
 const TEXT_ID = '019f0000-0000-7000-8000-00000000aaaa';
 let rig: Rig;
+let studySent: QueuedStudySession[];
 
 function sentence(n: number, overrides: Partial<StudySentence> = {}): StudySentence {
   return {
@@ -62,6 +65,7 @@ function study(overrides: Partial<StudyText> = {}): StudyText {
     createdAt: '2026-12-01T09:00:00.000Z',
     phaseChanges: [],
     defaultPlaybackRate: 1,
+    timezone: 'America/Recife',
     variants: [variant(1)],
     ...overrides,
   };
@@ -107,10 +111,19 @@ const search = (router: { state: { location: { search: unknown } } }) => router.
 
 beforeEach(() => {
   server.getStudyText.mockReset();
+  // A fila de sessões de estudo (spec 1.9): guarda no aparelho e envia pelo fake.
+  resetStudyQueue();
+  studySent = [];
+  configureStudyQueue(async (item) => {
+    studySent.push(item);
+    return { status: 'recorded' };
+  });
+  getStudyQueue()?.signIn('usuario-1');
   rig = createRig([1, 2].map((n) => audio(variantId(n), { textId: TEXT_ID })));
   configurePlayer(rig.fetchPlayable, { ...rig.deps });
 });
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   resetPlayer();
 });
@@ -1028,5 +1041,24 @@ describe('origem "veio da lista" atravessa o Desvendar', () => {
     await user.click(links[links.length - 1] as HTMLElement);
     await waitFor(() => expect(router.state.location.pathname).toBe(`/textos/${TEXT_ID}`));
     expect(origin(router)).toEqual({ fromList: true, listHops: 1 });
+  });
+});
+
+describe('C-02: tempo de estudo na tela', () => {
+  it('interagir por 35 s e sair entrega uma sessão do modo "unravel" desta variante pela fila', async () => {
+    await open();
+    const start = Date.now();
+    vi.useFakeTimers({ toFake: ['Date'], now: start });
+    document.dispatchEvent(new Event('pointerdown'));
+    vi.setSystemTime(start + 35_000);
+    cleanup();
+    await act(settle);
+    expect(studySent).toHaveLength(1);
+    expect(studySent[0]).toMatchObject({
+      textId: TEXT_ID,
+      variantId: variantId(1),
+      mode: 'unravel',
+      activeSeconds: 35,
+    });
   });
 });

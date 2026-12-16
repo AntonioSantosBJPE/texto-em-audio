@@ -1,12 +1,19 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { getListenQueue } from './listen';
 import { EMPTY_LISTEN_QUEUE_STATE, type ListenQueueState, type QueuedListen } from './listen-queue';
+import { getStudyQueue } from './study-queue';
 
 const noopSubscribe = () => () => undefined;
 const emptyState = () => EMPTY_LISTEN_QUEUE_STATE;
 
 export function useListenQueueState(): ListenQueueState {
   const queue = getListenQueue();
+  return useSyncExternalStore(queue?.subscribe ?? noopSubscribe, queue?.getSnapshot ?? emptyState, emptyState);
+}
+
+// A fila de sessões de estudo, só para o menu "Apagar" (sessão ainda a caminho também trava o apagar).
+export function useStudyQueueState(): ListenQueueState {
+  const queue = getStudyQueue();
   return useSyncExternalStore(queue?.subscribe ?? noopSubscribe, queue?.getSnapshot ?? emptyState, emptyState);
 }
 

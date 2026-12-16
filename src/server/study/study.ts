@@ -4,6 +4,7 @@ import { isPlaybackRate } from '@/domain/practice';
 import { isLanguage } from '@/domain/settings';
 import type { StudyPhaseChange, StudySentence, StudyTextResult, StudyVariant } from '@/domain/study';
 import { PHASES } from '@/domain/texts';
+import { DEFAULT_TIMEZONE, isTimezone } from '@/domain/timezones';
 import {
   audioFile,
   listen,
@@ -96,10 +97,11 @@ export async function readStudyText(db: Executor, userId: string, id: string): P
 
   // Sem linha em `user_settings` vale o padrão (1×).
   const [settingsRow] = await db
-    .select({ rate: userSettings.defaultPlaybackRate })
+    .select({ rate: userSettings.defaultPlaybackRate, timezone: userSettings.timezone })
     .from(userSettings)
     .where(eq(userSettings.userId, userId));
   const defaultPlaybackRate = isPlaybackRate(settingsRow?.rate) ? settingsRow.rate : 1;
+  const timezone = isTimezone(settingsRow?.timezone) ? settingsRow.timezone : DEFAULT_TIMEZONE;
 
   const variants = variantRows.map((variant): StudyVariant => {
     // Áudio pronto sempre tem duração (check do banco); pendente fica sem.
@@ -141,6 +143,7 @@ export async function readStudyText(db: Executor, userId: string, id: string): P
       phaseChanges,
       listens: { total: byPhase.reduce((sum, item) => sum + item.count, 0), byPhase },
       defaultPlaybackRate,
+      timezone,
       variants,
     },
   };

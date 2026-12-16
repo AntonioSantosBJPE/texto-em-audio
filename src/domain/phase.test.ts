@@ -113,14 +113,31 @@ describe('C-01: histórico', () => {
 
 describe('histórico: data', () => {
   it('dia e mês abreviado, sem ano no ano atual e com ano nos outros', () => {
-    expect(formatHistoryDate('2026-12-05T15:00:00.000Z', '2026-12-15T12:00:00.000Z')).toBe('05 dez');
-    expect(formatHistoryDate('2025-03-01T15:00:00.000Z', '2026-12-15T12:00:00.000Z')).toBe('01 mar 2025');
+    expect(formatHistoryDate('2026-12-05T15:00:00.000Z', '2026-12-15T12:00:00.000Z', 'America/Recife')).toBe('05 dez');
+    expect(formatHistoryDate('2025-03-01T15:00:00.000Z', '2026-12-15T12:00:00.000Z', 'America/Recife')).toBe(
+      '01 mar 2025',
+    );
   });
 
   it('usa o dia do fuso do app, não o do UTC', () => {
     // 01:00 UTC de 6 dez ainda é 5 dez à noite em Recife (UTC-3).
-    expect(formatHistoryDate('2026-12-06T01:00:00.000Z', '2026-12-15T12:00:00.000Z')).toBe('05 dez');
+    expect(formatHistoryDate('2026-12-06T01:00:00.000Z', '2026-12-15T12:00:00.000Z', 'America/Recife')).toBe('05 dez');
     // 02:00 UTC de 1 jan de 2027 ainda é 31 dez de 2026 em Recife: sem ano em 2026.
-    expect(formatHistoryDate('2027-01-01T02:00:00.000Z', '2026-12-15T12:00:00.000Z')).toBe('31 dez');
+    expect(formatHistoryDate('2027-01-01T02:00:00.000Z', '2026-12-15T12:00:00.000Z', 'America/Recife')).toBe('31 dez');
+  });
+
+  it('C-06: o mesmo instante cai em dias diferentes conforme o fuso salvo', () => {
+    const at = '2026-12-06T02:30:00.000Z';
+    const now = '2026-12-15T12:00:00.000Z';
+    expect(formatHistoryDate(at, now, 'America/Noronha')).toBe('06 dez');
+    expect(formatHistoryDate(at, now, 'America/Recife')).toBe('05 dez');
+    expect(formatHistoryDate(at, now, 'America/Rio_Branco')).toBe('05 dez');
+  });
+
+  it('C-06: o ano também é o do fuso: virada do ano em Fernando de Noronha e em Rio Branco', () => {
+    const at = '2027-01-01T02:30:00.000Z';
+    // 23:30 de 31 dez em Recife (e 21:30 em Rio Branco) ainda é 2026; em Noronha (UTC-2) já é 2027.
+    expect(formatHistoryDate(at, '2027-01-10T12:00:00.000Z', 'America/Noronha')).toBe('01 jan');
+    expect(formatHistoryDate(at, '2027-01-10T12:00:00.000Z', 'America/Rio_Branco')).toBe('31 dez 2026');
   });
 });

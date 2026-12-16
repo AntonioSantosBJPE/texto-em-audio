@@ -6,6 +6,7 @@ import { configurePlayer, getPlayer, resetPlayer } from '@/shared/audio/player';
 import { audio, createRig, settle, variantId } from '@/shared/audio/player-test-kit';
 import { axeViolations } from '@/shared/lib/test/axe';
 import { deferred } from '@/shared/lib/test/deferred';
+import { configureStudyQueue, getStudyQueue, resetStudyQueue } from '@/shared/listen/study-queue';
 
 const server = vi.hoisted(() => ({
   saveText: vi.fn(),
@@ -50,6 +51,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  resetStudyQueue();
   cleanup();
   resetPlayer();
   vi.useRealTimers();
@@ -353,6 +355,38 @@ describe('C-12: arquivar, desarquivar e apagar', () => {
       expect(server.deleteText).not.toHaveBeenCalled();
       // Os outros itens seguem ligados, e "Arquivar" funciona.
       expect(screen.getByRole('menuitem', { name: 'Arquivar' }).getAttribute('aria-disabled')).toBeNull();
+    });
+
+    it('sessão de estudo ainda na fila do aparelho desliga o "Apagar" na hora, com o motivo', async () => {
+      const send = deferred<{ status: 'recorded' }>();
+      configureStudyQueue(() => send.promise);
+      getStudyQueue()?.signIn('usuario-1');
+      await renderScreens(structuredClone(db));
+      const u = user();
+      await u.click(screen.getByRole('button', { name: 'Ações do texto Na estação' }));
+      expect((await screen.findByRole('menuitem', { name: 'Apagar' })).getAttribute('aria-disabled')).toBeNull();
+      await u.keyboard('{Escape}');
+
+      act(() => {
+        getStudyQueue()?.put({
+          id: variantId(5),
+          textId: b().id,
+          variantId: variantId(1),
+          mode: 'practice',
+          startedAt: '2026-12-16T12:00:00.000Z',
+          endedAt: '2026-12-16T12:01:00.000Z',
+          activeSeconds: 60,
+        });
+      });
+      await u.click(screen.getByRole('button', { name: 'Ações do texto Na estação' }));
+      const item = await screen.findByRole('menuitem', { name: 'Apagar' });
+      expect(item.getAttribute('aria-disabled')).toBe('true');
+      expect(item.getAttribute('aria-describedby')).toBe(
+        screen.getByText('Tem histórico de estudo. Dá para arquivar.').id,
+      );
+      await u.click(item);
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      expect(server.deleteText).not.toHaveBeenCalled();
     });
 
     it('sem escuta, o "Apagar" segue ligado e sem motivo', async () => {

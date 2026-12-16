@@ -16,6 +16,8 @@ import { audio, createRig, type Rig, settle, variantId } from '@/shared/audio/pl
 import { axeViolations } from '@/shared/lib/test/axe';
 import { configureListenQueue, getListenQueue, resetListenQueue } from '@/shared/listen/listen';
 import type { QueuedListen } from '@/shared/listen/listen-queue';
+import { configureStudyQueue, getStudyQueue, resetStudyQueue } from '@/shared/listen/study-queue';
+import type { QueuedStudySession } from '@/shared/listen/study-session-queue';
 
 const server = vi.hoisted(() => ({ getStudyText: vi.fn() }));
 vi.mock('@/features/study/study.server', () => server);
@@ -23,6 +25,7 @@ const { Route: DominateRoute } = await import('./textos.$textId.dominar');
 
 const TEXT_ID = '019f0000-0000-7000-8000-00000000aaaa';
 let rig: Rig;
+let studySent: QueuedStudySession[];
 
 function sentence(n: number, overrides: Partial<StudySentence> = {}): StudySentence {
   return {
@@ -64,6 +67,7 @@ function study(overrides: Partial<StudyText> = {}): StudyText {
     createdAt: '2026-12-01T09:00:00.000Z',
     phaseChanges: [],
     defaultPlaybackRate: 0.75,
+    timezone: 'America/Recife',
     variants: [variant(1), variant(2)],
     ...overrides,
   };
@@ -123,6 +127,14 @@ beforeEach(() => {
     return deliver();
   });
   getListenQueue()?.signIn('usuario-1');
+  // A fila de sessões de estudo (spec 1.9): guarda no aparelho e envia pelo fake.
+  resetStudyQueue();
+  studySent = [];
+  configureStudyQueue(async (item) => {
+    studySent.push(item);
+    return { status: 'recorded' };
+  });
+  getStudyQueue()?.signIn('usuario-1');
   rig = createRig([1, 2].map((n) => audio(variantId(n), { textId: TEXT_ID })));
   rig.element.durationSeconds = 36;
   configurePlayer(rig.fetchPlayable, { ...rig.deps });
@@ -754,5 +766,24 @@ describe('C-13: tela escondida (sem laço de quadros)', () => {
     await sound();
     expect(sent).toHaveLength(1);
     expect(status()).toBe('vez 2 de 5');
+  });
+});
+
+describe('C-02: tempo de estudo na tela', () => {
+  it('interagir por 35 s e sair entrega uma sessão do modo "master" desta variante pela fila', async () => {
+    await open();
+    const start = Date.now();
+    vi.useFakeTimers({ toFake: ['Date'], now: start });
+    document.dispatchEvent(new Event('pointerdown'));
+    vi.setSystemTime(start + 35_000);
+    cleanup();
+    await act(settle);
+    expect(studySent).toHaveLength(1);
+    expect(studySent[0]).toMatchObject({
+      textId: TEXT_ID,
+      variantId: variantId(1),
+      mode: 'master',
+      activeSeconds: 35,
+    });
   });
 });

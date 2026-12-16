@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isValidPhaseChange } from '@/domain/phase';
+import { isConsistentSession } from '@/domain/study-clock';
 import { PHASES } from '@/domain/texts';
 
 // Id que não é texto ou passa do limite vira '' e dá "não encontrado" como qualquer outro id sem texto, em vez de um
@@ -44,6 +45,30 @@ export const recordListenInput = z.strictObject({
   variantId: z.uuid(),
   listenedAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
 });
+
+// Batida da sessão de estudo (spec 1.9, D8): o aparelho manda o total, não o incremento, e o servidor guarda o maior. O ID e
+// os horários são do aparelho; `userId`, como na escuta, é a conta que ele acha que está no app. A batida que não fecha as
+// contas (fim antes do início, mais segundos que o intervalo) é erro de entrada: a tela nunca a envia.
+export const recordStudySessionInput = z
+  .strictObject({
+    id: z.uuid({ version: 'v7' }),
+    userId: z.uuid(),
+    textId: z.uuid(),
+    variantId: z.uuid(),
+    mode: z.enum(['unravel', 'practice', 'master']),
+    startedAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
+    endedAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
+    activeSeconds: z.number().int().min(0).max(604_800),
+  })
+  .refine(
+    (input) =>
+      isConsistentSession({
+        startedAtMs: input.startedAt.getTime(),
+        endedAtMs: input.endedAt.getTime(),
+        activeSeconds: input.activeSeconds,
+      }),
+    { message: 'Sessão inconsistente' },
+  );
 
 // Mudança de fase (spec 1.8, D10 a D12). O ID e o horário são do aparelho; a combinação impossível (mesma fase, voltar a
 // `new`, avaliação faltando ou sobrando) é barrada aqui e a tela nunca a envia.

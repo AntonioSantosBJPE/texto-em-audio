@@ -34,6 +34,7 @@ import { useListenSession } from './use-listen-session';
 import { useRefreshStudyOnDelivery } from './use-refresh-study-on-delivery';
 import { useRepeatRun } from './use-repeat-run';
 import { useScreenAudio } from './use-sentence-audio';
+import { useStudyTime } from './use-study-time';
 
 type Search = { variante: string | undefined } & RepeatSearch;
 
@@ -58,6 +59,7 @@ function Session({
   const session = useListenSession({ variant, initialRate: text.defaultPlaybackRate, onListen });
   const repeat = useRepeatRun({ session, mode, durationMs });
   useRefreshStudyOnDelivery(text.id);
+  useStudyTime({ textId: text.id, variantId: variant.id, mode: 'dominate' });
 
   const slower = useStableCallback(() => session.stepRate(-1));
   const faster = useStableCallback(() => session.stepRate(1));

@@ -28,6 +28,7 @@ import {
 } from './unravel-parts';
 import { SentencePanel } from './unravel-sentence';
 import { useScreenAudio, useSentenceAudio } from './use-sentence-audio';
+import { useStudyTime } from './use-study-time';
 
 type FocusTarget = 'end' | 'listen';
 
@@ -53,6 +54,7 @@ function Session({
   const endHeading = useRef<HTMLHeadingElement>(null);
   const focusAfter = useRef<FocusTarget | null>(null);
   const audio = useSentenceAudio(variant, sentence);
+  useStudyTime({ textId: text.id, variantId: variant.id, mode: 'unravel' });
   const items = useMemo(
     () => variant.sentences.map((item) => ({ id: item.id, original: item.original })),
     [variant.sentences],

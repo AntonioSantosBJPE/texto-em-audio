@@ -3,6 +3,7 @@ import type { PlaybackRate } from './practice';
 import type { Language } from './settings';
 import { type IncompleteReason, incompleteReason } from './text-list';
 import type { Phase } from './texts';
+import type { Timezone } from './timezones';
 
 type VariantProgress = { audioFileId: string | null; sentences: readonly { startMs: number | null }[] };
 
@@ -123,6 +124,8 @@ export type StudyText = {
   phaseChanges: StudyPhaseChange[];
   // A velocidade com que o Praticar abre (Ajustes; D10 da 1.7).
   defaultPlaybackRate: PlaybackRate;
+  // O fuso de Ajustes: o histórico mostra o dia nele (spec 1.9, D11).
+  timezone: Timezone;
   variants: StudyVariant[];
 };
 

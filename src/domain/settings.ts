@@ -1,4 +1,5 @@
 import type { PlaybackRate } from './practice';
+import { DEFAULT_TIMEZONE, type Timezone } from './timezones';
 
 export const LANGUAGES = ['en', 'es', 'fr', 'it', 'de', 'pt-BR'] as const;
 export type Language = (typeof LANGUAGES)[number];
@@ -20,6 +21,8 @@ export type Settings = {
   markOffsetMs: number;
   // Com que velocidade o Praticar abre (D10 da 1.7).
   defaultPlaybackRate: PlaybackRate;
+  // Em que fuso cai o dia de estudo (spec 1.9, D9); só os quatro do Brasil.
+  timezone: Timezone;
 };
 
 // Valem enquanto a conta não tem linha em `user_settings`.
@@ -29,6 +32,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dailyGoalMinutes: 20,
   markOffsetMs: MARK_OFFSET_DEFAULT,
   defaultPlaybackRate: 1,
+  timezone: DEFAULT_TIMEZONE,
 };
 
 export function isLanguage(value: unknown): value is Language {

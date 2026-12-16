@@ -23,6 +23,7 @@ export async function resetTexts() {
     // Texto com escuta não se apaga (FK); o e2e começa limpo, escutas incluídas.
     await client.query(`delete from listen where user_id = ${owner}`);
     await client.query(`delete from phase_change where user_id = ${owner}`);
+    await client.query(`delete from study_session where user_id = ${owner}`);
     await client.query(`delete from text where user_id = ${owner}`);
     await client.query(`delete from tag where user_id = ${owner}`);
   } finally {
@@ -150,6 +151,41 @@ export async function addListens(title: string, count: number, minutesAgo = 5) {
        where t.title = $1 and t.user_id = ${owner}`,
       [title, count, minutesAgo],
     );
+  });
+}
+
+// Sessões de estudo já gravadas no texto (o estudo de verdade grava pela fila); aqui o teste quer só o "Apagar" travado.
+export async function addStudySession(title: string, activeSeconds = 60, mode = 'unravel') {
+  await withClient(async (client, owner) => {
+    await client.query(
+      `insert into study_session (id, user_id, text_id, variant_id, mode, started_at, ended_at, active_seconds)
+       select gen_random_uuid(), t.user_id, t.id,
+         (select id from text_variant where text_id = t.id order by position limit 1),
+         $3, now() - make_interval(secs => $2 + 60), now() - interval '60 seconds', $2
+       from text t where t.title = $1 and t.user_id = ${owner}`,
+      [title, activeSeconds, mode],
+    );
+  });
+}
+
+// As sessões de estudo gravadas da conta do e2e, da mais antiga para a mais nova.
+export async function readStudySessions(): Promise<
+  { id: string; mode: string; activeSeconds: number; startedAt: Date; endedAt: Date; title: string }[]
+> {
+  return withClient(async (client, owner) => {
+    const rows = await client.query(
+      `select s.id, s.mode, s.active_seconds, s.started_at, s.ended_at, t.title
+       from study_session s join text t on t.id = s.text_id
+       where s.user_id = ${owner} order by s.started_at`,
+    );
+    return rows.rows.map((row) => ({
+      id: row.id,
+      mode: row.mode,
+      activeSeconds: row.active_seconds,
+      startedAt: row.started_at,
+      endedAt: row.ended_at,
+      title: row.title,
+    }));
   });
 }
 

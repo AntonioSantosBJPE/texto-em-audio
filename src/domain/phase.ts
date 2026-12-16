@@ -1,4 +1,5 @@
 import { PHASES, type Phase } from './texts';
+import { localDay, type Timezone } from './timezones';
 
 export const SELF_ASSESSMENTS = [60, 80, 95] as const;
 export type SelfAssessment = (typeof SELF_ASSESSMENTS)[number];
@@ -100,26 +101,18 @@ export function historyEntries(changes: readonly PhaseChangeLike[], createdAt: s
   return entries;
 }
 
-// O histórico mostra o dia no fuso padrão do app até a 1.9 trazer o do usuário; o mesmo no servidor e no navegador, para a
-// hidratação não divergir. O ano só aparece quando difere do atual.
-export const HISTORY_TIMEZONE = 'America/Recife';
-
+// O histórico mostra o dia no fuso de Ajustes (D11 da 1.9); o mesmo valor no servidor e no navegador, para a hidratação
+// não divergir. O ano só aparece quando difere do atual.
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'] as const;
 
-function dayParts(iso: string) {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: HISTORY_TIMEZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(new Date(iso));
-  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
-  return { year: get('year'), month: Number(get('month')), day: get('day') };
+function dayParts(iso: string, timezone: Timezone) {
+  const [year = '', month = '', day = ''] = localDay(iso, timezone).split('-');
+  return { year, month: Number(month), day };
 }
 
 // "05 dez" ou "05 dez 2025".
-export function formatHistoryDate(iso: string, nowIso: string): string {
-  const at = dayParts(iso);
-  const sameYear = at.year === dayParts(nowIso).year;
+export function formatHistoryDate(iso: string, nowIso: string, timezone: Timezone): string {
+  const at = dayParts(iso, timezone);
+  const sameYear = at.year === dayParts(nowIso, timezone).year;
   return `${at.day} ${MONTHS[at.month - 1]}${sameYear ? '' : ` ${at.year}`}`;
 }

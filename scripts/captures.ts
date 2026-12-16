@@ -28,6 +28,8 @@ type Target = {
   // banco; `+~esperar:1500` espera esse tempo (em ms); `+~recarregar` recarrega a página e espera 1,5 s (mostra o efeito dos dois anteriores); `+~guardado` e `+~fila` põem no aparelho a fila de 1 ou 3 variantes e recarregam (o player volta pausado).
   // Marcação (1.5): `+~marcadas:1,2,4` grava no banco os tempos dessas frases (a partir de 1; as outras ficam sem) e reabre a
   // página; `+~espaco:1500` aperta o espaço e espera esse tempo (em ms); `+~linha:2` abre o ajuste fino da 2ª frase da lista.
+  // Ajustes (1.9): `+~aparelho:America/Manaus` faz o navegador dizer que o fuso do aparelho é esse (mostra o atalho "Usar o do
+  // aparelho"); `+~abrir:Fuso horário` abre o seletor (combobox) com esse nome.
   // Um passo de link ou botão que só existe em alguns tamanhos leva `?` na frente: `+?/Ajustes`, `+?Voltar`.
   steps?: string[];
 };
@@ -197,6 +199,22 @@ async function runStep(page: Page, step: string, location: string) {
   if (step.startsWith('~esperar:')) {
     // Depois de um clique com `~lento`: dá tempo de o esqueleto aparecer (o atraso é de 6 s).
     await page.waitForTimeout(Number(step.split(':')[1] ?? 1500));
+    return;
+  }
+  if (step.startsWith('~aparelho:')) {
+    const zone = step.slice('~aparelho:'.length);
+    await page.evaluate((timeZone) => {
+      const original = Intl.DateTimeFormat.prototype.resolvedOptions;
+      Intl.DateTimeFormat.prototype.resolvedOptions = function (this: Intl.DateTimeFormat) {
+        return { ...original.call(this), timeZone };
+      };
+    }, zone);
+    return;
+  }
+  if (step.startsWith('~abrir:')) {
+    await page.getByRole('combobox', { name: step.slice('~abrir:'.length), exact: true }).click();
+    await page.getByRole('listbox').waitFor();
+    await page.waitForTimeout(400);
     return;
   }
   if (step === '~fim') {

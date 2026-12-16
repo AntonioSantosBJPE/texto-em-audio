@@ -64,6 +64,7 @@ function study(overrides: Partial<StudyText> = {}): StudyText {
     createdAt: '2026-12-01T09:00:00.000Z',
     phaseChanges: [],
     defaultPlaybackRate: 1,
+    timezone: 'America/Recife',
     variants: [variant(1)],
     ...overrides,
   };
@@ -1056,6 +1057,21 @@ describe('C-05, C-07 e C-08: mudar de fase pelo painel', () => {
         'Desvendar iniciado02 dez',
         'Cadastrado30 nov',
       ]);
+    });
+
+    it('C-06: a data usa o fuso salvo em Ajustes, que vem no estudo do texto', async () => {
+      const createdAt = '2026-12-06T02:30:00.000Z';
+      server.getStudyText.mockResolvedValue(found(study({ createdAt, timezone: 'America/Noronha' })));
+      await renderAt(base);
+      const items = within(screen.getByRole('region', { name: 'Histórico' })).getAllByRole('listitem');
+      expect(items.map((item) => item.textContent)).toEqual(['Cadastrado06 dez']);
+    });
+
+    it('C-06: no fuso padrão (Recife) o mesmo instante ainda é o dia anterior', async () => {
+      server.getStudyText.mockResolvedValue(found(study({ createdAt: '2026-12-06T02:30:00.000Z' })));
+      await renderAt(base);
+      const items = within(screen.getByRole('region', { name: 'Histórico' })).getAllByRole('listitem');
+      expect(items.map((item) => item.textContent)).toEqual(['Cadastrado05 dez']);
     });
 
     it('sem mudanças só há "Cadastrado"', async () => {

@@ -1,0 +1,2 @@
+ALTER TABLE "user_settings" ADD COLUMN "timezone" text DEFAULT 'America/Recife' NOT NULL;--> statement-breakpoint
+ALTER TABLE "user_settings" ADD CONSTRAINT "user_settings_timezone_check" CHECK ("user_settings"."timezone" in ('America/Noronha', 'America/Recife', 'America/Manaus', 'America/Rio_Branco'));

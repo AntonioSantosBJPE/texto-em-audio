@@ -13,7 +13,7 @@ O porquê está em `arquitetura.md` §2, §5 e §6.
 - Toda consulta filtra pelo `userId` da sessão (§2, §6). Nunca confie em `userId` vindo do cliente.
 - Eventos (`study_session`, `listen`, `phase_change`) só se acrescentam. O cliente gera o ID (UUID v7)
   e o servidor grava com `ON CONFLICT DO NOTHING`. Rejeite horário mais de 5 min no futuro e guarde
-  `received_at`. Única exceção: `active_seconds` da sessão aberta (§5).
+  `received_at`. Única exceção: `active_seconds` e `ended_at` da sessão aberta, que só sobem (§5).
 - Progresso (escutas, tempo, ofensiva) é calculado dos eventos. Exceção: `text.phase`, na mesma transação
   do `phase_change` (§2).
 - Dados: IDs UUID v7 gerados no app, datas `timestamptz`, tempos de áudio em ms inteiros, nomes em inglês

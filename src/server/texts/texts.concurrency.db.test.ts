@@ -10,6 +10,8 @@ import * as schema from '../db/schema';
 import { sentence, tag, textTable, user } from '../db/schema';
 import { recordListen } from '../study/listen';
 import { changePhase } from '../study/phase-change';
+import { recordStudySession } from '../study/study-session';
+import { lockUser } from './lock';
 import { deleteText, listUserTags, readText, saveText } from './texts';
 import { asInput, draft } from './texts.fixtures';
 
@@ -336,6 +338,130 @@ describe('textos (gravações simultâneas)', () => {
       await holder.query(
         `insert into phase_change (id, user_id, text_id, from_phase, to_phase, self_assessment, changed_at, received_at)
          values ($1::uuid, $2::uuid, $3::uuid, 'new', 'unraveling', null, now(), now())`,
+        [newId(), userId, first.text.id],
+      );
+      const removing = deleteText(db, userId, first.text.id);
+      const blocked = async () => {
+        const result = await pool.query(
+          `select count(*)::int as total from pg_stat_activity
+            where datname = current_database() and wait_event_type = 'Lock' and query ilike 'delete from "text"%'`,
+        );
+        return result.rows[0].total as number;
+      };
+      const deadline = Date.now() + 5000;
+      // biome-ignore lint/performance/noAwaitInLoops: polling sequencial até o DELETE entrar na espera
+      while ((await blocked()) < 1 && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      expect(await blocked()).toBe(1);
+      await holder.query('commit');
+      released = true;
+      expect(await removing).toEqual({ status: 'has_history' });
+      expect(await readText(db, userId, first.text.id)).not.toBeNull();
+    } finally {
+      if (!released) await holder.query('rollback');
+      holder.release();
+    }
+  });
+  // Batida × apagar (spec 1.9, C-07 e design 4.6): as duas pegam a trava do usuário. Uma transação à parte grava a sessão e
+  // segura a trava; o apagar espera nela (o banco mostra a espera) e, depois do commit, enxerga a sessão e recusa.
+  async function waitForUserLock() {
+    const deadline = Date.now() + 5000;
+    for (;;) {
+      // biome-ignore lint/performance/noAwaitInLoops: polling sequencial até a trava ter um esperando
+      const result = await pool.query(
+        `select count(*)::int as total from pg_stat_activity
+          where datname = current_database() and wait_event_type = 'Lock' and query ilike 'select pg_advisory_xact_lock%'`,
+      );
+      if (result.rows[0].total >= 1 || Date.now() > deadline) return result.rows[0].total as number;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+  }
+
+  const sessionOf = (userId: string, textId: string, variantId: string) => ({
+    id: newId(),
+    userId,
+    textId,
+    variantId,
+    mode: 'unravel' as const,
+    startedAt: new Date(Date.now() - 120_000),
+    endedAt: new Date(Date.now() - 60_000),
+    activeSeconds: 60,
+  });
+
+  it('C-07: batida gravada antes do apagar: o apagar espera a trava, depois recusa com has_history', async () => {
+    const userId = await freshUser();
+    const first = await saveText(db, userId, draft());
+    if (first.status !== 'saved') throw new Error('criação falhou');
+    let open!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    let inserted!: () => void;
+    const insertedSignal = new Promise<void>((resolve) => {
+      inserted = resolve;
+    });
+    const beating = db.transaction(async (tx) => {
+      await recordStudySession(tx, userId, sessionOf(userId, first.text.id, first.text.variants[0]?.id ?? ''));
+      inserted();
+      await gate;
+    });
+    await insertedSignal;
+    const removing = deleteText(db, userId, first.text.id);
+    try {
+      expect(await waitForUserLock()).toBe(1);
+    } finally {
+      open();
+    }
+    await beating;
+    expect(await removing).toEqual({ status: 'has_history' });
+    expect(await readText(db, userId, first.text.id)).not.toBeNull();
+    expect(await db.select().from(schema.studySession).where(eq(schema.studySession.userId, userId))).toHaveLength(1);
+  });
+
+  it('C-08: apagar vence a batida: a batida espera a trava, acha o texto sem linha e volta recorded, sem erro', async () => {
+    const userId = await freshUser();
+    const first = await saveText(db, userId, draft());
+    if (first.status !== 'saved') throw new Error('criação falhou');
+    let open!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    let locked!: () => void;
+    const lockedSignal = new Promise<void>((resolve) => {
+      locked = resolve;
+    });
+    const removing = db.transaction(async (tx) => {
+      await lockUser(tx, userId);
+      await tx.delete(textTable).where(eq(textTable.id, first.text.id));
+      locked();
+      await gate;
+    });
+    await lockedSignal;
+    const beating = recordStudySession(db, userId, sessionOf(userId, first.text.id, first.text.variants[0]?.id ?? ''));
+    try {
+      expect(await waitForUserLock()).toBe(1);
+    } finally {
+      open();
+    }
+    await removing;
+    expect(await beating).toEqual({ status: 'recorded' });
+    expect(await db.select().from(schema.studySession).where(eq(schema.studySession.userId, userId))).toHaveLength(0);
+  });
+
+  // Sessão ainda sem commit e fora da trava (um escritor que não a pega): a conferência não a enxerga, o DELETE espera a
+  // chave do texto e, depois do commit, a chave estrangeira de `study_session.text_id` recusa. Resultado: has_history.
+  it('C-07: sessão sem commit quando o apagar confere: o banco recusa e o resultado é has_history', async () => {
+    const userId = await freshUser();
+    const first = await saveText(db, userId, draft());
+    if (first.status !== 'saved') throw new Error('criação falhou');
+    const holder = await pool.connect();
+    let released = false;
+    try {
+      await holder.query('begin');
+      await holder.query(
+        `insert into study_session (id, user_id, text_id, variant_id, mode, started_at, ended_at, active_seconds, received_at)
+         values ($1::uuid, $2::uuid, $3::uuid, null, 'unravel', now() - interval '2 minutes', now() - interval '1 minute', 60, now())`,
         [newId(), userId, first.text.id],
       );
       const removing = deleteText(db, userId, first.text.id);
