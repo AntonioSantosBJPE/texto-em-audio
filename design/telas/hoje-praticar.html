@@ -249,6 +249,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-panel" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
   <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
 </svg>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><path id="sealpath" d="M50,50 m-37,0 a37,37 0 1,1 74,0 a37,37 0 1,1 -74,0"/></defs></svg>
@@ -286,6 +287,10 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .hero-c .go svg.i{fill:currentColor;width:16px;height:16px}
 .hero-c .meta{font:500 12px var(--font-code);opacity:.7}
 .mini-l{display:grid;gap:8px}
+.rowm{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.esc{font-size:11.5px;color:var(--muted-foreground)}
+button.circ{background:none;cursor:pointer;padding:0}
+button.circ:hover{background:var(--muted)}
 .mrow{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:11px 12px}
 .mrow .num{font:600 12px var(--font-code);color:var(--muted-foreground)}
 .mrow h4{font:500 16px/1.2 var(--font-read);margin:0 0 4px}
@@ -325,7 +330,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
       <div class="h1">Hoje</div>
       <div class="card goalc">
         <div class="row between"><span class="big">14<span>/ 20 min</span></span><span class="note mono" style="font-size:11.5px">faltam 6 min</span></div>
-        <div class="gbar" style="margin-bottom:0"><i style="width:70%"></i></div>
+        <div class="gbar" style="margin-bottom:0" role="progressbar" aria-valuemin="0" aria-valuemax="20" aria-valuenow="14" aria-label="Meta do dia"><i style="width:70%"></i></div>
       </div>
       <div class="slabel">Continuar</div>
       <div class="hero-c">
@@ -333,13 +338,12 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
         <div class="pl"><span class="meta">0:36 · 20 frases</span><button class="go"><svg class="i"><use href="#i-play"/></svg>Praticar</button></div>
       </div>
       <div class="mini-l" style="margin-top:8px">
-        <div class="mrow"><span class="num">002</span><div class="grow"><h4>Kate from Leeds</h4><span class="badge p-des">Desvendando · 8/14</span></div><span class="circ"><svg class="i"><use href="#i-play"/></svg></span></div>
-        <div class="mrow"><span class="num">009</span><div class="grow"><h4>Your friend Carl</h4><span class="badge p-dom">Dominando · 41</span></div><span class="circ"><svg class="i"><use href="#i-play"/></svg></span></div>
+        <div class="mrow"><span class="num">002</span><div class="grow"><h4>Kate from Leeds</h4><span class="rowm"><span class="badge p-des">Desvendando</span><span class="mono esc">2 escutas</span></span></div><button class="circ" aria-label="Desvendar" title="Desvendar"><svg class="i"><use href="#i-play"/></svg></button></div>
+        <div class="mrow"><span class="num">009</span><div class="grow"><h4>Your friend Carl</h4><span class="rowm"><span class="badge p-dom">Dominando</span><span class="mono esc">41 escutas</span></span></div><button class="circ" aria-label="Dominar" title="Dominar"><svg class="i"><use href="#i-play"/></svg></button></div>
       </div>
       <div class="slabel">Revisar ouvindo</div>
-      <div class="pl-card"><div class="pl-art"></div><div style="flex:1"><b style="font:500 16px var(--font-read)">Concluídos</b><div class="note mono" style="font-size:11.5px">10 textos · 7 min · embaralhado</div></div><span class="circ"><svg class="i"><use href="#i-play"/></svg></span></div>
+      <div class="pl-card"><div class="pl-art"></div><div style="flex:1"><b style="font:500 16px var(--font-read)">Concluídos</b><div class="note mono" style="font-size:11.5px">10 textos · 7 min · embaralhado</div></div><button class="circ" aria-label="Tocar os concluídos" title="Tocar"><svg class="i"><use href="#i-play"/></svg></button></div>
     </div>
-    <div class="mplayer"><div class="t"><b>Welcome to the Blue Lake Inn</b><small>Playlist · 3/10 · Concluídos</small></div><button class="btn btn-ghost btn-icon"><svg class="i" style="fill:currentColor"><use href="#i-pause"/></svg></button></div>
     <nav class="bnav">
       <a class="on"><svg class="i"><use href="#i-home"/></svg>Hoje</a>
       <a><svg class="i"><use href="#i-book"/></svg>Textos</a>
@@ -372,6 +376,130 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
       <div class="sess"><span>sessão 08:12</span><span>meta: 14/20 min</span></div>
     </div>
   </div></div>
+</div>
+
+<!-- ================= ENTREGA 1.11 · HOJE ================= -->
+<style>
+.x111 .grp{margin-top:34px}
+.x111 .t-page{font:500 40px/1.1 var(--font-read);letter-spacing:-.02em;margin:4px 0 18px}
+.x111 .phone .t-page{font-size:32px;margin-bottom:16px}
+.x111 .deskwrap{width:100%;overflow:hidden;display:flex;justify-content:center}
+.x111 .desk{width:1280px;min-height:800px;zoom:.8;border-radius:18px;border:1px solid var(--border);padding:0;display:grid;grid-template-columns:210px 1fr;overflow:hidden;box-shadow:0 30px 60px -40px rgba(0,0,0,.6)}
+@media (max-width:1100px){.x111 .desk{zoom:.55}}
+@media (max-width:640px){.x111 .desk{zoom:.27}}
+.x111 .side-nav{background:var(--card);border-right:1px solid var(--border);padding:22px 14px;display:grid;align-content:start;gap:4px;grid-template-rows:auto auto auto auto auto 1fr}
+.x111 .side-nav .brand{font:500 18px var(--font-read);white-space:nowrap;padding:0 0 18px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.x111 .side-nav .brand em{color:var(--primary)}
+.x111 .side-nav a{display:flex;align-items:center;gap:10px;font:600 14px var(--font-ui);color:var(--muted-foreground);padding:9px 10px;border-radius:9px}
+.x111 .side-nav a.on{background:var(--muted);color:var(--foreground)}
+.x111 .side-nav a.on svg{color:var(--primary)}
+.x111 .side-nav .tog{display:grid;place-items:center;width:28px;height:28px;border:0;background:none;color:var(--muted-foreground);border-radius:7px;cursor:pointer;opacity:.55}
+.x111 .side-nav .tog svg.i{width:16px;height:16px}
+.x111 .sp{align-self:end;position:relative;overflow:hidden;background:var(--background);border:1px solid var(--border);border-radius:12px;padding:10px 10px 8px 12px;display:grid;gap:6px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.x111 .sp::after{content:'';position:absolute;left:0;bottom:0;height:2px;width:38%;background:var(--primary)}
+.x111 .sp .hd{display:flex;align-items:flex-start;gap:4px}
+.x111 .sp .t{min-width:0;flex:1}
+.x111 .sp b{display:block;font:500 14px/1.3 var(--font-read);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.x111 .sp small{display:block;font:500 11px var(--font-code);color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.x111 .sp .cc{display:flex;align-items:center;justify-content:center;gap:4px}
+.x111 .sp .btn-icon{width:34px;height:34px}
+.x111 .sp .btn-icon svg.i{fill:currentColor}
+.x111 .sp .x{width:26px;height:26px;margin:-4px -4px 0 0}
+.x111 .sp .x svg.i{fill:none}
+.x111 .hmain{padding:34px 44px 40px;min-width:0}
+.x111 .hcols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0 28px;align-items:start}
+.x111 .hcols>div>.slabel:first-child{margin-top:22px}
+.x111 .goald{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:26px;padding:20px 24px}
+.x111 .goald .big{font:500 44px/1 var(--font-read);letter-spacing:-.02em}
+.x111 .goald .big span{font:500 16px var(--font-code);color:var(--muted-foreground);margin-left:4px}
+.x111 .goald .gbar{margin:0}
+.x111 .goalc .big{font:500 34px/1 var(--font-read)}
+.x111 .gdone{display:flex;align-items:center;gap:6px;font:600 12px var(--font-code);color:var(--foreground)}
+.x111 .gdone svg.i{width:15px;height:15px}
+.x111 .desk .hero-c{padding:24px;gap:22px;border-radius:18px}
+.x111 .desk .hero-c h3{font-size:30px}
+.x111 .desk .hero-c .go{height:46px;padding:0 22px 0 18px}
+.x111 .circ{background:none;cursor:pointer;padding:0}
+.x111 .circ:hover{background:var(--muted)}
+.x111 .circ.on{background:var(--foreground);color:var(--background);border-color:var(--foreground)}
+.x111 .pl-card.on{border-color:color-mix(in oklab,var(--foreground) 35%,var(--border))}
+.x111 .rowm{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.x111 .esc{font-size:11.5px;color:var(--muted-foreground)}
+.x111 .empty{display:grid;justify-items:center;gap:10px;text-align:center;padding:34px 20px}
+.x111 .empty b{font:500 21px/1.25 var(--font-read)}
+.x111 .empty .btn{min-height:44px}
+.x111 .desk .empty{padding:60px 20px}
+.x111 .hnotice{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid color-mix(in oklab,var(--destructive) 45%,transparent);border-radius:10px;padding:8px 12px;font-size:13.5px;margin:0 0 14px;background:var(--card)}
+.x111 .sk{background:var(--muted);border-radius:12px;position:relative;overflow:hidden}
+.x111 .sk::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,color-mix(in oklab,var(--foreground) 8%,transparent),transparent);transform:translateX(-100%);animation:skm 1.4s infinite}
+@keyframes skm{to{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){.x111 .sk::after{animation:none}}
+.x111 .skl{height:10px;border-radius:5px;background:var(--muted)}
+</style>
+<div class="x111">
+<div class="grp">Entrega 1.11 · Hoje<small>computador (1280 px) e estados · a Hoje do celular está acima<br>no computador, meta em faixa, Continuar e Revisar ouvindo à esquerda, Outros em andamento à direita</small></div>
+<div class="shot" style="width:100%"><span class="cap">Hoje · computador</span><div class="deskwrap"><div class="ds desk" data-h='{"v":"desk","min":14}'></div></div></div>
+<div style="height:16px"></div>
+<div class="shot" style="width:100%"><span class="cap">Hoje · computador · playlist de revisão tocando (mini-player no pé do menu, botão do card vira pausar)</span><div class="deskwrap"><div class="ds desk" data-h='{"v":"desk","min":17,"playing":1}'></div></div></div>
+<div style="height:16px"></div>
+<div class="shot" style="width:100%"><span class="cap">Hoje · computador · sem nenhum texto (a meta continua visível)</span><div class="deskwrap"><div class="ds desk" data-h='{"v":"desk","min":0,"s":"empty"}'></div></div></div>
+<div style="height:16px"></div>
+<div class="shot" style="width:100%"><span class="cap">Hoje · computador · meta batida, textos sem estudo e sem concluídos</span><div class="deskwrap"><div class="ds desk" data-h='{"v":"desk","min":23,"hero":"start","others":0,"review":0}'></div></div></div>
+<div class="grp">Estados · celular</div>
+<div class="stage">
+  <div class="shot"><span class="cap">Sem nenhum texto · meta visível</span><div class="ds phone" data-h='{"min":0,"s":"empty"}'></div></div>
+  <div class="shot"><span class="cap">Textos sem estudo · destaque "Começar"</span><div class="ds phone" data-h='{"min":0,"hero":"start","others":0,"review":0}'></div></div>
+  <div class="shot"><span class="cap">Meta batida · 23 / 20 min</span><div class="ds phone" data-h='{"min":23}'></div></div>
+  <div class="shot"><span class="cap">Sem concluídos · o card Revisar ouvindo some</span><div class="ds phone" data-h='{"min":14,"review":0}'></div></div>
+  <div class="shot"><span class="cap">Carregando · esqueleto</span><div class="ds phone" data-h='{"s":"load"}'></div></div>
+  <div class="shot"><span class="cap">Não carregou</span><div class="ds phone" data-h='{"s":"err"}'></div></div>
+  <div class="shot"><span class="cap">Falha ao atualizar · o que estava na tela continua</span><div class="ds phone" data-h='{"min":14,"s":"stale"}'></div></div>
+  <div class="shot"><span class="cap">Playlist de revisão tocando · mini-player e pausar</span><div class="ds phone" data-h='{"min":15,"playing":1}'></div></div>
+</div>
+<script>
+(function(){
+const I=id=>'<svg class="i"><use href="#'+id+'"/></svg>';
+const META=20;
+document.querySelectorAll('[data-h]').forEach(el=>{
+ const o=JSON.parse(el.dataset.h),desk=o.v==='desk',st=o.s||'ok';
+ const hero=o.hero||'cont',others=o.others===0?0:1,review=o.review===0?0:1,playing=!!o.playing;
+ const min=o.min??14,done=min>=META;
+ const bar='<div class="gbar" role="progressbar" aria-valuemin="0" aria-valuemax="'+META+'" aria-valuenow="'+Math.min(min,META)+'" aria-label="Meta do dia"><i style="width:'+Math.min(100,min/META*100)+'%"></i></div>';
+ const right=done?'<span class="gdone">'+I('i-check')+'Meta do dia batida</span>':'<span class="note mono" style="font-size:11.5px">faltam '+(META-min)+' min</span>';
+ const big='<span class="big">'+min+'<span>/ '+META+' min</span></span>';
+ const goal=desk?'<div class="card goald">'+big+bar+right+'</div>'
+  :'<div class="card goalc"><div class="row between">'+big+right+'</div><div style="margin-top:12px">'+bar.replace('class="gbar"','class="gbar" style="margin:0"')+'</div></div>';
+ const heroH=hero==='cont'
+  ?'<div class="slabel">Continuar</div><div class="hero-c"><div><div class="k">#001 · Praticando · 23 escutas</div><h3>Oliver Grant</h3></div><div class="pl"><span class="meta">0:36 · 20 frases</span><button class="go">'+I('i-play')+'Praticar</button></div></div>'
+  :'<div class="slabel">Começar</div><div class="hero-c"><div><div class="k">#003 · Desvendando · 0 escutas</div><h3>Jack and Nora</h3></div><div class="pl"><span class="meta">0:52 · 14 frases</span><button class="go">'+I('i-play')+'Desvendar</button></div></div>';
+ const row=(n,t,c,l,e,a)=>'<div class="mrow"><span class="num">'+n+'</span><div class="grow"><h4>'+t+'</h4><span class="rowm"><span class="badge '+c+'">'+l+'</span><span class="mono esc">'+e+'</span></span></div><button class="circ" aria-label="'+a+'" title="'+a+'">'+I('i-play')+'</button></div>';
+ const othersH=others?'<div class="slabel">Outros em andamento</div><div class="mini-l">'+row('002','Kate from Leeds','p-des','Desvendando','2 escutas','Desvendar')+row('009','Your friend Carl','p-dom','Dominando','41 escutas','Dominar')+(desk?row('004','My uncle’s cats','p-pra','Praticando','9 escutas','Praticar'):'')+'</div>':'';
+ const revH=review?'<div class="slabel">Revisar ouvindo</div><div class="pl-card'+(playing?' on':'')+'"><div class="pl-art"></div><div style="flex:1"><b style="font:500 16px var(--font-read)">Concluídos</b><div class="note mono" style="font-size:11.5px">10 textos · 7 min · embaralhado</div></div><button class="circ'+(playing?' on':'')+'" aria-label="'+(playing?'Pausar':'Tocar os concluídos')+'" title="'+(playing?'Pausar':'Tocar')+'">'+I(playing?'i-pause':'i-play')+'</button></div>':'';
+ const empty='<div class="card empty"><b>Cadastre seu primeiro texto</b><button class="btn btn-primary">'+I('i-plus')+'Novo texto</button></div>';
+ const errH='<div class="card empty"><b>Não foi possível carregar</b><p class="note">Confira a conexão e tente de novo.</p><button class="btn btn-outline btn-sm">Tentar de novo</button></div>';
+ const sk=desk
+  ?'<div class="sk" style="height:84px" aria-hidden="true"></div><div class="hcols"><div><div class="slabel"><span class="skl" style="display:block;width:90px"></span></div><div class="sk" style="height:150px"></div><div class="slabel"><span class="skl" style="display:block;width:120px"></span></div><div class="sk" style="height:76px"></div></div><div><div class="slabel"><span class="skl" style="display:block;width:150px"></span></div><div class="mini-l"><div class="sk" style="height:62px"></div><div class="sk" style="height:62px"></div><div class="sk" style="height:62px"></div></div></div></div>'
+  :'<div class="sk" style="height:84px"></div><div class="slabel"><span class="skl" style="display:block;width:90px"></span></div><div class="sk" style="height:130px"></div><div class="mini-l" style="margin-top:8px"><div class="sk" style="height:60px"></div><div class="sk" style="height:60px"></div></div><div class="slabel"><span class="skl" style="display:block;width:120px"></span></div><div class="sk" style="height:76px"></div>';
+ const stale='<div class="hnotice" role="alert"><span>Não foi possível carregar</span><button class="btn btn-outline btn-sm">Tentar de novo</button></div>';
+ const head='<div class="date">Quarta · 9 de dezembro</div><h1 class="t-page">Hoje</h1>';
+ let main;
+ if(st==='load')main='<div role="status" aria-busy="true" aria-label="Carregando">'+sk+'</div>';
+ else if(st==='err')main=errH;
+ else if(st==='empty')main=goal+'<div style="margin-top:20px">'+empty+'</div>';
+ else{
+  const mid=desk?'<div class="hcols"><div>'+heroH+revH+'</div><div>'+othersH+'</div></div>':heroH+(others?'<div class="mini-l" style="margin-top:8px">'+othersH.replace(/^<div class="slabel">[^<]*<\/div><div class="mini-l">/,'').replace(/<\/div>$/,'')+'</div>':'')+revH;
+  main=(st==='stale'?stale:'')+goal+mid;
+ }
+ const mini='<div class="mplayer"><div class="t"><b>Welcome to the Blue Lake Inn</b><small>Playlist · 3/10 · Concluídos</small></div><button class="btn btn-ghost btn-icon" aria-label="Pausar"><svg class="i" style="fill:currentColor"><use href="#i-pause"/></svg></button></div>';
+ if(desk){
+  const sp=playing?'<div class="sp" role="region" aria-label="Player"><div class="hd"><div class="t"><b>Welcome to the Blue Lake Inn</b><small>Playlist · 3/10 · Concluídos</small></div><button class="btn btn-ghost btn-icon x" aria-label="Fechar o player">'+I('i-x')+'</button></div><div class="cc"><button class="btn btn-ghost btn-icon" aria-label="Voltar 5 segundos"><span style="font:600 12px var(--font-code)">−5</span></button><button class="btn btn-ghost btn-icon" aria-label="Pausar">'+I('i-pause')+'</button><button class="btn btn-ghost btn-icon" aria-label="Avançar 5 segundos"><span style="font:600 12px var(--font-code)">+5</span></button></div></div>':'<span></span>';
+  el.innerHTML='<nav class="side-nav"><div class="brand"><span>Texto em <em>Áudio</em></span><button class="tog" aria-label="Recolher menu">'+I('i-panel')+'</button></div><a class="on" title="Hoje">'+I('i-home')+'<span>Hoje</span></a><a title="Textos">'+I('i-book')+'<span>Textos</span></a><a title="Ouvir">'+I('i-head')+'<span>Ouvir</span></a><a title="Ajustes">'+I('i-sliders')+'<span>Ajustes</span></a>'+sp+'</nav><main class="hmain">'+head+main+'</main>';
+ }else{
+  el.innerHTML='<div class="sbar"><span>9:41</span><span>●●●</span></div><div class="scroll">'+head+main+'</div>'+(playing?mini:'')+'<nav class="bnav"><a class="on">'+I('i-home')+'Hoje</a><a>'+I('i-book')+'Textos</a><a>'+I('i-head')+'Ouvir</a><a>'+I('i-sliders')+'Ajustes</a></nav>';
+ }
+});
+})();
+</script>
 </div>
 
 <!-- ================= ENTREGA 1.7 · PRATICAR ================= -->
