@@ -26,7 +26,7 @@ Situação: spec e protótipo aprovados em 17/12/2026. T00 aguarda a revisão do
   · feito quando: o banco devolve minutos do dia (todos os modos, ontem fora, virada pelo `started_at`), meta e fuso de Ajustes,
   destaque, outros, itens da revisão; só dados do dono; `pnpm lint` (`check-server-fns`) aceita a função · prova: `server/today/today.db.test.ts`,
   `features/today/today.server.db.test.ts`, `server/texts/texts.db.test.ts` (C-01, C-02, C-04, C-05 dados) · design 2.1, 2.2, 3.2
-- [ ] **T03** Extrações compartilhadas, sem mudar comportamento: `shared/lib/labels.ts` (`numberLabel`, `textsLabel`, `totalLabel`,
+- [x] **T03** Extrações compartilhadas, sem mudar comportamento: `shared/lib/labels.ts` (`numberLabel`, `textsLabel`, `totalLabel`,
   `listensLabel`, `sentencesLabel`), `shared/components/mode-link.tsx`, `shared/components/progress-bar.tsx` (as duas cópias passam
   a usá-lo), `MODE_LABEL` em `shared/lib/phases.ts`, `useOnStudySessionDelivered` em `shared/listen/use-listen-queue.ts`.
   · feito quando: nenhum teste existente muda além de caminho de import; o hook novo e o `ProgressBar` têm teste próprio; o

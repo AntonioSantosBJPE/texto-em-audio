@@ -2,11 +2,11 @@ import { ArrowDown, ArrowUp, GripVertical, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { PlayableText } from '@/domain/playlist';
 import { formatDuration } from '@/shared/lib/format-duration';
+import { numberLabel } from '@/shared/lib/labels';
 import { PHASE_INFO } from '@/shared/lib/phases';
 import { cn } from '@/shared/lib/utils';
 import { Badge } from '@/shared/ui/badge';
 import { Kbd } from '@/shared/ui/kbd';
-import { numberLabel } from './labels';
 
 export const REORDER_HINT = 'Desligue Embaralhar para reordenar';
 

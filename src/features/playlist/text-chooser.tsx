@@ -1,7 +1,7 @@
 import type { PlayableText } from '@/domain/playlist';
+import { numberLabel } from '@/shared/lib/labels';
 import { PHASE_INFO } from '@/shared/lib/phases';
 import { Badge } from '@/shared/ui/badge';
-import { numberLabel } from './labels';
 
 // "Escolher textos": todos os textos tocáveis com uma caixa cada. O número é a identidade (estável na conta, curto na URL).
 export function TextChooser({

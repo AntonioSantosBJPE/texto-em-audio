@@ -17,8 +17,6 @@ import { type CardActions, cardLinkId, TextCard } from './text-card';
 import { useListState } from './use-list-state';
 import { useTextActions } from './use-text-actions';
 
-export { sentencesLabel } from './text-card';
-
 export const TITLE_ID = 'texts-title';
 
 export function countLabel(total: number, done: number): string {

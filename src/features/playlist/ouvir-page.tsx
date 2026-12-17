@@ -6,12 +6,13 @@ import { phaseCounts, quickLists, summarize, tagCounts } from '@/domain/playlist
 import { usePlayer, usePlayerState } from '@/shared/audio/use-player';
 import { LoadFailure } from '@/shared/components/load-failure';
 import { SkeletonBlock, SkeletonStatus } from '@/shared/components/skeleton';
+import { textsLabel, totalLabel } from '@/shared/lib/labels';
 import { useIsPhone } from '@/shared/lib/use-phone';
 import { cn } from '@/shared/lib/utils';
 import { useOnListenDelivered } from '@/shared/listen/use-listen-queue';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { CriterionPicker, PlayOptions } from './criterion-picker';
-import { criterionLabel, textsLabel, totalLabel } from './labels';
+import { criterionLabel } from './labels';
 import { NowPlaying } from './now-playing';
 import { PlayingView } from './playing-view';
 import { playableTextsQueryOptions, playlistKeys } from './queries';

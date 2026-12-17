@@ -4,6 +4,7 @@ import { memo, useId } from 'react';
 import type { TextSummary } from '@/domain/texts';
 import { PhaseBars } from '@/shared/components/phase-bars';
 import { FROM_LIST_STATE } from '@/shared/lib/history-state';
+import { listensLabel, sentencesLabel } from '@/shared/lib/labels';
 import { PHASE_INFO } from '@/shared/lib/phases';
 import { useListenCount, useStudyQueueState } from '@/shared/listen/use-listen-queue';
 import { Badge } from '@/shared/ui/badge';
@@ -17,15 +18,6 @@ const INCOMPLETE_LABEL = {
   audio: 'Incompleto · falta áudio',
   marking: 'Incompleto · falta marcação',
 } as const;
-
-export function sentencesLabel(count: number): string {
-  if (count === 0) return 'sem frases';
-  return count === 1 ? '1 frase' : `${count} frases`;
-}
-
-export function listensLabel(count: number): string {
-  return count === 1 ? '1 escuta' : `${count} escutas`;
-}
 
 export type CardActions = {
   archive: (text: TextSummary) => void;
