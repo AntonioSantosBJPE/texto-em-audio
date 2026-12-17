@@ -14,7 +14,9 @@ const readNonce = createIsomorphicFn()
 export function getRouter() {
   const nonce = readNonce();
   // Um QueryClient por requisição no servidor: em módulo, o cache vazaria dados entre usuários.
-  const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
+  // `networkMode: 'always'`: sem isso, com `navigator.onLine` falso o Query pausa a consulta e a tela fica no esqueleto
+  // para sempre; as telas têm estado de falha e "Tentar de novo". As mutações e as filas do aparelho cuidam da rede.
+  const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, networkMode: 'always' } } });
   const router = createRouter({
     routeTree,
     scrollRestoration: true,
