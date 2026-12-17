@@ -75,6 +75,12 @@ Adiado na 1.2 para começar simples. Sem ordem nem porte; cada item vira entrega
 - Mostrar no cartão a frase encontrada pela busca.
 - Paginação, se a lista passar de algumas centenas de textos.
 
+## Defeitos conhecidos
+
+- Falha da sessão ao trocar de tela (ex.: ir para Textos com o servidor fora) mostra "Não foi possível carregar a página"
+  sem o menu lateral nem a barra inferior; a falha deveria ficar dentro da casca. Visto no percurso da 1.11 (17/12/2026),
+  anterior a ela.
+
 ## Pendências de fora
 
 - ~~Repositório no GitHub~~: criado público em 09/12/2026 (sem conteúdo de terceiros nem dado pessoal).

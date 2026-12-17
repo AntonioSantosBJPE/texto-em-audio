@@ -22,6 +22,10 @@ O porquê está em `arquitetura.md` §1 (Testes) e §7 (Verificação).
 - Não pule (`skip`, `only`) nem afrouxe asserção para o gate passar.
 - Teste de corrida (clique duplo, resposta atrasada, duas abas, trava) deixa a primeira chamada pendente até a
   segunda acontecer. Confirme por mutação: tire a proteção, veja o teste cair, desfaça. O relatório diz qual foi.
+- Tela com estado de falha de leitura tem um e2e com a rede toda fora (`context.setOffline(true)`), além da rota
+  abortada: sem rede de verdade o Query pausava a consulta e a tela ficava no esqueleto para sempre (lições 1.2 e 1.11).
+  Abra a tela antes (os arquivos vêm do cache) e deixe a chamada da sessão responder antes de a rede cair; modelo em
+  `e2e/hoje-falha.e2e.ts`. O `pnpm lint` cobra isso em todo `*-falha.e2e.ts` (`scripts/check-offline-e2e.ts`).
 - Erro que aparece uma vez (teste instável, erro no console, espera extra para passar) é reproduzido e explicado
   antes de mexer no teste. Guarde a saída; se não reproduzir, relate, não contorne.
 - Nenhum teste depende da duração de uma animação ou transição. Depois de cada ação, afirme o estado esperado (o diálogo

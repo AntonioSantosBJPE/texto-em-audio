@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { login } from './support/auth';
 import { resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
+import { goOfflineOnTextRead } from './support/offline';
 import { createSecondUser, removeSecondUser, SECOND_USER } from './support/second-user';
 import { makeText, patchText } from './support/study';
 
@@ -46,6 +47,41 @@ test.describe('C-20: o texto falhando e demorando', () => {
     await page.unroute('**/_serverFn/**');
     await page.getByRole('button', { name: 'Tentar de novo' }).click();
     await expect(page.getByRole('heading', { name: 'Texto que falha', level: 1 })).toBeVisible();
+    await expect(page.getByText('Não foi possível carregar o texto')).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`/textos/${id}$`));
+  });
+
+  // Rede realmente fora (`navigator.onLine` falso): sem `networkMode: 'always'` o Query pausa a leitura e a tela fica
+  // no esqueleto, sem aviso nem botão. Rota abortada não prova isso.
+  test('sem rede de verdade ao abrir: aviso com "Tentar de novo" em vez do esqueleto eterno', async ({
+    page,
+    context,
+    consoleGuard,
+  }) => {
+    consoleGuard.allow(FAILED);
+    await login(page);
+    const { id } = await makeText(page, 'Texto sem rede');
+    // Abre o texto uma vez antes: os arquivos da tela vêm do cache; sem eles, offline, o navegador recarrega a página.
+    await page.goto(`/textos/${id}`);
+    await expect(page.getByRole('heading', { name: 'Texto sem rede', level: 1 })).toBeVisible();
+    await page
+      .getByRole('navigation', { name: 'Menu lateral' })
+      .getByRole('link', { name: 'Textos', exact: true })
+      .click();
+    await expect(page.getByRole('link', { name: 'Texto sem rede' })).toBeVisible();
+
+    // A rede cai quando a tela pede o texto, depois da sessão (beforeLoad): a consulta nasce com o navegador offline.
+    await goOfflineOnTextRead(page, context, id);
+    await page.getByRole('link', { name: 'Texto sem rede' }).click();
+    await expect(page.getByText('Não foi possível carregar o texto')).toBeVisible();
+    await expect(page.getByRole('alert')).toContainText('Confira a conexão e tente de novo.');
+    await expect(page.getByRole('status', { name: 'Carregando o texto' })).toHaveCount(0);
+    await expect(page.getByRole('main').getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
+
+    await context.setOffline(false);
+    await page.unroute('**/_serverFn/**');
+    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(page.getByRole('heading', { name: 'Texto sem rede', level: 1 })).toBeVisible();
     await expect(page.getByText('Não foi possível carregar o texto')).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`/textos/${id}$`));
   });

@@ -30,7 +30,10 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
   falso) o TanStack Query pausava a consulta: o loader ficava no esqueleto para sempre e a faixa de falha nunca aparecia.
   O verificador achou; corrigido com `networkMode: 'always'` nas consultas e e2e com `context.setOffline(true)`.
 - **Mudar:** falha de rede se prova com a rede toda fora (`setOffline`), além da rota abortada. Segunda ocorrência (ver 1.2,
-  "testar também a rede toda fora"): candidata a regra em `.claude/rules/testing.md`, a propor ao dono.
+  "testar também a rede toda fora"): virou regra em `.claude/rules/testing.md` e no lint com o ok do dono (2026-12-17).
+  Prova: `git show 8e9cb3d:e2e/hoje-falha.e2e.ts > <tmp>/hoje-falha.e2e.ts && node scripts/check-offline-e2e.ts <tmp>/hoje-falha.e2e.ts`
+  reprova (exit 1, "falta um teste com a rede toda fora"); `node scripts/check-offline-e2e.ts e2e/hoje-falha.e2e.ts`
+  aprova (exit 0).
 
 ### 2026-12-16 · 1.9 · O design dobrou duas frases da arquitetura e só uma foi ao dono
 

@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit",
     "gate": "node scripts/gate.ts",
     "gate:all": "node scripts/gate.ts --all",
-    "lint": "biome check --error-on-warnings && node scripts/check-migrations.ts && node scripts/check-server-fns.ts && node scripts/check-inline-style.ts",
+    "lint": "biome check --error-on-warnings && node scripts/check-migrations.ts && node scripts/check-server-fns.ts && node scripts/check-inline-style.ts && node scripts/check-offline-e2e.ts",
     "format": "biome check --write",
     "captures": "node --import ./scripts/register-resolver.mjs scripts/captures.ts",
     "e2e": "playwright test",
