@@ -3,11 +3,10 @@ import { Play } from 'lucide-react';
 import { modeOf, type TodayOther } from '@/domain/today';
 import { ModeLink } from '@/shared/components/mode-link';
 import { SectionLabel } from '@/shared/components/section-label';
+import { NO_ORIGIN } from '@/shared/lib/history-state';
 import { listensLabel, numberLabel } from '@/shared/lib/labels';
 import { MODE_LABEL, PHASE_INFO } from '@/shared/lib/phases';
 import { Badge } from '@/shared/ui/badge';
-
-const NO_ORIGIN = {};
 
 // D7: até 4 textos em andamento. A linha abre o Detalhe (o título estica o link); o círculo abre o modo da fase, por cima.
 export function OthersList({ others }: { others: readonly TodayOther[] }) {

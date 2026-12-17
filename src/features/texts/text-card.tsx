@@ -4,7 +4,7 @@ import { memo, useId } from 'react';
 import type { TextSummary } from '@/domain/texts';
 import { PhaseBars } from '@/shared/components/phase-bars';
 import { FROM_LIST_STATE } from '@/shared/lib/history-state';
-import { listensLabel, sentencesLabel } from '@/shared/lib/labels';
+import { listensLabel, numberLabel, sentencesLabel } from '@/shared/lib/labels';
 import { PHASE_INFO } from '@/shared/lib/phases';
 import { useListenCount, useStudyQueueState } from '@/shared/listen/use-listen-queue';
 import { Badge } from '@/shared/ui/badge';
@@ -113,7 +113,7 @@ export const TextCard = memo(function TextCard({
   return (
     <li className="relative grid grid-cols-[30px_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-1.5 rounded-xl border border-border bg-card p-3 transition-colors hover:border-foreground/30 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-ring desk:grid-cols-[34px_minmax(0,1fr)_auto] desk:gap-x-3 desk:rounded-[14px] desk:px-4 desk:py-3.5">
       <span className="pt-[3px] font-mono text-xs font-semibold text-muted-foreground desk:pt-[5px] desk:text-[15px]">
-        {String(text.number).padStart(3, '0')}
+        {numberLabel(text.number)}
       </span>
       <h2 className="m-0 min-w-0 font-read [overflow-wrap:anywhere] text-[17px] leading-[1.2] font-medium desk:pt-[3px] desk:text-[19px] desk:leading-[1.25]">
         <Link

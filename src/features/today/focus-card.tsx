@@ -2,10 +2,9 @@ import { modeOf, type TodayText } from '@/domain/today';
 import { ModeLink } from '@/shared/components/mode-link';
 import { SectionLabel } from '@/shared/components/section-label';
 import { formatDuration } from '@/shared/lib/format-duration';
+import { NO_ORIGIN } from '@/shared/lib/history-state';
 import { listensLabel, numberLabel, sentencesLabel } from '@/shared/lib/labels';
 import { MODE_LABEL, PHASE_INFO } from '@/shared/lib/phases';
-
-const NO_ORIGIN = {};
 
 // "Continuar" (o estudado mais recentemente) ou "Começar" (nenhum estudado ainda), com o botão do modo da fase (D5, D6).
 export function FocusCard({ kind, text }: { kind: 'continue' | 'start'; text: TodayText }) {

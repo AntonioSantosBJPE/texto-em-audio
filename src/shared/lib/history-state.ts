@@ -21,5 +21,8 @@ const hopsOf = (state: unknown): number =>
 export const originState = (state: unknown): { fromList?: boolean; listHops?: number } =>
   cameFromList(state) ? { fromList: true, listHops: hopsOf(state) + 1 } : {};
 
+// Sem origem: links que não vêm do Detalhe nem da lista (a Hoje). Referência estável.
+export const NO_ORIGIN: ReturnType<typeof originState> = {};
+
 // Quantas entradas voltar para chegar à lista.
 export const entriesToList = (state: unknown): number => hopsOf(state) + 1;
