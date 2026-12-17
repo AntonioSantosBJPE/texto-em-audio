@@ -8,6 +8,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { render } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import type { TodayData, TodayOther, TodayText } from '@/domain/today';
 
 // A Hoje montada pela rota de verdade (loader, esqueleto e erro) num roteador de teste. O módulo que importa este precisa
@@ -57,9 +58,18 @@ const DESTINATIONS = [
 
 export async function renderToday(
   queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } }),
+  // Peças do casco que a Hoje não desenha (o mini-player), ao lado da tela.
+  extra: ReactNode = null,
 ) {
   const { Route } = await import('@/routes/_authed/index');
-  const root = createRootRoute({ component: Outlet });
+  const root = createRootRoute({
+    component: () => (
+      <>
+        <Outlet />
+        {extra}
+      </>
+    ),
+  });
   const today = createRoute({ ...(Route.options as object), getParentRoute: () => root, path: '/' } as never);
   const router = createRouter({
     routeTree: root.addChildren([

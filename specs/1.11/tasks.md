@@ -39,7 +39,7 @@ Situação: spec e protótipo aprovados em 17/12/2026. T00 aguarda a revisão do
   · feito quando: os estados do protótipo (normal, vazio, sem estudo, meta batida, sem concluídos, carregando, falha e falha ao
   atualizar com o conteúdo mantido) aparecem certos; axe sem violação; a resposta velha não sobrescreve a nova · prova:
   `today-page.dom.test.tsx` (C-01, C-02, C-03, C-04, C-07, C-08 na tela), `pages.dom.test.tsx` ajustado · design 3.6, 3.8, 3.9, 4
-- [ ] **T05** Revisar ouvindo: `use-review-playback.ts` e `review-card.tsx`: tocar a fila embaralhada pela `planPlaylist`, pausar
+- [x] **T05** Revisar ouvindo: `use-review-playback.ts` e `review-card.tsx`: tocar a fila embaralhada pela `planPlaylist`, pausar
   e retomar, "ligada" pelo `origin`, `prepare` da primeira faixa, link para Ouvir pelo `ouvirSearchParams`.
   · feito quando: tocar não sai da Hoje, o botão vira Pausar, o mini-player aparece, o cartão abre Ouvir com `?fases=concluido`, sem
   concluídos tocáveis o cartão some · prova: `use-review-playback.dom.test.tsx`, `today-page.dom.test.tsx` (C-05) · design 3.4
