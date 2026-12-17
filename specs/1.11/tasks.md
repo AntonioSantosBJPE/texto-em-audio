@@ -52,7 +52,7 @@ Situação: spec e protótipo aprovados em 17/12/2026. T00 aguarda a revisão do
   `.claude/rules/testing.md`, mais `hoje-*` nas linhas de player, Ouvir, tempo de estudo e casca que a Hoje toca.
   · feito quando: C-01 a C-07 e a parte de teclado e axe do C-09 provados no navegador, sem espera fixa de animação; a sessão
   semeada não depende da hora do dia · prova: os cinco e2e, mais os arquivos da tabela das áreas tocadas na T03 · design 5
-- [ ] **T08** Capturas e comparação: passos novos em `scripts/captures.ts` para os estados (sem textos, sem estudo, meta batida,
+- [x] **T08** Capturas e comparação: passos novos em `scripts/captures.ts` para os estados (sem textos, sem estudo, meta batida,
   sem concluídos, revisão tocando, carregando, falha e falha ao atualizar); capturas do build em 1280 e 390 px, claro e escuro,
   comparadas com o protótipo. Quem gera abre cada imagem e diz o que ela mostra (lição da 1.8).
   · feito quando: cada captura mostra o estado que o nome diz e bate com o protótipo; sem erro de console · prova: `pnpm captures`

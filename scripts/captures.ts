@@ -30,6 +30,9 @@ type Target = {
   // página; `+~espaco:1500` aperta o espaço e espera esse tempo (em ms); `+~linha:2` abre o ajuste fino da 2ª frase da lista.
   // Ajustes (1.9): `+~aparelho:America/Manaus` faz o navegador dizer que o fuso do aparelho é esse (mostra o atalho "Usar o do
   // aparelho"); `+~abrir:Fuso horário` abre o seletor (combobox) com esse nome.
+  // Hoje (1.11): `+~hoje:normal|sem-textos|sem-estudo|meta-batida|meta-batida-sem-estudo|sem-concluidos` monta esse estado no banco
+  // (desfeito ao fim da captura) e recarrega; `+~hoje-lento` e `+~hoje-falha` abrem a Hoje pelo link do menu com a leitura dela
+  // presa ou derrubada (a sessão do `beforeLoad` passa); `+~hoje-atualizar-falha` derruba a releitura de uma Hoje já aberta.
   // Um passo de link ou botão que só existe em alguns tamanhos leva `?` na frente: `+?/Ajustes`, `+?Voltar`.
   steps?: string[];
 };
@@ -179,6 +182,190 @@ async function restoreAudio() {
   }
 }
 
+// Estados da Hoje (1.11): o seed não tem texto concluído nem meta batida, então o passo monta o estado no banco e guarda o
+// que mexeu; `restoreToday` devolve tudo ao fim da captura.
+type TodaySnapshot = {
+  listen: unknown;
+  studySession: unknown;
+  phaseChange: unknown;
+  texts: { id: string; phase: string; archived_at: string | null }[];
+};
+let todaySnapshot: TodaySnapshot | undefined;
+
+async function withDb<T>(run: (client: Client, userId: string) => Promise<T>): Promise<T> {
+  const client = new Client({ connectionString: withDatabase(testDatabaseUrl(), E2E_DB_NAME) });
+  await client.connect();
+  try {
+    const user = await client.query('select id from "user" where email = $1', [E2E_USER.email]);
+    return await run(client, user.rows[0].id);
+  } finally {
+    await client.end();
+  }
+}
+
+async function restoreToday() {
+  const saved = todaySnapshot;
+  if (saved === undefined) return;
+  todaySnapshot = undefined;
+  await withDb(async (client, userId) => {
+    for (const [table, rows] of [
+      ['listen', saved.listen],
+      ['study_session', saved.studySession],
+      ['phase_change', saved.phaseChange],
+    ] as const) {
+      // biome-ignore lint/performance/noAwaitInLoops: três tabelas, em sequência
+      await client.query(`delete from ${table} where user_id = $1`, [userId]);
+      await client.query(`insert into ${table} select * from json_populate_recordset(null::${table}, $1::json)`, [
+        JSON.stringify(rows),
+      ]);
+    }
+    for (const text of saved.texts) {
+      // biome-ignore lint/performance/noAwaitInLoops: poucas linhas, em sequência
+      await client.query('update text set phase = $2, archived_at = $3 where id = $1', [
+        text.id,
+        text.phase,
+        text.archived_at,
+      ]);
+    }
+  });
+}
+
+type TodayPreset = { minutes: number; sessionOn: string; setup: (api: TodayApi) => Promise<void> };
+type TodayApi = {
+  phase: (title: string, phase: string, archived?: boolean) => Promise<void>;
+  listen: (title: string, minutesAgo: number) => Promise<void>;
+  clear: () => Promise<void>;
+  archiveAll: () => Promise<void>;
+  allNew: () => Promise<void>;
+};
+
+const TODAY_PRESETS: Record<string, TodayPreset> = {
+  // Concluídos com áudio (a revisão), um em destaque e outros em andamento; 14 min.
+  normal: {
+    minutes: 14,
+    sessionOn: 'The Lost Key',
+    setup: async (api) => {
+      await api.phase('The Lost Key', 'done');
+      await api.phase('The Corner Bakery', 'done');
+      await api.phase('The Night Market', 'unraveling');
+      await api.phase('A Quiet Harbor', 'mastering', false);
+      await api.listen('A Rainy Saturday', 3);
+      await api.listen('The Night Market', 60);
+      await api.listen('A Quiet Harbor', 90);
+    },
+  },
+  'meta-batida': {
+    minutes: 23,
+    sessionOn: 'The Lost Key',
+    setup: (api) => TODAY_PRESETS.normal?.setup(api) ?? Promise.resolve(),
+  },
+  'sem-textos': { minutes: 0, sessionOn: '', setup: (api) => api.archiveAll() },
+  'sem-estudo': {
+    minutes: 0,
+    sessionOn: '',
+    setup: async (api) => {
+      await api.clear();
+      await api.allNew();
+    },
+  },
+  // Meta batida com textos sem estudo: os minutos ficam numa sessão do texto arquivado, que não disputa o destaque.
+  'meta-batida-sem-estudo': {
+    minutes: 23,
+    sessionOn: 'A Quiet Harbor',
+    setup: async (api) => {
+      await api.clear();
+      await api.allNew();
+    },
+  },
+  // O seed como está (nenhum concluído), com a Rainy no destaque e 14 min numa sessão do arquivado.
+  'sem-concluidos': {
+    minutes: 14,
+    sessionOn: 'A Quiet Harbor',
+    setup: (api) => api.listen('A Rainy Saturday', 3),
+  },
+};
+
+async function setupToday(name: string) {
+  const preset = TODAY_PRESETS[name];
+  if (preset === undefined) fail(`Estado da Hoje desconhecido: ${name}`);
+  await withDb(async (client, userId) => {
+    const all = async (table: string) =>
+      (
+        await client.query(`select coalesce(json_agg(t), '[]'::json) as rows from ${table} t where user_id = $1`, [
+          userId,
+        ])
+      ).rows[0].rows;
+    todaySnapshot = {
+      listen: await all('listen'),
+      studySession: await all('study_session'),
+      phaseChange: await all('phase_change'),
+      texts: (await client.query('select id, phase, archived_at from text where user_id = $1', [userId])).rows,
+    };
+    const api: TodayApi = {
+      phase: async (title, phase, archived) => {
+        await client.query(
+          `update text set phase = $3, archived_at = case when $4::boolean is null then archived_at when $4 then now() else null end
+           where user_id = $1 and title = $2`,
+          [userId, title, phase, archived ?? null],
+        );
+      },
+      listen: async (title, minutesAgo) => {
+        await client.query(
+          `insert into listen (id, user_id, text_id, variant_id, phase, source, listened_at)
+           select gen_random_uuid(), t.user_id, t.id, (select id from text_variant where text_id = t.id order by position limit 1),
+             t.phase, 'study', now() - make_interval(mins => $3)
+           from text t where t.user_id = $1 and t.title = $2`,
+          [userId, title, minutesAgo],
+        );
+      },
+      clear: async () => {
+        await client.query('delete from listen where user_id = $1', [userId]);
+        await client.query('delete from study_session where user_id = $1', [userId]);
+        await client.query('delete from phase_change where user_id = $1', [userId]);
+      },
+      archiveAll: async () => {
+        await client.query('update text set archived_at = now() where user_id = $1 and archived_at is null', [userId]);
+      },
+      allNew: async () => {
+        await client.query("update text set phase = 'new' where user_id = $1", [userId]);
+      },
+    };
+    await preset.setup(api);
+    if (preset.minutes > 0) {
+      // Começa 1 s depois do início do dia no fuso da conta: conta hoje a qualquer hora (como o apoio dos e2e).
+      await client.query(
+        `insert into study_session (id, user_id, text_id, variant_id, mode, started_at, ended_at, active_seconds)
+         select gen_random_uuid(), t.user_id, t.id, (select id from text_variant where text_id = t.id order by position limit 1),
+           'practice', d.start + interval '1 second', d.start + interval '1 second' + make_interval(secs => $3), $3
+         from text t,
+           lateral (select (date_trunc('day', now() at time zone z.tz) at time zone z.tz) as start
+                    from (select coalesce((select timezone from user_settings where user_id = $1), 'America/Recife') as tz) z) d
+         where t.user_id = $1 and t.title = $2`,
+        [userId, preset.sessionOn, preset.minutes * 60 + 20],
+      );
+    }
+  });
+}
+
+// Abre a Hoje pelo link do menu (o loader roda no navegador): a primeira chamada ao servidor é a da sessão e passa; a seguinte
+// é a da Hoje, que `hold` segura ou derruba.
+async function openTodayHeld(page: Page, hold: 'lento' | 'falha') {
+  let calls = 0;
+  await page.route(
+    (url) => url.pathname.startsWith('/_serverFn/'),
+    async (route) => {
+      calls += 1;
+      if (calls === 1) return route.continue().catch(() => undefined);
+      if (hold === 'falha') return route.abort('failed').catch(() => undefined);
+      await new Promise((resolve) => setTimeout(resolve, 20_000));
+      await route.continue().catch(() => undefined);
+    },
+  );
+  await page.getByRole('link', { name: 'Hoje', exact: true }).locator('visible=true').first().click();
+  // O esqueleto só aparece depois de 1 s de espera da rota (`pendingMs`).
+  await page.waitForTimeout(2500);
+}
+
 async function runStep(page: Page, step: string, location: string) {
   if (step === '~lento') {
     await page.route(
@@ -188,6 +375,26 @@ async function runStep(page: Page, step: string, location: string) {
         await route.continue().catch(() => undefined);
       },
     );
+    return;
+  }
+  if (step.startsWith('~hoje:')) {
+    await setupToday(step.slice('~hoje:'.length));
+    await page.reload();
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(1200);
+    return;
+  }
+  if (step === '~hoje-lento' || step === '~hoje-falha') {
+    await openTodayHeld(page, step === '~hoje-lento' ? 'lento' : 'falha');
+    return;
+  }
+  if (step === '~hoje-atualizar-falha') {
+    await page.route(
+      (url) => url.pathname.startsWith('/_serverFn/'),
+      (route) => route.abort('failed'),
+    );
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));
+    await page.waitForTimeout(1200);
     return;
   }
   if (step === '~recarregar') {
@@ -334,6 +541,11 @@ async function capture(browser: Browser, targets: Target[], outDir: string): Pro
         for (const target of targets) {
           // biome-ignore lint/performance/noAwaitInLoops: capturas em sequência
           const page = await context.newPage();
+          const problems: string[] = [];
+          page.on('console', (message) => {
+            if (message.type() === 'error') problems.push(message.text());
+          });
+          page.on('pageerror', (error) => problems.push(error.message));
           await page.goto(target.route ? `${E2E_ORIGIN}${target.location}` : target.location);
           await page.evaluate(() => document.fonts.ready);
           if (target.click !== undefined) {
@@ -348,9 +560,12 @@ async function capture(browser: Browser, targets: Target[], outDir: string): Pro
           if (target.selector === undefined) await page.screenshot({ path: file, fullPage: true });
           else await page.locator(target.selector).first().screenshot({ path: file });
           files.push(file);
+          // Falha provocada de propósito (`~hoje-falha` e afins) também aparece aqui: quem lê confere se era a esperada.
+          for (const problem of problems) process.stderr.write(`console (${basename(file)}): ${problem}\n`);
           await page.close();
           await restoreAudio();
           await restoreTimings();
+          await restoreToday();
         }
       } finally {
         await context.close();
