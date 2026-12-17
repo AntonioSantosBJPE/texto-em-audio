@@ -45,7 +45,7 @@ export function ReviewCard({ review }: { review: NonNullable<TodayData['review']
           aria-label={playing ? 'Pausar a revisão' : 'Tocar a revisão'}
           onClick={toggle}
           className={cn(
-            'relative z-10 grid size-[34px] shrink-0 cursor-pointer place-items-center rounded-full border border-border outline-none after:absolute after:-inset-[5px] after:content-[""] hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+            'relative z-10 grid size-[34px] shrink-0 cursor-pointer place-items-center rounded-full border border-border outline-none after:absolute after:-inset-[5px] after:content-[""] hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring',
             playing && 'border-foreground bg-foreground text-background hover:bg-foreground',
           )}
         >

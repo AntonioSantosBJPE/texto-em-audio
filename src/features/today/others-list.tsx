@@ -45,7 +45,7 @@ export function OthersList({ others }: { others: readonly TodayOther[] }) {
                 textId={text.textId}
                 variante={undefined}
                 origin={NO_ORIGIN}
-                className="relative z-10 grid size-[34px] shrink-0 place-items-center rounded-full border border-border text-foreground outline-none after:absolute after:-inset-[5px] after:content-[''] hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="relative z-10 grid size-[34px] shrink-0 place-items-center rounded-full border border-border text-foreground outline-none after:absolute after:-inset-[5px] after:content-[''] hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <Play aria-hidden className="size-3.5 fill-current" />
                 <span className="sr-only">
