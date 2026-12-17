@@ -10,6 +10,7 @@ import { OthersList } from './others-list';
 import { todayQueryOptions } from './queries';
 import { ReviewCard } from './review-card';
 import { StaleNotice } from './stale-notice';
+import { useRefreshToday } from './use-refresh-today';
 
 // Sem nenhum texto não arquivado: a meta continua visível, e o convite para cadastrar o primeiro.
 function FirstText() {
@@ -26,6 +27,7 @@ function FirstText() {
 
 export function TodayPage() {
   const { data, isRefetchError, isFetching, refetch } = useSuspenseQuery(todayQueryOptions());
+  useRefreshToday();
   return (
     <div>
       <p className="m-0 font-mono text-[11.5px] font-medium tracking-[0.05em] text-muted-foreground uppercase">

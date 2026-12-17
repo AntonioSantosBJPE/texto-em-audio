@@ -43,7 +43,7 @@ Situação: spec e protótipo aprovados em 17/12/2026. T00 aguarda a revisão do
   e retomar, "ligada" pelo `origin`, `prepare` da primeira faixa, link para Ouvir pelo `ouvirSearchParams`.
   · feito quando: tocar não sai da Hoje, o botão vira Pausar, o mini-player aparece, o cartão abre Ouvir com `?fases=concluido`, sem
   concluídos tocáveis o cartão some · prova: `use-review-playback.dom.test.tsx`, `today-page.dom.test.tsx` (C-05) · design 3.4
-- [ ] **T06** Atualizar os minutos: `use-refresh-today.ts` (entrega de sessão e de escuta invalidam `todayKeys.all`) e
+- [x] **T06** Atualizar os minutos: `use-refresh-today.ts` (entrega de sessão e de escuta invalidam `todayKeys.all`) e
   `refetchOnWindowFocus: 'always'` na consulta.
   · feito quando: abrir, voltar o foco e a batida de 30 s releem; sem entrega não relê; nada soma no aparelho · prova:
   `use-refresh-today.dom.test.tsx` (C-06) · design 3.5
