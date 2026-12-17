@@ -1,9 +1,9 @@
 # 1.11: Hoje (tela inicial)
 
 Porte: médio · Cumpre: design/README.md §Telas 2 (Hoje), ideia.md §Meta diária, arquitetura.md §4 (estado na URL e no
-servidor), §5 (tempo de estudo por sessões) · Protótipo: `design/telas/hoje-praticar.html` (Hoje, celular)
+servidor), §5 (tempo de estudo por sessões) · Protótipo: `design/telas/hoje-praticar.html` (Hoje: celular, computador e estados)
 
-Situação: recomendações D1 a D12 aprovadas pelo dono em 17/12/2026 ("sim"). Protótipo (D2) aguarda o ok.
+Situação: recomendações D1 a D12 aprovadas pelo dono em 17/12/2026 ("sim"). Protótipo (D2) aprovado pelo dono em 17/12/2026 ("aprovado"): no computador, meta em faixa e duas colunas (Continuar e Revisar ouvindo à esquerda, Outros em andamento à direita); meta batida com "✓ Meta do dia batida"; "Começar" com o botão Desvendar; falha ao atualizar com aviso no topo e conteúdo mantido; mini-player só com a revisão tocando.
 
 ## Objetivo
 
@@ -48,4 +48,22 @@ Em [design.md](design.md), escrito na T00 e revisado antes da T01.
 
 ## Critérios
 
-A preencher depois do ok nas dúvidas.
+- **C-01** Minutos de hoje: soma das sessões do dia (todos os modos) no fuso de Ajustes, arredondada para baixo, contra a
+  meta de Ajustes; "faltam n min" ou "✓ Meta do dia batida" com a barra cheia. Sessão de ontem (no fuso) não entra.
+  Prova: banco (fuso, virada do dia, modos) e DOM.
+- **C-02** Continuar: o texto mais recente pela ordem "Estudados recentemente", fora arquivados e concluídos, com número,
+  fase, escutas, duração e frases; o botão abre o modo da fase atual. Prova: banco e e2e.
+- **C-03** Sem estudo: "Começar" com o texto não arquivado mais recente em Desvendar e botão Desvendar. Sem textos:
+  "Cadastre seu primeiro texto" e Novo texto, com a meta visível. Prova: DOM e e2e.
+- **C-04** Outros em andamento: até 4, mesma ordem, sem repetir o destaque, com fase e escutas; a linha abre o Detalhe e o
+  círculo abre o modo da fase; sem outros, a seção some. Prova: banco e e2e.
+- **C-05** Revisar ouvindo: contagem e minutos dos concluídos tocáveis pela regra da playlist; o play toca a fila embaralhada
+  sem sair da Hoje (mini-player aparece, botão vira pausar); o card abre Ouvir com o critério na URL; sem concluídos
+  tocáveis, o card some. Prova: DOM e e2e.
+- **C-06** Minutos atualizam ao abrir, ao voltar o foco e, com a playlist tocando, depois de cada batida de 30 s.
+  Prova: DOM.
+- **C-07** Carregando mostra o esqueleto; falha sem dados mostra "Não foi possível carregar" com "Tentar de novo"; falha ao
+  atualizar mantém o conteúdo com aviso no topo. Prova: DOM e e2e.
+- **C-08** Data no topo no fuso de Ajustes ("Quarta · 9 de dezembro"). Prova: unit.
+- **C-09** Tela igual ao protótipo em 1280 e 390 px, claro e escuro, sem erros no console e navegável pelo teclado.
+  Prova: capturas e percurso no navegador.
