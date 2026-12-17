@@ -293,7 +293,7 @@ Cada frase da arquitetura que o desenho estende ou contraria (lição da 1.9), e
 - §5 "o dia da sessão é o dia em que ela começou": seguido (3.2). O limite 1 da seção 6 é consequência, não contradição.
 - §2/`server.md` "progresso é calculado dos eventos": minutos e `lastStudiedAt` saem de `study_session` e `listen`; nada novo é gravado.
 
-**Decisões para o dono:**
+**Decisões para o dono** (aprovadas em 17/12/2026, "sim": as três recomendações):
 
 1. **"Estudados recentemente" passa a contar a sessão, nas duas telas.** Fato: hoje a ordem da lista de Textos usa só a última
    escuta; a spec (D5) diz "escuta ou sessão" e também "a mesma ordem da lista". As duas frases só valem juntas se a lista também

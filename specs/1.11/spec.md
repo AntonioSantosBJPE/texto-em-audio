@@ -36,6 +36,10 @@ atalho que toca a playlist de revisão. Tudo lê o que as entregas 1.7 a 1.10 j�
 
 ## Decisões
 
+- "Estudados recentemente" passa a contar a última escuta ou sessão, na Hoje e na lista de Textos (dono, 17/12/2026).
+- Só concluídos ou arquivados: sem destaque e sem "Outros"; ficam a meta e a revisão (dono, 17/12/2026).
+- Texto com cadastro incompleto pode ser o destaque; as telas de destino dizem o que falta (dono, 17/12/2026).
+
 - Server function com `authed` e Zod, resultado em `{ status }` (1.7b); uma chave no Query para a Hoje.
 - A contagem e a duração da revisão vêm da regra pura da playlist (`src/domain/playlist.ts`), sem copiar a regra.
 - A ordem "Estudados recentemente" é a mesma da lista de Textos, sem uma segunda consulta parecida.
@@ -45,6 +49,10 @@ atalho que toca a playlist de revisão. Tudo lê o que as entregas 1.7 a 1.10 j�
 Em [design.md](design.md), escrito na T00 e revisado antes da T01.
 
 ## Limites aceitos (registrados na verificação)
+
+- Sessão que cruza a meia-noite conta no dia em que começou (arquitetura §5).
+- Com a tela aberta na virada do dia, os números ficam do dia anterior até a próxima releitura (foco ou batida).
+- O "Voltar" do Detalhe aberto pela Hoje não volta para a Hoje.
 
 ## Critérios
 
