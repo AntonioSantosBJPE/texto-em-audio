@@ -45,6 +45,46 @@ test.describe('C-12: o áudio do Praticar falhando e demorando', () => {
     expect((await audioState(page)).paused).toBe(false);
   });
 
+  // Rede realmente fora (`navigator.onLine` falso): sem `networkMode: 'always'` o Query pausa a leitura do texto e a
+  // tela fica no esqueleto, sem aviso nem botão. Rota abortada não prova isso.
+  test('sem rede de verdade ao abrir: aviso com "Tentar de novo" em vez do esqueleto eterno', async ({
+    page,
+    context,
+    consoleGuard,
+  }) => {
+    consoleGuard.allow(FAILED);
+    await page.addInitScript(TRACK_SOUND);
+    await login(page);
+    const id = await unravelText(page, 'Praticar sem rede', CLIPS);
+    // Abre o Praticar uma vez antes e volta ao detalhe pelo cliente: os arquivos da tela já estão carregados; sem eles,
+    // offline, o navegador recarrega a página.
+    await page.goto(practiceUrl(id));
+    await expect(sentenceBtn(page, 1)).toBeVisible();
+    await page.getByRole('link', { name: 'Voltar ao texto' }).click();
+    await expect(page.getByRole('heading', { name: 'Praticar sem rede', level: 1 })).toBeVisible();
+
+    // A primeira chamada é a da sessão (beforeLoad): a resposta chega e só então a rede cai, antes de o loader do texto
+    // pedir os dados. Assim o navegador já está offline quando a consulta nasce (é aí que o Query a pausava).
+    let calls = 0;
+    await page.route('**/_serverFn/**', async (route) => {
+      calls += 1;
+      if (calls > 1) return route.continue().catch(() => undefined);
+      const response = await route.fetch();
+      await context.setOffline(true);
+      return route.fulfill({ response });
+    });
+    await page.locator(`a[href^="/textos/${id}/praticar"]`).first().click();
+    await expect(page.getByText('Não foi possível carregar o texto')).toBeVisible();
+    await expect(page.getByRole('alert')).toContainText('Confira a conexão e tente de novo.');
+    await expect(page.getByRole('status', { name: 'Carregando o texto' })).toHaveCount(0);
+
+    await context.setOffline(false);
+    await page.unroute('**/_serverFn/**');
+    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(sentenceBtn(page, 1)).toBeVisible();
+    await expect(page.getByText('Não foi possível carregar o texto')).toHaveCount(0);
+  });
+
   test('demorando: "Carregando" só aparece depois de 0,3 s e a tela segue usável', async ({ page }) => {
     await page.addInitScript(TRACK_SOUND);
     await login(page);

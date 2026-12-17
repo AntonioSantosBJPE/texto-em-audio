@@ -99,4 +99,25 @@ test.describe('C-08: rede fora', () => {
       )
       .toBeGreaterThanOrEqual(point / 1000 - 0.5);
   });
+
+  // Rede toda fora (`navigator.onLine` falso), não só a origem do áudio: o pedido do endereço do áudio também cai.
+  test('sem rede de verdade ao tocar: avisa com "Tentar de novo" e toca quando a rede volta', async ({
+    page,
+    context,
+    consoleGuard,
+  }) => {
+    consoleGuard.allow(ALLOW);
+    await open(page, ['Offline A', 'Offline B']);
+
+    await context.setOffline(true);
+    await page.getByRole('button', { name: 'Tocar fila' }).click();
+    await expect(panel(page).getByRole('alert')).toHaveText('Falha ao tocar');
+    await expect(panel(page).getByText('Tocando · 1 de 2')).toBeVisible();
+    await expect(panel(page).getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
+
+    await context.setOffline(false);
+    await panel(page).getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(panel(page).getByRole('button', { name: 'Pausar' })).toBeVisible();
+    await expect(panel(page).getByRole('alert')).toHaveCount(0);
+  });
 });

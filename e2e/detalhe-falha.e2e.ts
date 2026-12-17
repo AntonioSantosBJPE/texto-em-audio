@@ -50,6 +50,49 @@ test.describe('C-20: o texto falhando e demorando', () => {
     await expect(page).toHaveURL(new RegExp(`/textos/${id}$`));
   });
 
+  // Rede realmente fora (`navigator.onLine` falso): sem `networkMode: 'always'` o Query pausa a leitura e a tela fica
+  // no esqueleto, sem aviso nem botão. Rota abortada não prova isso.
+  test('sem rede de verdade ao abrir: aviso com "Tentar de novo" em vez do esqueleto eterno', async ({
+    page,
+    context,
+    consoleGuard,
+  }) => {
+    consoleGuard.allow(FAILED);
+    await login(page);
+    const { id } = await makeText(page, 'Texto sem rede');
+    // Abre o texto uma vez antes: os arquivos da tela vêm do cache; sem eles, offline, o navegador recarrega a página.
+    await page.goto(`/textos/${id}`);
+    await expect(page.getByRole('heading', { name: 'Texto sem rede', level: 1 })).toBeVisible();
+    await page
+      .getByRole('navigation', { name: 'Menu lateral' })
+      .getByRole('link', { name: 'Textos', exact: true })
+      .click();
+    await expect(page.getByRole('link', { name: 'Texto sem rede' })).toBeVisible();
+
+    // A primeira chamada é a da sessão (beforeLoad): a resposta chega e só então a rede cai, antes de o loader do texto
+    // pedir os dados. Assim o navegador já está offline quando a consulta nasce (é aí que o Query a pausava).
+    let calls = 0;
+    await page.route('**/_serverFn/**', async (route) => {
+      calls += 1;
+      if (calls > 1) return route.continue().catch(() => undefined);
+      const response = await route.fetch();
+      await context.setOffline(true);
+      return route.fulfill({ response });
+    });
+    await page.getByRole('link', { name: 'Texto sem rede' }).click();
+    await expect(page.getByText('Não foi possível carregar o texto')).toBeVisible();
+    await expect(page.getByRole('alert')).toContainText('Confira a conexão e tente de novo.');
+    await expect(page.getByRole('status', { name: 'Carregando o texto' })).toHaveCount(0);
+    await expect(page.getByRole('main').getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
+
+    await context.setOffline(false);
+    await page.unroute('**/_serverFn/**');
+    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(page.getByRole('heading', { name: 'Texto sem rede', level: 1 })).toBeVisible();
+    await expect(page.getByText('Não foi possível carregar o texto')).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`/textos/${id}$`));
+  });
+
   test('demorando: a tela de carregando ocupa o lugar do texto e, ao chegar, o texto aparece', async ({ page }) => {
     await login(page);
     await makeText(page, 'Texto que demora');

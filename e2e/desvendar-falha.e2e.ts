@@ -15,6 +15,7 @@ import {
   unravelUrl,
 } from './support/unravel';
 
+test.setTimeout(30_000);
 test.beforeEach(async () => {
   await resetTexts();
   await resetSettings();
@@ -57,6 +58,50 @@ test.describe('C-20: o texto falhando e demorando, no Desvendar', () => {
     await expect(page.getByText('Não foi possível carregar o texto')).toHaveCount(0);
     await next(page).click();
     await expectSentence(page, 2);
+  });
+
+  // Rede realmente fora (`navigator.onLine` falso): sem `networkMode: 'always'` o Query pausa a leitura e a tela fica
+  // no esqueleto, sem aviso nem botão. Rota abortada não prova isso.
+  test('sem rede de verdade ao abrir: aviso com "Tentar de novo" em vez do esqueleto eterno', async ({
+    page,
+    context,
+    consoleGuard,
+  }) => {
+    consoleGuard.allow(FAILED);
+    await login(page);
+    const { id } = await makeText(page, 'Desvendar sem rede', { sentences: 3 });
+    await patchText('Desvendar sem rede', { phase: 'unraveling' });
+    // Abre o Desvendar uma vez antes: os arquivos da tela vêm do cache; sem eles, offline, o navegador recarrega a página.
+    await page.goto(unravelUrl(id));
+    await expectSentence(page, 1);
+    // Volta ao detalhe pelo cliente (sem recarregar), para a tela do Desvendar seguir carregada.
+    await page
+      .getByRole('link', { name: /Voltar/ })
+      .first()
+      .click();
+    await expect(page.getByRole('heading', { name: 'Desvendar sem rede', level: 1 })).toBeVisible();
+
+    // A primeira chamada é a da sessão (beforeLoad): a resposta chega e só então a rede cai, antes de o loader do texto
+    // pedir os dados. Assim o navegador já está offline quando a consulta nasce (é aí que o Query a pausava).
+    let calls = 0;
+    await page.route('**/_serverFn/**', async (route) => {
+      calls += 1;
+      if (calls > 1) return route.continue().catch(() => undefined);
+      const response = await route.fetch();
+      await context.setOffline(true);
+      return route.fulfill({ response });
+    });
+    await page.getByRole('link', { name: 'Continuar desvendando' }).click();
+    await expect(page.getByText('Não foi possível carregar o texto')).toBeVisible();
+    await expect(page.getByRole('alert')).toContainText('Confira a conexão e tente de novo.');
+    await expect(page.getByRole('status', { name: 'Carregando o texto' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Voltar para Textos' })).toBeVisible();
+
+    await context.setOffline(false);
+    await page.unroute('**/_serverFn/**');
+    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expectSentence(page, 1);
+    await expect(page.getByText('Não foi possível carregar o texto')).toHaveCount(0);
   });
 
   test('demorando: o formato da tela ocupa o lugar do texto e, ao chegar, a frase aparece', async ({ page }) => {
