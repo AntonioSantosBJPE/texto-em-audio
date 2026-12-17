@@ -7,7 +7,7 @@ import { MINI, makePlayables } from './support/playlist';
 import { smallTouchTargets } from './support/study';
 import { makeTodayTexts } from './support/today';
 
-test.setTimeout(120_000);
+test.setTimeout(30_000);
 test.use({ viewport: { width: 390, height: 844 } });
 test.beforeEach(async () => {
   await resetTexts();

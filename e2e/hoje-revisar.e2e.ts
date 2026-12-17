@@ -6,7 +6,7 @@ import { expect, test } from './support/fixtures';
 import { MINI, makePlayables } from './support/playlist';
 import { makeTodayTexts } from './support/today';
 
-test.setTimeout(120_000);
+test.setTimeout(30_000);
 test.beforeEach(async () => {
   await resetTexts();
   await resetSettings();
@@ -91,10 +91,10 @@ test.describe('C-06: os minutos andam com a revisão tocando', () => {
     await expect(pause(page)).toBeVisible();
     await expect(minutes(page, 14)).toBeVisible();
 
-    // O áudio conta como ativo só até 5 s depois do último avanço dele: o teste espera o áudio andar de verdade e só então
-    // faz o relógio da página correr até a batida.
+    // O áudio conta como ativo só até 5 s depois do último avanço dele: basta o áudio andar de verdade (1 s; sem isso a
+    // batida não soma) e então o relógio da página corre até a batida. Não é preciso esperar os 5 s em tempo real.
     await page.waitForFunction(() =>
-      (window as unknown as { __audios: HTMLAudioElement[] }).__audios.some((audio) => audio.currentTime > 6),
+      (window as unknown as { __audios: HTMLAudioElement[] }).__audios.some((audio) => audio.currentTime > 1),
     );
     await page.clock.runFor(31_000);
     await expect(minutes(page, 15)).toBeVisible();

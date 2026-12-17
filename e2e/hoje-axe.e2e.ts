@@ -7,7 +7,7 @@ import { makePlayables } from './support/playlist';
 import { checkAxeAndScroll } from './support/study';
 import { makeTodayTexts } from './support/today';
 
-test.setTimeout(120_000);
+test.setTimeout(30_000);
 test.beforeEach(async () => {
   await resetTexts();
   await resetSettings();

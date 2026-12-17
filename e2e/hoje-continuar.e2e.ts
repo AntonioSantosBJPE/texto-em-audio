@@ -4,7 +4,7 @@ import { addStudySessionToday, resetSettings, resetTexts, setDailyGoal } from '.
 import { expect, test } from './support/fixtures';
 import { HEADING_PATTERN, makeTodayTexts } from './support/today';
 
-test.setTimeout(120_000);
+test.setTimeout(30_000);
 test.beforeEach(async () => {
   await resetTexts();
   await resetSettings();
