@@ -47,7 +47,7 @@ Situação: spec e protótipo aprovados em 17/12/2026. T00 aguarda a revisão do
   `refetchOnWindowFocus: 'always'` na consulta.
   · feito quando: abrir, voltar o foco e a batida de 30 s releem; sem entrega não relê; nada soma no aparelho · prova:
   `use-refresh-today.dom.test.tsx` (C-06) · design 3.5
-- [ ] **T07** E2E e apoio: `e2e/hoje-continuar`, `hoje-revisar`, `hoje-falha`, `hoje-axe`, `hoje-celular` (`.e2e.ts`); apoio em
+- [x] **T07** E2E e apoio: `e2e/hoje-continuar`, `hoje-revisar`, `hoje-falha`, `hoje-axe`, `hoje-celular` (`.e2e.ts`); apoio em
   `e2e/support/db.ts` (sessão com início no dia do fuso, meta, texto concluído com áudio); linha da Hoje na tabela de
   `.claude/rules/testing.md`, mais `hoje-*` nas linhas de player, Ouvir, tempo de estudo e casca que a Hoje toca.
   · feito quando: C-01 a C-07 e a parte de teclado e axe do C-09 provados no navegador, sem espera fixa de animação; a sessão

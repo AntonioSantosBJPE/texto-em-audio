@@ -33,19 +33,20 @@ O porquê está em `arquitetura.md` §1 (Testes) e §7 (Verificação).
   | O que mudou | Arquivos de e2e (`e2e/…`) |
   | --- | --- |
   | Marcação (tela, `src/domain/marking.ts`) | `marcacao`, `marcacao-200`, `marcacao-abas`, `marcacao-abertura`, `marcacao-ajustes`, `marcacao-axe`, `marcacao-celular`, `marcacao-desktop`, `marcacao-foco`, `marcacao-ponteiro`, `marcacao-url`, `marcacao-variantes` |
-  | Player, mini-player, `src/shared/audio` | `player`, `player-lifecycle`, `player-network`, `player-shell`, `desvendar-audio`, `praticar-audio`, `praticar-escuta`, e todos os de marcação, `ouvir-tocar`, `ouvir-falha`, `ouvir-celular` |
-  | Ouvir/playlist (`src/features/playlist`, `src/domain/playlist.ts`, `src/server/playlist`, rota `ouvir`, `PlaylistTracking` no `_authed`, avisos de `notice-region`) | `ouvir-fila`, `ouvir-url`, `ouvir-tocar`, `ouvir-escuta`, `ouvir-falha`, `ouvir-axe`, `ouvir-celular`, `player-shell`, `shell`, `tempo-estudo`, e `cadastro` e `fluxo` (a região de avisos do layout) |
+  | Player, mini-player, `src/shared/audio` | `player`, `player-lifecycle`, `player-network`, `player-shell`, `desvendar-audio`, `praticar-audio`, `praticar-escuta`, e todos os de marcação, `ouvir-tocar`, `ouvir-falha`, `ouvir-celular`, `hoje-revisar` |
+  | Ouvir/playlist (`src/features/playlist`, `src/domain/playlist.ts`, `src/server/playlist`, rota `ouvir`, `PlaylistTracking` no `_authed`, avisos de `notice-region`) | `ouvir-fila`, `ouvir-url`, `ouvir-tocar`, `ouvir-escuta`, `ouvir-falha`, `ouvir-axe`, `ouvir-celular`, `hoje-revisar`, `player-shell`, `shell`, `tempo-estudo`, e `cadastro` e `fluxo` (a região de avisos do layout) |
   | Envio e armazenamento de áudio (`src/server/audio`, `src/server/storage`) | `audio`, `audio-m4a`, `audio-upload`, `storage` |
   | Lista de textos e busca | `lista`, `lista-busca`, `lista-escutas`, `apagar-escuta`, `fluxo` |
+  | Hoje (`src/features/today`, `src/domain/today.ts`, `src/server/today`, rota `index`) | `hoje-continuar`, `hoje-revisar`, `hoje-falha`, `hoje-axe`, `hoje-celular`, e `lista` e `lista-escutas` (a ordem "estudados recentemente" é a mesma) |
   | Detalhe do texto (`src/features/study`, `src/server/study`, rotas `textos.$textId`), caminhos até ele (cartão, mini-player, "Concluir") | `detalhe-estados`, `detalhe-audio`, `detalhe-variantes`, `detalhe-caminhos`, `detalhe-falha`, `detalhe-praticar`, `desvendar` (o link para o Desvendar e a origem), `lista`, `player-shell` |
   | Desvendar (`src/features/study/unravel-*`, rota `textos.$textId.desvendar`, modo foco da casca) | `desvendar`, `desvendar-audio`, `desvendar-foco`, `desvendar-falha`, `desvendar-abas`, `desvendar-axe`, `desvendar-200`, `detalhe-caminhos`, `shell` |
   | Praticar (`src/features/study/practice-*`, `use-practice*`, rota `textos.$textId.praticar`, `src/shared/listen`, `src/domain/listen.ts`, `src/domain/practice.ts`) | `praticar`, `praticar-audio`, `praticar-escuta`, `praticar-falha`, `praticar-fila`, `praticar-200`, `detalhe-praticar`, `ajustes-velocidade`, `desvendar-foco`, `shell`, e todos os de player e de marcação (a sessão é a do motor) |
   | Dominar (`src/features/study/dominate-*`, rota `textos.$textId.dominar`) | `dominar`, `dominar-audio`, `dominar-escondida`, `dominar-fechamento`, `detalhe-caminhos`, `shell`, e todos os de player |
-  | Tempo de estudo (sessões, fila, `src/server/study`) | `tempo-estudo`, `dominar-fechamento`, `praticar-fila`, `ajustes-fuso` |
+  | Tempo de estudo (sessões, fila, `src/server/study`) | `tempo-estudo`, `dominar-fechamento`, `praticar-fila`, `ajustes-fuso`, `hoje-continuar`, `hoje-revisar` (a Hoje soma as sessões) |
   | Cadastro e edição de texto, variantes | `cadastro`, `fluxo`, `traducoes`, `audio` |
   | Ajustes | `ajustes`, `ajustes-velocidade`, `ajustes-fuso` (fuso horário), `fluxo` |
   | Autenticação, `_authed`, `src/server/auth` | `login`, `cadastro`, `shell`, `ouvir-escuta` (o rastreio da playlist mora no `_authed`) |
-  | Casca do app (menu, rotas, tema, `__root`) | `shell`, `player-shell`, `login`, `lista`, `ajustes` |
+  | Casca do app (menu, rotas, tema, `__root`) | `shell`, `player-shell`, `login`, `lista`, `ajustes`, `hoje-celular` |
   | Seed (`src/server/db/seed*`) | `0-seed`, `audio`, `lista` |
   | `e2e/support`, `src/server/db` (schema, migrações) ou o que não está na tabela | na dúvida, abra o PR em rascunho: o CI roda tudo |
 
