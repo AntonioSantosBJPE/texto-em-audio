@@ -4,7 +4,7 @@
 import { primaryMode, type StudyMode } from './phase';
 import { type Criterion, criterionKey, EMPTY_CRITERION } from './playlist';
 import { sortTexts } from './text-list';
-import type { TextSummary } from './texts';
+import type { Phase, TextSummary } from './texts';
 import { localDay, type Timezone, timezoneOffsetMinutes } from './timezones';
 
 export const OTHERS_LIMIT = 4;
@@ -99,3 +99,31 @@ export function reviewOrigin(): string {
 export function modeOf(phase: TextSummary['phase']): StudyMode {
   return primaryMode(phase);
 }
+
+// O que a leitura da Hoje devolve (design 2.1): uma visão do dia, não uma entidade.
+export type TodayText = {
+  textId: string;
+  number: number;
+  title: string;
+  phase: Phase;
+  listens: number;
+  sentenceCount: number;
+  // `null` sem áudio pronto.
+  durationMs: number | null;
+};
+
+export type TodayOther = Pick<TodayText, 'textId' | 'number' | 'title' | 'phase' | 'listens'>;
+
+export type TodayReviewItem = { textId: string; number: number; variantId: string; durationMs: number };
+
+export type TodayData = {
+  status: 'ok';
+  nowIso: string;
+  timezone: Timezone;
+  goalMinutes: number;
+  minutes: number;
+  hasTexts: boolean;
+  focus: { kind: 'continue' | 'start'; text: TodayText } | null;
+  others: TodayOther[];
+  review: { items: TodayReviewItem[]; playbackRate: number } | null;
+};

@@ -21,7 +21,7 @@ Situação: spec e protótipo aprovados em 17/12/2026. T00 aguarda a revisão do
   · feito quando: C-01 (parte pura), C-02, C-04 (escolha e limite de 4), C-05 (plano da fila) e C-08 provados em unidade; os
   testes de Ouvir e da lista de Textos seguem verdes · prova: `domain/today.test.ts`, `domain/playlist.test.ts`,
   `domain/text-list.test.ts`, Stryker nos três arquivos de `domain` tocados · design 3.1, 3.2, 3.3, 3.4
-- [ ] **T02** Servidor: `lastStudiedAt` em `listTexts`; `server/today/today.ts` (`readToday`) com a soma do dia por
+- [x] **T02** Servidor: `lastStudiedAt` em `listTexts`; `server/today/today.ts` (`readToday`) com a soma do dia por
   `started_at` na janela do fuso; `features/today/today.server.ts` e `schemas.ts` (`authed`, `z.strictObject({})`).
   · feito quando: o banco devolve minutos do dia (todos os modos, ontem fora, virada pelo `started_at`), meta e fuso de Ajustes,
   destaque, outros, itens da revisão; só dados do dono; `pnpm lint` (`check-server-fns`) aceita a função · prova: `server/today/today.db.test.ts`,
