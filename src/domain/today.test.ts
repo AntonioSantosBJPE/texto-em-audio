@@ -47,6 +47,17 @@ describe('C-01: janela do dia no fuso', () => {
     expect(dayWindow(iso('2026-12-10T01:00:00.000Z'), 'America/Recife').day).toBe('2026-12-09');
   });
 
+  it('horário de verão: a meia-noite local usa o deslocamento de antes da troca, não o da meia-noite UTC', () => {
+    // Auckland adianta 1 h às 14h UTC de 26/09/2026. Em 27/09 a meia-noite UTC já é verão (+13), mas a meia-noite
+    // local ainda é inverno (+12): sem recalcular o deslocamento, o início sairia 1 h antes.
+    const zone = 'Pacific/Auckland' as Timezone;
+    const day27 = dayWindow(iso('2026-09-27T01:00:00.000Z'), zone);
+    expect(day27.day).toBe('2026-09-27');
+    expect(day27.startMs).toBe(iso('2026-09-26T12:00:00.000Z'));
+    expect(day27.endMs).toBe(iso('2026-09-27T11:00:00.000Z'));
+    expect(day27.endMs - day27.startMs).toBe(23 * HOUR);
+  });
+
   it('vira o mês e o ano', () => {
     const window = dayWindow(iso('2026-12-31T20:00:00.000Z'), 'America/Recife');
     expect(window.day).toBe('2026-12-31');
