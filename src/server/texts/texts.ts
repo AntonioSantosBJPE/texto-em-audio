@@ -157,6 +157,11 @@ export async function readTextForEdit(db: Executor, userId: string, id: string):
   return { status: 'found', text, userTags, markOffsetMs: settings.markOffsetMs };
 }
 
+function latestOf(a: Date | null, b: Date | null): Date | null {
+  if (a === null || b === null) return a ?? b;
+  return a.getTime() >= b.getTime() ? a : b;
+}
+
 // Todos os textos do usuário, arquivados inclusive (`archived`): a lista mostra os ativos e conta os arquivados, a
 // tela de arquivados mostra o resto. Sem frases no payload, só contagens.
 export async function listTexts(db: Executor, userId: string): Promise<TextSummary[]> {
@@ -193,6 +198,12 @@ export async function listTexts(db: Executor, userId: string): Promise<TextSumma
     .where(and(eq(listen.userId, userId), inArray(listen.textId, textIds)))
     .groupBy(listen.textId);
   const listensByText = new Map(listenRows.map((row) => [row.textId, row]));
+  const sessionRows = await db
+    .select({ textId: studySession.textId, last: max(studySession.endedAt) })
+    .from(studySession)
+    .where(and(eq(studySession.userId, userId), inArray(studySession.textId, textIds)))
+    .groupBy(studySession.textId);
+  const lastSessionByText = new Map(sessionRows.map((row) => [row.textId, row.last]));
   const textsWithOtherEvents = await textIdsWithOtherEvents(db, userId, textIds);
   const countsByVariant = new Map(countRows.map((row) => [row.variantId, row]));
   const variantsByText = new Map<string, { sentenceCount: number; hasAudio: boolean; markedCount: number }[]>();
@@ -209,6 +220,8 @@ export async function listTexts(db: Executor, userId: string): Promise<TextSumma
   return rows.map((row) => {
     if (!isPhase(row.phase)) throw new Error('Fase desconhecida em text');
     const variants = variantsByText.get(row.id) ?? [];
+    const lastListen = listensByText.get(row.id)?.last ?? null;
+    const lastSession = lastSessionByText.get(row.id) ?? null;
     return {
       id: row.id,
       number: row.number,
@@ -221,7 +234,8 @@ export async function listTexts(db: Executor, userId: string): Promise<TextSumma
       archived: row.archivedAt !== null,
       createdAt: row.createdAt.toISOString(),
       listens: listensByText.get(row.id)?.total ?? 0,
-      lastListenAt: listensByText.get(row.id)?.last?.toISOString() ?? null,
+      lastListenAt: lastListen?.toISOString() ?? null,
+      lastStudiedAt: latestOf(lastListen, lastSession)?.toISOString() ?? null,
       hasHistory: listensByText.has(row.id) || textsWithOtherEvents.has(row.id),
     };
   });

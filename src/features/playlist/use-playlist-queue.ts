@@ -6,6 +6,7 @@ import {
   NO_EDIT,
   type OuvirSearch,
   type PlayableText,
+  planPlaylist,
   type QueueEdit,
   removeAt,
   reorderRest,
@@ -68,23 +69,10 @@ export function usePlaylistQueue({ texts, playbackRate, search, change }: Option
     if (!player || selected.length === 0) return;
     const fresh = newSeed();
     setSeed(fresh);
-    const queue = buildQueue(selected, edit, { shuffle, seed: fresh }).items;
-    if (queue.length === 0) return;
-    const base = buildQueue(selected, edit, { shuffle: false, seed: fresh }).items;
-    player.play(
-      queue.map((item) => item.variantId),
-      0,
-      {
-        playlist: {
-          origin: key,
-          repeat,
-          shuffled: shuffle,
-          baseOrder: base.map((item) => item.variantId),
-          rate: playbackRate,
-        },
-      },
-    );
-  }, [player, selected, edit, shuffle, repeat, key, playbackRate]);
+    const plan = planPlaylist(selected, { criterion, edit, shuffle, repeat, seed: fresh, rate: playbackRate });
+    if (plan.variantIds.length === 0) return;
+    player.play(plan.variantIds, 0, { playlist: plan.init });
+  }, [player, selected, criterion, edit, shuffle, repeat, playbackRate]);
 
   const remove = useCallback(
     (index: number) => {

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SentenceDraft } from '@/domain/sentences';
 import type { TextDocument, TextInput, VariantDraft } from '@/domain/texts';
 import { newId } from '@/shared/lib/id';
-import { sentence, tag, textTable, textTag, textVariant, user, userSettings } from '../db/schema';
+import { listen, sentence, studySession, tag, textTable, textTag, textVariant, user, userSettings } from '../db/schema';
 import { type TestDb, useTestDb } from '../db/test-db';
 import { listTexts, listUserTags, readNewTextData, readText, readTextForEdit, saveText } from './texts';
 import { asInput, draft } from './texts.fixtures';
@@ -775,6 +775,7 @@ describe('textos (banco)', () => {
           'id',
           'incompleteReason',
           'lastListenAt',
+          'lastStudiedAt',
           'listens',
           'number',
           'phase',
@@ -783,6 +784,58 @@ describe('textos (banco)', () => {
           'title',
         ].sort(),
       );
+    });
+
+    describe('lastStudiedAt: o maior entre a última escuta e o fim da última sessão', () => {
+      const listenAt = (textId: string, at: string) =>
+        getDb()
+          .insert(listen)
+          .values({ id: newId(), userId: me, textId, phase: 'new', source: 'study', listenedAt: new Date(at) });
+      const sessionEnding = (textId: string, endedAt: string, userId = me) =>
+        getDb()
+          .insert(studySession)
+          .values({
+            id: newId(),
+            userId,
+            textId,
+            mode: 'unravel',
+            startedAt: new Date('2026-12-01T00:00:00.000Z'),
+            endedAt: new Date(endedAt),
+            activeSeconds: 30,
+          });
+
+      it('sem escuta nem sessão é nulo', async () => {
+        await save(me, draft());
+        expect(await listTexts(getDb(), me)).toMatchObject([{ lastListenAt: null, lastStudiedAt: null }]);
+      });
+
+      it('só sessão conta, e a escuta continua nula', async () => {
+        const text = await save(me, draft());
+        await sessionEnding(text.id, '2026-12-10T09:00:00.000Z');
+        await sessionEnding(text.id, '2026-12-10T11:00:00.000Z');
+        expect(await listTexts(getDb(), me)).toMatchObject([
+          { lastListenAt: null, lastStudiedAt: '2026-12-10T11:00:00.000Z' },
+        ]);
+      });
+
+      it('escuta mais recente que a sessão vale a escuta; sessão mais recente vale a sessão', async () => {
+        const a = await save(me, draft({ title: 'A' }));
+        const b = await save(me, draft({ title: 'B' }));
+        await listenAt(a.id, '2026-12-12T10:00:00.000Z');
+        await sessionEnding(a.id, '2026-12-11T10:00:00.000Z');
+        await listenAt(b.id, '2026-12-11T10:00:00.000Z');
+        await sessionEnding(b.id, '2026-12-12T10:00:00.000Z');
+        const byTitle = Object.fromEntries((await listTexts(getDb(), me)).map((item) => [item.title, item]));
+        expect(byTitle.A?.lastStudiedAt).toBe('2026-12-12T10:00:00.000Z');
+        expect(byTitle.B?.lastStudiedAt).toBe('2026-12-12T10:00:00.000Z');
+        expect(byTitle.B?.lastListenAt).toBe('2026-12-11T10:00:00.000Z');
+      });
+
+      it('sessão de outra conta apontando para o meu texto não entra', async () => {
+        const text = await save(me, draft());
+        await sessionEnding(text.id, '2026-12-10T09:00:00.000Z', other);
+        expect(await listTexts(getDb(), me)).toMatchObject([{ lastStudiedAt: null }]);
+      });
     });
 
     it('variante sem frases conta zero', async () => {

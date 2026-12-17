@@ -15,6 +15,7 @@ import {
   type PlayableText,
   parseOuvirSearch,
   phaseCounts,
+  planPlaylist,
   quickLists,
   removeAt,
   reorderRest,
@@ -496,5 +497,54 @@ describe('C-04: URL de /ouvir', () => {
       ...search,
       criterion: { ...search.criterion, numbers: [3, 20] },
     });
+  });
+});
+
+describe('C-05: planPlaylist', () => {
+  const texts = [text(3, 'done'), text(1, 'done'), text(2, 'mastering'), text(4, 'done')];
+  const done: Criterion = { ...EMPTY_CRITERION, phases: ['done'] };
+  const base = { criterion: done, edit: NO_EDIT, shuffle: false, repeat: false, seed: 7, rate: 1.25 };
+
+  it('sem embaralhar: só o critério, por número, e a ordem-base é a mesma', () => {
+    const plan = planPlaylist(texts, base);
+    expect(plan.variantIds).toEqual(['variant-1', 'variant-3', 'variant-4']);
+    expect(plan.init).toEqual({
+      origin: criterionKey(done),
+      repeat: false,
+      shuffled: false,
+      baseOrder: ['variant-1', 'variant-3', 'variant-4'],
+      rate: 1.25,
+    });
+    expect(plan.truncated).toBe(false);
+  });
+
+  it('embaralhado: a fila segue a semente e a ordem-base continua por número', () => {
+    const plan = planPlaylist(texts, { ...base, shuffle: true, repeat: true });
+    const expected = shuffleWithSeed(['variant-1', 'variant-3', 'variant-4'], 7);
+    expect(plan.variantIds).toEqual(expected);
+    expect(plan.init).toMatchObject({
+      shuffled: true,
+      repeat: true,
+      baseOrder: ['variant-1', 'variant-3', 'variant-4'],
+    });
+    expect(planPlaylist(texts, { ...base, shuffle: true }).variantIds).toEqual(expected);
+  });
+
+  it('a edição tira os removidos e vale a ordem manual quando não embaralha', () => {
+    const plan = planPlaylist(texts, { ...base, edit: { removed: [1], order: [4, 3] } });
+    expect(plan.variantIds).toEqual(['variant-4', 'variant-3']);
+    expect(plan.init.baseOrder).toEqual(['variant-4', 'variant-3']);
+  });
+
+  it('nada casa: fila vazia', () => {
+    const plan = planPlaylist(texts, { ...base, criterion: { ...EMPTY_CRITERION, phases: ['new'] } });
+    expect(plan.variantIds).toEqual([]);
+  });
+
+  it('passa de 500: corta e avisa', () => {
+    const many = Array.from({ length: PLAYABLE_MAX_VARIANTS + 3 }, (_, i) => text(i + 1, 'done'));
+    const plan = planPlaylist(many, base);
+    expect(plan.variantIds).toHaveLength(PLAYABLE_MAX_VARIANTS);
+    expect(plan.truncated).toBe(true);
   });
 });

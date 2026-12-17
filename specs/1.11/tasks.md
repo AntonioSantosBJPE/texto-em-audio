@@ -15,7 +15,7 @@ Situação: spec e protótipo aprovados em 17/12/2026. T00 aguarda a revisão do
 
 - [x] **T00** Design técnico: ler o código das áreas tocadas e escrever `design.md`, sem código.
   · feito quando: o orquestrador revisou; decisão de arquitetura levada ao dono · prova: `design.md`
-- [ ] **T01** Regra pura: `src/domain/today.ts` (`dayWindow`, `minutesFromSeconds`, `goalProgress`, `formatTodayHeading`,
+- [x] **T01** Regra pura: `src/domain/today.ts` (`dayWindow`, `minutesFromSeconds`, `goalProgress`, `formatTodayHeading`,
   `pickToday`, `REVIEW_CRITERION`, `reviewOrigin`, `modeOf`); `planPlaylist` em `domain/playlist.ts` e `usePlaylistQueue.play`
   passando a usá-la; `sortTexts` lendo `lastStudiedAt` (e o campo no tipo `TextSummary`), conforme a decisão 1.
   · feito quando: C-01 (parte pura), C-02, C-04 (escolha e limite de 4), C-05 (plano da fila) e C-08 provados em unidade; os
