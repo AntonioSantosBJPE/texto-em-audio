@@ -76,4 +76,7 @@ Situação: spec e protótipo aprovados em 17/12/2026. T00 aguarda a revisão do
 
 ## Despachos
 
-- (vazio)
+- T00 · implementer (Sonnet) · 8d9d555
+- Lote 1: T01–T03 · implementer (Sonnet) · 4ac3d5c, fd6eec7, 5409881
+- Lote 2: T04–T06 · implementer (Sonnet) · 1607f90, c6754e2, ab97fd2
+- Lote 3: T07–T08 · implementer (Sonnet)
