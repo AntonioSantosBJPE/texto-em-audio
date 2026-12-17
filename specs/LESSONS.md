@@ -24,6 +24,14 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 
 ## Lições
 
+### 2026-12-17 · 1.11 · Falha "de rede" provada só com rota abortada escondeu o esqueleto eterno
+
+- **Aconteceu:** os e2e de falha da Hoje abortavam a chamada (`page.route`); com a rede realmente fora (`navigator.onLine`
+  falso) o TanStack Query pausava a consulta: o loader ficava no esqueleto para sempre e a faixa de falha nunca aparecia.
+  O verificador achou; corrigido com `networkMode: 'always'` nas consultas e e2e com `context.setOffline(true)`.
+- **Mudar:** falha de rede se prova com a rede toda fora (`setOffline`), além da rota abortada. Segunda ocorrência (ver 1.2,
+  "testar também a rede toda fora"): candidata a regra em `.claude/rules/testing.md`, a propor ao dono.
+
 ### 2026-12-16 · 1.9 · O design dobrou duas frases da arquitetura e só uma foi ao dono
 
 - **Aconteceu:** o design técnico levou ao dono a troca do `sendBeacon` pelo `keepalive`, mas o `ended_at` que também sobe na

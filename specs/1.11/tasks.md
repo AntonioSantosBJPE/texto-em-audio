@@ -57,7 +57,7 @@ Situação: spec e protótipo aprovados em 17/12/2026. T00 aguarda a revisão do
   comparadas com o protótipo. Quem gera abre cada imagem e diz o que ela mostra (lição da 1.8).
   · feito quando: cada captura mostra o estado que o nome diz e bate com o protótipo; sem erro de console · prova: `pnpm captures`
   e o relatório, C-09 · design 5
-- [ ] **T09** Verificação: `verifier` (Sonnet, contexto novo) e `conformance` (Haiku); percurso do orquestrador no navegador sobre o build.
+- [x] **T09** Verificação: `verifier` (Sonnet, contexto novo) e `conformance` (Haiku); percurso do orquestrador no navegador sobre o build.
   · feito quando: sem achado "bloqueia" aberto; limites registrados na spec · prova: relatórios
 
 ## Checagens
@@ -80,4 +80,5 @@ Situação: spec e protótipo aprovados em 17/12/2026. T00 aguarda a revisão do
 - Lote 1: T01–T03 · implementer (Sonnet) · 4ac3d5c, fd6eec7, 5409881
 - Lote 2: T04–T06 · implementer (Sonnet) · 1607f90, c6754e2, ab97fd2
 - Lote 3: T07–T08 · implementer (Sonnet) · 8f6d1fe, da871ed, 8e9cb3d, 6ca343d, b252c23
-- Verificação: verifier (Sonnet) e conformance (Haiku)
+- Verificação: verifier (Sonnet) e conformance (Haiku); percurso do orquestrador no navegador do T3 sobre o build
+- Correções: implementer (Sonnet) · 72e6804, e1081d0, e3271e9, 1a3c737

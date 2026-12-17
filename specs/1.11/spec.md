@@ -3,7 +3,7 @@
 Porte: médio · Cumpre: design/README.md §Telas 2 (Hoje), ideia.md §Meta diária, arquitetura.md §4 (estado na URL e no
 servidor), §5 (tempo de estudo por sessões) · Protótipo: `design/telas/hoje-praticar.html` (Hoje: celular, computador e estados)
 
-Situação: recomendações D1 a D12 aprovadas pelo dono em 17/12/2026 ("sim"). Protótipo (D2) aprovado pelo dono em 17/12/2026 ("aprovado"): no computador, meta em faixa e duas colunas (Continuar e Revisar ouvindo à esquerda, Outros em andamento à direita); meta batida com "✓ Meta do dia batida"; "Começar" com o botão Desvendar; falha ao atualizar com aviso no topo e conteúdo mantido; mini-player só com a revisão tocando.
+Situação: recomendações D1 a D12 aprovadas pelo dono em 17/12/2026 ("sim"). Entrega verificada em 17/12/2026. Protótipo (D2) aprovado pelo dono em 17/12/2026 ("aprovado"): no computador, meta em faixa e duas colunas (Continuar e Revisar ouvindo à esquerda, Outros em andamento à direita); meta batida com "✓ Meta do dia batida"; "Começar" com o botão Desvendar; falha ao atualizar com aviso no topo e conteúdo mantido; mini-player só com a revisão tocando.
 
 ## Objetivo
 
@@ -53,6 +53,9 @@ Em [design.md](design.md), escrito na T00 e revisado antes da T01.
 - Sessão que cruza a meia-noite conta no dia em que começou (arquitetura §5).
 - Com a tela aberta na virada do dia, os números ficam do dia anterior até a próxima releitura (foco ou batida).
 - O "Voltar" do Detalhe aberto pela Hoje não volta para a Hoje.
+- Mini-player com o texto e os botões do componente da 1.10 ("Fila · n/n", próximo e fechar), não os do protótipo da Hoje.
+- Falha ao abrir usa o `LoadFailure` compartilhado (borda tracejada, sem data) e o esqueleto não tem data nem brilho
+  (componentes únicos da 1.7b, D10).
 
 ## Critérios
 
