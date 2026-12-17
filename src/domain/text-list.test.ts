@@ -17,7 +17,8 @@ type Item = {
   phase: Phase;
   tags: string[];
   createdAt: string;
-  lastListenAt: string | null;
+  lastListenAt?: string | null;
+  lastStudiedAt: string | null;
 };
 const item = (id: string, overrides: Partial<Item> = {}): Item => ({
   id,
@@ -26,7 +27,7 @@ const item = (id: string, overrides: Partial<Item> = {}): Item => ({
   phase: 'new',
   tags: [],
   createdAt: '2026-01-01T00:00:00.000Z',
-  lastListenAt: null,
+  lastStudiedAt: null,
   ...overrides,
 });
 
@@ -112,12 +113,12 @@ describe('C-01: ordem', () => {
     expect(sortTexts(list, 'recent').map((entry) => entry.id)).toEqual(['novo', 'empate-2', 'empate-1', 'velho']);
   });
 
-  it('estudados recentemente: a escuta mais recente primeiro; sem escuta no fim, na ordem de Recentes (C-14)', () => {
+  it('estudados recentemente: o estudo (escuta ou sessão) mais recente primeiro; sem escuta no fim, na ordem de Recentes (C-14)', () => {
     const list = [
       item('sem-velho', { number: 1, createdAt: '2026-01-01T00:00:00.000Z' }),
-      item('antiga', { number: 2, createdAt: '2026-03-01T00:00:00.000Z', lastListenAt: '2026-04-01T10:00:00.000Z' }),
+      item('antiga', { number: 2, createdAt: '2026-03-01T00:00:00.000Z', lastStudiedAt: '2026-04-01T10:00:00.000Z' }),
       item('sem-novo', { number: 3, createdAt: '2026-02-01T00:00:00.000Z' }),
-      item('recente', { number: 4, createdAt: '2026-01-15T00:00:00.000Z', lastListenAt: '2026-04-02T10:00:00.000Z' }),
+      item('recente', { number: 4, createdAt: '2026-01-15T00:00:00.000Z', lastStudiedAt: '2026-04-02T10:00:00.000Z' }),
     ];
     expect(sortTexts(list, 'studied').map((entry) => entry.id)).toEqual(['recente', 'antiga', 'sem-novo', 'sem-velho']);
   });
@@ -125,10 +126,35 @@ describe('C-01: ordem', () => {
   it('estudados recentemente: escuta no mesmo instante desempata pelo cadastro mais novo', () => {
     const at = '2026-04-01T10:00:00.000Z';
     const list = [
-      item('velho', { number: 1, createdAt: '2026-01-01T00:00:00.000Z', lastListenAt: at }),
-      item('novo', { number: 2, createdAt: '2026-02-01T00:00:00.000Z', lastListenAt: at }),
+      item('velho', { number: 1, createdAt: '2026-01-01T00:00:00.000Z', lastStudiedAt: at }),
+      item('novo', { number: 2, createdAt: '2026-02-01T00:00:00.000Z', lastStudiedAt: at }),
     ];
     expect(sortTexts(list, 'studied').map((entry) => entry.id)).toEqual(['novo', 'velho']);
+  });
+
+  it('estudados recentemente: texto só com sessão (sem escuta) conta e passa o que tem escuta mais antiga', () => {
+    const list = [
+      item('so-escuta', {
+        number: 1,
+        lastListenAt: '2026-04-01T10:00:00.000Z',
+        lastStudiedAt: '2026-04-01T10:00:00.000Z',
+      }),
+      item('so-sessao', { number: 2, lastListenAt: null, lastStudiedAt: '2026-04-03T10:00:00.000Z' }),
+      item('nada', { number: 3 }),
+    ];
+    expect(sortTexts(list, 'studied').map((entry) => entry.id)).toEqual(['so-sessao', 'so-escuta', 'nada']);
+  });
+
+  it('recentes ignora o estudo: só o cadastro conta', () => {
+    const list = [
+      item('velho-estudado', {
+        number: 1,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        lastStudiedAt: '2026-04-01T10:00:00.000Z',
+      }),
+      item('novo', { number: 2, createdAt: '2026-02-01T00:00:00.000Z' }),
+    ];
+    expect(sortTexts(list, 'recent').map((entry) => entry.id)).toEqual(['novo', 'velho-estudado']);
   });
 
   it('número: crescente', () => {

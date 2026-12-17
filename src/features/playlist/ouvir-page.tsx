@@ -1,17 +1,19 @@
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { Link, useRouter } from '@tanstack/react-router';
 import { Play } from 'lucide-react';
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { phaseCounts, quickLists, summarize, tagCounts } from '@/domain/playlist';
 import { usePlayer, usePlayerState } from '@/shared/audio/use-player';
 import { LoadFailure } from '@/shared/components/load-failure';
+import { SectionLabel } from '@/shared/components/section-label';
 import { SkeletonBlock, SkeletonStatus } from '@/shared/components/skeleton';
+import { textsLabel, totalLabel } from '@/shared/lib/labels';
 import { useIsPhone } from '@/shared/lib/use-phone';
 import { cn } from '@/shared/lib/utils';
 import { useOnListenDelivered } from '@/shared/listen/use-listen-queue';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { CriterionPicker, PlayOptions } from './criterion-picker';
-import { criterionLabel, textsLabel, totalLabel } from './labels';
+import { criterionLabel } from './labels';
 import { NowPlaying } from './now-playing';
 import { PlayingView } from './playing-view';
 import { playableTextsQueryOptions, playlistKeys } from './queries';
@@ -23,15 +25,6 @@ import { usePlaylistQueue } from './use-playlist-queue';
 export const OUVIR_TITLE_ID = 'ouvir-title';
 export const EMPTY_MESSAGE = 'Nenhum texto nessa seleção. Escolha uma fase, tag ou textos acima.';
 export const TRUNCATED_MESSAGE = 'Fila limitada a 500 textos';
-
-function SectionLabel({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
-  return (
-    <div className="mt-[22px] mb-2.5 flex items-baseline justify-between gap-2 font-mono text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-      <h2 className="m-0 font-[inherit] text-[length:inherit] tracking-[inherit] uppercase">{children}</h2>
-      {aside}
-    </div>
-  );
-}
 
 function Empty({ withLink }: { withLink: boolean }) {
   return (

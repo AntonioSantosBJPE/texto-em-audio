@@ -96,9 +96,9 @@ export function filterTexts<T extends Filterable>(
 
 const titleCollator = new Intl.Collator('pt-BR', { sensitivity: 'base' });
 
-// Recentes: cadastro mais novo primeiro. Estudados recentemente: a escuta mais recente primeiro e, no fim, os sem escuta na
-// ordem de Recentes. Número: crescente. Título: A a Z sem diferenciar acento, empate pelo número.
-export function sortTexts<T extends Pick<TextSummary, 'number' | 'title' | 'lastListenAt'> & { createdAt: string }>(
+// Recentes: cadastro mais novo primeiro. Estudados recentemente: a última escuta ou sessão mais recente primeiro e, no fim,
+// os sem estudo na ordem de Recentes. Número: crescente. Título: A a Z sem diferenciar acento, empate pelo número.
+export function sortTexts<T extends Pick<TextSummary, 'number' | 'title' | 'lastStudiedAt'> & { createdAt: string }>(
   texts: readonly T[],
   order: TextOrder,
 ): T[] {
@@ -110,11 +110,11 @@ export function sortTexts<T extends Pick<TextSummary, 'number' | 'title' | 'last
   const recent = (a: T, b: T) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.number - a.number;
   if (order === 'studied') {
     return sorted.sort((a, b) => {
-      if (a.lastListenAt === null || b.lastListenAt === null) {
-        if (a.lastListenAt === b.lastListenAt) return recent(a, b);
-        return a.lastListenAt === null ? 1 : -1;
+      if (a.lastStudiedAt === null || b.lastStudiedAt === null) {
+        if (a.lastStudiedAt === b.lastStudiedAt) return recent(a, b);
+        return a.lastStudiedAt === null ? 1 : -1;
       }
-      return Date.parse(b.lastListenAt) - Date.parse(a.lastListenAt) || recent(a, b);
+      return Date.parse(b.lastStudiedAt) - Date.parse(a.lastStudiedAt) || recent(a, b);
     });
   }
   return sorted.sort(recent);

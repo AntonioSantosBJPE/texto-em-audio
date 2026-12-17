@@ -1,6 +1,6 @@
 import type { Criterion, QuickList } from '@/domain/playlist';
+import { textsLabel, totalLabel } from '@/shared/lib/labels';
 import { cn } from '@/shared/lib/utils';
-import { textsLabel, totalLabel } from './labels';
 
 // Cor do desenho de cada atalho: as duas fases fixas e, depois, uma por tag (como no protótipo). Classes literais.
 const QUICK_COLORS: Record<string, string> = {

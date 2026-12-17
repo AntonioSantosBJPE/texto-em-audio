@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { LanguageSelect } from '@/shared/components/language-select';
+import { ProgressBar } from '@/shared/components/progress-bar';
 import { TimezoneSelect } from '@/shared/components/timezone-select';
 import { AlertDialog, AlertDialogContent, AlertDialogTitle } from '@/shared/ui/alert-dialog';
 import { Badge } from '@/shared/ui/badge';
@@ -145,4 +146,12 @@ it.each(Object.entries(SELF_GUARDED))(
 
 it('o detector enxerga um style inline', () => {
   expect(renderToString(<div style={{ width: 4 }} />)).toMatch(INLINE_STYLE);
+});
+
+it('ProgressBar (shared/components) leva o valor no <progress>, sem style inline no HTML do servidor', () => {
+  const html = renderToString(<ProgressBar aria-label="Envio" value={14} max={20} />);
+  expect(html).toContain('<progress');
+  expect(html).toContain('value="14"');
+  expect(html).toContain('max="20"');
+  expect(html).not.toMatch(INLINE_STYLE);
 });

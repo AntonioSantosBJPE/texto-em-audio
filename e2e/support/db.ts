@@ -242,3 +242,41 @@ export async function readListens(): Promise<{ title: string; source: string; ph
     return result.rows.map((row) => ({ title: row.title, source: row.source, phase: row.phase }));
   });
 }
+
+// A meta do dia da conta (a linha de ajustes nasce aqui; `resetSettings` a desfaz).
+export async function setDailyGoal(minutes: number) {
+  await withClient((client, owner) =>
+    client.query(
+      `insert into user_settings (user_id, daily_goal_minutes) values (${owner}, $1)
+       on conflict (user_id) do update set daily_goal_minutes = excluded.daily_goal_minutes`,
+      [minutes],
+    ),
+  );
+}
+
+// Sessão de estudo que começa 1 s depois do início do dia no fuso da conta (o de Ajustes, Recife sem a linha): conta no dia de
+// hoje a qualquer hora em que o teste rode, e o "agora menos um minuto" não oscila perto da meia-noite. `daysAgo` recua dias.
+export async function addStudySessionToday(title: string, activeSeconds: number, mode = 'unravel', daysAgo = 0) {
+  await withClient(async (client, owner) => {
+    await client.query(
+      `insert into study_session (id, user_id, text_id, variant_id, mode, started_at, ended_at, active_seconds)
+       select gen_random_uuid(), t.user_id, t.id,
+         (select id from text_variant where text_id = t.id order by position limit 1),
+         $3, d.start - make_interval(days => $4) + interval '1 second',
+         d.start - make_interval(days => $4) + interval '1 second' + make_interval(secs => $2), $2
+       from text t,
+         lateral (select (date_trunc('day', now() at time zone z.tz) at time zone z.tz) as start
+                  from (select coalesce((select timezone from user_settings where user_id = ${owner}), 'America/Recife') as tz) z) d
+       where t.title = $1 and t.user_id = ${owner}`,
+      [title, activeSeconds, mode, daysAgo],
+    );
+  });
+}
+
+// Os minutos que o servidor soma hoje seriam os da conta; o teste lê só para conferir a montagem.
+export async function countStudySessions(): Promise<number> {
+  return withClient(async (client, owner) => {
+    const result = await client.query(`select count(*)::int as total from study_session where user_id = ${owner}`);
+    return result.rows[0].total;
+  });
+}

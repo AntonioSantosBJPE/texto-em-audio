@@ -1,3 +1,4 @@
+import type { StudyMode } from '@/domain/phase';
 import type { StudyListens } from '@/domain/study';
 import type { Phase } from '@/domain/texts';
 
@@ -10,6 +11,13 @@ export const PHASE_INFO: Record<Phase, { label: string; activity: string; varian
   practicing: { label: 'Praticando', activity: 'Praticar', variant: 'praticar', filled: 2 },
   mastering: { label: 'Dominando', activity: 'Dominar', variant: 'dominar', filled: 3 },
   done: { label: 'Concluído', activity: 'Concluído', variant: 'concluido', filled: 4 },
+};
+
+// O nome do modo de estudo, nos botões e no seletor.
+export const MODE_LABEL: Record<StudyMode, string> = {
+  unravel: 'Desvendar',
+  practice: 'Praticar',
+  dominate: 'Dominar',
 };
 
 // "Praticar: 23 · Dominar: 41": só com escuta em mais de uma fase (D16).

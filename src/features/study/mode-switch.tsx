@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import type { StudyMode } from '@/domain/phase';
+import { MODE_LABEL } from '@/shared/lib/phases';
 import { cn } from '@/shared/lib/utils';
 
 const BASE =
@@ -33,7 +34,7 @@ export function ModeSwitch({
           mode === 'unravel' && [ON, 'text-[color-mix(in_oklab,var(--phase-desvendar)_70%,var(--foreground))]'],
         )}
       >
-        Desvendar
+        {MODE_LABEL.unravel}
       </Link>
       <Link
         to="/textos/$textId/praticar"
@@ -47,7 +48,7 @@ export function ModeSwitch({
           mode === 'practice' && [ON, 'text-[color-mix(in_oklab,var(--phase-praticar)_70%,var(--foreground))]'],
         )}
       >
-        Praticar
+        {MODE_LABEL.practice}
       </Link>
       <Link
         to="/textos/$textId/dominar"
@@ -61,7 +62,7 @@ export function ModeSwitch({
           mode === 'dominate' && [ON, 'text-[color-mix(in_oklab,var(--phase-dominar)_70%,var(--foreground))]'],
         )}
       >
-        Dominar
+        {MODE_LABEL.dominate}
       </Link>
     </nav>
   );

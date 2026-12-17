@@ -6,13 +6,13 @@ import { usePlayer, usePlayerPosition, usePlayerState } from '@/shared/audio/use
 import { PHASE_COLOR } from '@/shared/components/filter-chip';
 import { RetryButton } from '@/shared/components/retry-button';
 import { formatDuration } from '@/shared/lib/format-duration';
+import { numberLabel, textsLabel, totalLabel } from '@/shared/lib/labels';
 import { PHASE_INFO } from '@/shared/lib/phases';
 import { useCssVar } from '@/shared/lib/use-css-var';
 import { cn } from '@/shared/lib/utils';
 import { useListenCount } from '@/shared/listen/use-listen-queue';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
-import { numberLabel, textsLabel, totalLabel } from './labels';
 import { useSessionListens } from './session-listens';
 
 const NEXT_LIST = 4;

@@ -2,6 +2,7 @@ import { useStore } from '@tanstack/react-form';
 import { Wand } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { type Distribution, distributeTranslation } from '@/domain/sentences';
+import { ProgressBar } from '@/shared/components/progress-bar';
 import { useStableCallback } from '@/shared/lib/use-stable-callback';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
@@ -60,13 +61,7 @@ function Progress({ sentences, onNextMissing }: { sentences: SentenceItem[]; onN
           / {plural(total, 'frase traduzida', 'frases traduzidas')}
         </span>
       </div>
-      {/* A CSP não deixa `style` inline: o <progress> nativo leva o valor sem ele. */}
-      <progress
-        aria-hidden
-        max={Math.max(total, 1)}
-        value={done}
-        className="mt-1.5 h-1.5 w-full appearance-none overflow-hidden rounded-full bg-muted [&::-moz-progress-bar]:bg-foreground [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-foreground"
-      />
+      <ProgressBar aria-hidden max={Math.max(total, 1)} value={done} className="mt-1.5" />
       <div className="flex min-h-8 items-center justify-between gap-2 text-[13px]">
         {missing > 0 ? (
           <>

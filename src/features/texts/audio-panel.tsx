@@ -1,6 +1,7 @@
 import { Upload } from 'lucide-react';
 import { type DragEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { VariantAudio } from '@/domain/audio';
+import { ProgressBar } from '@/shared/components/progress-bar';
 import { RetryButton } from '@/shared/components/retry-button';
 import { formatSize } from '@/shared/lib/format-size';
 import { cn } from '@/shared/lib/utils';
@@ -175,11 +176,10 @@ export function AudioPanel({
         )}
         {(upload.phase === 'sending' || upload.phase === 'confirming') && (
           <>
-            <progress
+            <ProgressBar
               aria-label="Envio do áudio"
               max={100}
               value={upload.phase === 'confirming' ? 100 : upload.percent}
-              className="h-1.5 w-full appearance-none overflow-hidden rounded-full bg-muted [&::-moz-progress-bar]:bg-foreground [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-foreground"
             />
             {upload.phase === 'confirming' ? (
               <span role="status" className="text-[13px] text-muted-foreground">

@@ -18,10 +18,12 @@ const server = vi.hoisted(() => ({
   deleteText: vi.fn(),
 }));
 vi.mock('./texts.server', () => server);
+const { sentencesLabel } = await import('@/shared/lib/labels');
 const { renderScreens, summary } = await import('./list-test-utils');
 const { textKeys } = await import('./queries');
-const { TextEditorLoadError, TextList, TextListError, TextListSkeleton, countLabel, listCountLabel, sentencesLabel } =
-  await import('./text-list');
+const { TextEditorLoadError, TextList, TextListError, TextListSkeleton, countLabel, listCountLabel } = await import(
+  './text-list'
+);
 
 afterEach(cleanup);
 beforeEach(() => {

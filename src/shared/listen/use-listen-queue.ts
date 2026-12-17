@@ -2,6 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { getListenQueue } from './listen';
 import { EMPTY_LISTEN_QUEUE_STATE, type ListenQueueState, type QueuedListen } from './listen-queue';
 import { getStudyQueue } from './study-queue';
+import type { QueuedStudySession } from './study-session-queue';
 
 const noopSubscribe = () => () => undefined;
 const emptyState = () => EMPTY_LISTEN_QUEUE_STATE;
@@ -37,4 +38,14 @@ export function useOnListenDelivered(onDelivered: (item: QueuedListen) => void):
     latest.current = onDelivered;
   });
   useEffect(() => getListenQueue()?.onDelivered((item) => latest.current(item)), []);
+}
+
+// Par do anterior para as sessões de estudo: o servidor confirmou a batida (a fila a soltou), então os minutos dele
+// mudaram e a tela que os mostra relê. Quem ouve não soma nada no aparelho.
+export function useOnStudySessionDelivered(onDelivered: (item: QueuedStudySession) => void): void {
+  const latest = useRef(onDelivered);
+  useEffect(() => {
+    latest.current = onDelivered;
+  });
+  useEffect(() => getStudyQueue()?.onDelivered((item) => latest.current(item)), []);
 }

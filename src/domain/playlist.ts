@@ -147,6 +147,43 @@ export function buildQueue<T extends Pick<PlayableText, 'number'>>(
   return { items: ordered.slice(0, PLAYABLE_MAX_VARIANTS), truncated: ordered.length > PLAYABLE_MAX_VARIANTS };
 }
 
+export type PlaylistPlan = {
+  variantIds: string[];
+  // A forma de `PlaylistInit` do motor (`shared/audio`); o domínio não importa o motor.
+  init: { origin: string; repeat: boolean; shuffled: boolean; baseOrder: string[]; rate: number };
+  truncated: boolean;
+};
+
+// A fila que "Tocar" entrega ao motor, de Ouvir e da Hoje: seleção pelo critério, ordem (sorteada pela semente ou a
+// manual) e a ordem-base de antes do sorteio. Vazia quando nada casa.
+export function planPlaylist<T extends Pick<PlayableText, 'textId' | 'number' | 'phase' | 'tags' | 'variantId'>>(
+  texts: readonly T[],
+  options: {
+    criterion: Criterion;
+    edit: QueueEdit;
+    shuffle: boolean;
+    repeat: boolean;
+    seed: number;
+    rate: number;
+  },
+): PlaylistPlan {
+  const { criterion, edit, shuffle, repeat, seed, rate } = options;
+  const selected = selectTexts(texts, criterion);
+  const queue = buildQueue(selected, edit, { shuffle, seed });
+  const base = buildQueue(selected, edit, { shuffle: false, seed });
+  return {
+    variantIds: queue.items.map((item) => item.variantId),
+    init: {
+      origin: criterionKey(criterion),
+      repeat,
+      shuffled: shuffle,
+      baseOrder: base.items.map((item) => item.variantId),
+      rate,
+    },
+    truncated: queue.truncated,
+  };
+}
+
 // Ordena pelo índice na ordem dada (-1, fora dela, vai para o fim); empate mantém a ordem de entrada.
 function sortByRank<T>(items: readonly T[], indexOf: (item: T) => number): T[] {
   const rank = (item: T) => {

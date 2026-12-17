@@ -36,7 +36,7 @@ Estados: ⬜ a fazer · 🟡 em andamento · ✅ feito.
 | 1.8 | Dominar: repetir N vezes ou por X minutos; mudança de fase com autoavaliação (também impede apagar o texto) | grande | 1.7b | ✅ |
 | 1.9 | Tempo de estudo: rastreio pelo relógio, batida de 30 s, último envio com `keepalive`; fuso em Ajustes (fusos do Brasil); sessão de estudo também impede apagar o texto | médio | 1.7 | ✅ |
 | 1.10 | Ouvir/playlist: por tags, seleção ou fase; embaralhar e repetir | médio | 1.9 | ✅ |
-| 1.11 | Hoje (tela inicial) | médio | 1.10 | ⬜ |
+| 1.11 | Hoje (tela inicial) | médio | 1.10 | ✅ |
 | 1.12 | Deploy: Dockerfile, `/health`, logs com pino, GHCR, Garage e app no Coolify, webhook no merge para `main` | médio | 1.11 + domínio | ⬜ |
 
 ## Fase 2: revisão (detalhar quando o MVP estiver perto do fim)

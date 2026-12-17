@@ -3,8 +3,9 @@ import { Play } from 'lucide-react';
 import { useId } from 'react';
 import { otherModes, primaryActionLabel, primaryMode, type StudyMode } from '@/domain/phase';
 import type { Phase } from '@/domain/texts';
+import { ModeLink } from '@/shared/components/mode-link';
 import { originState } from '@/shared/lib/history-state';
-import { PHASE_INFO } from '@/shared/lib/phases';
+import { MODE_LABEL, PHASE_INFO } from '@/shared/lib/phases';
 import { cn } from '@/shared/lib/utils';
 import { Badge } from '@/shared/ui/badge';
 import { buttonVariants } from '@/shared/ui/button';
@@ -122,57 +123,11 @@ function NeedBox({
   );
 }
 
-const MODE_LABEL: Record<StudyMode, string> = { unravel: 'Desvendar', practice: 'Praticar', dominate: 'Dominar' };
 const NO_AUDIO_REASON = 'Para praticar ou dominar, envie o áudio.';
 
 const CTA = cn(buttonVariants(), 'mt-4 h-[46px] w-full text-[15px] max-desk:min-h-11');
 const ALT = cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'flex-1 max-desk:min-h-11');
 const DISABLED = 'cursor-not-allowed opacity-55';
-
-type ModeLinkProps = {
-  mode: StudyMode;
-  textId: string;
-  variante: string | undefined;
-  className: string;
-  // Desvendar leva de onde se veio; os outros modos não.
-  origin: ReturnType<typeof originState>;
-  children: string;
-  playIcon?: boolean;
-};
-
-// O modo é um link; sem áudio, Praticar e Dominar viram botões desligados de verdade para o leitor de tela e o teclado, mas na
-// ordem de foco, para o motivo ser lido.
-function ModeLink({ mode, textId, variante, className, origin, children, playIcon }: ModeLinkProps) {
-  const icon = playIcon === true && <Play aria-hidden className="fill-current" />;
-  if (mode === 'unravel') {
-    return (
-      <Link
-        to="/textos/$textId/desvendar"
-        params={{ textId }}
-        search={{ variante }}
-        state={origin}
-        className={className}
-      >
-        {icon}
-        {children}
-      </Link>
-    );
-  }
-  if (mode === 'practice') {
-    return (
-      <Link to="/textos/$textId/praticar" params={{ textId }} search={{ variante }} className={className}>
-        {icon}
-        {children}
-      </Link>
-    );
-  }
-  return (
-    <Link to="/textos/$textId/dominar" params={{ textId }} search={{ variante }} className={className}>
-      {icon}
-      {children}
-    </Link>
-  );
-}
 
 function DisabledMode({
   label,
