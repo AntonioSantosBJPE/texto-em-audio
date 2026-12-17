@@ -9,18 +9,21 @@ export function TodaySkeleton() {
       <h1 className="t-page mb-4 desk:mb-[18px]">Hoje</h1>
       <SkeletonStatus label="Carregando a Hoje">
         <SkeletonBlock size="h-[84px] w-full" />
-        <div className="grid gap-x-7 desk:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] desk:items-start">
-          <div className="grid content-start pt-3">
+        {/* A mesma grade da tela: no celular destaque, outros e revisão em fila; no computador, outros ao lado. */}
+        <div className="desk:grid desk:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] desk:grid-rows-[auto_1fr] desk:items-start desk:gap-x-7">
+          <div className="grid content-start pt-3 desk:col-start-1 desk:row-start-1">
             <SkeletonBlock size="h-3 w-24" />
             <SkeletonBlock size="h-[130px] w-full desk:h-[150px]" />
-            <SkeletonBlock size="h-3 w-32" />
-            <SkeletonBlock size="h-[76px] w-full" />
           </div>
-          <div className="grid content-start pt-3">
+          <div className="grid content-start pt-1 desk:col-start-2 desk:row-span-2 desk:row-start-1 desk:pt-3">
             <SkeletonBlock size="h-3 w-36 max-desk:hidden" />
             <SkeletonBlock size="h-[62px] w-full" />
             <SkeletonBlock size="h-[62px] w-full" />
             <SkeletonBlock size="h-[62px] w-full max-desk:hidden" />
+          </div>
+          <div className="grid content-start pt-3 desk:col-start-1 desk:row-start-2">
+            <SkeletonBlock size="h-3 w-32" />
+            <SkeletonBlock size="h-[76px] w-full" />
           </div>
         </div>
       </SkeletonStatus>
