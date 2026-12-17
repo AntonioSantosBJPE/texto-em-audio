@@ -1,0 +1,61 @@
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { Plus } from 'lucide-react';
+import { formatTodayHeading } from '@/domain/today';
+import { cn } from '@/shared/lib/utils';
+import { buttonVariants } from '@/shared/ui/button';
+import { FocusCard } from './focus-card';
+import { GoalCard } from './goal-card';
+import { OthersList } from './others-list';
+import { todayQueryOptions } from './queries';
+import { ReviewCard } from './review-card';
+import { StaleNotice } from './stale-notice';
+
+// Sem nenhum texto não arquivado: a meta continua visível, e o convite para cadastrar o primeiro.
+function FirstText() {
+  return (
+    <div className="mt-5 grid justify-items-center gap-2.5 rounded-[14px] border border-border bg-card px-5 py-[34px] text-center shadow-card desk:py-[60px]">
+      <b className="font-read text-[21px] leading-[1.25] font-medium">Cadastre seu primeiro texto</b>
+      <Link to="/textos/novo" className={cn(buttonVariants(), 'min-h-11')}>
+        <Plus aria-hidden />
+        Novo texto
+      </Link>
+    </div>
+  );
+}
+
+export function TodayPage() {
+  const { data, isRefetchError, isFetching, refetch } = useSuspenseQuery(todayQueryOptions());
+  return (
+    <div>
+      <p className="m-0 font-mono text-[11.5px] font-medium tracking-[0.05em] text-muted-foreground uppercase">
+        {formatTodayHeading(data.nowIso, data.timezone)}
+      </p>
+      <h1 className="t-page mt-1 mb-4 desk:mb-[18px]">Hoje</h1>
+      {isRefetchError && <StaleNotice retrying={isFetching} onRetry={() => void refetch()} />}
+      <GoalCard minutes={data.minutes} goalMinutes={data.goalMinutes} />
+      {data.hasTexts ? (
+        // Celular: destaque, outros e revisão em fila. Computador: Continuar e Revisar à esquerda, Outros à direita.
+        <div className="desk:grid desk:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] desk:grid-rows-[auto_1fr] desk:items-start desk:gap-x-7">
+          {data.focus && (
+            <div className="desk:col-start-1 desk:row-start-1">
+              <FocusCard kind={data.focus.kind} text={data.focus.text} />
+            </div>
+          )}
+          {data.others.length > 0 && (
+            <div className="desk:col-start-2 desk:row-span-2 desk:row-start-1">
+              <OthersList others={data.others} />
+            </div>
+          )}
+          {data.review && (
+            <div className="desk:col-start-1 desk:row-start-2">
+              <ReviewCard review={data.review} />
+            </div>
+          )}
+        </div>
+      ) : (
+        <FirstText />
+      )}
+    </div>
+  );
+}

@@ -156,8 +156,8 @@ export type PlaylistPlan = {
 
 // A fila que "Tocar" entrega ao motor, de Ouvir e da Hoje: seleção pelo critério, ordem (sorteada pela semente ou a
 // manual) e a ordem-base de antes do sorteio. Vazia quando nada casa.
-export function planPlaylist(
-  texts: readonly PlayableText[],
+export function planPlaylist<T extends Pick<PlayableText, 'textId' | 'number' | 'phase' | 'tags' | 'variantId'>>(
+  texts: readonly T[],
   options: {
     criterion: Criterion;
     edit: QueueEdit;

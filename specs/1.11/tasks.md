@@ -33,7 +33,7 @@ Situação: spec e protótipo aprovados em 17/12/2026. T00 aguarda a revisão do
   `no-inline-style` cobre o `ProgressBar` · prova: `text-list.dom.test.tsx`, `ouvir-page.dom.test.tsx`, `audio-upload.dom.test.tsx`,
   `translation-step.dom.test.tsx`, `no-inline-style.dom.test.tsx`, teste do hook; e2e `lista`, `ouvir-fila`, `detalhe-caminhos`,
   `audio-upload`, `traducoes` · design 3.7
-- [ ] **T04** Tela: rota `index.tsx` com loader (`fetchQuery`, `staleTime: 0`, `gcTime: 0`), `queries.ts`, `today-page`,
+- [x] **T04** Tela: rota `index.tsx` com loader (`fetchQuery`, `staleTime: 0`, `gcTime: 0`), `queries.ts`, `today-page`,
   `goal-card`, `focus-card`, `others-list`, `today-states` (esqueleto e falha com o `LoadFailure`), `stale-notice`; sem o botão de
   tocar da revisão (cartão só com o link). Consulte `design/telas/hoje-praticar.html` (Hoje e "Entrega 1.11") em 1280 e 390 px.
   · feito quando: os estados do protótipo (normal, vazio, sem estudo, meta batida, sem concluídos, carregando, falha e falha ao

@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { Play } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { StudyMode } from '@/domain/phase';
 import type { originState } from '@/shared/lib/history-state';
 
@@ -10,7 +11,7 @@ type ModeLinkProps = {
   className: string;
   // Desvendar leva de onde se veio; os outros modos não.
   origin: ReturnType<typeof originState>;
-  children: string;
+  children: ReactNode;
   playIcon?: boolean;
 };
 
