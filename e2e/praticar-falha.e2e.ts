@@ -1,6 +1,7 @@
 import { login } from './support/auth';
 import { resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
+import { goOfflineOnTextRead } from './support/offline';
 import { audioState, loopBtn, playBtn, practiceUrl, sentenceBtn } from './support/practice';
 import { CLIPS, TRACK_SOUND, unravelText } from './support/unravel';
 
@@ -61,18 +62,12 @@ test.describe('C-12: o áudio do Praticar falhando e demorando', () => {
     await page.goto(practiceUrl(id));
     await expect(sentenceBtn(page, 1)).toBeVisible();
     await page.getByRole('link', { name: 'Voltar ao texto' }).click();
+    // O título do texto também está na tela do modo: só a URL do detalhe prova que a volta terminou.
+    await expect(page).toHaveURL(new RegExp(`/textos/${id}(\\?.*)?$`));
     await expect(page.getByRole('heading', { name: 'Praticar sem rede', level: 1 })).toBeVisible();
 
-    // A primeira chamada é a da sessão (beforeLoad): a resposta chega e só então a rede cai, antes de o loader do texto
-    // pedir os dados. Assim o navegador já está offline quando a consulta nasce (é aí que o Query a pausava).
-    let calls = 0;
-    await page.route('**/_serverFn/**', async (route) => {
-      calls += 1;
-      if (calls > 1) return route.continue().catch(() => undefined);
-      const response = await route.fetch();
-      await context.setOffline(true);
-      return route.fulfill({ response });
-    });
+    // A rede cai quando a tela pede o texto, depois da sessão (beforeLoad): a consulta nasce com o navegador offline.
+    await goOfflineOnTextRead(page, context, id);
     await page.locator(`a[href^="/textos/${id}/praticar"]`).first().click();
     await expect(page.getByText('Não foi possível carregar o texto')).toBeVisible();
     await expect(page.getByRole('alert')).toContainText('Confira a conexão e tente de novo.');

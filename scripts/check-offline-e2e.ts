@@ -19,7 +19,8 @@ export function checkOfflineE2e(files: SourceFile[]): string[] {
     const { comments } = parseSync(file.path, file.source);
     let code = file.source;
     for (const comment of [...comments].reverse()) code = code.slice(0, comment.start) + code.slice(comment.end);
-    if (/\.setOffline\(\s*true\s*\)/.test(code)) continue;
+    // `goOfflineOnTextRead` (e2e/support/offline.ts) é a chamada a `setOffline(true)` compartilhada pelos e2e de falha.
+    if (/\.setOffline\(\s*true\s*\)|\bgoOfflineOnTextRead\(/.test(code)) continue;
     errors.push(
       `${file.path}: falta um teste com a rede toda fora (\`context.setOffline(true)\`). Rota abortada não pega a consulta pausada sem rede; veja e2e/hoje-falha.e2e.ts.`,
     );

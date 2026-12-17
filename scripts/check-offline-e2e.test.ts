@@ -24,6 +24,11 @@ describe('e2e de falha com a rede toda fora', () => {
     expect(check(`await page.route('**/_serverFn/**', h);\nawait context.setOffline(true);`)).toEqual([]);
   });
 
+  it('aprova o helper compartilhado goOfflineOnTextRead, mas não só o import dele', () => {
+    expect(check(`await goOfflineOnTextRead(page, context, id);`)).toEqual([]);
+    expect(check(`import { goOfflineOnTextRead } from './support/offline';`)).toHaveLength(1);
+  });
+
   it('ignora e2e que não é de falha', () => {
     expect(check(`await page.goto('/');`, 'e2e/hoje.e2e.ts')).toEqual([]);
   });

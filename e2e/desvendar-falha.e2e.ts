@@ -1,6 +1,7 @@
 import { login } from './support/auth';
 import { resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
+import { goOfflineOnTextRead } from './support/offline';
 import { detailUrl, makeText, patchText } from './support/study';
 import {
   clearAudio,
@@ -79,18 +80,12 @@ test.describe('C-20: o texto falhando e demorando, no Desvendar', () => {
       .getByRole('link', { name: /Voltar/ })
       .first()
       .click();
+    // O título do texto também está na tela do modo: só a URL do detalhe prova que a volta terminou.
+    await expect(page).toHaveURL(new RegExp(`/textos/${id}(\\?.*)?$`));
     await expect(page.getByRole('heading', { name: 'Desvendar sem rede', level: 1 })).toBeVisible();
 
-    // A primeira chamada é a da sessão (beforeLoad): a resposta chega e só então a rede cai, antes de o loader do texto
-    // pedir os dados. Assim o navegador já está offline quando a consulta nasce (é aí que o Query a pausava).
-    let calls = 0;
-    await page.route('**/_serverFn/**', async (route) => {
-      calls += 1;
-      if (calls > 1) return route.continue().catch(() => undefined);
-      const response = await route.fetch();
-      await context.setOffline(true);
-      return route.fulfill({ response });
-    });
+    // A rede cai quando a tela pede o texto, depois da sessão (beforeLoad): a consulta nasce com o navegador offline.
+    await goOfflineOnTextRead(page, context, id);
     await page.getByRole('link', { name: 'Continuar desvendando' }).click();
     await expect(page.getByText('Não foi possível carregar o texto')).toBeVisible();
     await expect(page.getByRole('alert')).toContainText('Confira a conexão e tente de novo.');
