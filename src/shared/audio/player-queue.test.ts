@@ -302,3 +302,49 @@ describe('C-09 da 1.11b: "Próximo" e "Anterior" com a faixa sem URL', () => {
     expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'missing', variantId: ID1 });
   });
 });
+
+describe('T10 da 1.11b: "Próximo" e "Anterior" mantêm tocando ou pausado', () => {
+  // Ponto guardado em 20 s no primeiro áudio, com a URL ainda por chegar; o segundo já não existe.
+  async function restoring(playing: boolean) {
+    const rig = createRig([audio(ID1)]);
+    rig.deps.store.save({ userId: USER, variantIds: [ID1, ID2], index: 0, positionMs: 20_000 });
+    const gate = rig.hold();
+    const engine = new PlayerEngine(rig.deps);
+    engine.signIn(USER);
+    if (playing) engine.resume();
+    engine.next();
+    await settle();
+    gate.release([audio(ID1)]);
+    await settle();
+    rig.element.loaded();
+    return { engine, el: rig.element };
+  }
+
+  for (const playing of [true, false]) {
+    const name = playing ? 'tocando, toca' : 'pausado, segue pausado';
+    it(`"Próximo" sem URL e sem outra que exista: ${name} no ponto guardado`, async () => {
+      const { engine, el } = await restoring(playing);
+      expect(el.src).toContain(ID1);
+      expect(el.playCalls).toBe(playing ? 1 : 0);
+      expect(el.currentTime).toBe(20);
+      expect(engine.getSnapshot()).toMatchObject({ status: playing ? 'loading' : 'paused', index: 0 });
+    });
+  }
+
+  it('"Anterior" numa faixa que falhou na restauração (estava pausada) toca', async () => {
+    const rig = createRig([audio(ID1), audio(ID2)]);
+    rig.deps.store.save({ userId: USER, variantIds: [ID1, ID2], index: 0, positionMs: 20_000 });
+    rig.failNextFetch();
+    const engine = new PlayerEngine(rig.deps);
+    engine.signIn(USER);
+    await settle();
+    expect(engine.getSnapshot().status).toBe('failed');
+    engine.previous();
+    await settle();
+    const el = rig.element;
+    el.loaded();
+    expect(el.src).toContain(ID1);
+    expect(el.playCalls).toBe(1);
+    expect(el.currentTime).toBe(0);
+  });
+});

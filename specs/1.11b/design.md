@@ -132,8 +132,9 @@ coalesce(
   `dirty.current = false` e de navegar) e `changeMarking(false)` (usa `history.back`) só agem se `true`. A gravação segue
   atualizando o cache e o player (D7). Vale também na janela entre "Sair sem salvar" e a desmontagem (loader pendente),
   que um "está montado?" não cobre. Além da URL, um ref guarda a abertura em tela (`null` ao desmontar), para quem saiu
-  e abriu "Novo texto" de novo (mesma URL) não ser puxado. A URL da aba de variante (`changeVariant`) passa pelo mesmo
-  `stillHere()`: a variante nova ganha ID na resposta e o efeito reescrevia a URL.
+  e abriu "Novo texto" de novo (mesma URL) não ser puxado. `changeMarking(true)` (abrir a marcação) também passa por
+  `stillHere()`, assim como a URL da aba de variante (`changeVariant`): a variante nova ganha ID na resposta e o efeito
+  reescrevia a URL.
   O ref é gravado em `useLayoutEffect`: a limpeza da URL na abertura (`?modo=marcar` sem o que marcar, `?variante=`
   inexistente) sai de um efeito do filho, que roda antes dos `useEffect` do pai.
 - **C-12** o rascunho sobe para o formulário, como o `tagDraft`:

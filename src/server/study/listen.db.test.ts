@@ -197,6 +197,26 @@ describe('gravar escuta (banco)', () => {
       expect(await phaseHeardAt(text.id, at('10:00'))).toBe('new');
     });
 
+    // O banco não impede a linha; a subconsulta filtra pela conta do texto (antes e depois do instante ouvido).
+    it.each([
+      ['anterior à escuta', '09:00'],
+      ['posterior à escuta', '11:00'],
+    ])('mudança de fase de outra conta, %s, não conta', async (_name, time) => {
+      const text = await save(me);
+      await getDb()
+        .insert(phaseChange)
+        .values({
+          id: newId(),
+          userId: other,
+          textId: text.id,
+          fromPhase: 'practicing',
+          toPhase: 'mastering',
+          selfAssessment: 80,
+          changedAt: at(time),
+        });
+      expect(await phaseHeardAt(text.id, at('10:00'))).toBe('new');
+    });
+
     it('o reenvio depois de outra mudança não altera a fase gravada', async () => {
       const text = await save(me);
       await changed(text.id, 'new', 'unraveling', at('09:00'));

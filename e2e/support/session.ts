@@ -2,7 +2,7 @@ import type { Page, Route } from '@playwright/test';
 import { expect } from './fixtures';
 
 const SERVER_FNS = '**/_serverFn/**';
-const menu = (page: Page, name: string) =>
+export const menu = (page: Page, name: string) =>
   page.getByRole('navigation', { name: 'Menu lateral' }).getByRole('link', { name });
 
 export async function openFromMenu(page: Page, name: 'Hoje' | 'Textos' | 'Ouvir' | 'Ajustes') {

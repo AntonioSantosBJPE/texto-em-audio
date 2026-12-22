@@ -37,9 +37,9 @@ export async function recordListen(
     select ${input.id}::uuid, t.user_id, t.id,
       (select v.id from text_variant v where v.id = ${input.variantId}::uuid and v.text_id = t.id),
       coalesce(
-        (select p.to_phase from phase_change p where p.text_id = t.id and p.changed_at <= ${listenedAt}
+        (select p.to_phase from phase_change p where p.text_id = t.id and p.user_id = t.user_id and p.changed_at <= ${listenedAt}
           order by p.changed_at desc, p.received_at desc, p.id desc limit 1),
-        (select p.from_phase from phase_change p where p.text_id = t.id and p.changed_at > ${listenedAt}
+        (select p.from_phase from phase_change p where p.text_id = t.id and p.user_id = t.user_id and p.changed_at > ${listenedAt}
           order by p.changed_at asc, p.received_at asc, p.id asc limit 1),
         t.phase),
       ${input.source ?? 'study'}, ${listenedAt}, ${now.toISOString()}::timestamptz

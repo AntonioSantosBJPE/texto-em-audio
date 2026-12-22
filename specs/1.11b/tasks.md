@@ -27,7 +27,7 @@ começa pelo teste que falha.
   · feito quando: C-06 · prova: e2e `desvendar-audio` e os tocados
 - [ ] **T09** Verificação: `verifier` (Sonnet) e `conformance` (Haiku); percurso no navegador sobre o build; correções.
   · feito quando: sem achado que bloqueia · prova: relatórios
-- [ ] **T10** Correções da verificação, um commit por grupo:
+- [x] **T10** Correções da verificação, um commit por grupo:
   1. **B1** a limpeza da URL ao abrir o editor voltou a acontecer (o registro da abertura vale antes dos efeitos dos filhos).
   2. **B2, B3** nenhum log leva token, parâmetro ou texto do usuário: o Better Auth usa o `logEvent`; a pilha perde a mensagem
      antes do filtro; a máscara cobre qualquer `esquema://`.

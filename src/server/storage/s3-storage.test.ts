@@ -1,6 +1,5 @@
-import { once } from 'node:events';
-import { type AddressInfo, createServer, type Socket } from 'node:net';
 import { describe, expect, it } from 'vitest';
+import { muteServer } from '@/shared/lib/test/mute-server';
 import { createS3Storage } from './s3-storage';
 import { READ_URL_TTL_SECONDS, READ_WINDOW_SECONDS } from './storage';
 
@@ -67,24 +66,15 @@ describe('C-01: URL de leitura com janela de 6 h', () => {
 
 describe('C-04: storage que não responde falha em tempo limitado', () => {
   it('desiste no prazo em vez de esperar para sempre', async () => {
-    const sockets: Socket[] = [];
-    // Aceita a conexão e nunca responde.
-    const server = createServer((socket) => {
-      sockets.push(socket);
-      socket.on('error', () => {});
-    });
-    server.listen(0, '127.0.0.1');
-    await once(server, 'listening');
+    const server = await muteServer();
     try {
-      const { port } = server.address() as AddressInfo;
       const storage = createS3Storage({
         ...config,
-        endpoint: `http://127.0.0.1:${port}`,
+        endpoint: `http://127.0.0.1:${server.port}`,
         timeouts: { connectionTimeout: 200, requestTimeout: 200 },
       });
       await expect(storage.head(KEY)).rejects.toMatchObject({ name: 'TimeoutError' });
     } finally {
-      for (const socket of sockets) socket.destroy();
       server.close();
     }
   });

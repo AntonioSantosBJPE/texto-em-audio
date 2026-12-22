@@ -30,17 +30,19 @@ let sent: SaveTextInput[];
 
 function renderEditor(source: EditorSource, onDirtyChange?: (dirty: boolean) => void, onFinish?: () => void) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  const editor = (current: EditorSource) => (
     <QueryClientProvider client={queryClient}>
       <TextEditor
-        source={source}
+        source={current}
         userTags={[]}
         crumb={<span>Textos</span>}
         {...(onDirtyChange === undefined ? {} : { onDirtyChange })}
         {...(onFinish === undefined ? {} : { onFinish })}
       />
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const view = render(editor(source));
+  return { ...view, load: (next: EditorSource) => view.rerender(editor(next)) };
 }
 
 const NEW: EditorSource = {
@@ -280,6 +282,16 @@ describe('C-12 da 1.11b: "Editar frase" não perde texto em silêncio', () => {
     expect(lineTexts()).toEqual(['I am Olivia.', 'I am a nurse.']);
     expect(screen.queryByRole('textbox', { name: 'Frase 1' })).toBeNull();
     expect(dirty).toHaveBeenLastCalledWith(false);
+  });
+
+  it('revisão nova do servidor não apaga o rascunho da frase em edição', async () => {
+    const u = user();
+    const { load } = renderEditor({ kind: 'edit', text: savedText() });
+    await typeSentence(u, 1, 'I am Olivia.');
+    const saved = savedText();
+    load({ kind: 'edit', text: { ...saved, revision: saved.revision + 1 } });
+    expect((screen.getByRole('textbox', { name: 'Frase 1' }) as HTMLTextAreaElement).value).toBe('I am Olivia.');
+    expect(status()).toBe('Mudanças não salvas');
   });
 
   it('"Próximo" também salva o rascunho', async () => {

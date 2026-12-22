@@ -4,11 +4,8 @@ import { expireSessions, resetSettings, resetTexts, saveElsewhere, setDailyGoal 
 import { E2E_USER } from './support/env';
 import { expect, test } from './support/fixtures';
 import { createSecondUser, removeSecondUser, SECOND_USER } from './support/second-user';
-import { holdSessionCheck, isSamePage, markPage, openFromMenu, watchLoadError } from './support/session';
+import { holdSessionCheck, isSamePage, markPage, menu, openFromMenu, watchLoadError } from './support/session';
 import { createText } from './support/texts';
-
-const menu = (page: Page, name: string) =>
-  page.getByRole('navigation', { name: 'Menu lateral' }).getByRole('link', { name });
 
 test('senha errada mostra o erro e fica no login', async ({ page, consoleGuard }) => {
   // O 401 da tentativa errada aparece no console do navegador como "Failed to load resource".
@@ -61,7 +58,7 @@ test('senha certa leva a Hoje, a sessão sobrevive ao recarregar e "Sair" volta 
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('heading', { name: 'Hoje', level: 1 })).toBeVisible();
 
-  await page.getByRole('navigation', { name: 'Menu lateral' }).getByRole('link', { name: 'Ajustes' }).click();
+  await menu(page, 'Ajustes').click();
   await page.getByRole('button', { name: 'Sair' }).click();
   await expect(page).toHaveURL(/\/login$/);
 

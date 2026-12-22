@@ -1,7 +1,6 @@
-import { once } from 'node:events';
-import { type AddressInfo, createServer, type Socket } from 'node:net';
 import { Client, type Pool, type PoolConfig } from 'pg';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { muteServer } from '@/shared/lib/test/mute-server';
 import { createPool } from './pool';
 
 const url = process.env.TEST_DATABASE_URL ?? '';
@@ -26,22 +25,6 @@ async function terminate(pid: number) {
 
 const pidOf = async (runner: { query: Pool['query'] }) =>
   (await runner.query<{ pid: number }>('select pg_backend_pid() as pid')).rows[0]?.pid ?? 0;
-
-// Aceita a conexão e nunca responde.
-async function muteServer() {
-  const sockets: Socket[] = [];
-  const server = createServer((socket) => {
-    sockets.push(socket);
-    socket.on('error', () => {});
-  });
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  closers.push(() => {
-    for (const socket of sockets) socket.destroy();
-    server.close();
-  });
-  return (server.address() as AddressInfo).port;
-}
 
 afterEach(async () => {
   vi.restoreAllMocks();
@@ -79,7 +62,9 @@ describe('C-04: banco que não responde falha em tempo limitado', () => {
   });
 
   it('servidor que aceita e não responde: a conexão falha no prazo', async () => {
-    const pool = open(`postgres://u:p@127.0.0.1:${await muteServer()}/db`, { connectionTimeoutMillis: 200 });
+    const server = await muteServer();
+    closers.push(server.close);
+    const pool = open(`postgres://u:p@127.0.0.1:${server.port}/db`, { connectionTimeoutMillis: 200 });
     await expect(pool.query('select 1')).rejects.toThrow(/timeout/i);
   });
 
