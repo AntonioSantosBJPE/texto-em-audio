@@ -27,6 +27,16 @@ começa pelo teste que falha.
   · feito quando: C-06 · prova: e2e `desvendar-audio` e os tocados
 - [ ] **T09** Verificação: `verifier` (Sonnet) e `conformance` (Haiku); percurso no navegador sobre o build; correções.
   · feito quando: sem achado que bloqueia · prova: relatórios
+- [ ] **T10** Correções da verificação, um commit por grupo:
+  1. **B1** a limpeza da URL ao abrir o editor voltou a acontecer (o registro da abertura vale antes dos efeitos dos filhos).
+  2. **B2, B3** nenhum log leva token, parâmetro ou texto do usuário: o Better Auth usa o `logEvent`; a pilha perde a mensagem
+     antes do filtro; a máscara cobre qualquer `esquema://`.
+  3. **B4, B5** ficar na tela depois de "Continuar editando" com a sessão vencida: nada digitado se perde sem pergunta, nenhuma
+     leitura fica pendurada e, com a sessão de volta, tudo funciona sem recarregar.
+  4. **B6** com a rede fora ou o servidor fora, nenhuma troca de tela sai do app (visitada ou não), como na `main`.
+  5. **M3, M5, M6** testes que faltavam; `user_id` nas subconsultas de `phase_change`; servidor TCP mudo, `menu` e a sentinela de
+     recarga numa cópia só; desvio do `changeMarking(true)` anotado no design.
+  · feito quando: cada achado reproduzido em teste e corrigido · prova: testes novos, `marcacao-url`, `login`, `cadastro`, `*-falha`
 
 ## Checagens
 
@@ -43,3 +53,4 @@ começa pelo teste que falha.
   variante" com cópia aplica antes a frase em edição, D6); depois a T09.
 - Retomada a pedido do dono: lote 3 (T07, T08 e a sobra da T06) ao implementador (Sonnet).
 - 22/12/2026: lote 3 em `5b1dda7`, `8013fe1`, `bae0890`. T09: `verifier` (Sonnet) e `conformance` (Haiku).
+- 22/12/2026: verificação com 6 achados que bloqueiam (B1 a B6) e 3 testes fracos; T10 ao implementador (Sonnet).
