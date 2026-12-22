@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { AUDIO_PEAK_MAX, AUDIO_PEAKS_COUNT } from '@/domain/audio';
 import { findTimingProblem, hasTimings } from '@/domain/marking';
 import { LANGUAGES } from '@/domain/settings';
-import { normalizeTag, TAGS_MAX } from '@/domain/tags';
+import { normalizeTag, TAG_MAX_LENGTH, TAGS_MAX } from '@/domain/tags';
 import { SEARCH_MAX } from '@/domain/text-search';
 import {
   FULL_TRANSLATION_MAX,
@@ -12,6 +12,7 @@ import {
   normalizeTranslation,
   SENTENCE_NOTE_MAX,
   SENTENCES_MAX_PER_VARIANT,
+  SOURCE_URL_MAX,
   sentencesTextLength,
   TEXT_MAX_PER_VARIANT,
   TITLE_MAX,
@@ -25,19 +26,29 @@ import {
 // O mesmo esquema valida o formulário e a server function. As mensagens aparecem na tela.
 const language = z.enum(LANGUAGES, { message: 'Escolha um idioma da lista.' });
 
+// Limite do valor cru, antes de qualquer normalização, com folga para os espaços que ela remove. O `pipe` não roda o
+// que vem depois quando ele falha.
+const raw = (max: number, message: string) => z.string().max(max * 2 + 1000, message);
+
+const TRANSLATION_MESSAGE = 'A tradução da frase aceita até 2 mil caracteres.';
+const NOTE_MESSAGE = 'A nota da frase aceita até 2 mil caracteres.';
+const FULL_TRANSLATION_MESSAGE = 'A tradução completa aceita até 30 mil caracteres.';
+const TEXT_MESSAGE = 'O texto passa de 20 mil caracteres por variante.';
+const TITLE_MESSAGE = `O título aceita até ${TITLE_MAX} caracteres.`;
+const LABEL_MESSAGE = `O nome da variante aceita até ${VARIANT_LABEL_MAX} caracteres.`;
+const URL_MESSAGE = 'Informe um endereço http ou https válido.';
+
 // Os campos novos não têm valor padrão: um app antigo, sem eles, recebe erro em vez de apagar o que foi traduzido.
 const sentenceInput = z.strictObject({
   id: z.uuid().optional(),
-  original: z.string().trim().min(1, 'A frase não pode ficar vazia.'),
+  original: raw(TEXT_MAX_PER_VARIANT, TEXT_MESSAGE).pipe(z.string().trim().min(1, 'A frase não pode ficar vazia.')),
   endsParagraph: z.boolean(),
-  translation: z
-    .string()
-    .transform(normalizeTranslation)
-    .pipe(z.string().max(TRANSLATION_MAX, 'A tradução da frase aceita até 2 mil caracteres.')),
-  note: z
-    .string()
-    .transform(normalizeMultiline)
-    .pipe(z.string().max(SENTENCE_NOTE_MAX, 'A nota da frase aceita até 2 mil caracteres.')),
+  translation: raw(TRANSLATION_MAX, TRANSLATION_MESSAGE).pipe(
+    z.string().transform(normalizeTranslation).pipe(z.string().max(TRANSLATION_MAX, TRANSLATION_MESSAGE)),
+  ),
+  note: raw(SENTENCE_NOTE_MAX, NOTE_MESSAGE).pipe(
+    z.string().transform(normalizeMultiline).pipe(z.string().max(SENTENCE_NOTE_MAX, NOTE_MESSAGE)),
+  ),
   startMs: z.number().int().min(0).nullable(),
   endMs: z.number().int().min(0).nullable(),
 });
@@ -47,11 +58,10 @@ const variantInput = z
     id: z.uuid().optional(),
     // Os campos novos da 1.5 não têm padrão: um app antigo, sem eles, recebe erro em vez de apagar marcações.
     audioFileId: z.uuid().nullable(),
-    label: z.string().trim().max(VARIANT_LABEL_MAX, `O nome da variante aceita até ${VARIANT_LABEL_MAX} caracteres.`),
-    fullTranslation: z
-      .string()
-      .transform(normalizeMultiline)
-      .pipe(z.string().max(FULL_TRANSLATION_MAX, 'A tradução completa aceita até 30 mil caracteres.')),
+    label: raw(VARIANT_LABEL_MAX, LABEL_MESSAGE).pipe(z.string().trim().max(VARIANT_LABEL_MAX, LABEL_MESSAGE)),
+    fullTranslation: raw(FULL_TRANSLATION_MAX, FULL_TRANSLATION_MESSAGE).pipe(
+      z.string().transform(normalizeMultiline).pipe(z.string().max(FULL_TRANSLATION_MAX, FULL_TRANSLATION_MESSAGE)),
+    ),
     sentences: z
       .array(sentenceInput)
       .max(SENTENCES_MAX_PER_VARIANT, `Cada variante aceita até ${SENTENCES_MAX_PER_VARIANT} frases.`),
@@ -61,7 +71,7 @@ const variantInput = z
       ctx.addIssue({
         code: 'custom',
         path: ['sentences'],
-        message: 'O texto passa de 20 mil caracteres por variante.',
+        message: TEXT_MESSAGE,
       });
     }
     if (
@@ -72,27 +82,30 @@ const variantInput = z
     }
   });
 
-const tagInput = z.string().transform(normalizeTag).pipe(z.string().min(1, 'A tag não pode ficar vazia.'));
+// A tela normaliza a tag antes de enviar e nunca vê a mensagem do limite cru.
+const tagInput = raw(TAG_MAX_LENGTH, 'Tag inválida.').pipe(
+  z.string().transform(normalizeTag).pipe(z.string().min(1, 'A tag não pode ficar vazia.')),
+);
 
-const sourceUrl = z.string().transform((raw, ctx) => {
-  const url = normalizeSourceUrl(raw);
-  if (url === undefined) {
-    ctx.addIssue({ code: 'custom', message: 'Informe um endereço http ou https válido.' });
-    return z.NEVER;
-  }
-  return url;
-});
+const sourceUrl = raw(SOURCE_URL_MAX, URL_MESSAGE).pipe(
+  z.string().transform((value, ctx) => {
+    const url = normalizeSourceUrl(value);
+    if (url === undefined) {
+      ctx.addIssue({ code: 'custom', message: URL_MESSAGE });
+      return z.NEVER;
+    }
+    return url;
+  }),
+);
 
 export const saveTextInput = z
   .strictObject({
     id: z.uuid({ version: 'v7', message: 'Identificador do texto inválido.' }),
     // Versão em que a tela se baseou; 0 para texto novo.
     revision: z.number().int().min(0),
-    title: z
-      .string()
-      .trim()
-      .min(1, 'Dê um título ao texto.')
-      .max(TITLE_MAX, `O título aceita até ${TITLE_MAX} caracteres.`),
+    title: raw(TITLE_MAX, TITLE_MESSAGE).pipe(
+      z.string().trim().min(1, 'Dê um título ao texto.').max(TITLE_MAX, TITLE_MESSAGE),
+    ),
     sourceUrl,
     language,
     translationLanguage: language,

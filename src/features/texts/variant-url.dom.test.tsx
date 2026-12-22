@@ -94,30 +94,42 @@ describe('C-08: o parâmetro `variante` na edição', () => {
   });
 });
 
+// A tela inteira do cadastro num roteador de teste: os efeitos da página e do editor rodam na mesma montagem.
+async function renderPage(search: string) {
+  vi.mocked(texts.getText).mockResolvedValue({ status: 'found', text, userTags: [], markOffsetMs: 0 } as never);
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const root = createRootRoute({ component: Outlet });
+  const router = createRouter({
+    routeTree: root.addChildren([
+      createRoute({
+        getParentRoute: () => root,
+        path: '/textos/$textId/editar',
+        validateSearch: editorSearch,
+        component: TextEditorPage,
+      }),
+    ]),
+    history: createMemoryHistory({ initialEntries: [`/textos/${text.id}/editar${search}`] }),
+    context: { queryClient },
+  } as never);
+  await router.load();
+  render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
 describe('C-08: a variante vai junto na troca de passo', () => {
+  it('id que não existe na URL é corrigido já na abertura da tela', async () => {
+    const router = await renderPage(`?variante=${newId()}`);
+    await screen.findByRole('button', { name: 'Primeira' });
+    await waitFor(() => expect(router.history.location.search).toBe(''));
+  });
+
   it('trocar de passo na tela do cadastro mantém `variante` na URL', async () => {
     const second = text.variants[1]?.id as string;
-    vi.mocked(texts.getText).mockResolvedValue({ status: 'found', text, userTags: [], markOffsetMs: 0 } as never);
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const root = createRootRoute({ component: Outlet });
-    const router = createRouter({
-      routeTree: root.addChildren([
-        createRoute({
-          getParentRoute: () => root,
-          path: '/textos/$textId/editar',
-          validateSearch: editorSearch,
-          component: TextEditorPage,
-        }),
-      ]),
-      history: createMemoryHistory({ initialEntries: [`/textos/${text.id}/editar?variante=${second}`] }),
-      context: { queryClient },
-    } as never);
-    await router.load();
-    render(
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>,
-    );
+    const router = await renderPage(`?variante=${second}`);
     await userEvent.click(await screen.findByRole('button', { name: /Traduções e notas/ }));
     await waitFor(() => expect(router.state.location.search).toEqual({ passo: 2, variante: second }));
   });

@@ -5,6 +5,7 @@ import { expect, test } from './support/fixtures';
 import {
   addVariant,
   detailUrl,
+  expectDetail,
   labelVariant,
   makeText,
   patchSentences,
@@ -105,7 +106,7 @@ test.describe('C-08: o que abre o Detalhe', () => {
     await page.goto(`/textos/${id}/editar?passo=3`);
     await page.getByRole('button', { name: 'Concluir' }).click();
     await expect(page).toHaveURL(new RegExp(`/textos/${id}$`));
-    await expect(page.getByRole('heading', { name: 'Concluir abre Detalhe', level: 1 })).toBeVisible();
+    await expectDetail(page, 'Concluir abre Detalhe');
   });
 
   test('"Editar", "Enviar áudio" e "Marcar frases" abrem o passo e a variante certos, também na segunda', async ({

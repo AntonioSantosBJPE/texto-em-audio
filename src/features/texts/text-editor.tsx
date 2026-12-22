@@ -8,6 +8,7 @@ import type { TextDocument } from '@/domain/texts';
 import { normalizeSourceUrl } from '@/domain/texts';
 import { LanguageSelect } from '@/shared/components/language-select';
 import { MiniPlayer } from '@/shared/components/mini-player';
+import { retryQuery } from '@/shared/lib/query-retry';
 import { useStableCallback } from '@/shared/lib/use-stable-callback';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
@@ -53,6 +54,8 @@ export type TextEditorProps = {
   // URL deve passar a dizer (`undefined` na primeira variante) quando a pessoa troca de aba ou o pedido não valia.
   variantId?: string | undefined;
   onVariantChange?: (variantId: string | undefined) => void;
+  // O texto foi apagado em outra aba: a tela fica, com o aviso.
+  removed?: boolean | undefined;
 };
 
 export function TextEditor({
@@ -70,6 +73,7 @@ export function TextEditor({
   markOffsetMs = MARK_OFFSET_DEFAULT,
   variantId: requestedVariantId,
   onVariantChange,
+  removed,
 }: TextEditorProps) {
   const [localStep, setLocalStep] = useState<Step>(1);
   const requested = step ?? localStep;
@@ -82,6 +86,7 @@ export function TextEditor({
     step: requested,
     onStepChange: changeStep,
     initialVariantId: requestedVariantId,
+    removed,
     onSaved: (text, options) => {
       onSaved?.(text, options);
       if (options.finish && options.clean) onFinish?.();
@@ -115,7 +120,11 @@ export function TextEditor({
     const present = new Set(variantIds.split(','));
     for (const id of activeIds()) if (!present.has(id)) cancelUpload(id);
   }, [variantIds, activeIds, cancelUpload]);
-  const audiosQuery = useQuery({ ...textAudiosQueryOptions(editor.textId), enabled: meta.hasSaved });
+  const audiosQuery = useQuery({
+    ...textAudiosQueryOptions(editor.textId),
+    enabled: meta.hasSaved,
+    retry: retryQuery,
+  });
   const audios = audiosQuery.data;
   const audiosFailed = audiosQuery.isError;
   // Variantes com áudio e frases sem tempo: "Concluir" continua ligado, mas deixa de ser a ação principal.

@@ -57,6 +57,8 @@ test.describe('C-17: "Praticar" no Detalhe', () => {
 
     await practiceLink(page).click();
     await expect(page).toHaveURL(new RegExp(`/textos/${id}/praticar\\?variante=${second}$`));
+    // O título também está no Detalhe: o "Voltar ao texto" só existe no modo.
+    await expect(page.getByRole('link', { name: 'Voltar ao texto' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Detalhe com Praticar', level: 1 })).toBeVisible();
     // A variante certa: a rápida (a segunda) não tem rótulo da primeira na linha de cima.
     await expect(page.getByText(/· Rápida/)).toBeVisible();

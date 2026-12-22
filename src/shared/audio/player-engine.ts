@@ -324,29 +324,49 @@ export class PlayerEngine {
     this.skipBy(-SKIP_MS);
   }
 
-  // Próximo da fila; os que não existem mais são pulados. Sem próximo, não faz nada.
+  // Próximo da fila; os que não existem mais são pulados. Sem próximo, não faz nada. Vale também sem a URL (carregando
+  // ou falha).
   next(): void {
+    if (this.status === 'empty' || this.status === 'missing') return;
+    if (!canGoNext({ index: this.index, queue: this.queue, playlist: this.playlistInfo() })) return;
     const previous = this.item;
-    if (previous === null || !canGoNext({ index: this.index, queue: this.queue, playlist: this.playlistInfo() }))
-      return;
+    const id = this.queue[this.index] ?? '';
+    const known = this.now;
+    const autoplay = this.wantsPlay;
+    const startMs = this.getPositionMs();
     this.cancelClip();
     // Na última com "repetir", a próxima é a primeira.
     const target = this.index + 1 < this.queue.length ? this.index + 1 : 0;
-    this.loadAt(target, 1, true, 0, false, () => this.settleAtEnd(previous, this.now, false));
+    this.loadAt(target, 1, true, 0, false, () => {
+      if (previous !== null) this.settleAtEnd(previous, this.now, false);
+      else this.reloadById(id, known, autoplay, startMs);
+    });
   }
 
   // Depois de 3 s tocados, volta ao começo; antes, vai ao áudio anterior (e no primeiro, ao começo).
   previous(): void {
+    if (this.status === 'empty' || this.status === 'missing') return;
     const previous = this.item;
-    if (previous === null) return;
+    const id = this.queue[this.index] ?? '';
+    const now = this.now;
     if (this.getPositionMs() >= PREVIOUS_RESTARTS_AFTER_MS || this.index === 0) {
+      // Sem fonte que toque, voltar ao começo é buscar de novo: `seekTo` não age e a carga pendente guarda o ponto antigo.
+      if (previous === null || this.status === 'failed') {
+        const autoplay = this.wantsPlay || this.status === 'failed';
+        this.cancelClip();
+        this.loadAt(this.index, 1, autoplay, 0, true, () => this.settleMissing(id, now));
+        return;
+      }
       this.seekTo(0);
       return;
     }
-    const now = this.now;
     this.cancelClip();
     this.loadAt(this.index - 1, -1, true, 0, false, () => {
       // Todos os anteriores sumiram: o atual passa a ser o primeiro.
+      if (previous === null) {
+        this.reloadById(id, now, true, 0);
+        return;
+      }
       this.item = previous;
       this.now = now;
       this.index = 0;
@@ -354,6 +374,16 @@ export class PlayerEngine {
       this.seekTo(0);
       this.resume();
     });
+  }
+
+  // Volta ao áudio que estava sem URL, na posição que sobrou dele na fila.
+  private reloadById(id: string, known: NowPlaying | null, autoplay: boolean, startMs: number): void {
+    const at = this.queue.indexOf(id);
+    if (at < 0) {
+      this.settleMissing(id, known);
+      return;
+    }
+    this.loadAt(at, 1, autoplay, startMs, false, () => this.settleMissing(id, known));
   }
 
   // "Tentar de novo": busca uma URL nova e volta ao mesmo ponto. Uma falha depois dele é definitiva.
@@ -736,25 +766,28 @@ export class PlayerEngine {
     }
     // URL vencida ou recusada: uma renovação, do mesmo ponto.
     this.renewedOnce = true;
-    const resume = this.wantsPlay;
     const generation = this.generation;
-    this.setStatus(resume ? 'loading' : 'paused');
+    // Na espera a fonte não serve mais: o que a pessoa buscar fica guardado, e a resposta vale pelo estado da hora dela.
+    this.pendingSeekMs = position;
+    this.metadataReady = false;
+    this.playedFromMs = null;
+    this.setStatus(this.wantsPlay ? 'loading' : 'paused');
     this.getItem(id, true).then(
       (item) => {
         if (generation !== this.generation || attempt !== this.attempt) return;
         if (item) {
-          this.attach(item, position, resume);
+          this.attach(item, this.pendingSeekMs ?? position, this.wantsPlay);
           return;
         }
         // O áudio foi apagado: segue para o próximo da fila; sem próximo, não existe mais.
         const known = this.now;
         this.queue = this.queue.filter((_, at) => at !== this.index);
         this.mode.playlist.countSkipped(1);
-        this.loadAt(this.index, 1, resume, 0, false, () => this.settleMissing(id, known));
+        this.loadAt(this.index, 1, this.wantsPlay, 0, false, () => this.settleMissing(id, known));
       },
       () => {
         if (generation !== this.generation || attempt !== this.attempt) return;
-        this.fail(position);
+        this.fail(this.pendingSeekMs ?? position);
       },
     );
   }
@@ -787,7 +820,9 @@ export class PlayerEngine {
 
   // Pausa vinda de fora (fone, ligação, sistema). Ao acabar, o navegador também dispara `pause`, antes do `ended`.
   private onPause(): void {
-    if (this.endingClip || this.status !== 'playing' || this.element.ended) return;
+    // O `pause` chega depois no navegador: com o elemento já tocando de novo, era do próprio motor.
+    if (this.endingClip || !this.element.paused || this.item === null || this.element.ended) return;
+    if (this.status !== 'playing' && !(this.status === 'loading' && this.wantsPlay)) return;
     if (this.mode.clip !== null) {
       this.endClip();
       return;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { muteServer } from '@/shared/lib/test/mute-server';
 import { createS3Storage } from './s3-storage';
 import { READ_URL_TTL_SECONDS, READ_WINDOW_SECONDS } from './storage';
 
@@ -60,5 +61,21 @@ describe('C-01: URL de leitura com janela de 6 h', () => {
     const m4a = await sign(windowStart, 'audio/u/b.m4a', 'audio/mp4');
     expect(m4a.params.get('response-content-type')).toBe('audio/mp4');
     expect(m4a.url).not.toBe(mp3.url);
+  });
+});
+
+describe('C-04: storage que não responde falha em tempo limitado', () => {
+  it('desiste no prazo em vez de esperar para sempre', async () => {
+    const server = await muteServer();
+    try {
+      const storage = createS3Storage({
+        ...config,
+        endpoint: `http://127.0.0.1:${server.port}`,
+        timeouts: { connectionTimeout: 200, requestTimeout: 200 },
+      });
+      await expect(storage.head(KEY)).rejects.toMatchObject({ name: 'TimeoutError' });
+    } finally {
+      server.close();
+    }
   });
 });

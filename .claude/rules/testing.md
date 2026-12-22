@@ -24,8 +24,8 @@ O porquê está em `arquitetura.md` §1 (Testes) e §7 (Verificação).
   segunda acontecer. Confirme por mutação: tire a proteção, veja o teste cair, desfaça. O relatório diz qual foi.
 - Tela com estado de falha de leitura tem um e2e com a rede toda fora (`context.setOffline(true)`), além da rota
   abortada: sem rede de verdade o Query pausava a consulta e a tela ficava no esqueleto para sempre (lições 1.2 e 1.11).
-  Abra a tela antes (os arquivos vêm do cache) e deixe a chamada da sessão responder antes de a rede cair; modelo em
-  `e2e/hoje-falha.e2e.ts`. O `pnpm lint` cobra isso em todo `*-falha.e2e.ts` (`scripts/check-offline-e2e.ts`).
+  Abra a tela antes (os arquivos vêm do cache) e derrube a rede antes do clique: a troca de tela não espera a sessão
+  (1.11b); modelo em `e2e/hoje-falha.e2e.ts`. O `pnpm lint` cobra isso em todo `*-falha.e2e.ts` (`scripts/check-offline-e2e.ts`).
 - Erro que aparece uma vez (teste instável, erro no console, espera extra para passar) é reproduzido e explicado
   antes de mexer no teste. Guarde a saída; se não reproduzir, relate, não contorne.
 - Nenhum teste depende da duração de uma animação ou transição. Depois de cada ação, afirme o estado esperado (o diálogo
@@ -49,8 +49,8 @@ O porquê está em `arquitetura.md` §1 (Testes) e §7 (Verificação).
   | Tempo de estudo (sessões, fila, `src/server/study`) | `tempo-estudo`, `dominar-fechamento`, `praticar-fila`, `ajustes-fuso`, `hoje-continuar`, `hoje-revisar` (a Hoje soma as sessões) |
   | Cadastro e edição de texto, variantes | `cadastro`, `fluxo`, `traducoes`, `audio` |
   | Ajustes | `ajustes`, `ajustes-velocidade`, `ajustes-fuso` (fuso horário), `fluxo` |
-  | Autenticação, `_authed`, `src/server/auth` | `login`, `cadastro`, `shell`, `ouvir-escuta` (o rastreio da playlist mora no `_authed`) |
-  | Casca do app (menu, rotas, tema, `__root`) | `shell`, `player-shell`, `login`, `lista`, `ajustes`, `hoje-celular` |
+  | Autenticação, `_authed`, `src/server/auth` | `login`, `rede-fora`, `cadastro`, `shell`, `ouvir-escuta` (o rastreio da playlist mora no `_authed`) |
+  | Casca do app (menu, rotas, tema, `__root`) | `shell`, `rede-fora`, `player-shell`, `login`, `lista`, `ajustes`, `hoje-celular` |
   | Seed (`src/server/db/seed*`) | `0-seed`, `audio`, `lista` |
   | `e2e/support`, `src/server/db` (schema, migrações) ou o que não está na tabela | na dúvida, abra o PR em rascunho: o CI roda tudo |
 

@@ -3,6 +3,7 @@ import { longMp3 } from './support/audio-files';
 import { login } from './support/auth';
 import { resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
+import { expectDetail } from './support/study';
 import { createText } from './support/texts';
 import {
   CLIPS,
@@ -99,7 +100,7 @@ test.describe('C-13: "Ouvir" e a parada no fim da frase', () => {
     await listen(page).click();
     await expect.poll(async () => (await heard(page)).paused).toBe(false);
     await page.getByRole('link', { name: 'Voltar ao texto' }).click();
-    await expect(page.getByRole('heading', { name: 'Parar o som', level: 1 })).toBeVisible();
+    await expectDetail(page, 'Parar o som');
     await expect.poll(async () => (await heard(page)).paused).toBe(true);
   });
 });
@@ -148,7 +149,7 @@ test.describe('C-14: corridas com a URL do áudio pendente', () => {
     await listen(page).click();
     await expect.poll(() => held.length).toBeGreaterThan(0);
     await page.getByRole('link', { name: 'Voltar ao texto' }).click();
-    await expect(page.getByRole('heading', { name: 'Corrida sair', level: 1 })).toBeVisible();
+    await expectDetail(page, 'Corrida sair');
     await release();
     await page.waitForTimeout(800);
     const result = await heard(page);
@@ -190,7 +191,7 @@ test.describe('C-15: entrar com outro áudio tocando', () => {
     await expect(page.getByRole('navigation', { name: 'Menu lateral' })).toHaveCount(0);
 
     await page.getByRole('link', { name: 'Voltar ao texto' }).click();
-    await expect(page.getByRole('heading', { name: 'Entrar no Desvendar', level: 1 })).toBeVisible();
+    await expectDetail(page, 'Entrar no Desvendar');
     // O mini-player volta, parado e no mesmo ponto; o som não recomeçou sozinho.
     await expect(MINI(page)).toContainText('Tocando antes');
     await expect(MINI(page).getByRole('button', { name: 'Tocar' })).toBeVisible();

@@ -41,8 +41,9 @@ export type TextInput = {
 };
 
 // Tradução da frase: uma linha só (quebra, com os espaços em volta, vira um espaço); só espaços é vazio.
+// Uma sequência de espaços por vez: casar `\s*` em volta da quebra é quadrático numa sequência longa sem quebra.
 export function normalizeTranslation(raw: string): string {
-  return raw.replace(/\s*[\r\n]+\s*/g, ' ').trim();
+  return raw.replace(/\s+/g, (run) => (/[\r\n]/.test(run) ? ' ' : run)).trim();
 }
 
 // Nota e tradução completa: as quebras ficam; só espaços é vazio.

@@ -280,3 +280,18 @@ export async function countStudySessions(): Promise<number> {
     return result.rows[0].total;
   });
 }
+
+// A sessão vence no servidor sem a tela saber: as linhas somem do banco.
+export async function expireSessions() {
+  await withClient((client, owner) => client.query(`delete from session where user_id = ${owner}`));
+}
+
+// Um Salvar de outra aba: a revisão sobe e o título muda.
+export async function saveElsewhere(title: string, next: string) {
+  await withClient((client, owner) =>
+    client.query(`update text set revision = revision + 1, title = $1 where title = $2 and user_id = ${owner}`, [
+      next,
+      title,
+    ]),
+  );
+}

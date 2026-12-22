@@ -1,4 +1,4 @@
-import { useForm } from '@tanstack/react-form';
+import { useForm, useStore } from '@tanstack/react-form';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { MARK_OFFSET_DEFAULT } from '@/domain/settings';
@@ -23,6 +23,7 @@ import {
   validate,
   valuesFromSource,
   withAudioReplaced,
+  withPendingSentence,
   withPendingTag,
 } from './editor-model';
 import { textKeys, textQueryOptions } from './queries';
@@ -143,9 +144,11 @@ type EditorOptions = {
   onStepChange: (step: Step) => void;
   // A variante que a URL pediu (o id do servidor): abre nela; um id que não existe abre a primeira.
   initialVariantId?: string | undefined;
+  // O servidor já não tem este texto (apagado em outra aba): o que está na tela fica.
+  removed?: boolean | undefined;
 };
 
-export function useTextEditor({ source, onSaved, step, onStepChange, initialVariantId }: EditorOptions) {
+export function useTextEditor({ source, onSaved, step, onStepChange, initialVariantId, removed }: EditorOptions) {
   const queryClient = useQueryClient();
   const [textId] = useState(() => sourceId(source));
   const [initial] = useState(() => valuesFromSource(source));
@@ -190,6 +193,17 @@ export function useTextEditor({ source, onSaved, step, onStepChange, initialVari
   const onStepChangeRef = useRef(onStepChange);
   onStepChangeRef.current = onStepChange;
   const handledFocus = useRef(0);
+
+  useEffect(() => {
+    if (removed === true) dispatch({ type: 'deleted' });
+  }, [removed]);
+
+  // A frase em edição diferente da original já é mudança não salva.
+  const draftDirty = useStore(
+    form.store,
+    (state) => withPendingSentence(state.values).variants !== state.values.variants,
+  );
+  const dirty = meta.dirty || draftDirty;
 
   // Depois da troca de passo o campo ainda não existe: o efeito volta a tentar quando o passo muda.
   useEffect(() => {
@@ -252,6 +266,33 @@ export function useTextEditor({ source, onSaved, step, onStepChange, initialVari
     });
   }
 
+  function applySentenceDraft() {
+    const values = form.state.values;
+    const next = withPendingSentence(values);
+    if (next === values) return;
+    form.setFieldValue('sentenceDraft', null);
+    if (next.variants === values.variants) return;
+    form.setFieldValue('variants', next.variants);
+    markEdited();
+  }
+
+  function startSentenceEdit(variantKey: string, sentenceKey: string, text: string) {
+    applySentenceDraft();
+    form.setFieldValue('sentenceDraft', { variantKey, sentenceKey, text });
+  }
+
+  function typeSentenceDraft(text: string) {
+    const draft = form.state.values.sentenceDraft;
+    if (draft === null) return;
+    form.setFieldValue('sentenceDraft', { ...draft, text });
+    // Conta a mudança sem redesenhar: a resposta de um envio no ar não se diz limpa.
+    edits.current += 1;
+  }
+
+  function discardSentenceDraft() {
+    form.setFieldValue('sentenceDraft', null);
+  }
+
   // Texto colado que ainda não virou frases não deixa ir ao passo 2: mostra o aviso da 1.2 e leva ao campo.
   function checkDivided(): boolean {
     const pending = form.state.values.variants.filter(needsDivision);
@@ -304,6 +345,7 @@ export function useTextEditor({ source, onSaved, step, onStepChange, initialVari
   async function save(options: SaveOptions & { revision?: number } = {}): Promise<TextDocument | null> {
     const revision = options.revision ?? meta.revision;
     if (inFlight.current) return null;
+    applySentenceDraft();
     const withTag = withPendingTag(form.state.values, normalizeTag);
     if (withTag !== form.state.values) {
       form.setFieldValue('tags', withTag.tags);
@@ -407,9 +449,9 @@ export function useTextEditor({ source, onSaved, step, onStepChange, initialVari
   // biome-ignore lint/correctness/useExhaustiveDependencies: só reage a uma revisão nova do servidor ou ao fim do envio/edição
   useEffect(() => {
     if (serverText === undefined || serverText.revision <= meta.revision) return;
-    if (meta.dirty || meta.saving || inFlight.current) return;
+    if (dirty || meta.saving || inFlight.current) return;
     showServerText(serverText);
-  }, [serverText, meta.revision, meta.dirty, meta.saving]);
+  }, [serverText, meta.revision, dirty, meta.saving]);
 
   // "Carregar a versão salva": descarta o que está na tela e mostra o que o servidor tem.
   async function loadSaved() {
@@ -440,7 +482,7 @@ export function useTextEditor({ source, onSaved, step, onStepChange, initialVari
     ? 'saving'
     : meta.failed
       ? 'failed'
-      : meta.dirty
+      : dirty
         ? 'dirty'
         : meta.hasSaved
           ? 'saved'
@@ -450,7 +492,7 @@ export function useTextEditor({ source, onSaved, step, onStepChange, initialVari
     form,
     textId,
     savedTranslationLanguage,
-    meta,
+    meta: { ...meta, dirty },
     status,
     errors,
     currentKey,
@@ -463,6 +505,10 @@ export function useTextEditor({ source, onSaved, step, onStepChange, initialVari
     requestFocus,
     updateVariants,
     updateVariant,
+    applySentenceDraft,
+    startSentenceEdit,
+    typeSentenceDraft,
+    discardSentenceDraft,
     save,
     saveMine,
     loadSaved,

@@ -217,7 +217,10 @@ test.describe('C-14: sair, sessão vencida e outra conta', () => {
   test('sessão vencida: o áudio para na navegação, e a mesma conta volta pausada no ponto', async ({
     page,
     context,
+    consoleGuard,
   }) => {
+    // A leitura da tela sai junto com a conferência da sessão: o navegador registra o 401 dela.
+    consoleGuard.allow(/Failed to load resource: the server responded with a status of 401/);
     await page.addInitScript(TRACK_AUDIO_ELEMENTS);
     await login(page);
     await textWithAudio(page, 'Sessão vence', longMp3('vence.mp3'));
@@ -268,8 +271,12 @@ test.describe('C-14: sair, sessão vencida e outra conta', () => {
       await other.getByRole('button', { name: 'Entrar' }).click();
       await other.waitForURL((url) => !url.pathname.startsWith('/login'));
 
-      // A primeira aba só percebe ao navegar.
+      // A primeira aba só percebe ao navegar, e então recarrega para a conta nova.
+      await page.evaluate(() => {
+        (window as unknown as { __before: boolean }).__before = true;
+      });
       await menu.getByRole('link', { name: 'Ajustes' }).click();
+      await page.waitForFunction(() => !(window as unknown as { __before?: boolean }).__before);
       await expect(page.getByRole('heading', { name: 'Ajustes', level: 1 })).toBeVisible();
       await menu.getByRole('link', { name: 'Textos', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Textos', level: 1 })).toBeVisible();

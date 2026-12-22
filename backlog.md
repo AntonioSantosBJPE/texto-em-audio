@@ -37,7 +37,8 @@ Estados: ⬜ a fazer · 🟡 em andamento · ✅ feito.
 | 1.9 | Tempo de estudo: rastreio pelo relógio, batida de 30 s, último envio com `keepalive`; fuso em Ajustes (fusos do Brasil); sessão de estudo também impede apagar o texto | médio | 1.7 | ✅ |
 | 1.10 | Ouvir/playlist: por tags, seleção ou fase; embaralhar e repetir | médio | 1.9 | ✅ |
 | 1.11 | Hoje (tela inicial) | médio | 1.10 | ✅ |
-| 1.12 | Deploy: Dockerfile, `/health`, logs com pino, GHCR, Garage e app no Coolify, webhook no merge para `main` | médio | 1.11 + domínio | ⬜ |
+| 1.11b | Correções antes do deploy: login, limites de entrada, quedas do banco e do storage, player, editor, fase da escuta e sessão na troca de tela | médio | 1.11 | ✅ |
+| 1.12 | Deploy: Dockerfile, `/health`, logs com pino, GHCR, Garage e app no Coolify, webhook no merge para `main` | médio | 1.11b + domínio | ⬜ |
 
 ## Fase 2: revisão (detalhar quando o MVP estiver perto do fim)
 
@@ -77,9 +78,9 @@ Adiado na 1.2 para começar simples. Sem ordem nem porte; cada item vira entrega
 
 ## Defeitos conhecidos
 
-- Falha da sessão ao trocar de tela (ex.: ir para Textos com o servidor fora) mostra "Não foi possível carregar a página"
+- Falha da sessão na primeira carga, ou na primeira ida a uma tela fora do menu, com o servidor fora mostra "Não foi possível carregar a página"
   sem o menu lateral nem a barra inferior; a falha deveria ficar dentro da casca. Visto no percurso da 1.11 (17/12/2026),
-  anterior a ela.
+  anterior a ela. Nas telas do menu foi resolvido na 1.11b.
 
 ## Pendências de fora
 

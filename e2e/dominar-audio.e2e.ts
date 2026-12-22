@@ -4,6 +4,7 @@ import { login } from './support/auth';
 import { resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
 import { audioState, expectReady, modes, playBtn } from './support/practice';
+import { expectDetail } from './support/study';
 import { createText } from './support/texts';
 import { CLIPS, heard, MINI, pathOf, TRACK_SOUND, unravelText } from './support/unravel';
 
@@ -48,7 +49,7 @@ test.describe('C-14: o áudio de antes ao entrar e sair do Dominar', () => {
     await arriveAtDominate(page, 'Sem tocar');
     await expect(MINI(page)).toHaveCount(0);
     await page.getByRole('link', { name: 'Voltar ao texto' }).click();
-    await expect(page.getByRole('heading', { name: 'Sem tocar destino', level: 1 })).toBeVisible();
+    await expectDetail(page, 'Sem tocar destino');
     await expect(MINI(page)).toContainText('Sem tocar antes');
     await expect(MINI(page).getByRole('button', { name: 'Tocar' })).toBeVisible();
     await expect.poll(async () => (await audioState(page)).at).toBeGreaterThan(0.5);
@@ -62,7 +63,7 @@ test.describe('C-14: o áudio de antes ao entrar e sair do Dominar', () => {
     await playBtn(page).click();
     await expect(playBtn(page)).toHaveAccessibleName('Pausar');
     await page.getByRole('link', { name: 'Voltar ao texto' }).click();
-    await expect(page.getByRole('heading', { name: 'Tocando destino', level: 1 })).toBeVisible();
+    await expectDetail(page, 'Tocando destino');
     await expect.poll(async () => (await audioState(page)).paused).toBe(true);
     await expect(MINI(page)).not.toContainText('Tocando antes');
     await page.reload();
@@ -82,6 +83,6 @@ test.describe('C-14: o áudio de antes ao entrar e sair do Dominar', () => {
     await expectReady(page);
     // Trocar de modo substitui a entrada: Voltar sai para o Detalhe.
     await page.goBack();
-    await expect(page.getByRole('heading', { name: 'Seletor destino', level: 1 })).toBeVisible();
+    await expectDetail(page, 'Seletor destino');
   });
 });

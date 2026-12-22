@@ -13,3 +13,7 @@ export function rememberUser(user: ConfirmedUser): void {
 export function readConfirmedUser(): ConfirmedUser | null {
   return inBrowser() ? confirmed : null;
 }
+
+export function forgetUser(): void {
+  confirmed = null;
+}

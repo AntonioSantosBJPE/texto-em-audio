@@ -173,7 +173,9 @@ export function VariantBar({ editor, audios }: { editor: Editor; audios: readonl
   const close = () => setDialog(null);
 
   function create(input: { currentLabel?: string; label: string; copy: boolean }) {
-    const result = addVariant(variants, current?.key ?? '', input);
+    // A cópia leva o que está na tela: a frase em edição entra antes (D6).
+    if (input.copy) editor.applySentenceDraft();
+    const result = addVariant(form.state.values.variants, current?.key ?? '', input);
     form.setFieldValue('variants', result.variants);
     editor.markEdited();
     editor.setCurrentKey(result.newKey);

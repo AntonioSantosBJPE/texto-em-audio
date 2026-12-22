@@ -3,7 +3,7 @@ import { login } from './support/auth';
 import { resetSettings, resetTexts } from './support/db';
 import { E2E_USER } from './support/env';
 import { expect, test } from './support/fixtures';
-import { detailUrl, makeText } from './support/study';
+import { detailUrl, expectDetail, makeText } from './support/study';
 import { expectSentence, next, pathOf, previous, readPhase, search, sentenceText, unravelUrl } from './support/unravel';
 
 test.beforeEach(async () => {
@@ -73,7 +73,7 @@ test.describe('C-12: a URL guarda a frase', () => {
 
     // Cada troca substituiu a entrada: um Voltar só já está no Detalhe.
     await page.goBack();
-    await expect(page.getByRole('heading', { name: 'URL da frase', level: 1 })).toBeVisible();
+    await expectDetail(page, 'URL da frase');
     expect(pathOf(page)).toBe(`/textos/${id}`);
   });
 
@@ -151,7 +151,7 @@ test.describe('"Textos" depois do Desvendar', () => {
     await next(page).click();
     await expectSentence(page, 2);
     await page.getByRole('link', { name: 'Voltar ao texto' }).click();
-    await expect(page.getByRole('heading', { name: 'Origem da lista', level: 1 })).toBeVisible();
+    await expectDetail(page, 'Origem da lista');
     await page.locator('#conteudo').getByRole('link', { name: 'Textos', exact: true }).click();
     await expect(page).toHaveURL(/\/textos\?busca=Origem$/);
     await expect(page.getByRole('link', { name: 'Origem da lista' })).toBeVisible();

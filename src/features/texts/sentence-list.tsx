@@ -8,16 +8,33 @@ type Props = {
   onChange: (sentences: SentenceItem[]) => void;
   // Onde o foco vai quando a lista fica vazia.
   emptyFocusId: string;
+  // A edição de frase mora no formulário: sobrevive a trocar de passo e o Salvar a inclui. `draftKey` é a frase dela.
+  draftKey: string | null;
+  draftText: () => string | undefined;
+  onStartEdit: (key: string, text: string) => void;
+  onDraft: (text: string) => void;
+  onApplyDraft: () => void;
+  onDiscardDraft: () => void;
 };
 
-// A lista guarda só o que é dela: qual frase está aberta e para onde o foco vai. As linhas são memoizadas e
+// A lista guarda só o que é dela: qual frase está aberta (fora a em edição) e para onde o foco vai. As linhas são memoizadas e
 // recebem ações de identidade fixa: digitar em outro campo ou abrir uma frase redesenha no máximo duas linhas.
-export const SentenceList = memo(function SentenceList({ sentences, onChange, emptyFocusId }: Props) {
-  const [open, setOpen] = useState<{ key: string; op: RowOp } | null>(null);
+export const SentenceList = memo(function SentenceList(props: Props) {
+  const { sentences, onChange, emptyFocusId, draftKey } = props;
+  const [open, setOpen] = useState<{ key: string; op: Exclude<RowOp, 'edit'> } | null>(null);
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const root = useRef<HTMLOListElement>(null);
   const latest = useRef(sentences);
   latest.current = sentences;
+  const latestDraftKey = useRef(draftKey);
+  latestDraftKey.current = draftKey;
+  // Só a edição que a pessoa acabou de abrir puxa o foco; a que volta junto com o passo, não.
+  const focusEditor = useRef<string | null>(null);
+  const draftText = useStableCallback(props.draftText);
+  const startEdit = useStableCallback(props.onStartEdit);
+  const draft = useStableCallback(props.onDraft);
+  const applyDraft = useStableCallback(props.onApplyDraft);
+  const discardDraft = useStableCallback(props.onDiscardDraft);
   const change = useStableCallback(onChange);
   const emptyFocus = useStableCallback(() => document.getElementById(emptyFocusId)?.focus());
 
@@ -31,18 +48,43 @@ export const SentenceList = memo(function SentenceList({ sentences, onChange, em
       else setFocusKey(result.focusKey);
     };
     return {
-      toggle: (key) => setOpen((current) => (current?.key === key ? null : { key, op: 'menu' })),
-      setOp: (key, op) => setOpen({ key, op }),
+      toggle: (key) => {
+        // Clicar numa frase (a mesma ou outra) aplica a que estava em edição.
+        const editing = latestDraftKey.current;
+        applyDraft();
+        if (editing === key) setOpen(null);
+        else setOpen((current) => (current?.key === key ? null : { key, op: 'menu' }));
+      },
+      setOp: (key, op) => {
+        if (op !== 'edit') {
+          setOpen({ key, op });
+          return;
+        }
+        focusEditor.current = key;
+        startEdit(key, latest.current[indexOf(key)]?.original ?? '');
+        setOpen(null);
+      },
       close: (key) => {
+        if (latestDraftKey.current === key) discardDraft();
         setOpen(null);
         setFocusKey(key);
       },
+      takeFocus: (key) => {
+        if (focusEditor.current !== key) return false;
+        focusEditor.current = null;
+        return true;
+      },
+      draftText,
+      draft,
       merge: (key) => commit(mergeAt(latest.current, indexOf(key))),
       cut: (key, afterWord) => commit(cutAt(latest.current, indexOf(key), afterWord)),
-      apply: (key, text) => commit(editAt(latest.current, indexOf(key), text)),
+      apply: (key, text) => {
+        discardDraft();
+        commit(editAt(latest.current, indexOf(key), text));
+      },
       remove: (key) => commit(removeAt(latest.current, indexOf(key))),
     };
-  }, [change, emptyFocus]);
+  }, [change, emptyFocus, draftText, startEdit, draft, applyDraft, discardDraft]);
 
   useEffect(() => {
     if (focusKey === null) return;
@@ -77,7 +119,7 @@ export const SentenceList = memo(function SentenceList({ sentences, onChange, em
           item={item}
           index={index}
           paragraphBreak={item.endsParagraph && index < sentences.length - 1}
-          op={open?.key === item.key ? open.op : null}
+          op={draftKey === item.key ? 'edit' : open?.key === item.key ? open.op : null}
           actions={actions}
         />
       ))}

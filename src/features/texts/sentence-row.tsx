@@ -15,6 +15,9 @@ export type RowActions = {
   merge: (key: string) => void;
   cut: (key: string, afterWord: number) => void;
   apply: (key: string, text: string) => void;
+  draft: (text: string) => void;
+  draftText: () => string | undefined;
+  takeFocus: (key: string) => boolean;
   remove: (key: string) => void;
 };
 
@@ -39,11 +42,11 @@ export const SentenceRow = memo(function SentenceRow({ item, index, paragraphBre
   // Ao abrir "Dividir" ou "Editar", o foco vai para o primeiro controle dele.
   useEffect(() => {
     if (op === 'cut') firstCut.current?.focus();
-    if (op === 'edit') {
+    if (op === 'edit' && actions.takeFocus(key)) {
       editor.current?.focus();
       editor.current?.select();
     }
-  }, [op]);
+  }, [op, actions, key]);
 
   const words = item.original.split(' ');
 
@@ -144,7 +147,8 @@ export const SentenceRow = memo(function SentenceRow({ item, index, paragraphBre
           <Textarea
             ref={editor}
             aria-label={`Frase ${index + 1}`}
-            defaultValue={item.original}
+            defaultValue={actions.draftText() ?? item.original}
+            onChange={(event) => actions.draft(event.target.value)}
             className="min-h-16 px-3 py-2 text-base"
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey) {

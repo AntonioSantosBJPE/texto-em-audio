@@ -106,22 +106,26 @@ test('erro ao carregar: "Tentar de novo" busca outra vez e mostra a lista', asyn
   expect(await countTexts()).toBe(1);
 });
 
-test('sem rede já na chamada da sessão: mensagem em português e "Tentar de novo" volta ao app', async ({
+test('sem rede já na chamada da sessão: a falha é da tela, com o menu, e "Tentar de novo" traz a lista', async ({
   page,
   consoleGuard,
 }) => {
   consoleGuard.allow(/Failed to load resource|ERR_FAILED|Failed to fetch/);
   await login(page);
+  await createText(page, 'Texto depois da queda', 'Hello there.');
   await page.getByRole('link', { name: 'Ajustes', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Ajustes', level: 1 })).toBeVisible();
 
   await page.route('**/_serverFn/**', (route) => route.abort('failed'));
   await page.getByRole('link', { name: 'Textos', exact: true }).first().click();
-  await expect(page.getByText('Não foi possível carregar a página')).toBeVisible();
+  // A troca de tela não espera a conferência da sessão: a casca fica e o erro é o da lista.
+  await expect(page.getByText('Não foi possível carregar os textos')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Menu lateral' })).toBeVisible();
+  await expect(page).toHaveURL(/\/textos$/);
   await expect(page.getByText('Something went wrong!')).toHaveCount(0);
   await page.unroute('**/_serverFn/**');
   await page.getByRole('button', { name: 'Tentar de novo' }).click();
-  await expect(page.getByRole('heading', { name: 'Textos', level: 1 })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Texto depois da queda' })).toBeVisible();
 });
 
 test('texto inexistente: "Texto não encontrado" com link para Textos', async ({ page }) => {

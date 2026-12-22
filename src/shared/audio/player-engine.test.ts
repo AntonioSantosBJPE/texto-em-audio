@@ -453,6 +453,109 @@ describe('C-06: falha, renovação e "Tentar de novo"', () => {
   });
 });
 
+describe('C-07 da 1.11b: o que a pessoa faz durante a renovação vale', () => {
+  const REFRESHED = audio('a', { url: 'https://storage.exemplo/a?nova=1' });
+
+  // Toca, anda 12 s e perde a URL; a resposta da renovação fica retida.
+  async function renewing() {
+    const ctx = await playing();
+    ctx.el.advance(12);
+    const gate = ctx.rig.hold();
+    ctx.el.fail();
+    return { ...ctx, gate };
+  }
+
+  it('pausar na espera deixa pausado, no mesmo ponto, quando a resposta chega', async () => {
+    const { engine, el, gate } = await renewing();
+    engine.pause();
+    gate.release([REFRESHED]);
+    await settle();
+    el.loaded();
+    expect(el.src).toBe(REFRESHED.url);
+    expect(el.playCalls).toBe(1);
+    expect(el.paused).toBe(true);
+    expect(engine.getSnapshot().status).toBe('paused');
+    expect(el.currentTime).toBe(12);
+  });
+
+  it('buscar outra posição na espera vale', async () => {
+    const { engine, el, gate } = await renewing();
+    engine.seekTo(30_000);
+    expect(engine.getPositionMs()).toBe(30_000);
+    gate.release([REFRESHED]);
+    await settle();
+    el.loaded();
+    expect(el.currentTime).toBe(30);
+    el.startPlayback();
+    expect(engine.getSnapshot().status).toBe('playing');
+  });
+
+  it('a falha da renovação guarda o ponto buscado na espera', async () => {
+    const { engine, gate } = await renewing();
+    engine.seekTo(30_000);
+    gate.reject();
+    await settle();
+    expect(engine.getSnapshot().status).toBe('failed');
+    expect(engine.getPositionMs()).toBe(30_000);
+  });
+
+  it('pausar e o áudio ter sido apagado: segue para o próximo, pausado', async () => {
+    const { rig, engine, el } = setup();
+    engine.prepare('a');
+    await settle();
+    engine.play(['a', 'b']);
+    el.loaded();
+    el.startPlayback();
+    await settle();
+    const gate = rig.hold();
+    el.fail();
+    engine.pause();
+    gate.release([]);
+    await settle();
+    expect(el.src).toBe(B.url);
+    expect(el.playCalls).toBe(1);
+    expect(engine.getSnapshot()).toMatchObject({ status: 'paused', variantId: 'b' });
+  });
+});
+
+describe('C-08 da 1.11b: pausa vinda de fora durante o carregamento', () => {
+  it('deixa pausado, e um toque volta a tocar', async () => {
+    const { engine, el } = setup();
+    engine.prepare('a');
+    await settle();
+    engine.play(['a']);
+    expect(engine.getSnapshot().status).toBe('loading');
+    el.pause();
+    await settle();
+    expect(engine.getSnapshot().status).toBe('paused');
+    engine.toggle();
+    el.startPlayback();
+    expect(engine.getSnapshot().status).toBe('playing');
+  });
+
+  it('vale também na renovação da URL: a resposta não volta a tocar', async () => {
+    const { engine, el, rig } = await playing();
+    const gate = rig.hold();
+    el.fail();
+    el.pause();
+    gate.release([A]);
+    await settle();
+    expect(engine.getSnapshot().status).toBe('paused');
+    expect(el.playCalls).toBe(1);
+  });
+
+  it('a pausa atrasada do próprio motor, com o play() já chamado, não pausa', async () => {
+    const { engine, el } = await playing();
+    engine.pause();
+    engine.resume();
+    // O navegador entrega o `pause` depois; o elemento já voltou a tocar.
+    el.emit('pause');
+    expect(engine.getSnapshot().status).toBe('loading');
+    el.startPlayback();
+    expect(engine.getSnapshot().status).toBe('playing');
+  });
+});
+
 describe('C-07: só o último pedido vale', () => {
   it('tocar A e depois B: a resposta atrasada de A não toca', async () => {
     const { engine, el, rig } = setup();
