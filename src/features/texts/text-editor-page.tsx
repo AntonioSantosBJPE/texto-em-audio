@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { TextDocument } from '@/domain/texts';
 import { editTextId, resolvedPath } from '@/shared/components/app-shell/nav-items';
 import { newId } from '@/shared/lib/id';
@@ -79,9 +79,10 @@ export function TextEditorPage() {
       ? lastFound.current.data
       : undefined;
   const data = kept ?? fetched;
-  // A abertura que está na tela; `null` depois que ela desmonta.
+  // A abertura que está na tela; `null` depois que ela desmonta. Em efeito de layout: os efeitos dos filhos (a limpeza da
+  // URL, ao montar) rodam antes dos do pai, e já precisam encontrar a abertura registrada.
   const openSession = useRef<string | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     openSession.current = session.id;
     return () => {
       openSession.current = null;

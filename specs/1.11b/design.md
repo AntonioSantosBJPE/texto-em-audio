@@ -129,6 +129,8 @@ coalesce(
   que um "está montado?" não cobre. Além da URL, um ref guarda a abertura em tela (`null` ao desmontar), para quem saiu
   e abriu "Novo texto" de novo (mesma URL) não ser puxado. A URL da aba de variante (`changeVariant`) passa pelo mesmo
   `stillHere()`: a variante nova ganha ID na resposta e o efeito reescrevia a URL.
+  O ref é gravado em `useLayoutEffect`: a limpeza da URL na abertura (`?modo=marcar` sem o que marcar, `?variante=`
+  inexistente) sai de um efeito do filho, que roda antes dos `useEffect` do pai.
 - **C-12** o rascunho sobe para o formulário, como o `tagDraft`:
   - `editor-model.ts`: `sentenceDraft` em `EditorValues` e `withPendingSentence(values)` (aplica `editAt`; texto vazio
     mantém o original, como hoje), no molde de `withPendingTag`.
