@@ -199,4 +199,13 @@ Nada. Para o orquestrador confirmar: a regra `failsInPlace` (§3.1) e o limite d
 
 ## Revisão do orquestrador
 
-(pendente)
+22/12/2026: aprovado, com estas condições.
+
+- `failsInPlace` confirmado: vale só para a peça do editor, que nunca recarrega a página. Um teste cobra que ela não
+  recarrega; sem isso a opção não pode ser usada.
+- O limite do F5 depois de um deploy (§6) está aceito: o digitado vale mais que a recarga automática.
+- T01 entrega o script e os testes da conta; a chamada no `gate:all` entra no último commit da T02, quando os tetos passam.
+  Nenhum commit fica com `gate:all` vermelho.
+- As partes não prototipadas (§4) são provadas primeiro na T02. Se a falha ou a hidratação do Markdown não funcionar como
+  desenhado, parar e relatar antes de trocar o desenho.
+- "Reduzir movimento": conferir que nenhum indicador de carregamento some com `animation: none` (parado pode, invisível não).

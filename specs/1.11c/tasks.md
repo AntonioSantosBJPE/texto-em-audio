@@ -30,4 +30,5 @@ sobre trabalho não commitado. Cópia do repositório nunca leva `node_modules`.
 
 ## Despachos
 
-- 22/12/2026: T00 ao implementador (Sonnet).
+- 22/12/2026: T00 ao implementador (Sonnet); design revisado e aprovado com condições.
+- 22/12/2026: lote 1 (T01, T02) ao implementador (Sonnet).
