@@ -45,17 +45,22 @@ Sem tabela, migração ou server function nova. Contratos iguais.
     (vetor não vazio de objetos com `message` texto e `code` texto). O teste usa uma server function real com `validator`,
     para cair se o Start mudar o formato.
   - Todo o resto vira `new Error('Falha no servidor')`.
-  - Log (`describeError`, em `server/log.ts`, o mesmo do `db.idle_error` e do `audio.cleanup_failed`; também troca
-    endereços por `?`): `name`; de `DrizzleQueryError`, o `query` (com `$1`, sem `params`) e do `cause` `code`, `constraint`, `table`,
-    `column` e a mensagem com os trechos entre aspas trocados por `?`; a pilha só com as linhas `    at …` (a primeira
-    linha repete a mensagem, com os parâmetros). Para erro comum, mensagem também mascarada.
+  - Log (`describeError`, em `server/log.ts`, o mesmo do `db.idle_error` e do `audio.cleanup_failed`): `name`; de
+    `DrizzleQueryError`, o `query` (com `$1`, sem `params`) e do `cause` `code`, `constraint`, `table`, `column` e a
+    mensagem. Toda mensagem passa por `maskText`: corta `params:` em diante, troca qualquer `esquema://…` e os trechos entre
+    aspas por `?`. A pilha perde a mensagem (que pode ter linhas iguais às da pilha) antes de ficar só com as linhas
+    `    at …`; sem achar a mensagem nela, a pilha não vai.
 - `features/security/function-middleware.server.ts` (novo): `serverFnGuard = createMiddleware({ type: 'function' })`,
   registrado em `start.ts` como `functionMiddleware: [serverFnGuard]`. Sendo global, envolve `authed`, `validator` e
   handler, inclusive `getSessionUser` e as chamadas do SSR (o `__executeServer` roda a mesma cadeia), então o que o
   `dehydrate` leva ao HTML já é genérico. O `.client` do mesmo middleware é o da seção de sessão (C-14).
   Como `csrf` e `browserHeaders`, entra na lista de exceções de `scripts/check-server-fns.ts`, com o motivo (§6).
 - Nenhum cliente ou teste lê o texto do erro hoje: as telas mostram mensagem própria.
-- Fora: erro do Better Auth em `/api/auth` (não é server function; ele mesmo responde sem SQL).
+- Better Auth (`create-auth.ts`): a resposta não leva SQL, mas o log dele levava token e e-mail. `logger.log` manda a
+  mensagem (mascarada) e os erros (`describeError`) ao `logEvent`, descartando os demais argumentos. Na 1.7.29 o roteador
+  do `better-call` ainda faz `console.error` do erro inteiro quando o `onError` devolve sem resposta: `onAPIError.throw`
+  faz o erro subir até o `handler` embrulhado, que loga `auth.request_failed` e responde 500. Os outros `console` do pacote
+  são o do próprio logger (substituído), avisos de texto fixo e o `debugLogs` do adaptador (desligado).
 
 ### Fase da escuta (C-13; T04)
 
