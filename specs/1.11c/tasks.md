@@ -7,7 +7,7 @@ Para todos os agentes: testes com `VITEST_MAX_WORKERS=6 nice -n 19`, uma suíte 
 dos arquivos das áreas mexidas (`.claude/rules/testing.md`); a suíte inteira roda no CI do PR em rascunho. Nunca `git checkout`
 sobre trabalho não commitado. Cópia do repositório nunca leva `node_modules`.
 
-- [ ] **T00** Design técnico: ler o código das áreas tocadas, medir e escrever `design.md`, sem código.
+- [x] **T00** Design técnico: ler o código das áreas tocadas, medir e escrever `design.md`, sem código.
   · feito quando: o orquestrador revisou · prova: `design.md`
 - [ ] **T01** Medida e teto por rota no build.
   · feito quando: C-02 · prova: script e o caso que reprova
