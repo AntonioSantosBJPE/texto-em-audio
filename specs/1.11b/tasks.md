@@ -1,0 +1,39 @@
+# 1.11b: tarefas
+
+Spec: [spec.md](spec.md) · Design: [design.md](design.md). Implementador: Sonnet, um commit por tarefa, gate verde em cada um.
+Verificação: Sonnet em contexto novo, ao final.
+
+Para todos os agentes: testes com `VITEST_MAX_WORKERS=6 nice -n 19`, uma suíte por vez, sem carga artificial. E2E na máquina só
+dos arquivos das áreas mexidas (`.claude/rules/testing.md`). Nunca `git checkout` sobre trabalho não commitado. Cada correção
+começa pelo teste que falha.
+
+- [ ] **T00** Design técnico: ler o código das áreas tocadas e escrever `design.md`, sem código.
+  · feito quando: o orquestrador revisou · prova: `design.md`
+- [ ] **T01** Login antes da hidratação (`features/auth`).
+  · feito quando: C-01 · prova: e2e `login`
+- [ ] **T02** Limite cru e normalização linear (`domain/texts.ts`, `features/*/schemas.ts`).
+  · feito quando: C-02 · prova: unidade
+- [ ] **T03** Pool, tempos limite e erro genérico (`server/db`, `server/storage`, middleware de função).
+  · feito quando: C-03, C-04, C-05 · prova: testes de banco e unidade
+- [ ] **T04** Fase da escuta pelo horário (`server/study/listen.ts`).
+  · feito quando: C-13 · prova: teste de banco
+- [ ] **T05** Motor do player: renovação, pausa externa, próximo e anterior (`shared/audio`).
+  · feito quando: C-07, C-08, C-09 · prova: unidade do motor
+- [ ] **T06** Editor: apagado em outra aba, resposta depois de sair, "Editar frase" (`features/texts`).
+  · feito quando: C-10, C-11, C-12 · prova: teste de tela e e2e `cadastro`
+- [ ] **T07** Sessão sem espera na troca de tela (`routes/_authed.tsx`).
+  · feito quando: C-14 · prova: e2e `login`, `shell`
+- [ ] **T08** E2E instável do Desvendar e esperas ambíguas iguais.
+  · feito quando: C-06 · prova: e2e `desvendar-audio` e os tocados
+- [ ] **T09** Verificação: `verifier` (Sonnet) e `conformance` (Haiku); percurso no navegador sobre o build; correções.
+  · feito quando: sem achado que bloqueia · prova: relatórios
+
+## Checagens
+
+| Critério | Prova | Estado |
+|---|---|---|
+| C-01 a C-14 | ver spec | pendente |
+
+## Despachos
+
+- 22/12/2026: T00 ao implementador (Sonnet).
