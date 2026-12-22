@@ -137,7 +137,7 @@ coalesce(
     "Concluir", o rótulo de status e o efeito que aceita revisão nova do servidor (senão ela apagaria o rascunho).
     Digitar soma em `edits.current`, para a resposta no ar não se dizer limpa. Cancelar zera o rascunho e não suja.
   - `SentenceList`/`SentenceRow`: a linha em edição é a do rascunho (não mais o `useState`), e sobrevive a trocar de passo
-    ou de aba. A lista recebe só a chave e funções estáveis (textarea segue não controlada, `defaultValue` do rascunho),
+    ou de aba. "Nova variante" com cópia também aplica antes. A lista recebe só a chave e funções estáveis (textarea segue não controlada, `defaultValue` do rascunho),
     para digitar não redesenhar as linhas. Abrir outra frase, "Editar texto completo" e dividir de novo aplicam antes.
     "Aplicar"/Enter aplicam; "Cancelar"/Esc descartam.
   - Aplicar com texto alterado marca a mudança (`markEdited`), para um Salvar que falha não deixar a tela "limpa". Só a

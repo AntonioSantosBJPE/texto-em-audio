@@ -320,6 +320,25 @@ describe('C-12 da 1.11b: "Editar frase" não perde texto em silêncio', () => {
     expect(status()).toBe('Mudanças não salvas');
   });
 
+  it('"Nova variante" por cópia leva o texto novo da frase em edição', async () => {
+    const u = user();
+    renderEditor({ kind: 'edit', text: savedText() });
+    await typeSentence(u, 1, 'I am Olivia.');
+    await u.click(screen.getByRole('button', { name: 'Nova variante' }));
+    const dialog = screen.getByRole('dialog', { name: 'Nova variante' });
+    await u.type(within(dialog).getByRole('textbox', { name: 'Nome da variante atual' }), 'A');
+    await u.type(within(dialog).getByRole('textbox', { name: 'Nome da nova variante' }), 'B');
+    await u.click(within(dialog).getByRole('button', { name: 'Criar variante' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(lineTexts()).toEqual(['I am Olivia.', 'I am a nurse.']);
+    await u.click(screen.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.variants.map((v) => v.sentences.map((s) => s.original))).toEqual([
+      ['I am Olivia.', 'I am a nurse.'],
+      ['I am Olivia.', 'I am a nurse.'],
+    ]);
+  });
+
   it('"Cancelar" e Esc descartam e não deixam mudanças', async () => {
     const u = user();
     const dirty = vi.fn();
