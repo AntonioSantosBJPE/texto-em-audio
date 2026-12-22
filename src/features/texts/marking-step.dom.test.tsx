@@ -107,7 +107,8 @@ function renderEditor(
 ) {
   A = source.variants[0]?.id ?? A;
   serverAudios = source.variants[0]?.audioFileId === null ? [] : [audioFor(A, FILE)];
-  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  // Os áudios têm a própria regra de nova tentativa (menos o 401): sem a espera entre elas, "falhou de vez" chega logo.
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0 } } });
   if (audiosQuery === 'cached') queryClient.setQueryData(['texts', 'audios', source.id], serverAudios);
   vi.mocked(audioServer.getTextAudios).mockImplementation(async () => {
     if (audiosQuery === 'failing') throw new Error('rede');

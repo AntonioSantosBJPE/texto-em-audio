@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import { clampSearch, isBlankSearch } from '@/domain/text-search';
+import { retryQuery } from '@/shared/lib/query-retry';
 import { textEntityKeys } from '@/shared/lib/text-keys';
 import { getNewTextData, getText, getTexts, searchTexts } from './texts.server';
 
@@ -41,4 +42,5 @@ export const editorSourceQueryOptions = (textId: string | undefined) =>
     queryKey: textId === undefined ? textKeys.newData() : textKeys.detail(textId),
     queryFn: (): Promise<NewTextData | TextForEdit> =>
       textId === undefined ? getNewTextData() : getText({ data: { id: textId } }),
+    retry: retryQuery,
   });

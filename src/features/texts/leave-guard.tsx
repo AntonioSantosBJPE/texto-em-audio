@@ -1,5 +1,6 @@
 import { useBlocker } from '@tanstack/react-router';
 import { type MutableRefObject, useRef } from 'react';
+import { reportLeaveRefused } from '@/shared/lib/leave-refused';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,11 +26,18 @@ type Props = {
 // navegador. Com envio de áudio em andamento a pergunta é "Cancelar o envio?", e sair o cancela. Com os dois (envio e
 // mudanças), é uma pergunta só, que diz as duas coisas. Sem nada disso, nada é perguntado.
 export function LeaveGuard({ dirty, uploads, textId }: Props) {
+  // Já escolheu sair e a tela de destino ainda carrega: a ida ao login que vier no caminho (sessão vencida) não pergunta de
+  // novo. Voltar para este editor desfaz a escolha.
+  const leaving = useRef(false);
   const blocker = useBlocker({
     shouldBlockFn: ({ next }) => {
       if (!dirty.current && !uploads.current.busy) return false;
       const params = next.params as { textId?: string };
-      return !(next.routeId === '/_authed/textos/$textId/editar' && params.textId === textId);
+      if (next.routeId === '/_authed/textos/$textId/editar' && params.textId === textId) {
+        leaving.current = false;
+        return false;
+      }
+      return !(leaving.current && next.routeId === '/login');
     },
     enableBeforeUnload: () => dirty.current || uploads.current.busy,
     withResolver: true,
@@ -38,7 +46,14 @@ export function LeaveGuard({ dirty, uploads, textId }: Props) {
   const sending = uploads.current.busy;
   const unsaved = dirty.current;
   return (
-    <AlertDialog open={blocker.status === 'blocked'} onOpenChange={(open) => !open && blocker.reset?.()}>
+    <AlertDialog
+      open={blocker.status === 'blocked'}
+      onOpenChange={(open) => {
+        if (open) return;
+        blocker.reset?.();
+        reportLeaveRefused();
+      }}
+    >
       <AlertDialogContent initialFocus={keepEditing}>
         <AlertDialogTitle>{sending ? 'Cancelar o envio?' : 'Sair sem salvar?'}</AlertDialogTitle>
         <AlertDialogDescription>
@@ -53,6 +68,7 @@ export function LeaveGuard({ dirty, uploads, textId }: Props) {
             variant="outline"
             className={TOUCH}
             onClick={() => {
+              leaving.current = true;
               uploads.current.cancelAll();
               blocker.proceed?.();
             }}

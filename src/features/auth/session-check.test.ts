@@ -6,6 +6,7 @@ type User = { id: string; email: string; name: string } | null;
 const getSessionUser = vi.fn<() => Promise<User>>();
 vi.mock('./session.server', () => ({ getSessionUser }));
 const { configureSessionCheck, confirmSession } = await import('./session-check');
+const { reportLeaveRefused } = await import('@/shared/lib/leave-refused');
 
 const USER = { id: 'u1', email: 'eu@exemplo.com', name: 'Eu' };
 let href = '/textos?fase=novo';
@@ -34,6 +35,9 @@ describe('C-14: conferência da sessão', () => {
     );
     const checking = confirmSession();
     href = '/ajustes';
+    goToLogin.mockImplementationOnce(async () => {
+      href = '/login?redirect=%2Fajustes';
+    });
     answer(null);
     await checking;
     expect(goToLogin).toHaveBeenCalledWith('/ajustes');
@@ -68,6 +72,24 @@ describe('C-14: conferência da sessão', () => {
     arrive();
     await Promise.all([first, second]);
     expect(done).toBe(true);
+  });
+
+  it('quem preferiu ficar segue confirmado, e a conferência termina sem a ida ao login se concluir', async () => {
+    getSessionUser.mockResolvedValue(null);
+    // A navegação barrada: a promessa dela não termina.
+    goToLogin.mockReturnValueOnce(new Promise<void>(() => {}));
+    let done = false;
+    const checking = confirmSession().then(() => {
+      done = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(done).toBe(false);
+    reportLeaveRefused();
+    await checking;
+    expect(readConfirmedUser()).toEqual(USER);
+    // A próxima conferência começa de novo e volta a pedir o login.
+    await confirmSession();
+    expect(goToLogin).toHaveBeenCalledTimes(2);
   });
 
   it('outra conta: recarrega', async () => {

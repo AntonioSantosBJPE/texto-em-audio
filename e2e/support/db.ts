@@ -285,3 +285,13 @@ export async function countStudySessions(): Promise<number> {
 export async function expireSessions() {
   await withClient((client, owner) => client.query(`delete from session where user_id = ${owner}`));
 }
+
+// Um Salvar de outra aba: a revisão sobe e o título muda.
+export async function saveElsewhere(title: string, next: string) {
+  await withClient((client, owner) =>
+    client.query(`update text set revision = revision + 1, title = $1 where title = $2 and user_id = ${owner}`, [
+      next,
+      title,
+    ]),
+  );
+}

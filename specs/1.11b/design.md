@@ -156,8 +156,14 @@ coalesce(
   registrado pela casca num efeito (como `configurePlayer`), e `confirmSession(): Promise<void>`, uma por vez (quem chama
   durante uma recebe a mesma promessa). Lê `getSessionUser()`:
   - erro de rede ou de servidor: nada (a tela fica; a próxima troca confere de novo);
-  - `null`: `onExpired()` (`player.sessionExpired()`), `forgetUser()`, e
-    `navigate` para `/login?redirect=<href lido agora, na chegada da resposta>`; se já está em `/login`, nada;
+  - `null`: `onExpired()` (`player.sessionExpired()`) e
+    `navigate` para `/login?redirect=<href lido agora, na chegada da resposta>`; se já está em `/login`, nada. O
+    `forgetUser()` só vem depois, se a ida se concluiu. A navegação barrada deixa a promessa do roteador pendente, então a
+    conferência também termina pelo aviso de recusa (`shared/lib/leave-refused.ts`, chamado pelo `LeaveGuard` no
+    "Continuar editando"): nenhuma leitura fica pendurada. Quem já escolheu "Sair sem salvar" não é perguntado de novo pela
+    ida ao login que vier enquanto a tela de destino carrega;
+  - as leituras observadas pelo editor (texto e áudios) não tentam de novo um 401 (`shared/lib/query-retry.ts`): cada
+    tentativa conferiria a sessão e a pergunta voltaria sozinha;
   - outro `id`: `reload()`, que a casca registra como `location.reload()`. Sem `queryClient.clear()`: a recarga já
     descarta a memória toda, e limpar com consulta no ar joga `CancelledError` no console (visto em `player-lifecycle`). Recarregar refaz tudo para a conta nova, sem
     sobrar estado de componente, fila ou player da anterior;
@@ -180,7 +186,7 @@ coalesce(
 |---|---|
 | Várias trocas de tela com a conferência pendente | Uma conferência só; o destino do login é a tela da hora da resposta. |
 | Conta trocada em outra aba | Antes da resposta o servidor já filtra pela sessão nova; na resposta, recarrega. Escritas seguem barradas por `wrong_account`. |
-| Sessão vencida com editor sujo | A ida ao login passa pelo `LeaveGuard`: a pessoa vê "Sair sem salvar?" e pode copiar antes. Ficando, a próxima troca confere de novo (sem usuário confirmado, espera). A conferência barrada só termina na próxima navegação que se confirmar (a promessa do `navigate` do roteador fica pendente até lá). |
+| Sessão vencida com editor sujo | A ida ao login passa sempre pelo `LeaveGuard`: a pessoa vê "Sair sem salvar?" e pode copiar antes. Ficando, o usuário segue confirmado (a troca não espera nem redireciona por cima do aviso), a conferência termina como recusada e a próxima pergunta de novo. |
 | Conta trocada com editor sujo | O `reload` passa pelo aviso do navegador (`beforeunload`). |
 | Pausar, buscar ou trocar de faixa durante a renovação | `generation`/`attempt` descartam resposta velha; o resto vale pelo estado atual. |
 | Pausa do sistema no carregamento | Fica pausado; o `play()` pendente é abortado e a renovação em curso respeita `wantsPlay`. |

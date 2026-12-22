@@ -1,4 +1,5 @@
 import { forgetUser, readConfirmedUser, rememberUser } from '@/shared/lib/confirmed-user';
+import { nextLeaveRefused } from '@/shared/lib/leave-refused';
 import { getSessionUser } from './session.server';
 
 type SessionHandlers = {
@@ -16,8 +17,9 @@ export function configureSessionCheck(next: SessionHandlers): void {
   handlers = next;
 }
 
-// Uma conferência por vez: quem chama durante uma recebe a mesma promessa. Ela só resolve depois da ida ao login, para a
-// leitura que voltou 401 só falhar quando a carga dela já foi substituída (sem tela de erro).
+// Uma conferência por vez: quem chama durante uma recebe a mesma promessa. Ela só resolve quando a ida ao login se conclui
+// (a leitura que voltou 401 só falha depois de a carga dela ter sido substituída, sem tela de erro) ou é recusada por quem
+// preferiu ficar na tela: nenhuma leitura fica pendurada.
 export function confirmSession(): Promise<void> {
   running ??= check().finally(() => {
     running = null;
@@ -39,8 +41,10 @@ async function check(): Promise<void> {
     const href = handlers.currentHref();
     if (href.split('?')[0] === '/login') return;
     handlers.onExpired();
-    forgetUser();
-    await handlers.goToLogin(href);
+    await Promise.race([handlers.goToLogin(href), nextLeaveRefused()]);
+    // Só quem chegou ao login deixa de estar confirmado. Quem ficou segue trocando de tela sem esperar, e a ida ao login
+    // continua passando pelo aviso de saída, nunca por um redirecionamento do `beforeLoad` por cima dele.
+    if (handlers.currentHref().split('?')[0] === '/login') forgetUser();
     return;
   }
   const known = readConfirmedUser();
