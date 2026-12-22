@@ -15,7 +15,7 @@ começa pelo teste que falha.
   · feito quando: C-02 · prova: unidade
 - [x] **T03** Pool, tempos limite e erro genérico (`server/db`, `server/storage`, middleware de função).
   · feito quando: C-03, C-04, C-05 · prova: testes de banco e unidade
-- [ ] **T04** Fase da escuta pelo horário (`server/study/listen.ts`).
+- [x] **T04** Fase da escuta pelo horário (`server/study/listen.ts`).
   · feito quando: C-13 · prova: teste de banco
 - [ ] **T05** Motor do player: renovação, pausa externa, próximo e anterior (`shared/audio`).
   · feito quando: C-07, C-08, C-09 · prova: unidade do motor

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { LISTEN_FUTURE_TOLERANCE_MS } from '@/domain/listen';
 import type { TextInput } from '@/domain/texts';
 import { newId } from '@/shared/lib/id';
-import { listen, textTable, textVariant, user } from '../db/schema';
+import { listen, phaseChange, textTable, textVariant, user } from '../db/schema';
 import { type TestDb, useTestDb } from '../db/test-db';
 import { deleteText, listTexts, saveText } from '../texts/texts';
 import { draft } from '../texts/texts.fixtures';
@@ -143,6 +143,68 @@ describe('gravar escuta (banco)', () => {
       await getDb().delete(textVariant).where(eq(textVariant.id, variantId));
       const [row] = await rows();
       expect(row).toMatchObject({ textId: text.id, variantId: null });
+    });
+  });
+
+  describe('C-13 (1.11b): a fase é a de quando foi ouvida', () => {
+    const at = (time: string) => new Date(`2026-12-14T${time}:00.000Z`);
+    async function changed(textId: string, fromPhase: string, toPhase: string, when: Date, receivedAt = when) {
+      await getDb()
+        .insert(phaseChange)
+        .values({
+          id: newId(),
+          userId: me,
+          textId,
+          fromPhase,
+          toPhase,
+          selfAssessment: fromPhase === 'new' ? null : 80,
+          changedAt: when,
+          receivedAt,
+        });
+      await getDb().update(textTable).set({ phase: toPhase }).where(eq(textTable.id, textId));
+    }
+    async function phaseHeardAt(textId: string, listenedAt: Date) {
+      const item = input(textId, newId(), { listenedAt });
+      await recordListen(getDb(), me, item, NOW);
+      const [row] = await getDb().select().from(listen).where(eq(listen.id, item.id));
+      return row?.phase;
+    }
+
+    it.each([
+      ['antes de todas as mudanças', '08:00', 'new'],
+      ['entre as duas', '09:30', 'unraveling'],
+      ['depois da última', '11:00', 'practicing'],
+      ['no instante exato de uma mudança', '10:00', 'practicing'],
+    ])('escuta %s', async (_name, time, phase) => {
+      const text = await save(me);
+      await changed(text.id, 'new', 'unraveling', at('09:00'));
+      await changed(text.id, 'unraveling', 'practicing', at('10:00'));
+      expect(await phaseHeardAt(text.id, at(time))).toBe(phase);
+    });
+
+    it('duas mudanças no mesmo instante: vale a ordem de chegada', async () => {
+      const text = await save(me);
+      await changed(text.id, 'new', 'unraveling', at('09:00'), at('09:01'));
+      await changed(text.id, 'unraveling', 'practicing', at('09:00'), at('09:02'));
+      expect(await phaseHeardAt(text.id, at('09:00'))).toBe('practicing');
+      expect(await phaseHeardAt(text.id, at('08:00'))).toBe('new');
+    });
+
+    it('mudança de outro texto não conta', async () => {
+      const text = await save(me);
+      const another = await save(me, draft());
+      await changed(another.id, 'new', 'unraveling', at('09:00'));
+      expect(await phaseHeardAt(text.id, at('10:00'))).toBe('new');
+    });
+
+    it('o reenvio depois de outra mudança não altera a fase gravada', async () => {
+      const text = await save(me);
+      await changed(text.id, 'new', 'unraveling', at('09:00'));
+      const item = input(text.id, newId(), { listenedAt: at('11:00') });
+      await recordListen(getDb(), me, item, NOW);
+      await changed(text.id, 'unraveling', 'practicing', at('10:00'));
+      await recordListen(getDb(), me, item, NOW);
+      expect((await rows()).map((row) => row.phase)).toEqual(['unraveling']);
     });
   });
 

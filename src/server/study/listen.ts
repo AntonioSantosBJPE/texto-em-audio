@@ -18,7 +18,9 @@ export type RecordListenInput = {
 // `wrong_account`: a sessão é de outra conta (trocada em outra aba); nada é gravado e a fila guarda o item para a dona.
 export type RecordListenResult = { status: 'recorded' } | { status: 'rejected' } | { status: 'wrong_account' };
 
-// Uma instrução só, para a fase vir do texto no mesmo instante da gravação (D4) e o texto de outra conta, apagado ou
+// A fase é a que o texto tinha quando foi ouvido, não quando a escuta chegou (spec 1.11b, D3): o destino da última
+// mudança até `listened_at`; antes da primeira, a origem dela; sem mudança registrada, a fase atual. No mesmo instante
+// vale a fase nova. Uma instrução só, para tudo ser lido no mesmo instante da gravação (D4) e o texto de outra conta, apagado ou
 // inexistente simplesmente não gerar linha (D14): quem envia não descobre se o ID existe. A variante só vale se for do texto;
 // senão grava sem variante, como se ela tivesse sumido. `ON CONFLICT DO NOTHING` torna o reenvio inofensivo (arquitetura §5).
 export async function recordListen(
@@ -29,11 +31,18 @@ export async function recordListen(
 ): Promise<RecordListenResult> {
   if (input.userId !== userId) return { status: 'wrong_account' };
   if (input.listenedAt.getTime() > now.getTime() + LISTEN_FUTURE_TOLERANCE_MS) return { status: 'rejected' };
+  const listenedAt = sql`${input.listenedAt.toISOString()}::timestamptz`;
   await db.execute(sql`
     insert into listen (id, user_id, text_id, variant_id, phase, source, listened_at, received_at)
     select ${input.id}::uuid, t.user_id, t.id,
       (select v.id from text_variant v where v.id = ${input.variantId}::uuid and v.text_id = t.id),
-      t.phase, ${input.source ?? 'study'}, ${input.listenedAt.toISOString()}::timestamptz, ${now.toISOString()}::timestamptz
+      coalesce(
+        (select p.to_phase from phase_change p where p.text_id = t.id and p.changed_at <= ${listenedAt}
+          order by p.changed_at desc, p.received_at desc, p.id desc limit 1),
+        (select p.from_phase from phase_change p where p.text_id = t.id and p.changed_at > ${listenedAt}
+          order by p.changed_at asc, p.received_at asc, p.id asc limit 1),
+        t.phase),
+      ${input.source ?? 'study'}, ${listenedAt}, ${now.toISOString()}::timestamptz
     from text t
     where t.id = ${input.textId}::uuid and t.user_id = ${userId}::uuid
     on conflict (id) do nothing
