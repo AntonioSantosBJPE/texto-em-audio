@@ -41,3 +41,4 @@ começa pelo teste que falha.
 - 22/12/2026: lote 1 em `3383101`, `81f9ef7`, `88006d1`, `d9613c6`. Lote 2 (T05, T06) ao implementador (Sonnet).
 - 22/12/2026: lote 2 em `860f1bf`, `f2455dc`. **Pausa pedida pelo dono.** Ao retomar, lote 3: T07, T08 e a sobra da T06 ("Nova
   variante" com cópia aplica antes a frase em edição, D6); depois a T09.
+- Retomada a pedido do dono: lote 3 (T07, T08 e a sobra da T06) ao implementador (Sonnet).
