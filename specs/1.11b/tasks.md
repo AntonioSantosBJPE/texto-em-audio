@@ -7,7 +7,7 @@ Para todos os agentes: testes com `VITEST_MAX_WORKERS=6 nice -n 19`, uma suíte 
 dos arquivos das áreas mexidas (`.claude/rules/testing.md`). Nunca `git checkout` sobre trabalho não commitado. Cada correção
 começa pelo teste que falha.
 
-- [ ] **T00** Design técnico: ler o código das áreas tocadas e escrever `design.md`, sem código.
+- [x] **T00** Design técnico: ler o código das áreas tocadas e escrever `design.md`, sem código.
   · feito quando: o orquestrador revisou · prova: `design.md`
 - [ ] **T01** Login antes da hidratação (`features/auth`).
   · feito quando: C-01 · prova: e2e `login`
