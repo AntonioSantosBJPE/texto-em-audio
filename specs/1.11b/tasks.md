@@ -11,7 +11,7 @@ começa pelo teste que falha.
   · feito quando: o orquestrador revisou · prova: `design.md`
 - [x] **T01** Login antes da hidratação (`features/auth`).
   · feito quando: C-01 · prova: e2e `login`
-- [ ] **T02** Limite cru e normalização linear (`domain/texts.ts`, `features/*/schemas.ts`).
+- [x] **T02** Limite cru e normalização linear (`domain/texts.ts`, `features/*/schemas.ts`).
   · feito quando: C-02 · prova: unidade
 - [ ] **T03** Pool, tempos limite e erro genérico (`server/db`, `server/storage`, middleware de função).
   · feito quando: C-03, C-04, C-05 · prova: testes de banco e unidade

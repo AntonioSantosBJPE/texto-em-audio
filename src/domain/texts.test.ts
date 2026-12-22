@@ -58,3 +58,27 @@ describe('normalização de tradução e nota', () => {
     expect(normalizeMultiline('  \n  ')).toBe('');
   });
 });
+
+describe('C-02: normalização da tradução em tempo linear', () => {
+  it.each([
+    '',
+    'a',
+    '  a  b  ',
+    'a  \n  b',
+    'a \r\n\r\n b\rc',
+    '\n\n',
+    'a\t\n\u00a0b',
+    'a    b\nc',
+    ' \n a \n ',
+    'a\u2028b  c',
+  ])('dá o mesmo resultado de antes para %j', (raw) => {
+    expect(normalizeTranslation(raw)).toBe(raw.replace(/\s*[\r\n]+\s*/g, ' ').trim());
+  });
+
+  it('1 MB de espaços é avaliado em menos de 100 ms', () => {
+    const raw = `a${' '.repeat(1_000_000)}b`;
+    const start = performance.now();
+    normalizeTranslation(raw);
+    expect(performance.now() - start).toBeLessThan(100);
+  });
+});
