@@ -1,6 +1,7 @@
 import { useForm, useStore } from '@tanstack/react-form';
+import { useHydrated } from '@tanstack/react-router';
 import { Eye, EyeOff, Lock } from 'lucide-react';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
@@ -45,6 +46,17 @@ export function LoginForm({ redirect, onSuccess }: { redirect?: string | undefin
     },
   });
 
+  const hydrated = useHydrated();
+  const formRef = useRef<HTMLFormElement>(null);
+  // O que foi preenchido antes da hidratação (gerenciador de senhas) só existe no DOM: entra no formulário antes do
+  // primeiro redesenho, senão o input controlado volta a ficar vazio.
+  useLayoutEffect(() => {
+    for (const name of ['email', 'password'] as const) {
+      const input = formRef.current?.elements.namedItem(name);
+      if (input instanceof HTMLInputElement && input.value !== '') form.setFieldValue(name, input.value);
+    }
+  }, [form]);
+
   // Campo vazio ou e-mail malformado não chega ao servidor e mostra a mesma mensagem genérica.
   const invalid = useStore(form.store, (state) => state.submissionAttempts > 0 && state.errors.length > 0);
   const message = serverError ?? (invalid ? GENERIC_ERROR : undefined);
@@ -66,6 +78,9 @@ export function LoginForm({ redirect, onSuccess }: { redirect?: string | undefin
 
       <Card className="gap-[18px] max-desk:border-0 max-desk:bg-transparent max-desk:p-0 max-desk:shadow-none desk:gap-3.5 desk:p-[22px]">
         <form
+          ref={formRef}
+          // Um envio nativo, sem JavaScript, nunca pode pôr a senha na URL.
+          method="post"
           noValidate
           className="grid gap-3.5"
           onSubmit={(event) => {
@@ -125,7 +140,7 @@ export function LoginForm({ redirect, onSuccess }: { redirect?: string | undefin
           )}
           <form.Subscribe selector={(state) => state.isSubmitting}>
             {(submitting) => (
-              <Button type="submit" className="h-[46px] w-full text-[15px]" disabled={submitting}>
+              <Button type="submit" className="h-[46px] w-full text-[15px]" disabled={!hydrated || submitting}>
                 Entrar
               </Button>
             )}

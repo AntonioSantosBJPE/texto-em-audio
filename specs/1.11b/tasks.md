@@ -9,7 +9,7 @@ começa pelo teste que falha.
 
 - [x] **T00** Design técnico: ler o código das áreas tocadas e escrever `design.md`, sem código.
   · feito quando: o orquestrador revisou · prova: `design.md`
-- [ ] **T01** Login antes da hidratação (`features/auth`).
+- [x] **T01** Login antes da hidratação (`features/auth`).
   · feito quando: C-01 · prova: e2e `login`
 - [ ] **T02** Limite cru e normalização linear (`domain/texts.ts`, `features/*/schemas.ts`).
   · feito quando: C-02 · prova: unidade
