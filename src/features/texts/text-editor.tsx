@@ -53,6 +53,8 @@ export type TextEditorProps = {
   // URL deve passar a dizer (`undefined` na primeira variante) quando a pessoa troca de aba ou o pedido não valia.
   variantId?: string | undefined;
   onVariantChange?: (variantId: string | undefined) => void;
+  // O texto foi apagado em outra aba: a tela fica, com o aviso.
+  removed?: boolean | undefined;
 };
 
 export function TextEditor({
@@ -70,6 +72,7 @@ export function TextEditor({
   markOffsetMs = MARK_OFFSET_DEFAULT,
   variantId: requestedVariantId,
   onVariantChange,
+  removed,
 }: TextEditorProps) {
   const [localStep, setLocalStep] = useState<Step>(1);
   const requested = step ?? localStep;
@@ -82,6 +85,7 @@ export function TextEditor({
     step: requested,
     onStepChange: changeStep,
     initialVariantId: requestedVariantId,
+    removed,
     onSaved: (text, options) => {
       onSaved?.(text, options);
       if (options.finish && options.clean) onFinish?.();

@@ -60,6 +60,8 @@ export type EditorValues = {
   // O que foi digitado no campo de tag e ainda não foi adicionado.
   tagDraft: string;
   variants: VariantState[];
+  // "Editar frase" aberto: o que foi digitado e ainda não foi aplicado.
+  sentenceDraft: { variantKey: string; sentenceKey: string; text: string } | null;
 };
 
 export type EditorSource =
@@ -87,10 +89,12 @@ export function valuesFromSource(source: EditorSource): EditorValues {
       tags: [],
       tagDraft: '',
       variants: [emptyVariant()],
+      sentenceDraft: null,
     };
   }
   const { text } = source;
   return {
+    sentenceDraft: null,
     title: text.title,
     sourceUrl: text.sourceUrl ?? '',
     language: text.language,
@@ -362,6 +366,22 @@ export function withPendingTag(values: EditorValues, normalize: (raw: string) =>
   if (values.tagDraft.trim() === '') return values;
   const tags = tag === '' || values.tags.includes(tag) ? values.tags : [...values.tags, tag];
   return { ...values, tags, tagDraft: '' };
+}
+
+// Aplica a frase em edição: ela entra no Salvar em vez de se perder. Sem mudança no texto, as variantes são as mesmas.
+export function withPendingSentence(values: EditorValues): EditorValues {
+  const draft = values.sentenceDraft;
+  if (draft === null) return values;
+  const cleared = { ...values, sentenceDraft: null };
+  const variant = values.variants.find((item) => item.key === draft.variantKey);
+  const index = variant?.sentences.findIndex((item) => item.key === draft.sentenceKey) ?? -1;
+  if (variant === undefined || index === -1) return cleared;
+  const { sentences } = editAt(variant.sentences, index, draft.text);
+  if (sentences[index]?.original === variant.sentences[index]?.original) return cleared;
+  return {
+    ...cleared,
+    variants: values.variants.map((item) => (item === variant ? { ...variant, sentences } : item)),
+  };
 }
 
 export function validate(values: EditorValues, base: { id: string; revision: number }): Validation {

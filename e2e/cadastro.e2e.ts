@@ -193,6 +193,33 @@ test.describe('C-14: texto apagado ou arquivado em outra aba', () => {
     await other.close();
   });
 
+  test('apagado em outra aba, a releitura ao voltar o foco mantém o que foi digitado, com o aviso', async ({
+    page,
+  }) => {
+    // O relógio do teste passa da validade do cache, para voltar o foco reler o texto.
+    await page.clock.install();
+    const id = await createText(page, 'Texto que some');
+    const other = await openSecondTab(page, id);
+    await page.getByRole('textbox', { name: 'Título' }).fill('Texto que some, editado');
+    await other.goto('/textos');
+    await other.getByRole('button', { name: 'Ações do texto Texto que some' }).click();
+    await other.getByRole('menuitem', { name: 'Apagar' }).click();
+    await other.getByRole('button', { name: 'Apagar texto' }).click();
+    await expect(other.getByRole('alertdialog')).toBeHidden();
+    expect(await countTexts()).toBe(0);
+    await other.close();
+
+    await page.bringToFront();
+    await page.clock.fastForward('00:31');
+    const reread = page.waitForResponse((response) => response.url().includes('/_serverFn/'));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));
+    await reread;
+
+    await expect(page.getByRole('alert').filter({ hasText: 'Este texto foi apagado.' })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue('Texto que some, editado');
+    await expect(page.getByRole('button', { name: 'Salvar' })).toBeDisabled();
+  });
+
   test('salvar um texto arquivado em outra aba grava e ele continua arquivado', async ({ page }) => {
     const id = await createText(page, 'Texto que descansa');
     const other = await openSecondTab(page, id);
@@ -462,5 +489,107 @@ test.describe('celular (390 px)', () => {
       Object.entries(targets).map(async ([name, target]) => [name, (await target.boundingBox())?.height ?? 0] as const),
     );
     expect(heights.filter(([, height]) => height < 44)).toEqual([]);
+  });
+});
+
+// Segura as respostas de um método das server functions até soltar.
+async function hold(page: Page, method: 'GET' | 'POST') {
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/_serverFn/**', async (route) => {
+    if (route.request().method() !== method) return route.fallback();
+    await held;
+    return route.fallback();
+  });
+  return release;
+}
+
+async function leaveWithoutSaving(page: Page) {
+  await page.getByRole('link', { name: 'Textos', exact: true }).first().click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Sair sem salvar' }).click();
+  await expect(page).toHaveURL(/\/textos$/);
+}
+
+test.describe('C-11 da 1.11b: "Sair sem salvar" durante um salvamento lento', () => {
+  test('no primeiro Salvar, a resposta não puxa de volta nem mexe no histórico', async ({ page }) => {
+    await openNew(page);
+    await page.getByRole('textbox', { name: 'Título' }).fill('Salvo de longe');
+    const release = await hold(page, 'POST');
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page.getByRole('status')).toHaveText('Salvando…');
+    await leaveWithoutSaving(page);
+    const entries = await page.evaluate(() => window.history.length);
+
+    release();
+    // O servidor gravou (o enviado não se cancela): a lista relida mostra o texto.
+    await expect(page.getByRole('link', { name: 'Salvo de longe' })).toBeVisible();
+    await expect(page).toHaveURL(/\/textos$/);
+    expect(await page.evaluate(() => window.history.length)).toBe(entries);
+  });
+
+  test('no "Concluir", a resposta que chega antes de a tela nova abrir não leva ao Detalhe', async ({ page }) => {
+    await createText(page, 'Texto pronto');
+    await page.locator('#wizard-step-3').click();
+    await expect(page.getByRole('button', { name: 'Concluir' })).toBeVisible();
+    await page.locator('#wizard-step-1').click();
+    await page.getByRole('textbox', { name: 'Título' }).fill('Texto pronto, editado');
+    await page.locator('#wizard-step-3').click();
+    const releaseSave = await hold(page, 'POST');
+    await page.getByRole('button', { name: 'Concluir' }).click();
+    await expect(page.getByRole('status')).toHaveText('Salvando…');
+    // A lista fica carregando: a tela de edição segue montada quando a resposta chega.
+    const releaseList = await hold(page, 'GET');
+    await leaveWithoutSaving(page);
+    const entries = await page.evaluate(() => window.history.length);
+
+    releaseSave();
+    await expect(page.getByRole('status')).toHaveText('Salvo');
+    await expect(page).toHaveURL(/\/textos$/);
+    releaseList();
+    await expect(page.getByRole('link', { name: 'Texto pronto, editado' })).toBeVisible();
+    await expect(page).toHaveURL(/\/textos$/);
+    expect(await page.evaluate(() => window.history.length)).toBe(entries);
+  });
+
+  test('quem sai e abre "Novo texto" de novo não é puxado para o que acabou de salvar', async ({ page }) => {
+    await openNew(page);
+    await page.getByRole('textbox', { name: 'Título' }).fill('Salvo de longe');
+    const release = await hold(page, 'POST');
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page.getByRole('status')).toHaveText('Salvando…');
+    await leaveWithoutSaving(page);
+    await page.getByRole('link', { name: 'Novo texto' }).first().click();
+    await expect(page.getByRole('heading', { name: 'Novo texto', level: 1 })).toBeVisible();
+
+    const saved = page.waitForResponse((response) => response.request().method() === 'POST');
+    release();
+    await (await saved).finished();
+    await expect.poll(countTexts).toBe(1);
+    // Um giro pela tela dá tempo de a resposta ter feito o que ia fazer.
+    await page.getByRole('textbox', { name: 'Título' }).fill('Outro');
+    await expect(page).toHaveURL(/\/textos\/novo$/);
+    await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue('Outro');
+  });
+
+  test('a variante nova que ganha ID na resposta não reescreve a URL de quem já saiu', async ({ page }) => {
+    await createText(page, 'Texto com variante');
+    await page.getByRole('button', { name: 'Nova variante' }).click();
+    await page.getByRole('textbox', { name: 'Nome da variante atual' }).fill('Lenta');
+    await page.getByRole('textbox', { name: 'Nome da nova variante' }).fill('Rápida');
+    await page.getByRole('button', { name: 'Criar variante' }).click();
+    const releaseSave = await hold(page, 'POST');
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page.getByRole('status')).toHaveText('Salvando…');
+    const releaseList = await hold(page, 'GET');
+    await leaveWithoutSaving(page);
+
+    releaseSave();
+    await expect(page.getByRole('status')).toHaveText('Salvo');
+    await expect(page).toHaveURL(/\/textos$/);
+    releaseList();
+    await expect(page.getByRole('link', { name: 'Texto com variante' })).toBeVisible();
+    await expect(page).toHaveURL(/\/textos$/);
   });
 });

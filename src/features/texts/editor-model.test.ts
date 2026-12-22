@@ -18,6 +18,7 @@ import {
   stepOf,
   validate,
   valuesFromSource,
+  withPendingSentence,
   withPendingTag,
 } from './editor-model';
 import { editorSearch } from './schemas';
@@ -522,5 +523,40 @@ describe('C-02: tempos no editor', () => {
       [null, null],
     ]);
     expect(variants[0]?.sentences.map((s) => s.startMs)).toEqual([100, 1500]);
+  });
+});
+
+describe('C-12 da 1.11b: frase em edição ainda não aplicada', () => {
+  const values = () => valuesFromSource({ kind: 'edit', text: savedText() });
+  const draft = (text: string) => {
+    const base = values();
+    const variant = base.variants[0];
+    const sentence = variant?.sentences[0];
+    return {
+      ...base,
+      sentenceDraft: { variantKey: variant?.key ?? '', sentenceKey: sentence?.key ?? '', text },
+    };
+  };
+
+  it('entra na frase e o rascunho sai', () => {
+    const next = withPendingSentence(draft('  I am   Olivia. '));
+    expect(next.variants[0]?.sentences.map((s) => s.original)).toEqual(['I am Olivia.', 'I am a nurse.']);
+    expect(next.sentenceDraft).toBeNull();
+  });
+
+  it('texto igual ou vazio mantém as frases como estavam (a mesma lista)', () => {
+    for (const text of ['I am Oliver.', '   ']) {
+      const before = draft(text);
+      const next = withPendingSentence(before);
+      expect(next.variants).toBe(before.variants);
+      expect(next.sentenceDraft).toBeNull();
+    }
+  });
+
+  it('frase que não existe mais: só limpa; sem rascunho, nada muda', () => {
+    const before = { ...values(), sentenceDraft: { variantKey: 'x', sentenceKey: 'y', text: 'Z' } };
+    expect(withPendingSentence(before).variants).toBe(before.variants);
+    const clean = values();
+    expect(withPendingSentence(clean)).toBe(clean);
   });
 });

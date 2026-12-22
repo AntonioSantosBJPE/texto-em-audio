@@ -64,6 +64,17 @@ function VariantBody({
     editor.updateVariant(key, (current) => ({ ...current, sentences })),
   );
 
+  const draftKey = useStore(editor.form.store, (state) =>
+    state.values.sentenceDraft?.variantKey === key ? state.values.sentenceDraft.sentenceKey : null,
+  );
+  const draftText = useStableCallback(() => editor.form.state.values.sentenceDraft?.text);
+  const startEdit = useStableCallback((sentenceKey: string, text: string) =>
+    editor.startSentenceEdit(key, sentenceKey, text),
+  );
+  const typeDraft = useStableCallback(editor.typeSentenceDraft);
+  const applyDraft = useStableCallback(editor.applySentenceDraft);
+  const discardDraft = useStableCallback(editor.discardSentenceDraft);
+
   const [confirming, setConfirming] = useState(false);
   const { count: lost, marked: lostMarks } = lostByDividing(variant.sentences);
 
@@ -86,6 +97,7 @@ function VariantBody({
 
   // Abrir e fechar a edição do texto completo não muda o conteúdo: não conta como mudança.
   function openFullText() {
+    editor.applySentenceDraft();
     editor.updateVariant(key, (current) => ({ ...current, mode: 'text', text: joinSentences(current.sentences) }), {
       silent: true,
     });
@@ -159,7 +171,17 @@ function VariantBody({
             </Button>
           </div>
           {hasSentences ? (
-            <SentenceList sentences={variant.sentences} onChange={setSentences} emptyFocusId="edit-full-text" />
+            <SentenceList
+              sentences={variant.sentences}
+              onChange={setSentences}
+              emptyFocusId="edit-full-text"
+              draftKey={draftKey}
+              draftText={draftText}
+              onStartEdit={startEdit}
+              onDraft={typeDraft}
+              onApplyDraft={applyDraft}
+              onDiscardDraft={discardDraft}
+            />
           ) : (
             <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-[13px] text-muted-foreground">
               Esta variante não tem frases. Use “Editar texto completo” para colar o texto.

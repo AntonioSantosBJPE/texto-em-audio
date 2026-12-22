@@ -28,11 +28,17 @@ const { TextEditor } = await import('./text-editor');
 const send = vi.mocked(server.saveText);
 let sent: SaveTextInput[];
 
-function renderEditor(source: EditorSource) {
+function renderEditor(source: EditorSource, onDirtyChange?: (dirty: boolean) => void, onFinish?: () => void) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
-      <TextEditor source={source} userTags={[]} crumb={<span>Textos</span>} />
+      <TextEditor
+        source={source}
+        userTags={[]}
+        crumb={<span>Textos</span>}
+        {...(onDirtyChange === undefined ? {} : { onDirtyChange })}
+        {...(onFinish === undefined ? {} : { onFinish })}
+      />
     </QueryClientProvider>,
   );
 }
@@ -247,6 +253,164 @@ describe('C-12: Editar texto completo', () => {
     expect(sent).toHaveLength(0);
     expect(within(screen.getByRole('alert')).getByText).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toBe('Divida o texto em frases antes de salvar.');
+  });
+});
+
+describe('C-12 da 1.11b: "Editar frase" não perde texto em silêncio', () => {
+  // Abre a frase `n` e reescreve, sem aplicar.
+  async function typeSentence(u: ReturnType<typeof user>, n: number, text: string) {
+    await u.click(line(n));
+    await u.click(screen.getByRole('button', { name: 'Editar' }));
+    const box = screen.getByRole('textbox', { name: `Frase ${n}` });
+    await u.clear(box);
+    await u.type(box, text);
+  }
+  const originals = (input: SaveTextInput | undefined) => input?.variants[0]?.sentences.map((s) => s.original);
+
+  it('conta como mudança e o Salvar inclui o que foi digitado', async () => {
+    const u = user();
+    const dirty = vi.fn();
+    renderEditor({ kind: 'edit', text: savedText() }, dirty);
+    await typeSentence(u, 1, 'I am Olivia.');
+    expect(status()).toBe('Mudanças não salvas');
+    expect(dirty).toHaveBeenLastCalledWith(true);
+    await u.click(screen.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(status()).toBe('Salvo'));
+    expect(originals(sent[0])).toEqual(['I am Olivia.', 'I am a nurse.']);
+    expect(lineTexts()).toEqual(['I am Olivia.', 'I am a nurse.']);
+    expect(screen.queryByRole('textbox', { name: 'Frase 1' })).toBeNull();
+    expect(dirty).toHaveBeenLastCalledWith(false);
+  });
+
+  it('"Próximo" também salva o rascunho', async () => {
+    const u = user();
+    renderEditor({ kind: 'edit', text: savedText() });
+    await typeSentence(u, 2, 'I am a doctor.');
+    await u.click(screen.getByRole('button', { name: 'Próximo: traduções' }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(originals(sent[0])).toEqual(['I am Oliver.', 'I am a doctor.']);
+  });
+
+  it('abrir outra frase aplica o rascunho', async () => {
+    const u = user();
+    renderEditor({ kind: 'edit', text: savedText() });
+    await typeSentence(u, 1, 'I am Olivia.');
+    await u.click(line(2));
+    expect(lineTexts()).toEqual(['I am Olivia.', 'I am a nurse.']);
+    expect(line(2).getAttribute('aria-expanded')).toBe('true');
+    expect(status()).toBe('Mudanças não salvas');
+  });
+
+  it('clicar na própria frase fecha e aplica', async () => {
+    const u = user();
+    renderEditor({ kind: 'edit', text: savedText() });
+    await typeSentence(u, 1, 'I am Olivia.');
+    await u.click(line(1));
+    expect(lineTexts()[0]).toBe('I am Olivia.');
+    expect(line(1).getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('"Editar texto completo" aplica antes de juntar o texto', async () => {
+    const u = user();
+    renderEditor({ kind: 'edit', text: savedText() });
+    await typeSentence(u, 1, 'I am Olivia.');
+    await u.click(screen.getByRole('button', { name: 'Editar texto completo' }));
+    const box = screen.getByRole('textbox', { name: 'Texto completo' }) as HTMLTextAreaElement;
+    expect(box.value).toBe('I am Olivia. I am a nurse.');
+    expect(status()).toBe('Mudanças não salvas');
+  });
+
+  it('"Cancelar" e Esc descartam e não deixam mudanças', async () => {
+    const u = user();
+    const dirty = vi.fn();
+    renderEditor({ kind: 'edit', text: savedText() }, dirty);
+    await typeSentence(u, 1, 'I am Olivia.');
+    await u.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(status()).toBe('Salvo');
+    expect(dirty).toHaveBeenLastCalledWith(false);
+    await typeSentence(u, 2, 'Other.');
+    await u.keyboard('{Escape}');
+    expect(status()).toBe('Salvo');
+    expect(lineTexts()).toEqual(['I am Oliver.', 'I am a nurse.']);
+  });
+
+  it('o rascunho sobrevive a trocar de passo, sem roubar o foco na volta', async () => {
+    const u = user();
+    renderEditor({ kind: 'edit', text: savedText() });
+    await typeSentence(u, 1, 'I am Olivia.');
+    await u.click(document.getElementById('wizard-step-2') as HTMLElement);
+    expect(screen.queryByRole('textbox', { name: 'Frase 1' })).toBeNull();
+    expect(status()).toBe('Mudanças não salvas');
+    await u.click(document.getElementById('wizard-step-1') as HTMLElement);
+    const box = screen.getByRole('textbox', { name: 'Frase 1' }) as HTMLTextAreaElement;
+    expect(box.value).toBe('I am Olivia.');
+    expect(document.activeElement).not.toBe(box);
+  });
+
+  it('Salvar que falha mantém a frase aplicada como mudança', async () => {
+    const u = user();
+    send.mockRejectedValueOnce(new Error('sem rede'));
+    const dirty = vi.fn();
+    renderEditor({ kind: 'edit', text: savedText() }, dirty);
+    await typeSentence(u, 1, 'I am Olivia.');
+    await u.click(screen.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(status()).toBe('Não foi possível salvar'));
+    expect(lineTexts()[0]).toBe('I am Olivia.');
+    expect(dirty).toHaveBeenLastCalledWith(true);
+  });
+
+  it('frase digitada durante o envio não deixa a tela se dizer salva', async () => {
+    const u = user();
+    let answer: () => void = () => {};
+    send.mockImplementationOnce(
+      ({ data }) =>
+        new Promise((resolve) => {
+          answer = () => resolve({ status: 'saved', text: echoSaved(data as SaveTextInput), timingsDiscarded: [] });
+        }),
+    );
+    renderEditor({ kind: 'edit', text: savedText() });
+    await u.type(screen.getByRole('textbox', { name: 'Título' }), '!');
+    await u.click(screen.getByRole('button', { name: 'Salvar' }));
+    await typeSentence(u, 1, 'I am Olivia.');
+    answer();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Salvar' }).hasAttribute('disabled')).toBe(false));
+    expect(status()).toBe('Mudanças não salvas');
+    expect((screen.getByRole('textbox', { name: 'Frase 1' }) as HTMLTextAreaElement).value).toBe('I am Olivia.');
+  });
+
+  it('frase digitada com o "Concluir" no ar não deixa a tela ir embora', async () => {
+    const u = user();
+    let answer: () => void = () => {};
+    send.mockImplementationOnce(
+      ({ data }) =>
+        new Promise((resolve) => {
+          answer = () => resolve({ status: 'saved', text: echoSaved(data as SaveTextInput), timingsDiscarded: [] });
+        }),
+    );
+    const finish = vi.fn();
+    renderEditor({ kind: 'edit', text: savedText() }, undefined, finish);
+    await u.type(screen.getByRole('textbox', { name: 'Título' }), '!');
+    await u.click(document.getElementById('wizard-step-3') as HTMLElement);
+    await u.click(screen.getByRole('button', { name: 'Concluir' }));
+    await u.click(document.getElementById('wizard-step-1') as HTMLElement);
+    await typeSentence(u, 1, 'I am Olivia.');
+    answer();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Salvar' }).hasAttribute('disabled')).toBe(false));
+    expect(finish).not.toHaveBeenCalled();
+  });
+
+  it('digitar na frase não redesenha as linhas', async () => {
+    const u = user();
+    const text = Array.from({ length: 200 }, (_, i) => `Frase número ${i + 1}.`).join(' ');
+    renderEditor(NEW);
+    await pasteAndDivide(u, text);
+    await u.click(line(5));
+    await u.click(screen.getByRole('button', { name: 'Editar' }));
+    const box = screen.getByRole('textbox', { name: 'Frase 5' });
+    await u.type(box, 'a');
+    renders.rows = 0;
+    await u.type(box, 'bcd');
+    expect(renders.rows).toBeLessThan(100);
   });
 });
 

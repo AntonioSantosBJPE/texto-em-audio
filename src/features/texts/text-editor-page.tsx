@@ -1,13 +1,13 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TextDocument } from '@/domain/texts';
 import { editTextId, resolvedPath } from '@/shared/components/app-shell/nav-items';
 import { newId } from '@/shared/lib/id';
 import type { EditorSource, Step } from './editor-model';
 import { LeaveGuard } from './leave-guard';
-import { editorSourceQueryOptions } from './queries';
+import { editorSourceQueryOptions, type TextForEdit } from './queries';
 import { editorSearch } from './schemas';
 import { TextEditor } from './text-editor';
 import type { UploadGuard } from './use-audio-uploads';
@@ -70,7 +70,23 @@ export function TextEditorPage() {
         : { id: textId ?? newId(), from: textId },
     );
   }
-  const { data } = useSuspenseQuery(editorSourceQueryOptions(textId));
+  const { data: fetched } = useSuspenseQuery(editorSourceQueryOptions(textId));
+  // O último texto lido nesta abertura: se uma releitura disser que ele foi apagado, a tela segue com ele.
+  const lastFound = useRef<{ id: string; data: Extract<TextForEdit, { status: 'found' }> } | null>(null);
+  if ('status' in fetched && fetched.status === 'found') lastFound.current = { id: session.id, data: fetched };
+  const kept =
+    'status' in fetched && fetched.status === 'not-found' && lastFound.current?.id === session.id
+      ? lastFound.current.data
+      : undefined;
+  const data = kept ?? fetched;
+  // A abertura que está na tela; `null` depois que ela desmonta.
+  const openSession = useRef<string | null>(null);
+  useEffect(() => {
+    openSession.current = session.id;
+    return () => {
+      openSession.current = null;
+    };
+  }, [session.id]);
   const dirty = useRef(false);
   // Envio de áudio em andamento: quem manda é o editor, que guarda os envios acima dos passos.
   const uploads = useRef<UploadGuard>({ busy: false, cancelAll: () => undefined });
@@ -78,10 +94,20 @@ export function TextEditorPage() {
     dirty.current = value;
   }, []);
 
+  // A resposta de um Salvar pode chegar depois de a pessoa sair: só quem ainda está nesta tela é levado a outra. A URL
+  // vale também antes de a tela desmontar, com a nova ainda carregando.
+  const stillHere = useCallback(() => {
+    const path = router.history.location.pathname;
+    return (
+      openSession.current === session.id &&
+      (path === `/textos/${session.id}/editar` || (textId === undefined && path === '/textos/novo'))
+    );
+  }, [router, session.id, textId]);
+
   // A aba de variante aberta na tela vai para a URL, no mesmo passo e modo, sem empilhar no histórico.
   const changeVariant = useCallback(
     (next: string | undefined) => {
-      if (textId === undefined) return;
+      if (textId === undefined || !stillHere()) return;
       void navigate({
         to: '/textos/$textId/editar',
         params: { textId },
@@ -92,7 +118,7 @@ export function TextEditorPage() {
         replace: true,
       });
     },
-    [navigate, textId],
+    [navigate, textId, stillHere],
   );
 
   if ('status' in data && data.status === 'not-found') return <NotFound />;
@@ -118,15 +144,16 @@ export function TextEditorPage() {
   // do histórico, e voltar leva ao passo 1 do texto salvo.
   function afterSave(text: TextDocument, options: SavedOptions) {
     const { next } = options;
+    if (!stillHere()) return;
     if (textId === undefined) {
       void goStep(1, { replace: true, textId: text.id }).then(() =>
-        next === null ? undefined : goStep(next, { textId: text.id }),
+        next === null || !stillHere() ? undefined : goStep(next, { textId: text.id }),
       );
     } else if (next !== null) void goStep(next);
   }
 
   function changeMarking(on: boolean, options: { replace?: boolean } = {}) {
-    if (textId === undefined) return;
+    if (textId === undefined || !stillHere()) return;
     const params = { textId };
     if (on) {
       markingPushed.current = true;
@@ -150,6 +177,7 @@ export function TextEditorPage() {
 
   // "Concluir": o que foi gravado já não pede aviso ao sair, e o próximo passo é estudar: abre o Detalhe do texto.
   function finish() {
+    if (!stillHere()) return;
     dirty.current = false;
     void navigate({ to: '/textos/$textId', params: { textId: textId ?? session.id } });
   }
@@ -173,6 +201,7 @@ export function TextEditorPage() {
         onVariantChange={changeVariant}
         onDirtyChange={trackDirty}
         uploadGuard={uploads}
+        removed={kept !== undefined}
       />
     </>
   );

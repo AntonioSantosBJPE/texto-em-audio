@@ -126,7 +126,9 @@ coalesce(
   (`/textos/novo` ou `/textos/<id>/editar`). `afterSave` (antes de cada `goStep`, também no `then`), `finish` (antes de
   `dirty.current = false` e de navegar) e `changeMarking(false)` (usa `history.back`) só agem se `true`. A gravação segue
   atualizando o cache e o player (D7). Vale também na janela entre "Sair sem salvar" e a desmontagem (loader pendente),
-  que um "está montado?" não cobre.
+  que um "está montado?" não cobre. Além da URL, um ref guarda a abertura em tela (`null` ao desmontar), para quem saiu
+  e abriu "Novo texto" de novo (mesma URL) não ser puxado. A URL da aba de variante (`changeVariant`) passa pelo mesmo
+  `stillHere()`: a variante nova ganha ID na resposta e o efeito reescrevia a URL.
 - **C-12** o rascunho sobe para o formulário, como o `tagDraft`:
   - `editor-model.ts`: `sentenceDraft` em `EditorValues` e `withPendingSentence(values)` (aplica `editAt`; texto vazio
     mantém o original, como hoje), no molde de `withPendingTag`.
@@ -138,6 +140,8 @@ coalesce(
     ou de aba. A lista recebe só a chave e funções estáveis (textarea segue não controlada, `defaultValue` do rascunho),
     para digitar não redesenhar as linhas. Abrir outra frase, "Editar texto completo" e dividir de novo aplicam antes.
     "Aplicar"/Enter aplicam; "Cancelar"/Esc descartam.
+  - Aplicar com texto alterado marca a mudança (`markEdited`), para um Salvar que falha não deixar a tela "limpa". Só a
+    edição recém-aberta puxa o foco; a que volta junto com o passo, não.
 
 ### Sessão sem espera (C-14; T07)
 
