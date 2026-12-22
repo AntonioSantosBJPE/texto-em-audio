@@ -10,6 +10,7 @@ import {
 } from '@/domain/audio';
 import { newId } from '@/shared/lib/id';
 import { audioFile, sentence, textTable, textVariant } from '../db/schema';
+import { describeError, logEvent } from '../log';
 import type { StorageAdapter } from '../storage/storage';
 import { lockUser } from '../texts/lock';
 import type { Executor } from '../texts/texts';
@@ -66,7 +67,7 @@ export async function removeAudioFiles(db: Executor, storage: StorageAdapter, re
       await storage.delete(ref.storageKey);
       await db.delete(audioFile).where(eq(audioFile.id, ref.id));
     } catch {
-      process.stderr.write(`${JSON.stringify({ level: 'warn', event: 'audio.remove_failed', audioFileId: ref.id })}\n`);
+      logEvent('warn', 'audio.remove_failed', { audioFileId: ref.id });
     }
   }
 }
@@ -120,8 +121,9 @@ export async function startUpload(
   if (!check.ok) return { status: 'rejected', reason: check.reason };
   try {
     await cleanupStaleAudio(db, storage, userId);
-  } catch {
+  } catch (error) {
     // Erro na limpeza não impede o envio.
+    logEvent('warn', 'audio.cleanup_failed', describeError(error));
   }
   const id = newId();
   const key = `audio/${userId}/${id}.${check.extension}`;

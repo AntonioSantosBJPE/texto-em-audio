@@ -24,7 +24,12 @@ export type S3StorageConfig = {
   bucket: string;
   accessKeyId: string;
   secretAccessKey: string;
+  // Só os testes encurtam.
+  timeouts?: { connectionTimeout: number; requestTimeout: number };
 };
+
+// Com as duas tentativas, o pior caso de uma chamada fica em uns 30 s.
+const TIMEOUTS = { connectionTimeout: 5_000, requestTimeout: 15_000 };
 
 export function createS3Storage(config: S3StorageConfig, now: () => Date = () => new Date()): StorageAdapter {
   const clientConfig: S3ClientConfig = {
@@ -35,6 +40,9 @@ export function createS3Storage(config: S3StorageConfig, now: () => Date = () =>
     // O SDK recente anexa um checksum CRC32 ao PUT por padrão; o navegador não o conhece e a assinatura não bateria.
     requestChecksumCalculation: 'WHEN_REQUIRED',
     responseChecksumValidation: 'WHEN_REQUIRED',
+    // Sem `throwOnRequestTimeout` o prazo só avisa e a chamada segue esperando.
+    requestHandler: { ...TIMEOUTS, ...config.timeouts, throwOnRequestTimeout: true },
+    maxAttempts: 2,
   };
   const client = new S3Client(clientConfig);
   const Bucket = config.bucket;

@@ -31,6 +31,11 @@ export const EXCEPTIONS: Exception[] = [
     reason: 'Middleware de requisição importado só por src/start.ts (servidor); não é server function.',
   },
   {
+    file: 'src/features/security/function-middleware.server.ts',
+    name: 'serverFnGuard',
+    reason: 'Middleware global das server functions importado só por src/start.ts; não é server function.',
+  },
+  {
     file: 'src/features/auth/auth-handler.server.ts',
     name: 'handleAuthRequest',
     reason: 'Importado só pela rota de servidor /api/auth/$, cujo handler o compilador remove do cliente.',

@@ -13,7 +13,7 @@ começa pelo teste que falha.
   · feito quando: C-01 · prova: e2e `login`
 - [x] **T02** Limite cru e normalização linear (`domain/texts.ts`, `features/*/schemas.ts`).
   · feito quando: C-02 · prova: unidade
-- [ ] **T03** Pool, tempos limite e erro genérico (`server/db`, `server/storage`, middleware de função).
+- [x] **T03** Pool, tempos limite e erro genérico (`server/db`, `server/storage`, middleware de função).
   · feito quando: C-03, C-04, C-05 · prova: testes de banco e unidade
 - [ ] **T04** Fase da escuta pelo horário (`server/study/listen.ts`).
   · feito quando: C-13 · prova: teste de banco

@@ -45,13 +45,15 @@ Sem tabela, migração ou server function nova. Contratos iguais.
     (vetor não vazio de objetos com `message` texto e `code` texto). O teste usa uma server function real com `validator`,
     para cair se o Start mudar o formato.
   - Todo o resto vira `new Error('Falha no servidor')`.
-  - Log: `name`; de `DrizzleQueryError`, o `query` (com `$1`, sem `params`) e do `cause` `code`, `constraint`, `table`,
+  - Log (`describeError`, em `server/log.ts`, o mesmo do `db.idle_error` e do `audio.cleanup_failed`; também troca
+    endereços por `?`): `name`; de `DrizzleQueryError`, o `query` (com `$1`, sem `params`) e do `cause` `code`, `constraint`, `table`,
     `column` e a mensagem com os trechos entre aspas trocados por `?`; a pilha só com as linhas `    at …` (a primeira
     linha repete a mensagem, com os parâmetros). Para erro comum, mensagem também mascarada.
 - `features/security/function-middleware.server.ts` (novo): `serverFnGuard = createMiddleware({ type: 'function' })`,
   registrado em `start.ts` como `functionMiddleware: [serverFnGuard]`. Sendo global, envolve `authed`, `validator` e
   handler, inclusive `getSessionUser` e as chamadas do SSR (o `__executeServer` roda a mesma cadeia), então o que o
   `dehydrate` leva ao HTML já é genérico. O `.client` do mesmo middleware é o da seção de sessão (C-14).
+  Como `csrf` e `browserHeaders`, entra na lista de exceções de `scripts/check-server-fns.ts`, com o motivo (§6).
 - Nenhum cliente ou teste lê o texto do erro hoje: as telas mostram mensagem própria.
 - Fora: erro do Better Auth em `/api/auth` (não é server function; ele mesmo responde sem SQL).
 
