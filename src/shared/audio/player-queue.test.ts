@@ -197,3 +197,108 @@ describe('C-05 e C-07: pedido atrasado na fila', () => {
     expect(ctx.engine.getSnapshot()).toMatchObject({ index: 3, variantId: ID4 });
   });
 });
+
+describe('C-09 da 1.11b: "Próximo" e "Anterior" com a faixa sem URL', () => {
+  // A faixa 2 (ou `at`) fica carregando (resposta retida) ou falha (sem rede).
+  async function stuck(how: 'loading' | 'failed', at = 1, ids = [ID1, ID2, ID3]) {
+    const ctx = setup();
+    const gate = how === 'loading' ? ctx.rig.hold() : null;
+    if (how === 'failed') ctx.rig.failNextFetch();
+    ctx.engine.play(ids, at);
+    await settle();
+    expect(ctx.engine.getSnapshot()).toMatchObject({ status: how, index: at, current: null });
+    return { ...ctx, gate };
+  }
+
+  for (const how of ['loading', 'failed'] as const) {
+    it(`${how}: "Próximo" toca a seguinte, e a resposta atrasada não volta`, async () => {
+      const { engine, el, gate } = await stuck(how);
+      engine.next();
+      await settle();
+      gate?.release([audio(ID2)]);
+      await settle();
+      expect(el.src).toContain(ID3);
+      expect(engine.getSnapshot()).toMatchObject({ index: 2, variantId: ID3 });
+    });
+
+    it(`${how}: "Anterior" antes de 3 s vai ao áudio de trás`, async () => {
+      const { engine, el } = await stuck(how);
+      engine.previous();
+      await settle();
+      expect(el.src).toContain(ID1);
+      expect(engine.getSnapshot()).toMatchObject({ index: 0, variantId: ID1 });
+    });
+
+    it(`${how}: "Anterior" no primeiro busca o atual de novo, do começo`, async () => {
+      const { rig, engine, el } = await stuck(how, 0);
+      engine.previous();
+      await settle();
+      expect(el.src).toContain(ID1);
+      expect(rig.fetchPlayable.mock.calls.filter(([ids]) => ids[0] === ID1)).toHaveLength(2);
+      el.loaded();
+      el.startPlayback();
+      expect(engine.getSnapshot()).toMatchObject({ status: 'playing', index: 0 });
+    });
+  }
+
+  it('"Anterior" depois de 3 s, falha no meio: busca o atual de novo, do começo', async () => {
+    const ctx = setup();
+    await playQueue(ctx, [ID1, ID2, ID3], 1);
+    const { rig, engine, el } = ctx;
+    el.advance(12);
+    rig.failNextFetch();
+    el.fail();
+    await settle();
+    expect(engine.getSnapshot().status).toBe('failed');
+    engine.previous();
+    await settle();
+    expect(engine.getSnapshot()).toMatchObject({ index: 1, variantId: ID2 });
+    el.loaded();
+    expect(el.currentTime).toBe(0);
+    expect(engine.getPositionMs()).toBe(0);
+    el.startPlayback();
+    expect(engine.getSnapshot().status).toBe('playing');
+  });
+
+  it('"Anterior" depois de 3 s, ainda carregando o ponto guardado: recomeça do zero', async () => {
+    const rig = createRig([audio(ID1), audio(ID2)]);
+    rig.deps.store.save({ userId: USER, variantIds: [ID1, ID2], index: 1, positionMs: 20_000 });
+    const gate = rig.hold();
+    const engine = new PlayerEngine(rig.deps);
+    engine.signIn(USER);
+    expect(engine.getPositionMs()).toBe(20_000);
+    engine.previous();
+    await settle();
+    gate.release([audio(ID2)]);
+    await settle();
+    const el = rig.element;
+    el.loaded();
+    expect(el.src).toContain(ID2);
+    expect(el.currentTime).toBe(0);
+    expect(engine.getPositionMs()).toBe(0);
+  });
+
+  it('"Próximo" sem nenhuma outra que exista recarrega a atual', async () => {
+    const ctx = setup([ID1]);
+    const gate = ctx.rig.hold();
+    ctx.engine.play([ID1, ID2, ID3], 0);
+    ctx.engine.next();
+    await settle();
+    gate.release([audio(ID1)]);
+    await settle();
+    expect(ctx.el.src).toContain(ID1);
+    expect(ctx.el.playCalls).toBe(1);
+    expect(ctx.engine.getSnapshot()).toMatchObject({ queue: [ID1], index: 0, variantId: ID1 });
+  });
+
+  it('"Próximo" quando a atual também sumiu: não existe mais', async () => {
+    const ctx = setup([]);
+    const gate = ctx.rig.hold();
+    ctx.engine.play([ID1, ID2], 0);
+    ctx.engine.next();
+    await settle();
+    gate.release([]);
+    await settle();
+    expect(ctx.engine.getSnapshot()).toMatchObject({ status: 'missing', variantId: ID1 });
+  });
+});

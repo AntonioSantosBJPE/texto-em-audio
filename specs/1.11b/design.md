@@ -112,7 +112,9 @@ coalesce(
   - Sem `item`, se nenhum outro da fila existir, recarregam o atual (pelo id, na posição que sobrou); sem ele,
     `settleMissing`. Com `item`, como hoje.
   - `previous` com 3 s ou mais, ou no primeiro, sem URL: recarrega o atual de 0 (`loadAt` com URL nova), pois `seekTo`
-    não age sem fonte e a carga pendente guarda o ponto antigo.
+    não age sem fonte e a carga pendente guarda o ponto antigo. Vale também para a faixa falha que ainda tem item (a URL
+    dele não serve e `seekTo` não age em `failed`).
+  - A recarga do "próximo" mantém o ponto e a intenção de tocar de antes.
   - Os botões (mini-player, Media Session, Ouvir) já dependem só de `canGoNext`.
 
 ### Editor (C-10 a C-12; T06)

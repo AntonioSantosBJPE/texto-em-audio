@@ -17,7 +17,7 @@ começa pelo teste que falha.
   · feito quando: C-03, C-04, C-05 · prova: testes de banco e unidade
 - [x] **T04** Fase da escuta pelo horário (`server/study/listen.ts`).
   · feito quando: C-13 · prova: teste de banco
-- [ ] **T05** Motor do player: renovação, pausa externa, próximo e anterior (`shared/audio`).
+- [x] **T05** Motor do player: renovação, pausa externa, próximo e anterior (`shared/audio`).
   · feito quando: C-07, C-08, C-09 · prova: unidade do motor
 - [ ] **T06** Editor: apagado em outra aba, resposta depois de sair, "Editar frase" (`features/texts`).
   · feito quando: C-10, C-11, C-12 · prova: teste de tela e e2e `cadastro`
