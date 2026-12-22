@@ -228,4 +228,5 @@ Nenhuma. Para o orquestrador confirmar:
 
 ## Revisão do orquestrador
 
-<Data, o que foi resolvido e o que foi ao dono.>
+22/12/2026: aprovado, sem decisão nova para o dono. Confirmado: conta trocada recarrega a página; sessão vencida numa leitura em
+segundo plano também leva ao login (é o D1); o alcance do defeito conhecido se anota no `backlog.md` no fechamento.

@@ -37,3 +37,4 @@ começa pelo teste que falha.
 ## Despachos
 
 - 22/12/2026: T00 ao implementador (Sonnet).
+- 22/12/2026: T00 em `8d8dae6`, revisada. Lote 1 (T01 a T04) ao implementador (Sonnet).
