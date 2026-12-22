@@ -232,3 +232,7 @@ Nenhuma. Para o orquestrador confirmar:
 
 22/12/2026: aprovado, sem decisão nova para o dono. Confirmado: conta trocada recarrega a página; sessão vencida numa leitura em
 segundo plano também leva ao login (é o D1); o alcance do defeito conhecido se anota no `backlog.md` no fechamento.
+
+22/12/2026 (depois do lote 1): uma feature não importa outra, então o ponto de registro da conferência (`registerSessionCheck` /
+`requestSessionCheck`, sem lógica) mora em `shared/lib`, ao lado de `confirmed-user.ts`. A lógica segue em
+`features/auth/session-check.ts`, a casca registra e o `serverFnGuard` só chama o registro.
