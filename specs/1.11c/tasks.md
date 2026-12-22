@@ -32,3 +32,13 @@ sobre trabalho não commitado. Cópia do repositório nunca leva `node_modules`.
 
 - 22/12/2026: T00 ao implementador (Sonnet); design revisado e aprovado com condições.
 - 22/12/2026: lote 1 (T01, T02) ao implementador (Sonnet).
+- 22/12/2026: lote 1 concluído (`546233b`, `97fe8b7`, `533bf4a`), `gate:all` verde. **Pausa a pedido do dono.**
+
+## Na retomada
+
+- Lote 2: T03, T04, T05. Depois T06, PR e CI (a suíte inteira de e2e ainda não rodou com o agrupamento novo).
+- Entra no lote 2: na carga direta do editor, o que se digita antes de a página hidratar aparece no campo mas não entra no
+  formulário, e o Salvar o apaga. Já acontecia; o editor tardio alarga a janela. Ler o DOM ao montar, como no login.
+- A conferir na T06: "Novo texto" e "Editar" (cerca de 300 KB) não têm teto no script; na troca de tela, a anterior fica à
+  vista enquanto o editor baixa, sem esqueleto (C-03).
+- O dono pediu a 1.11d (desempenho na entrega) antes do deploy. Sugestão, a confirmar: fazê-la antes do lote 2.
