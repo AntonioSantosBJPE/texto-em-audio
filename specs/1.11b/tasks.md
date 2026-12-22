@@ -21,7 +21,7 @@ começa pelo teste que falha.
   · feito quando: C-07, C-08, C-09 · prova: unidade do motor
 - [x] **T06** Editor: apagado em outra aba, resposta depois de sair, "Editar frase" (`features/texts`).
   · feito quando: C-10, C-11, C-12 · prova: teste de tela e e2e `cadastro`
-- [ ] **T07** Sessão sem espera na troca de tela (`routes/_authed.tsx`).
+- [x] **T07** Sessão sem espera na troca de tela (`routes/_authed.tsx`).
   · feito quando: C-14 · prova: e2e `login`, `shell`
 - [ ] **T08** E2E instável do Desvendar e esperas ambíguas iguais.
   · feito quando: C-06 · prova: e2e `desvendar-audio` e os tocados

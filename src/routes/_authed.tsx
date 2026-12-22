@@ -1,8 +1,9 @@
-import { createFileRoute, Outlet, redirect, useLocation } from '@tanstack/react-router';
+import { createFileRoute, Outlet, redirect, useLocation, useRouter } from '@tanstack/react-router';
 import { createIsomorphicFn } from '@tanstack/react-start';
 import { getCookie } from '@tanstack/react-start/server';
 import { useEffect } from 'react';
 import { getSessionUser } from '@/features/auth/session.server';
+import { configureSessionCheck, confirmSession } from '@/features/auth/session-check';
 import { getPlayableAudios } from '@/features/player/player.server';
 import { PlaylistTracking } from '@/features/playlist/playlist-tracking';
 import { recordStudyListen, recordStudySessionBeat } from '@/features/study/study.server';
@@ -10,6 +11,7 @@ import { configurePlayer, getPlayer } from '@/shared/audio/player';
 import { AppShell } from '@/shared/components/app-shell/app-shell';
 import { AppError } from '@/shared/components/load-failure';
 import { readConfirmedUser, rememberUser } from '@/shared/lib/confirmed-user';
+import { registerSessionCheck } from '@/shared/lib/session-check-request';
 import { parseSidebar, readSidebarCookie } from '@/shared/lib/sidebar';
 import { configureListenQueue, getListenQueue } from '@/shared/listen/listen';
 import { configureStudyQueue, getStudyQueue } from '@/shared/listen/study-queue';
@@ -39,7 +41,11 @@ export const Route = createFileRoute('/_authed')({
     // conferem de novo. A proteção dos dados não depende daqui: toda server function confere a sessão (arquitetura §6).
     const sameScreen = matches.at(-1)?.cause === 'stay' && !matches.some((match) => match.invalid);
     const known = readConfirmedUser();
-    if (sameScreen && known !== null) return { user: known, sidebarCollapsed: readCollapsed() };
+    if (known !== null) {
+      // A troca de tela não espera: a conferência roda ao lado e leva ao login ou recarrega se for o caso.
+      if (!sameScreen) void confirmSession();
+      return { user: known, sidebarCollapsed: readCollapsed() };
+    }
     const user = await getSessionUser();
     if (!user) {
       // Sessão vencida (a tela não recarrega): o áudio para, e o ponto guardado fica para a mesma conta voltar a ele.
@@ -55,6 +61,16 @@ export const Route = createFileRoute('/_authed')({
 
 function AuthedLayout() {
   const { user, sidebarCollapsed } = Route.useRouteContext();
+  const router = useRouter();
+  useEffect(() => {
+    configureSessionCheck({
+      currentHref: () => router.history.location.pathname + router.history.location.search,
+      goToLogin: (redirectTo) => router.navigate({ to: '/login', search: { redirect: redirectTo } }),
+      reload: () => window.location.reload(),
+      onExpired: () => getPlayer()?.sessionExpired(),
+    });
+    registerSessionCheck(confirmSession);
+  }, [router]);
   // Só na tela Ouvir a interação sustenta o relógio da playlist pausada (D11).
   const onListenScreen = useLocation({ select: (location) => location.pathname === '/ouvir' });
   // Conta nova (ou outra aba trocou de conta) para o áudio; a mesma conta volta pausada no ponto guardado.

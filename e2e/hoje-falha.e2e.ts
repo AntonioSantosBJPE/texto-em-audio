@@ -118,16 +118,9 @@ test.describe('C-07: carregando e falha', () => {
       .getByRole('link', { name: 'Textos', exact: true })
       .click();
     await expect(page.getByRole('heading', { name: 'Textos', level: 1 })).toBeVisible();
-    // A primeira chamada é a da sessão (beforeLoad): a resposta chega e só então a rede cai, antes de o loader da Hoje
-    // pedir os dados. Assim o navegador já está offline quando a consulta nasce (é aí que o Query a pausava).
-    let calls = 0;
-    await page.route(SERVER_FNS, async (route) => {
-      calls += 1;
-      if (calls > 1) return route.continue().catch(() => undefined);
-      const response = await route.fetch();
-      await context.setOffline(true);
-      return route.fulfill({ response });
-    });
+    // A rede cai antes do clique: o navegador já está offline quando a consulta nasce (é aí que o Query a pausava). A
+    // conferência da sessão falha junto, sem segurar a troca de tela.
+    await context.setOffline(true);
     await goToday(page);
     await expect(page.getByRole('alert').getByText('Não foi possível carregar')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Hoje', level: 1 })).toBeVisible();
@@ -135,7 +128,6 @@ test.describe('C-07: carregando e falha', () => {
     await expect(retry(page)).toBeVisible();
 
     await context.setOffline(false);
-    await page.unroute(SERVER_FNS);
     await retry(page).click();
     await expect(page.getByRole('heading', { name: 'Offline Abrir', level: 3 })).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);

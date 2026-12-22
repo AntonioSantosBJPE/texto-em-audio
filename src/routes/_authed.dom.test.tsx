@@ -16,8 +16,16 @@ vi.mock('@/features/auth/session.server', () => ({ getSessionUser }));
 
 const USER = { id: 'u1', email: 'eu@exemplo.com', name: 'Eu' };
 const { Route: AuthedRoute } = await import('@/routes/_authed');
+const { configureSessionCheck, confirmSession } = await import('@/features/auth/session-check');
+const { forgetUser } = await import('@/shared/lib/confirmed-user');
 
-beforeEach(() => {
+const reload = vi.fn();
+
+beforeEach(async () => {
+  // Uma conferência que um teste deixou no ar termina antes do próximo.
+  await confirmSession();
+  forgetUser();
+  reload.mockReset();
   getSessionUser.mockReset();
   getSessionUser.mockResolvedValue(USER);
 });
@@ -48,6 +56,13 @@ async function mount(url: string) {
     ]),
     history: createMemoryHistory({ initialEntries: [url] }),
   } as never);
+  // O que a casca registra (aqui ela é só um `Outlet`).
+  configureSessionCheck({
+    currentHref: () => router.history.location.pathname + router.history.location.search,
+    goToLogin: (redirect) => router.navigate({ to: '/login', search: { redirect } } as never),
+    reload,
+    onExpired: () => {},
+  });
   await router.load();
   render(<RouterProvider router={router} />);
   const go = (to: string, search?: object) =>
@@ -104,4 +119,38 @@ it('invalidar (o "Tentar de novo" das telas) confere a sessão de novo', async (
   });
   expect(getSessionUser).toHaveBeenCalledTimes(2);
   expect(await screen.findByText('Login')).toBeTruthy();
+});
+
+it('com a conferência pendente, a troca de tela acontece', async () => {
+  const { go } = await mount('/a');
+  await screen.findByText('Tela A');
+  let release = () => {};
+  getSessionUser.mockReturnValue(
+    new Promise((resolve) => {
+      release = () => resolve(USER);
+    }),
+  );
+  await go('/b');
+  expect(screen.getByText('Tela B')).toBeTruthy();
+  expect(getSessionUser).toHaveBeenCalledTimes(2);
+  release();
+});
+
+it('com o servidor fora do ar, trocar de rota não tira a pessoa do app', async () => {
+  const { router, go } = await mount('/a');
+  await screen.findByText('Tela A');
+  getSessionUser.mockRejectedValue(new Error('rede caiu'));
+  await go('/b');
+  await act(() => confirmSession());
+  expect(screen.getByText('Tela B')).toBeTruthy();
+  expect(router.state.location.pathname).toBe('/b');
+});
+
+it('a resposta de outra conta recarrega a tela', async () => {
+  const { go } = await mount('/a');
+  await screen.findByText('Tela A');
+  getSessionUser.mockResolvedValue({ id: 'u2', email: 'outra@exemplo.com', name: 'Outra' });
+  await go('/b');
+  await act(() => confirmSession());
+  expect(reload).toHaveBeenCalled();
 });

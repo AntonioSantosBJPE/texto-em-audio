@@ -280,3 +280,8 @@ export async function countStudySessions(): Promise<number> {
     return result.rows[0].total;
   });
 }
+
+// A sessão vence no servidor sem a tela saber: as linhas somem do banco.
+export async function expireSessions() {
+  await withClient((client, owner) => client.query(`delete from session where user_id = ${owner}`));
+}

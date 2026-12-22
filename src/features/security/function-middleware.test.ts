@@ -3,6 +3,7 @@ import { execValidator } from '@tanstack/react-start';
 import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+import { registerSessionCheck } from '@/shared/lib/session-check-request';
 import { serverFnGuard } from './function-middleware.server';
 
 type Server = (options: { next: () => Promise<unknown> }) => Promise<unknown>;
@@ -50,5 +51,47 @@ describe('C-05: erro de server function', () => {
   it('sem erro, o resultado segue', async () => {
     const result = { result: 1 };
     expect(await server({ next: async () => result })).toBe(result);
+  });
+});
+
+type Client = (options: { next: () => Promise<unknown>; method: 'GET' | 'POST' }) => Promise<unknown>;
+const client = serverFnGuard.options.client as unknown as Client;
+
+describe('C-14: leitura recusada no navegador', () => {
+  const failing = (method: 'GET' | 'POST', thrown: unknown) =>
+    client({
+      method,
+      next: async () => {
+        throw thrown;
+      },
+    });
+
+  it('o 401 de uma leitura só falha depois da conferência da sessão', async () => {
+    let release = () => {};
+    registerSessionCheck(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const refused = new Response('', { status: 401 });
+    let settled: unknown;
+    const call = failing('GET', refused).catch((error: unknown) => {
+      settled = error;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(settled).toBeUndefined();
+    release();
+    await call;
+    expect(settled).toBe(refused);
+  });
+
+  it('escrita recusada e outras falhas de leitura não conferem', async () => {
+    const check = vi.fn(async () => {});
+    registerSessionCheck(check);
+    await expect(failing('POST', new Response('', { status: 401 }))).rejects.toBeInstanceOf(Response);
+    await expect(failing('GET', new Response('', { status: 500 }))).rejects.toBeInstanceOf(Response);
+    await expect(failing('GET', new Error('sem rede'))).rejects.toThrow('sem rede');
+    expect(check).not.toHaveBeenCalled();
   });
 });

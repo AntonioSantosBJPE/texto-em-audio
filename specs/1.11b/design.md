@@ -151,7 +151,8 @@ coalesce(
   - erro de rede ou de servidor: nada (a tela fica; a próxima troca confere de novo);
   - `null`: `onExpired()` (`player.sessionExpired()`), `forgetUser()`, e
     `navigate` para `/login?redirect=<href lido agora, na chegada da resposta>`; se já está em `/login`, nada;
-  - outro `id`: `queryClient.clear()` e `reload()` (`location.reload()`). Recarregar refaz tudo para a conta nova, sem
+  - outro `id`: `reload()`, que a casca registra como `location.reload()`. Sem `queryClient.clear()`: a recarga já
+    descarta a memória toda, e limpar com consulta no ar joga `CancelledError` no console (visto em `player-lifecycle`). Recarregar refaz tudo para a conta nova, sem
     sobrar estado de componente, fila ou player da anterior;
   - mesmo `id`: `rememberUser` (nome pode ter mudado).
 - `_authed.beforeLoad`: mesma tela, como hoje. Com `known !== null`, `void confirmSession()` (sem esperar) e devolve
@@ -172,7 +173,7 @@ coalesce(
 |---|---|
 | Várias trocas de tela com a conferência pendente | Uma conferência só; o destino do login é a tela da hora da resposta. |
 | Conta trocada em outra aba | Antes da resposta o servidor já filtra pela sessão nova; na resposta, recarrega. Escritas seguem barradas por `wrong_account`. |
-| Sessão vencida com editor sujo | A ida ao login passa pelo `LeaveGuard`: a pessoa vê "Sair sem salvar?" e pode copiar antes. Ficando, a próxima troca confere de novo. |
+| Sessão vencida com editor sujo | A ida ao login passa pelo `LeaveGuard`: a pessoa vê "Sair sem salvar?" e pode copiar antes. Ficando, a próxima troca confere de novo (sem usuário confirmado, espera). A conferência barrada só termina na próxima navegação que se confirmar (a promessa do `navigate` do roteador fica pendente até lá). |
 | Conta trocada com editor sujo | O `reload` passa pelo aviso do navegador (`beforeunload`). |
 | Pausar, buscar ou trocar de faixa durante a renovação | `generation`/`attempt` descartam resposta velha; o resto vale pelo estado atual. |
 | Pausa do sistema no carregamento | Fica pausado; o `play()` pendente é abortado e a renovação em curso respeita `wantsPlay`. |
@@ -197,12 +198,13 @@ Cada correção começa pelo teste que falha. Uma suíte por vez, `VITEST_MAX_WO
 | 10, 11 | `e2e/cadastro.e2e.ts` | Apaga por outra página e devolve o foco; resposta do `saveText` retida, "Sair sem salvar", solta: URL e histórico intactos (primeiro Salvar e "Concluir"). |
 | 12 | `features/texts/sentences.dom.test.tsx`, `editor-model.test.ts` | Salvar inclui; abrir outra aplica; sair pergunta; Cancelar descarta e não suja; troca de passo mantém. |
 | 13 | `server/study/listen.db.test.ts` | Antes, entre, depois, no instante exato, sem mudança e reenvio. |
-| 14 | `e2e/login.e2e.ts`, `e2e/shell.e2e.ts`, `routes/_authed.dom.test.tsx`, `features/auth/session-check.test.ts` | Conferência retida: a tela troca; sessão apagada no banco leva ao login e volta à tela; outra conta recarrega sem dado da anterior; 401 do loader antes da conferência não mostra erro genérico; rede fora não derruba. |
+| 14 | `e2e/login.e2e.ts` (com `e2e/support/session.ts`), `routes/_authed.dom.test.tsx`, `features/auth/session-check.test.ts`, `features/security/function-middleware.test.ts` | Conferência retida: a tela troca; sessão apagada no banco leva ao login e volta à tela; outra conta recarrega sem dado da anterior; 401 do loader antes da conferência não mostra erro genérico; rede fora não derruba. |
 
 - Afetados por T07: `_authed.dom.test.tsx` (o redirecionamento passa a ser assíncrono; "com o servidor fora" ganha a troca
   de rota) e os e2e que contam chamadas ("a 1ª é a sessão": `*-falha`, `lista`, `dominar`, `praticar-escuta`). A
   conferência continua saindo antes da leitura, mas rodar todos os `*-falha` e `shell` na T07 e ajustar pelo conteúdo do
-  pedido, não por espera. A tabela de `testing.md` manda `login`, `cadastro`, `shell`, `ouvir-escuta`.
+  pedido, não por espera. Em `lista`, "sem rede já na chamada da sessão" passa a esperar o erro
+  da própria lista, com o menu (é o efeito descrito em "Defeito conhecido"). A tabela de `testing.md` manda `login`, `cadastro`, `shell`, `ouvir-escuta`.
 
 ### C-06 (T08)
 
