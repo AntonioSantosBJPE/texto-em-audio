@@ -1,0 +1,63 @@
+import type { BrowserContext, Page } from '@playwright/test';
+import { login } from './support/auth';
+import { resetTexts } from './support/db';
+import { expect, test } from './support/fixtures';
+import { isSamePage, markPage, menuScreensLoaded, openFromMenu } from './support/session';
+import { createText } from './support/texts';
+
+// 1.11b, C-14: sem rede ou sem servidor, nenhuma troca de tela recarrega a página (que cairia na tela "sem conexão" do
+// navegador), tenha a tela de destino sido visitada ou não.
+
+const FAILURES = /Failed to load resource|net::ERR|Failed to fetch|error loading dynamically|Importing a module/;
+
+const menuLink = (page: Page, name: string) =>
+  page.getByRole('navigation', { name: 'Menu lateral' }).getByRole('link', { name, exact: true });
+
+const networkOff = (_page: Page, context: BrowserContext) => context.setOffline(true);
+
+// O navegador se diz online, e nada chega: nem server function, nem pedaço, nem documento.
+const serverOff = (page: Page) => page.route('**/*', (route) => route.abort('connectionrefused'));
+
+test.afterEach(async () => {
+  await resetTexts();
+});
+
+for (const [name, cut] of [
+  ['a rede fora', networkOff],
+  ['o servidor fora', serverOff],
+] as const) {
+  test.describe(`com ${name}`, () => {
+    test('as telas do menu, visitadas ou não, abrem dentro do app', async ({ page, context, consoleGuard }) => {
+      consoleGuard.allow(FAILURES);
+      await login(page);
+      await openFromMenu(page, 'Textos');
+      await menuScreensLoaded(page);
+      await markPage(page);
+      await cut(page, context);
+      // Ajustes e Ouvir nunca foram abertas; Hoje e Textos, sim.
+      for (const screen of ['Ajustes', 'Ouvir', 'Hoje', 'Textos']) {
+        // biome-ignore lint/performance/noAwaitInLoops: a navegação é sequencial por natureza
+        await menuLink(page, screen).click();
+        await expect(menuLink(page, screen)).toHaveAttribute('aria-current', 'page');
+        expect(await isSamePage(page), `recarregou ao abrir ${screen}`).toBe(true);
+      }
+    });
+
+    test('uma tela nunca visitada fora do menu mostra a falha, sem recarregar', async ({
+      page,
+      context,
+      consoleGuard,
+    }) => {
+      consoleGuard.allow(FAILURES);
+      await login(page);
+      await createText(page, 'Sem rede');
+      await page.goto('/textos');
+      await menuScreensLoaded(page);
+      await markPage(page);
+      await cut(page, context);
+      await page.getByRole('link', { name: /Sem rede/ }).click();
+      await expect(page.getByRole('alert')).toContainText('Não foi possível carregar a página');
+      expect(await isSamePage(page)).toBe(true);
+    });
+  });
+}

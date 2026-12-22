@@ -13,6 +13,7 @@ export async function openFromMenu(page: Page, name: 'Hoje' | 'Textos' | 'Ouvir'
 // Retém a conferência da sessão. O endereço dela se aprende numa troca de tela: é a primeira chamada (o `beforeLoad` sai
 // antes dos loaders). Depois retém só esse endereço, então os dados da tela e as filas do aparelho seguem.
 export async function holdSessionCheck(page: Page) {
+  await menuScreensLoaded(page);
   const first = page.waitForRequest((request) => request.url().includes('/_serverFn/'));
   await openFromMenu(page, 'Ouvir');
   const path = new URL((await first).url()).pathname;
@@ -42,4 +43,28 @@ export async function watchLoadError(page: Page) {
     new MutationObserver(seen).observe(document.body, { childList: true, subtree: true, characterData: true });
   });
   return () => page.evaluate(() => (window as unknown as { __loadError?: boolean }).__loadError === true);
+}
+
+// Marca o documento: uma recarga (ou a tela "sem conexão" do navegador) apaga a marca.
+export async function markPage(page: Page) {
+  await page.evaluate(() => {
+    (window as unknown as { __before: boolean }).__before = true;
+  });
+}
+
+// `null` enquanto a página está sendo trocada (o `evaluate` falha no meio do recarregamento): o `expect.poll` tenta de novo.
+export const isSamePage = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __before?: boolean }).__before === true).catch(() => null);
+
+// Os pedaços das telas do menu chegam no ócio, depois de a casca montar. Sem eles a troca espera a conferência da sessão.
+export async function menuScreensLoaded(page: Page) {
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const names = performance.getEntriesByType('resource').map((entry) => entry.name);
+        return ['ajustes-', 'ouvir-'].every((prefix) => names.some((name) => name.includes(`/assets/${prefix}`)));
+      }),
+    )
+    .toBe(true);
+  await page.waitForLoadState('networkidle');
 }

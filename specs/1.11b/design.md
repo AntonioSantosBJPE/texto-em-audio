@@ -168,8 +168,23 @@ coalesce(
     descarta a memória toda, e limpar com consulta no ar joga `CancelledError` no console (visto em `player-lifecycle`). Recarregar refaz tudo para a conta nova, sem
     sobrar estado de componente, fila ou player da anterior;
   - mesmo `id`: `rememberUser` (nome pode ter mudado).
-- `_authed.beforeLoad`: mesma tela, como hoje. Com `known !== null`, `void confirmSession()` (sem esperar) e devolve
-  `known`. Sem `known` (primeira carga, volta do login), espera como hoje. O SSR não muda.
+- `_authed.beforeLoad`: mesma tela, como hoje. Com `known !== null` **e os pedaços (chunks) das rotas de destino na
+  memória**, `void confirmSession()` (sem esperar) e devolve `known`. Senão (primeira carga, volta do login, tela por
+  carregar), espera o `getSessionUser()` como na `main`: erro aparece no `AppError`; sem sessão, `forgetUser()` e
+  redirecionamento (a troca já passou pelo `LeaveGuard`); outra conta recarrega. O SSR não muda.
+  - Por quê: o `lazyRouteComponent` não lança quando o `import()` falha, guarda o erro e, no desenho, chama
+    `window.location.reload()` (uma vez por mensagem, `sessionStorage`). Com a rede ou o servidor fora isso tira a pessoa
+    do app. A conferência falha antes e a troca para por ali.
+  - `shared/lib/route-chunks.ts`, só API pública: `route.options.<componente>.preload` some depois de o pedaço chegar;
+    `router.routesById` e `router.getMatchedRoutes`. No ócio, depois de a casca montar, carrega `component` e
+    `errorComponent` (e os demais) das telas do menu e dos pais delas, para o caso comum não esperar. As outras telas
+    esperam a conferência enquanto algum pedaço delas não tiver chegado (inclusive o `errorComponent`).
+  - Toda rota com `errorComponent` e sem `pendingComponent` leva `wrapInSuspense: true` (`_authed`, `textos.novo`,
+    `textos.$textId.editar`). O roteador só embrulha a rota em `Suspense` enquanto o `errorComponent` lazy tem `preload`
+    (`Match.tsx`); carregado o pedaço, a fronteira sumia na renderização seguinte, o editor era remontado, o digitado se
+    perdia e o 401 levava ao login sem perguntar. `src/routes/route-suspense.dom.test.tsx` cobra rotas novas.
+  - Limite: um pedaço que falhou no ócio pode ficar guardado como falho pelo navegador; a tela dele espera a conferência
+    e, com o servidor de volta, o roteador recarrega uma vez.
 - **401 do loader antes da conferência:** o `.client` do `serverFnGuard`, só em chamadas **GET** (leituras), ao receber
   `Response` 401 faz `await confirmSession()` e relança. Se a sessão caiu, a navegação ao login já substituiu a carga
   pendente, e o erro dela não chega a `errorComponent`: não há tela de erro genérica (o teste tem de provar). O registro da casca só acontece no
@@ -193,7 +208,7 @@ coalesce(
 | Sair durante um Salvar | O servidor grava; a resposta atualiza o cache e não navega. |
 | Releitura com texto apagado | O digitado fica; nada é enviado. |
 | Escuta enviada tarde | A fase é a do horário em que foi ouvida. |
-| Rede fora na conferência | Nada muda; a tela mostra a própria falha. |
+| Rede ou servidor fora | Nenhuma troca de tela recarrega a página. Tela com os pedaços na memória abre e mostra a própria falha; sem eles, a falha é a do app (`AppError`), como na `main`. |
 
 ## 5. Testes por critério
 

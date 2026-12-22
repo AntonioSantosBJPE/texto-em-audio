@@ -18,6 +18,7 @@ const USER = { id: 'u1', email: 'eu@exemplo.com', name: 'Eu' };
 const { Route: AuthedRoute } = await import('@/routes/_authed');
 const { configureSessionCheck, confirmSession } = await import('@/features/auth/session-check');
 const { forgetUser } = await import('@/shared/lib/confirmed-user');
+const { watchRouteChunks } = await import('@/shared/lib/route-chunks');
 
 const reload = vi.fn();
 
@@ -30,6 +31,9 @@ beforeEach(async () => {
   getSessionUser.mockResolvedValue(USER);
 });
 afterEach(cleanup);
+
+// Uma tela cujo pedaço ainda não chegou: como o `lazyRouteComponent`, tem `preload` até chegar.
+const notLoaded = () => Object.assign(() => <p>Tela C</p>, { preload: () => Promise.resolve() });
 
 // A casca de verdade (as opções da rota `_authed`) com duas telas dentro, no roteador de verdade.
 async function mount(url: string) {
@@ -51,6 +55,7 @@ async function mount(url: string) {
           component: () => <p>Tela A</p>,
         }),
         createRoute({ getParentRoute: () => authed, path: '/b', component: () => <p>Tela B</p> }),
+        createRoute({ getParentRoute: () => authed, path: '/c', component: notLoaded() }),
       ]),
       createRoute({ getParentRoute: () => root, path: '/login', component: () => <p>Login</p> }),
     ]),
@@ -63,6 +68,7 @@ async function mount(url: string) {
     reload,
     onExpired: () => {},
   });
+  watchRouteChunks(router as never);
   await router.load();
   render(<RouterProvider router={router} />);
   const go = (to: string, search?: object) =>
@@ -153,4 +159,32 @@ it('a resposta de outra conta recarrega a tela', async () => {
   await go('/b');
   await act(() => confirmSession());
   expect(reload).toHaveBeenCalled();
+});
+
+it('com o pedaço da tela por carregar, a troca espera a conferência e a falha dela não recarrega nada', async () => {
+  const { go } = await mount('/a');
+  await screen.findByText('Tela A');
+  let release = () => {};
+  getSessionUser.mockReturnValue(
+    new Promise((resolve) => {
+      release = () => resolve(USER);
+    }),
+  );
+  await act(async () => {
+    void go('/c');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(screen.queryByText('Tela C')).toBeNull();
+  await act(async () => release());
+  expect(await screen.findByText('Tela C')).toBeTruthy();
+  expect(reload).not.toHaveBeenCalled();
+});
+
+it('com o pedaço por carregar, a sessão vencida leva ao login com o destino', async () => {
+  const { router, go } = await mount('/a');
+  await screen.findByText('Tela A');
+  getSessionUser.mockResolvedValue(null);
+  await go('/c');
+  expect(await screen.findByText('Login')).toBeTruthy();
+  expect(router.state.location.search).toEqual({ redirect: '/c' });
 });

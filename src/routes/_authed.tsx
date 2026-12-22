@@ -9,8 +9,10 @@ import { PlaylistTracking } from '@/features/playlist/playlist-tracking';
 import { recordStudyListen, recordStudySessionBeat } from '@/features/study/study.server';
 import { configurePlayer, getPlayer } from '@/shared/audio/player';
 import { AppShell } from '@/shared/components/app-shell/app-shell';
+import { NAV_ITEMS } from '@/shared/components/app-shell/nav-items';
 import { AppError } from '@/shared/components/load-failure';
-import { readConfirmedUser, rememberUser } from '@/shared/lib/confirmed-user';
+import { forgetUser, readConfirmedUser, rememberUser } from '@/shared/lib/confirmed-user';
+import { chunksLoaded, preloadScreens, watchRouteChunks } from '@/shared/lib/route-chunks';
 import { registerSessionCheck } from '@/shared/lib/session-check-request';
 import { parseSidebar, readSidebarCookie } from '@/shared/lib/sidebar';
 import { configureListenQueue, getListenQueue } from '@/shared/listen/listen';
@@ -41,27 +43,47 @@ export const Route = createFileRoute('/_authed')({
     // conferem de novo. A proteção dos dados não depende daqui: toda server function confere a sessão (arquitetura §6).
     const sameScreen = matches.at(-1)?.cause === 'stay' && !matches.some((match) => match.invalid);
     const known = readConfirmedUser();
-    if (known !== null) {
+    if (known !== null && (sameScreen || chunksLoaded(matches.map((match) => match.routeId)))) {
       // A troca de tela não espera: a conferência roda ao lado e leva ao login ou recarrega se for o caso.
       if (!sameScreen) void confirmSession();
       return { user: known, sidebarCollapsed: readCollapsed() };
     }
+    // Sem usuário confirmado, ou com um pedaço da tela de destino por carregar, a conferência vem antes: com a rede ou o
+    // servidor fora ela falha primeiro e a pessoa vê a falha do app, em vez de o roteador recarregar a página.
     const user = await getSessionUser();
     if (!user) {
       // Sessão vencida (a tela não recarrega): o áudio para, e o ponto guardado fica para a mesma conta voltar a ele.
       getPlayer()?.sessionExpired();
+      // Só se chega aqui com usuário confirmado por uma troca de tela, que já passou pelo aviso de saída do editor.
+      forgetUser();
       throw redirect({ to: '/login', search: { redirect: location.pathname + location.searchStr } });
     }
+    // Outra conta entrou em outra aba: a tela se refaz do zero, para nada da anterior ficar na memória.
+    if (known !== null && known.id !== user.id) window.location.reload();
     rememberUser(user);
     return { user, sidebarCollapsed: readCollapsed() };
   },
   component: AuthedLayout,
   errorComponent: AppError,
+  // Sem isso, carregar o `errorComponent` adiantado tira o `Suspense` da rota e remonta a tela (`route-chunks.ts`).
+  wrapInSuspense: true,
 });
 
 function AuthedLayout() {
   const { user, sidebarCollapsed } = Route.useRouteContext();
   const router = useRouter();
+  // No ócio, para a troca pelo menu não precisar esperar a conferência da sessão.
+  useEffect(() => {
+    watchRouteChunks(router);
+    const preload = () => preloadScreens(NAV_ITEMS.map((item) => item.to));
+    // Safari não tem `requestIdleCallback`.
+    if (window.requestIdleCallback === undefined) {
+      const timer = window.setTimeout(preload, 200);
+      return () => window.clearTimeout(timer);
+    }
+    const idle = window.requestIdleCallback(preload, { timeout: 2_000 });
+    return () => window.cancelIdleCallback(idle);
+  }, [router]);
   useEffect(() => {
     configureSessionCheck({
       currentHref: () => router.history.location.pathname + router.history.location.search,

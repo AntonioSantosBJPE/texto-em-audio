@@ -4,7 +4,7 @@ import { expireSessions, resetSettings, resetTexts, saveElsewhere, setDailyGoal 
 import { E2E_USER } from './support/env';
 import { expect, test } from './support/fixtures';
 import { createSecondUser, removeSecondUser, SECOND_USER } from './support/second-user';
-import { holdSessionCheck, openFromMenu, watchLoadError } from './support/session';
+import { holdSessionCheck, isSamePage, markPage, openFromMenu, watchLoadError } from './support/session';
 import { createText } from './support/texts';
 
 const menu = (page: Page, name: string) =>
@@ -137,9 +137,7 @@ test.describe('1.11b, C-14: a troca de tela não espera a conferência da sessã
     await expect(page.getByText(E2E_USER.email)).toBeVisible();
     await expect(page.getByText('45 min')).toBeVisible();
     await openFromMenu(page, 'Textos');
-    await page.evaluate(() => {
-      (window as unknown as { __before: boolean }).__before = true;
-    });
+    await markPage(page);
 
     // Outra aba: o mesmo pote de cookies passa a ser o da segunda conta.
     const signedIn = await page.context().request.post('/api/auth/sign-in/email', {
@@ -149,9 +147,7 @@ test.describe('1.11b, C-14: a troca de tela não espera a conferência da sessã
     expect(signedIn.ok()).toBe(true);
 
     await menu(page, 'Ajustes').click();
-    await expect
-      .poll(() => page.evaluate(() => (window as unknown as { __before?: boolean }).__before))
-      .toBeUndefined();
+    await expect.poll(() => isSamePage(page)).toBe(false);
     await expect(page.getByText(SECOND_USER.email)).toBeVisible();
     await expect(page.getByText(E2E_USER.email)).toHaveCount(0);
     await expect(page.getByText('45 min')).toHaveCount(0);

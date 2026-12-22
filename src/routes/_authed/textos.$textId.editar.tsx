@@ -20,4 +20,6 @@ export const Route = createFileRoute('/_authed/textos/$textId/editar')({
   // Voltar a editar o mesmo texto espera o loader em vez de mostrar o match antigo.
   gcTime: 0,
   errorComponent: TextEditorRouteError,
+  // Sem isso, carregar o `errorComponent` adiantado tira o `Suspense` da rota e remonta a tela (`route-chunks.ts`).
+  wrapInSuspense: true,
 });
