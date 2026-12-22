@@ -42,3 +42,4 @@ começa pelo teste que falha.
 - 22/12/2026: lote 2 em `860f1bf`, `f2455dc`. **Pausa pedida pelo dono.** Ao retomar, lote 3: T07, T08 e a sobra da T06 ("Nova
   variante" com cópia aplica antes a frase em edição, D6); depois a T09.
 - Retomada a pedido do dono: lote 3 (T07, T08 e a sobra da T06) ao implementador (Sonnet).
+- 22/12/2026: lote 3 em `5b1dda7`, `8013fe1`, `bae0890`. T09: `verifier` (Sonnet) e `conformance` (Haiku).
