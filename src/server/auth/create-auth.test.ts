@@ -67,4 +67,10 @@ describe('B2: o log do Better Auth', () => {
     await expect(auth.api.getSession({ headers })).rejects.toThrow();
     expectClean();
   });
+
+  it('a mensagem que o Better Auth escreve sai mascarada', async () => {
+    const { logger } = await auth.$context;
+    logger.error(`falha em session: valor "${TOKEN}" de "${EMAIL}" em postgres://app:senha-do-banco@banco/app`);
+    expectClean();
+  });
 });

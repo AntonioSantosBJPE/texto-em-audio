@@ -25,7 +25,7 @@ começa pelo teste que falha.
   · feito quando: C-14 · prova: e2e `login`, `shell`
 - [x] **T08** E2E instável do Desvendar e esperas ambíguas iguais.
   · feito quando: C-06 · prova: e2e `desvendar-audio` e os tocados
-- [ ] **T09** Verificação: `verifier` (Sonnet) e `conformance` (Haiku); percurso no navegador sobre o build; correções.
+- [x] **T09** Verificação: `verifier` (Sonnet) e `conformance` (Haiku); percurso no navegador sobre o build; correções.
   · feito quando: sem achado que bloqueia · prova: relatórios
 - [x] **T10** Correções da verificação, um commit por grupo:
   1. **B1** a limpeza da URL ao abrir o editor voltou a acontecer (o registro da abertura vale antes dos efeitos dos filhos).
@@ -42,7 +42,8 @@ começa pelo teste que falha.
 
 | Critério | Prova | Estado |
 |---|---|---|
-| C-01 a C-14 | ver spec | pendente |
+| C-01 a C-04, C-06 a C-13 | testes da spec, 1ª verificação e CI do PR | passou |
+| C-05, C-14 | corrigidos na T10 (B2 a B6), 2ª verificação e CI do PR | passou |
 
 ## Despachos
 
@@ -56,3 +57,5 @@ começa pelo teste que falha.
 - 22/12/2026: verificação com 6 achados que bloqueiam (B1 a B6) e 3 testes fracos; T10 ao implementador (Sonnet).
 - 22/12/2026: T10 em `edd155d`, `734c123`, `79ddd6d`, `40c3ee7`, `16045c0`. PR em rascunho para o CI rodar a suíte inteira e
   segunda verificação (`verifier`, Sonnet) só sobre a T10.
+- 22/12/2026: 2ª verificação sem bloqueio; o teste que faltava (máscara da mensagem no log do Better Auth) foi escrito e provado
+  por mutação no fechamento. CI do PR 33 verde em `e9e571a`.

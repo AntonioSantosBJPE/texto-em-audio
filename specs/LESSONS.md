@@ -24,6 +24,21 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 
 ## Lições
 
+### 2026-12-22 · 1.11b · Tirar uma espera do `beforeLoad` mudou quem falha primeiro
+
+- **Aconteceu:** a conferência da sessão, por ser a primeira a falhar, protegia sem querer outros casos: com a rede fora, evitava
+  que o roteador recarregasse a página ao não achar o código da tela. Sem a espera, três defeitos novos passaram pelo gate e
+  pelos e2e da entrega; só o percurso do verificador os mostrou.
+- **Mudar:** ao remover uma espera ou guarda, listar na spec o que mais dependia dela (rede fora, servidor fora, sessão vencida
+  com tela suja, tela ainda não visitada) e provar cada caso.
+
+### 2026-12-22 · 1.11b · Cópia do repositório quebrou o `node_modules` do projeto
+
+- **Aconteceu:** um agente copiou o repositório com o `node_modules` para medir o build; o pnpm da cópia refez os links do
+  projeto original apontando para `/tmp`, e tudo parou quando a cópia sumiu.
+- **Mudar:** cópia do repositório sem `node_modules`, com instalação própria. Conserto: `pnpm install --frozen-lockfile`.
+
+
 ### 2026-12-17 · 1.11 · Falha "de rede" provada só com rota abortada escondeu o esqueleto eterno
 
 - **Aconteceu:** os e2e de falha da Hoje abortavam a chamada (`page.route`); com a rede realmente fora (`navigator.onLine`

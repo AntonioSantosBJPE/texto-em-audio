@@ -5,6 +5,7 @@ Porte: médio · Cumpre: arquitetura.md §2 (eventos), §3 (reprodução), §4 (
 
 Situação: escopo e recomendações D1 a D3 aprovados pelo dono em 22/12/2026 ("pode começar […] seguir suas recomendações"),
 a partir da revisão geral do sistema. Sem tela nova e sem mudança visual: não há protótipo a alterar.
+Entrega verificada em 22/12/2026.
 
 ## Objetivo
 
@@ -39,6 +40,15 @@ verde, e os defeitos de player e editor achados na revisão corrigidos, cada um 
 ## Design técnico (médio e grande)
 
 Em [design.md](design.md), escrito na T00 e revisado antes da T01.
+
+## Limites aceitos (registrados na verificação)
+
+- As telas fora do menu (Detalhe, estudo, edição) ainda esperam a sessão na primeira ida, enquanto o código delas não chegou:
+  sem isso, com a rede fora o roteador recarregaria para a página de erro do navegador.
+- Sessão que vence entre a conferência e a leitura pode mostrar a falha da tela até a troca seguinte.
+- Conta trocada em outra aba no caminho que espera: a recarga não interrompe a troca de tela, e ela segue até a página recarregar.
+- Escutas já gravadas ficam com a fase que têm.
+- Banco mudo no meio de uma transação pode prender uma conexão por mais um prazo de 20 s.
 
 ## Critérios
 
