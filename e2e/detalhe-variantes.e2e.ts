@@ -5,6 +5,7 @@ import { expect, test } from './support/fixtures';
 import {
   addVariant,
   detailUrl,
+  expectDetail,
   labelVariant,
   makeText,
   patchSentences,
@@ -125,7 +126,7 @@ test.describe('C-10: o que se salvou na edição aparece ao voltar', () => {
     await page.goBack();
     await page.goBack();
     await expect(page).toHaveURL(new RegExp(`/textos/${id}$`));
-    await expect(page.getByRole('heading', { name: 'Depois de salvar', level: 1 })).toBeVisible();
+    await expectDetail(page, 'Depois de salvar');
     await expect(page.getByText('Tradução corrigida.')).toBeVisible();
     await expect(page.getByText('Tradução 1.', { exact: true })).toHaveCount(0);
   });

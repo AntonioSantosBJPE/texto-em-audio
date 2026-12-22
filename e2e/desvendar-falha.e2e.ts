@@ -2,7 +2,7 @@ import { login } from './support/auth';
 import { resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
 import { goOfflineOnTextRead } from './support/offline';
-import { detailUrl, makeText, patchText } from './support/study';
+import { detailUrl, expectDetail, makeText, patchText } from './support/study';
 import {
   clearAudio,
   expectSentence,
@@ -80,9 +80,7 @@ test.describe('C-20: o texto falhando e demorando, no Desvendar', () => {
       .getByRole('link', { name: /Voltar/ })
       .first()
       .click();
-    // O título do texto também está na tela do modo: só a URL do detalhe prova que a volta terminou.
-    await expect(page).toHaveURL(new RegExp(`/textos/${id}(\\?.*)?$`));
-    await expect(page.getByRole('heading', { name: 'Desvendar sem rede', level: 1 })).toBeVisible();
+    await expectDetail(page, 'Desvendar sem rede');
 
     // A rede cai quando a tela pede o texto, depois da sessão (beforeLoad): a consulta nasce com o navegador offline.
     await goOfflineOnTextRead(page, context, id);

@@ -210,12 +210,13 @@ Cada correção começa pelo teste que falha. Uma suíte por vez, `VITEST_MAX_WO
 
 O `h1` com o título existe no Detalhe **e** nas telas de modo (`FocusHeading`) e no editor nos passos 2 e 3 (`StepTitle`);
 a URL muda antes de a tela trocar. Então a espera passa na tela velha. Correção: ajudante em `e2e/support` que espera a
-URL do Detalhe, o título e **nenhum** link "Voltar ao texto" (só existe nos modos); vindo do editor, também o botão
-"Concluir" sumido. Causa reproduzida segurando o `getStudyText` do Detalhe: a espera antiga passa com o Desvendar montado.
+URL do Detalhe, o título e **nenhum** link "Voltar ao texto" (só existe nos modos); vindo do editor, também o botão do
+rodapé sumido ("Concluir" ou "Próximo: …"). Causa reproduzida segurando o `getStudyText` do Detalhe: a espera antiga passa com o Desvendar montado.
 
 Mesma ambiguidade: `desvendar-audio` (:97-103 e :151-152), `dominar-audio` (:51, :65, :85), `praticar-audio` (:49, :66),
 `desvendar-foco` (:229), `desvendar` (:154), `praticar-falha` (:67) e `desvendar-falha` (:85) (a URL sozinha não prova a
-troca), `audio` (:61, :73, vindo do editor), `detalhe-praticar` (:60, sentido Detalhe → modo: esperar o link "Voltar ao
+troca), `audio` (:61, :73, vindo do editor), `detalhe-caminhos` (:108, vindo do editor), `detalhe-variantes`
+(:128, idem), e mais um caso em `desvendar-audio` (:193) e em `desvendar` (:76), `detalhe-praticar` (:60, sentido Detalhe → modo: esperar o link "Voltar ao
 texto"). Na T08, repassar os `getByRole('heading', …, level: 1)` de título logo após um clique (`detalhe-caminhos`,
 `dominar-fechamento`).
 

@@ -189,3 +189,13 @@ export async function smallTouchTargets(page: Page): Promise<string[]> {
     return small;
   });
 }
+
+// A volta ao Detalhe terminou. O título sozinho não prova: as telas de modo e o editor nos passos 2 e 3 têm o mesmo `h1`,
+// e a URL muda antes de a tela trocar. Por isso espera também sumir o que só existe nelas: o "Voltar ao texto" dos modos e
+// o botão do rodapé do editor ("Concluir" ou "Próximo: …").
+export async function expectDetail(page: Page, title: string) {
+  await expect.poll(() => new URL(page.url()).pathname).toMatch(/^\/textos\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole('link', { name: 'Voltar ao texto' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^(Concluir|Próximo: .+)$/ })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+}

@@ -3,6 +3,7 @@ import { resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
 import { goOfflineOnTextRead } from './support/offline';
 import { audioState, loopBtn, playBtn, practiceUrl, sentenceBtn } from './support/practice';
+import { expectDetail } from './support/study';
 import { CLIPS, TRACK_SOUND, unravelText } from './support/unravel';
 
 test.beforeEach(async () => {
@@ -62,9 +63,7 @@ test.describe('C-12: o áudio do Praticar falhando e demorando', () => {
     await page.goto(practiceUrl(id));
     await expect(sentenceBtn(page, 1)).toBeVisible();
     await page.getByRole('link', { name: 'Voltar ao texto' }).click();
-    // O título do texto também está na tela do modo: só a URL do detalhe prova que a volta terminou.
-    await expect(page).toHaveURL(new RegExp(`/textos/${id}(\\?.*)?$`));
-    await expect(page.getByRole('heading', { name: 'Praticar sem rede', level: 1 })).toBeVisible();
+    await expectDetail(page, 'Praticar sem rede');
 
     // A rede cai quando a tela pede o texto, depois da sessão (beforeLoad): a consulta nasce com o navegador offline.
     await goOfflineOnTextRead(page, context, id);

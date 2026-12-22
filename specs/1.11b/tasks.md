@@ -23,7 +23,7 @@ começa pelo teste que falha.
   · feito quando: C-10, C-11, C-12 · prova: teste de tela e e2e `cadastro`
 - [x] **T07** Sessão sem espera na troca de tela (`routes/_authed.tsx`).
   · feito quando: C-14 · prova: e2e `login`, `shell`
-- [ ] **T08** E2E instável do Desvendar e esperas ambíguas iguais.
+- [x] **T08** E2E instável do Desvendar e esperas ambíguas iguais.
   · feito quando: C-06 · prova: e2e `desvendar-audio` e os tocados
 - [ ] **T09** Verificação: `verifier` (Sonnet) e `conformance` (Haiku); percurso no navegador sobre o build; correções.
   · feito quando: sem achado que bloqueia · prova: relatórios

@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { login } from './support/auth';
 import { resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
+import { expectDetail } from './support/study';
 import { createText } from './support/texts';
 
 test.beforeEach(async () => {
@@ -58,7 +59,7 @@ test.describe('C-12: "Próximo: áudio" e "Concluir"', () => {
     await expect(stepButton(page, 3)).toHaveAttribute('aria-current', 'step');
     await page.getByRole('button', { name: 'Concluir' }).click();
     await expect(page).toHaveURL(/\/textos\/[0-9a-f-]{36}$/);
-    await expect(page.getByRole('heading', { name: 'Do passo 2 ao 3', level: 1 })).toBeVisible();
+    await expectDetail(page, 'Do passo 2 ao 3');
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
   });
 
@@ -70,6 +71,6 @@ test.describe('C-12: "Próximo: áudio" e "Concluir"', () => {
     await stepButton(page, 3).click();
     await page.getByRole('button', { name: 'Concluir' }).click();
     await expect(page).toHaveURL(/\/textos\/[0-9a-f-]{36}$/);
-    await expect(page.getByRole('heading', { name: 'Concluir salvando II', level: 1 })).toBeVisible();
+    await expectDetail(page, 'Concluir salvando II');
   });
 });

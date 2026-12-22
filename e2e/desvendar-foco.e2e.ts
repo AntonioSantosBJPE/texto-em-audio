@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { login } from './support/auth';
 import { resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
-import { detailUrl } from './support/study';
+import { detailUrl, expectDetail } from './support/study';
 import {
   announcer,
   expectSentence,
@@ -226,7 +226,7 @@ test.describe('C-19: menu, barra inferior e mini-player somem e voltam', () => {
       await expect(bar).toHaveCount(0);
 
       await page.getByRole('link', { name: 'Voltar ao texto' }).click();
-      await expect(page.getByRole('heading', { name: `Modo foco ${width}`, level: 1 })).toBeVisible();
+      await expectDetail(page, `Modo foco ${width}`);
       await expect(bar).toBeVisible();
       await expect(MINI(page)).toBeVisible();
     });
