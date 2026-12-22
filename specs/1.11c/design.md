@@ -73,7 +73,9 @@ dentro do app (hoje) pelo erro do app inteiro.
   `React.lazy` (a falha subiria para a rota).
 - `preloadNotes()` nunca rejeita. Os loaders do Detalhe e das telas de estudo a esperam só quando há nota (`text.notes`
   ou nota em alguma frase). Assim o servidor renderiza o Markdown pronto, sem streaming, e a navegação não salta.
-- Na hidratação o loader não roda: o HTML do servidor fica até o pedaço chegar.
+- Na hidratação o loader não roda: o HTML do servidor fica até o pedaço chegar. `MarkdownNotes` é `memo` por causa
+  disso: uma atualização na fronteira ainda por hidratar (abrir as notas) trocava o HTML do servidor pelo texto simples
+  (visto no e2e; achado na T02).
 
 O que acontece quando o código tardio não chega:
 
@@ -191,6 +193,9 @@ T02: falha e hidratação do Markdown do jeito da §3.1, e o `failsInPlace` com 
 - Pedaços de rota que somem num deploy seguem com a recarga única do router (1.11b).
 - Editor ou Markdown que sumiram num deploy só voltam com F5: recarregar sozinho contraria o C-04.
 - O Markdown que falhou não é retentado na mesma montagem; a próxima visita tenta.
+- O que se digita no editor antes de a página hidratar fica no campo, mas não entra no formulário, e o Salvar o perde.
+  Já era assim com o JavaScript atrasado (sondado na T02 atrasando o pedaço inicial); o editor à parte alarga a janela em
+  uma ida ao servidor, na carga direta. O e2e prova só que a chegada do código não redesenha o campo.
 - A medida é da primeira visita e não conta o código tardio. Desvendar, Dominar, arquivados, edição e Ajustes não têm teto.
 
 ## 7. Decisões para o dono

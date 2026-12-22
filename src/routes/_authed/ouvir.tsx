@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { ouvirSearchParams, parseOuvirSearch } from '@/domain/playlist';
-import { OuvirError, OuvirPage, OuvirSkeleton } from '@/features/playlist/ouvir-page';
+import { OuvirPage } from '@/features/playlist/ouvir-page';
+import { OuvirError, OuvirSkeleton } from '@/features/playlist/ouvir-states';
 import { playableTextsQueryOptions } from '@/features/playlist/queries';
 
 export const Route = createFileRoute('/_authed/ouvir')({

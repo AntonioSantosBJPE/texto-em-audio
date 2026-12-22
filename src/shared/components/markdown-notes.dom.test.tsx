@@ -1,8 +1,11 @@
 import { cleanup, render } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
-import { MarkdownNotes } from './markdown-notes';
+import { MarkdownNotes, preloadNotes } from './markdown-notes';
 
+// Aqui o código já chegou, como no loader; o antes e a falha estão em `markdown-notes-late.dom.test.tsx`.
+// No topo, não em `beforeAll`: o `renderToString` de um dos blocos roda na coleta dos testes.
+await preloadNotes();
 afterEach(cleanup);
 
 function html(markdown: string, firstHeadingLevel?: 2 | 3 | 4 | 5): HTMLElement {
@@ -175,7 +178,7 @@ describe('C-05: no servidor (renderToString)', () => {
 
   it('mesma saída do navegador, para não dar erro de hidratação', () => {
     const { container } = render(<MarkdownNotes>{HOSTILE}</MarkdownNotes>);
-    expect(parse(server.replaceAll('<!-- -->', '')).innerHTML).toBe(container.innerHTML);
+    expect(parse(server.replaceAll(/<!--( |\/?\$)-->/g, '')).innerHTML).toBe(container.innerHTML);
   });
 
   it('o HTML que o servidor envia não tem nada perigoso', () => {

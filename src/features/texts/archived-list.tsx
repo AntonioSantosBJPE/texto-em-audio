@@ -3,7 +3,6 @@ import { Link } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { sortTexts } from '@/domain/text-list';
-import { LoadFailure } from '@/shared/components/load-failure';
 import { NoticeRegion, useNotice } from '@/shared/components/notice-region';
 import { type DeleteTarget, DeleteTextDialog } from './delete-text-dialog';
 import { textsQueryOptions } from './queries';
@@ -63,13 +62,5 @@ export function ArchivedList() {
         onArchive={(id) => actions.archive({ id })}
       />
     </div>
-  );
-}
-
-export function ArchivedListError({ onRetry }: { onRetry: () => void }) {
-  return (
-    <LoadFailure heading="Não foi possível carregar os textos" onRetry={onRetry}>
-      <h1 className="t-page">Arquivados</h1>
-    </LoadFailure>
   );
 }

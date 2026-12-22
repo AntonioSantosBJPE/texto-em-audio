@@ -5,7 +5,9 @@ import type { AnyRoute, AnyRouter } from '@tanstack/react-router';
 
 const SLOTS = ['component', 'errorComponent', 'pendingComponent', 'notFoundComponent'] as const;
 
-type Lazy = { preload?: () => Promise<unknown> } | undefined;
+// `failsInPlace`: peça cuja falha ao carregar vira o erro da rota, sem recarregar a página (o editor, em
+// `features/texts/editor-code.ts`). Ela não precisa estar na memória para a troca deixar de esperar a sessão.
+type Lazy = { preload?: () => Promise<unknown>; failsInPlace?: boolean } | undefined;
 const piece = (route: AnyRoute, slot: (typeof SLOTS)[number]) =>
   (route.options as unknown as Record<string, unknown>)[slot] as Lazy;
 
@@ -21,7 +23,13 @@ export function chunksLoaded(routeIds: readonly string[]): boolean {
   const routes = router.routesById as Record<string, AnyRoute>;
   return routeIds.every((id) => {
     const route = routes[id];
-    return route !== undefined && SLOTS.every((slot) => piece(route, slot)?.preload === undefined);
+    return (
+      route !== undefined &&
+      SLOTS.every((slot) => {
+        const lazy = piece(route, slot);
+        return lazy?.preload === undefined || lazy.failsInPlace === true;
+      })
+    );
   });
 }
 

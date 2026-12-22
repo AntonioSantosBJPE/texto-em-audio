@@ -4,6 +4,7 @@ import { resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
 import { goOfflineOnTextRead } from './support/offline';
 import { createSecondUser, removeSecondUser, SECOND_USER } from './support/second-user';
+import { isSamePage, markPage, openFromMenu } from './support/session';
 import { makeText, patchText } from './support/study';
 
 test.beforeEach(async () => {
@@ -187,5 +188,108 @@ test.describe('C-23: dois usuários de verdade', () => {
     } finally {
       await removeSecondUser();
     }
+  });
+});
+
+// 1.11c, C-03 e C-04: o Markdown chega depois da tela. Sem ele a nota fica em texto simples; nunca há recarga.
+const MARKDOWN_CHUNK = '**/assets/markdown-body-*';
+const NOTE = 'Nota com **destaque** e um [link](https://exemplo.com).';
+const bold = (page: Page) => page.getByRole('main').locator('strong', { hasText: 'destaque' });
+
+test.describe('1.11c: o código das notas', () => {
+  test('não chega: a nota aparece em texto simples, sem recarregar, e a visita seguinte o busca de novo', async ({
+    page,
+    consoleGuard,
+  }) => {
+    consoleGuard.allow(/Failed to load resource|ERR_FAILED|dynamically imported module/);
+    await login(page);
+    await makeText(page, 'Texto com nota');
+    await patchText('Texto com nota', { notes: NOTE });
+    await openFromList(page, 'Texto com nota');
+    await page.route(MARKDOWN_CHUNK, (route) => route.abort('failed'));
+    await markPage(page);
+
+    await page.getByRole('link', { name: 'Texto com nota' }).click();
+    await expect(page.getByRole('heading', { name: 'Texto com nota', level: 1 })).toBeVisible();
+    await expect(page.getByText(NOTE)).toBeVisible();
+    await expect(bold(page)).toHaveCount(0);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    expect(await isSamePage(page)).toBe(true);
+
+    await page.unroute(MARKDOWN_CHUNK);
+    await openFromMenu(page, 'Textos');
+    await page.getByRole('link', { name: 'Texto com nota' }).click();
+    await expect(bold(page)).toHaveCount(1);
+    expect(await isSamePage(page)).toBe(true);
+  });
+
+  test('texto sem nota não baixa o código das notas', async ({ page }) => {
+    await login(page);
+    await makeText(page, 'Texto sem nota');
+    let asked = 0;
+    await page.route(MARKDOWN_CHUNK, (route) => {
+      asked += 1;
+      return route.continue();
+    });
+    await openFromList(page, 'Texto sem nota');
+    await page.getByRole('link', { name: 'Texto sem nota' }).click();
+    await expect(page.getByRole('heading', { name: 'Texto sem nota', level: 1 })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    expect(asked).toBe(0);
+  });
+
+  // Nota grande de propósito: acima de 12,8 KB o React pode mandar a fronteira em pedaço separado.
+  for (const [size, filler] of [
+    ['curta', ''],
+    ['de 20 mil caracteres', `\n\n${'Mais uma linha da nota. '.repeat(800)}`],
+  ] as const) {
+    test(`carga direta com o código atrasado, nota ${size}: o HTML do servidor fica, mesmo com clique antes`, async ({
+      page,
+    }) => {
+      await login(page);
+      const { id } = await makeText(page, 'Texto com nota atrasada');
+      await patchText('Texto com nota atrasada', { notes: `${NOTE}${filler}` });
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let held = 0;
+      await page.route(MARKDOWN_CHUNK, async (route) => {
+        held += 1;
+        await gate;
+        await route.continue();
+      });
+
+      await page.goto(`/textos/${id}`);
+      await expect.poll(() => held).toBeGreaterThan(0);
+      await expect(bold(page)).toHaveCount(1);
+      // Atualização de estado acima da fronteira ainda por hidratar.
+      await page.getByRole('button', { name: 'Notas do texto' }).click();
+      await expect(bold(page)).toHaveCount(1);
+      release();
+      await expect(page.getByRole('button', { name: 'Notas do texto' })).toHaveAttribute('aria-expanded', 'true');
+      await expect(bold(page)).toHaveCount(1);
+    });
+  }
+
+  test('carga direta sem o código: fica o HTML do servidor, sem recarregar', async ({ page, consoleGuard }) => {
+    consoleGuard.allow(/Failed to load resource|ERR_FAILED|dynamically imported module/);
+    await login(page);
+    const { id } = await makeText(page, 'Texto sem o código');
+    await patchText('Texto sem o código', { notes: NOTE });
+    let asked = 0;
+    await page.route(MARKDOWN_CHUNK, (route) => {
+      asked += 1;
+      return route.abort('failed');
+    });
+    await page.goto(`/textos/${id}`);
+    await markPage(page);
+    await expect.poll(() => asked).toBeGreaterThan(0);
+    await page.getByRole('button', { name: 'Notas do texto' }).click();
+    await expect(page.getByRole('button', { name: 'Notas do texto' })).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('main')).toContainText('destaque');
+    await page.waitForLoadState('networkidle');
+    expect(await isSamePage(page)).toBe(true);
+    expect(asked).toBeLessThan(3);
   });
 });

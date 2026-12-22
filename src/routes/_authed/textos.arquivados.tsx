@@ -1,7 +1,7 @@
 import { createFileRoute, useRouter } from '@tanstack/react-router';
-import { ArchivedList, ArchivedListError } from '@/features/texts/archived-list';
+import { ArchivedList } from '@/features/texts/archived-list';
 import { textsQueryOptions } from '@/features/texts/queries';
-import { TextListSkeleton } from '@/features/texts/text-list';
+import { ArchivedListError, TextListSkeleton } from '@/features/texts/text-states';
 
 export const Route = createFileRoute('/_authed/textos/arquivados')({
   loader: ({ context }) => context.queryClient.fetchQuery({ ...textsQueryOptions(), staleTime: 0 }),

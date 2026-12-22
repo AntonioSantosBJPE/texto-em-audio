@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { login } from './support/auth';
 import { countArchived, countTexts, resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
+import { isSamePage, markPage, menu, openFromMenu } from './support/session';
 
 test.beforeEach(async () => {
   await resetTexts();
@@ -591,5 +592,82 @@ test.describe('C-11 da 1.11b: "Sair sem salvar" durante um salvamento lento', ()
     releaseList();
     await expect(page.getByRole('link', { name: 'Texto com variante' })).toBeVisible();
     await expect(page).toHaveURL(/\/textos$/);
+  });
+});
+
+// 1.11c, C-03 e C-04: o código do editor chega depois.
+const EDITOR_CHUNK = '**/assets/text-editor-page-*';
+
+test.describe('1.11c: o código do editor', () => {
+  test('não chega na troca de tela: erro dentro do app, e "Tentar de novo" abre sem recarregar', async ({
+    page,
+    consoleGuard,
+  }) => {
+    consoleGuard.allow(/Failed to load resource|ERR_FAILED|dynamically imported module/);
+    await login(page);
+    await openFromMenu(page, 'Textos');
+    await markPage(page);
+    await page.route(EDITOR_CHUNK, (route) => route.abort('failed'));
+    await page.getByRole('main').getByRole('link', { name: /Novo/ }).first().click();
+    await expect(page.getByRole('alert')).toContainText('Não foi possível carregar o texto');
+    await expect(menu(page, 'Textos')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    expect(await isSamePage(page)).toBe(true);
+
+    await page.unroute(EDITOR_CHUNK);
+    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(page.getByRole('heading', { name: 'Novo texto', level: 1 })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Título' })).toBeVisible();
+    expect(await isSamePage(page)).toBe(true);
+  });
+
+  // O que se digita antes de a página hidratar fica no campo, mas não entra no formulário (como já acontecia com o
+  // JavaScript todo atrasado). O que se prova aqui é que a chegada do código não redesenha nem apaga o campo.
+  test('atrasado na carga direta: o HTML do servidor fica, e o campo não é redesenhado quando ele chega', async ({
+    page,
+  }) => {
+    await login(page);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let held = 0;
+    await page.route(EDITOR_CHUNK, async (route) => {
+      held += 1;
+      await gate;
+      await route.continue();
+    });
+    // Sem o `goto` do fixture, que espera a hidratação: ela só vem depois do código.
+    await page.evaluate(() => window.location.assign('/textos/novo'));
+    const title = page.getByRole('textbox', { name: 'Título' });
+    await expect(title).toBeVisible();
+    await expect.poll(() => held).toBeGreaterThan(0);
+    await title.fill('digitado antes');
+    await title.evaluate((node: HTMLElement & { __mark?: boolean }) => {
+      node.__mark = true;
+    });
+    release();
+    await page.waitForFunction(() =>
+      Object.keys(document.getElementById('text-title') ?? {}).some((key) => key.startsWith('__reactFiber')),
+    );
+    await expect(title).toHaveValue('digitado antes');
+    expect(await title.evaluate((node: HTMLElement & { __mark?: boolean }) => node.__mark)).toBe(true);
+  });
+
+  test('sumido na carga direta: fica o erro do cadastro, sem laço de recarga', async ({ page, consoleGuard }) => {
+    consoleGuard.allow(/Failed to load resource|ERR_FAILED|dynamically imported module/);
+    // O servidor mandou o editor pronto e o navegador não consegue desenhá-lo: o React troca pelo erro da rota e registra a
+    // recuperação (#418 ou #520, conforme o instante em que a falha chega; a causa é o `import()` que falhou).
+    consoleGuard.allow(/Minified React error #(418|520)/);
+    await login(page);
+    await page.route(EDITOR_CHUNK, (route) => route.abort('failed'));
+    let documents = 0;
+    page.on('request', (request) => {
+      if (request.resourceType() === 'document') documents += 1;
+    });
+    await page.goto('/textos/novo');
+    await expect(page.getByRole('alert')).toContainText('Não foi possível carregar o texto');
+    await page.waitForLoadState('networkidle');
+    expect(documents).toBe(1);
   });
 });

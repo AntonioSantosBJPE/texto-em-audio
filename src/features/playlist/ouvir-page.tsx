@@ -1,12 +1,10 @@
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { Link, useRouter } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { Play } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { phaseCounts, quickLists, summarize, tagCounts } from '@/domain/playlist';
 import { usePlayer, usePlayerState } from '@/shared/audio/use-player';
-import { LoadFailure } from '@/shared/components/load-failure';
 import { SectionLabel } from '@/shared/components/section-label';
-import { SkeletonBlock, SkeletonStatus } from '@/shared/components/skeleton';
 import { textsLabel, totalLabel } from '@/shared/lib/labels';
 import { useIsPhone } from '@/shared/lib/use-phone';
 import { cn } from '@/shared/lib/utils';
@@ -203,28 +201,5 @@ export function OuvirPage() {
       </div>
       {!phone && <NowPlaying {...track} />}
     </div>
-  );
-}
-
-export function OuvirSkeleton() {
-  return (
-    <div aria-busy="true">
-      <h1 className="t-page">Ouvir</h1>
-      <SkeletonStatus label="Carregando os textos">
-        <SkeletonBlock size="h-14 w-full" />
-        <SkeletonBlock size="h-10 w-2/5" />
-        <SkeletonBlock size="h-[60px] w-full" />
-        <SkeletonBlock size="h-[60px] w-full" />
-      </SkeletonStatus>
-    </div>
-  );
-}
-
-export function OuvirError() {
-  const router = useRouter();
-  return (
-    <LoadFailure heading="Não foi possível carregar os textos" onRetry={() => void router.invalidate()}>
-      <h1 className="t-page">Ouvir</h1>
-    </LoadFailure>
   );
 }

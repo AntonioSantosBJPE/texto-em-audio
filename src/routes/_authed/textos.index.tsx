@@ -1,7 +1,8 @@
 import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { listSearchParams, parseListSearch } from '@/domain/text-list';
 import { searchQueryOptions, searchTermKey, textsQueryOptions } from '@/features/texts/queries';
-import { TextList, TextListError, TextListSkeleton } from '@/features/texts/text-list';
+import { TextList } from '@/features/texts/text-list';
+import { TextListError, TextListSkeleton } from '@/features/texts/text-states';
 
 export const Route = createFileRoute('/_authed/textos/')({
   // Busca, fase, tags e ordem na URL; valor inválido é ignorado (domain/text-list).
