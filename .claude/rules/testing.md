@@ -49,8 +49,8 @@ O porquê está em `arquitetura.md` §1 (Testes) e §7 (Verificação).
   | Tempo de estudo (sessões, fila, `src/server/study`) | `tempo-estudo`, `dominar-fechamento`, `praticar-fila`, `ajustes-fuso`, `hoje-continuar`, `hoje-revisar` (a Hoje soma as sessões) |
   | Cadastro e edição de texto, variantes | `cadastro`, `fluxo`, `traducoes`, `audio` |
   | Ajustes | `ajustes`, `ajustes-velocidade`, `ajustes-fuso` (fuso horário), `fluxo` |
-  | Autenticação, `_authed`, `src/server/auth` | `login`, `cadastro`, `shell`, `ouvir-escuta` (o rastreio da playlist mora no `_authed`) |
-  | Casca do app (menu, rotas, tema, `__root`) | `shell`, `player-shell`, `login`, `lista`, `ajustes`, `hoje-celular` |
+  | Autenticação, `_authed`, `src/server/auth` | `login`, `rede-fora`, `cadastro`, `shell`, `ouvir-escuta` (o rastreio da playlist mora no `_authed`) |
+  | Casca do app (menu, rotas, tema, `__root`) | `shell`, `rede-fora`, `player-shell`, `login`, `lista`, `ajustes`, `hoje-celular` |
   | Seed (`src/server/db/seed*`) | `0-seed`, `audio`, `lista` |
   | `e2e/support`, `src/server/db` (schema, migrações) ou o que não está na tabela | na dúvida, abra o PR em rascunho: o CI roda tudo |
 

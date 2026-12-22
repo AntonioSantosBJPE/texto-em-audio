@@ -54,3 +54,5 @@ começa pelo teste que falha.
 - Retomada a pedido do dono: lote 3 (T07, T08 e a sobra da T06) ao implementador (Sonnet).
 - 22/12/2026: lote 3 em `5b1dda7`, `8013fe1`, `bae0890`. T09: `verifier` (Sonnet) e `conformance` (Haiku).
 - 22/12/2026: verificação com 6 achados que bloqueiam (B1 a B6) e 3 testes fracos; T10 ao implementador (Sonnet).
+- 22/12/2026: T10 em `edd155d`, `734c123`, `79ddd6d`, `40c3ee7`, `16045c0`. PR em rascunho para o CI rodar a suíte inteira e
+  segunda verificação (`verifier`, Sonnet) só sobre a T10.
