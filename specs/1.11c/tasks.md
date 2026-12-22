@@ -11,7 +11,7 @@ sobre trabalho não commitado. Cópia do repositório nunca leva `node_modules`.
   · feito quando: o orquestrador revisou · prova: `design.md`
 - [x] **T01** Medida e teto por rota no build.
   · feito quando: C-02 · prova: script e o caso que reprova
-- [ ] **T02** Código por tela: editor, Markdown e telas fora do pedaço inicial.
+- [x] **T02** Código por tela: editor, Markdown e telas fora do pedaço inicial.
   · feito quando: C-01, C-03, C-04 · prova: medida, e2e
 - [ ] **T03** Animações dos componentes e "reduzir movimento".
   · feito quando: C-05 · prova: e2e
