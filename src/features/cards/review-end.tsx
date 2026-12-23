@@ -1,48 +1,42 @@
 import { Link } from '@tanstack/react-router';
-import { Clock } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { formatClock } from '@/domain/repeat';
-import type { NextReview } from '@/domain/review-queue';
-import { REVIEW_RATINGS, type ReviewRating } from '@/domain/review-schedule';
 import { cn } from '@/shared/lib/utils';
 import { buttonVariants } from '@/shared/ui/button';
-import { cardsLabel, nextReviewWhen } from './next-review';
 import { Share } from './share';
-import type { Answer } from './use-review-session';
+import type { Answer } from './use-card-run';
 
-export const RATING_LABEL: Record<ReviewRating, string> = { 1: 'De novo', 2: 'Difícil', 3: 'Bom', 4: 'Fácil' };
-const RATING_COLOR: Record<ReviewRating, string> = {
-  1: 'bg-destructive',
-  2: 'bg-[var(--phase-praticar)]',
-  3: 'bg-foreground/55',
-  4: 'bg-[var(--phase-dominar)]',
-};
+export type EndSegment = { label: string; count: number; color: string };
 
+// O fim de uma sessão de cards. "De novo" é a nota 1 nas duas; acertos são as respostas dadas que não foram ela, e os
+// cards revisados são os distintos.
 export function ReviewEnd({
+  title,
   answers,
   elapsedMs,
-  next,
+  segments,
+  note,
 }: {
+  title: string;
   answers: Answer[];
   elapsedMs: number;
-  next: NextReview | null;
+  segments: readonly EndSegment[];
+  note?: ReactNode;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   const cards = new Set(answers.map((answer) => answer.cardId)).size;
-  const count = (rating: ReviewRating) => answers.filter((answer) => answer.rating === rating).length;
-  const percent = answers.length ? Math.round(((answers.length - count(1)) / answers.length) * 100) : 0;
+  const again = answers.filter((answer) => answer.rating === 1).length;
+  const percent = answers.length ? Math.round(((answers.length - again) / answers.length) * 100) : 0;
   const figures = [
     [`${percent}%`, 'acertos'],
     [formatClock(elapsedMs), 'tempo'],
-    [String(count(1)), 'de novo'],
+    [String(again), 'de novo'],
   ] as const;
   return (
     <>
       <div className="rounded-[14px] border border-border bg-card p-4 shadow-card desk:p-6">
-        <p className="m-0 font-mono text-[11.5px] tracking-[0.05em] text-muted-foreground uppercase">
-          Revisão de hoje concluída
-        </p>
+        <p className="m-0 font-mono text-[11.5px] tracking-[0.05em] text-muted-foreground uppercase">{title}</p>
         <h1 ref={heading} tabIndex={-1} className="t-page my-2 outline-none">
           {cards === 1 ? '1 card revisado' : `${cards} cards revisados`}
         </h1>
@@ -55,27 +49,21 @@ export function ReviewEnd({
           ))}
         </div>
         <div aria-hidden="true" className="mb-2 flex h-2 overflow-hidden rounded-full bg-muted">
-          {REVIEW_RATINGS.map((rating) => (
-            <Share key={rating} count={count(rating)} className={RATING_COLOR[rating]} />
+          {segments.map((segment) => (
+            <Share key={segment.label} count={segment.count} className={segment.color} />
           ))}
         </div>
         <p className="m-0 flex flex-wrap gap-3 text-[12.5px] text-muted-foreground">
-          {REVIEW_RATINGS.map((rating) => (
-            <span key={rating} className="flex items-center gap-1.5">
-              <i className={cn('size-2 rounded-[2px]', RATING_COLOR[rating])} />
-              {RATING_LABEL[rating].toLowerCase()} {count(rating)}
+          {segments.map((segment) => (
+            <span key={segment.label} className="flex items-center gap-1.5">
+              <i className={cn('size-2 rounded-[2px]', segment.color)} />
+              {segment.label} {segment.count}
             </span>
           ))}
         </p>
-        {next && (
+        {note && (
           <p className="m-0 mt-4 flex items-center gap-2 border-t border-border pt-3 text-[13.5px] text-muted-foreground">
-            <Clock aria-hidden="true" className="size-4 shrink-0" />
-            <span>
-              Próxima revisão:{' '}
-              <b className="text-foreground">
-                {nextReviewWhen(next)} · {cardsLabel(next.count)}
-              </b>
-            </span>
+            {note}
           </p>
         )}
       </div>

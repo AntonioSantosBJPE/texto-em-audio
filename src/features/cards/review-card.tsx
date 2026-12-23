@@ -1,5 +1,5 @@
 import { Eye, Headphones, Play, Volume2 } from 'lucide-react';
-import { useEffect, useId, useRef } from 'react';
+import { type ReactNode, useEffect, useId, useRef } from 'react';
 import type { DeckCard } from '@/domain/review-queue';
 import { useClip } from '@/shared/audio/use-clip';
 import { usePlayerPosition } from '@/shared/audio/use-player';
@@ -25,18 +25,29 @@ function ClipBar({ playing, startMs, endMs }: { playing: boolean; startMs: numbe
   );
 }
 
+export function NewBadge() {
+  return (
+    <span className="rounded-[5px] bg-[color-mix(in_oklab,var(--phase-desvendar)_13%,transparent)] px-[7px] py-[3px] text-[10.5px] font-semibold text-[var(--phase-desvendar)]">
+      NOVO
+    </span>
+  );
+}
+
 // Um card na sua vez. Quem monta troca a `key` a cada vez, e o som do anterior para.
 export function ReviewCard({
   card,
   turn,
   position,
   revealed,
+  badge,
 }: {
   card: DeckCard;
   turn: number;
   // Onde o card está na sessão ("card 2 de 5"), para quem ouve a tela.
   position: string;
   revealed: boolean;
+  // O selo do card ("NOVO" na revisão).
+  badge?: ReactNode;
 }) {
   const listening = card.kind === 'listening';
   const clip = useClip({
@@ -89,11 +100,7 @@ export function ReviewCard({
           {listening ? 'Escuta' : 'Leitura'}
           <span className="sr-only">, {position}</span>
         </h2>
-        {card.reps === 0 && (
-          <span className="rounded-[5px] bg-[color-mix(in_oklab,var(--phase-desvendar)_13%,transparent)] px-[7px] py-[3px] text-[10.5px] font-semibold text-[var(--phase-desvendar)]">
-            NOVO
-          </span>
-        )}
+        {badge}
       </div>
       {listening ? (
         <div className="grid justify-items-center gap-3 py-3">

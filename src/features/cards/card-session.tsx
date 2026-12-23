@@ -1,0 +1,144 @@
+import { Link } from '@tanstack/react-router';
+import { ChevronLeft } from 'lucide-react';
+import { type ReactNode, useEffect, useState } from 'react';
+import { formatClock } from '@/domain/repeat';
+import type { DeckCard } from '@/domain/review-queue';
+import type { ReviewRating } from '@/domain/review-schedule';
+import type { ScopeParams } from '@/domain/review-scope';
+import { ProgressBar } from '@/shared/components/progress-bar';
+import { RetryNotice } from '@/shared/components/retry-notice';
+import { useFocusKeys } from '@/shared/lib/use-focus-keys';
+import { cn } from '@/shared/lib/utils';
+import { Button, buttonVariants } from '@/shared/ui/button';
+import { Kbd } from '@/shared/ui/kbd';
+import { ReviewCard } from './review-card';
+import type { useCardRun } from './use-card-run';
+import { WaitingNotice } from './waiting-notice';
+
+// Uma nota; a posição na lista é a tecla que a dá.
+export type Grade<R, N extends ReviewRating> = {
+  rating: N;
+  label: string;
+  detail: (revealed: R) => ReactNode;
+  tone: 'again' | 'good' | 'plain';
+};
+
+export function LeaveLink({ search }: { search: ScopeParams }) {
+  return (
+    <Link
+      to="/cards"
+      search={search}
+      aria-label="Sair da sessão"
+      className={buttonVariants({ variant: 'ghost', size: 'icon' })}
+    >
+      <ChevronLeft aria-hidden="true" />
+    </Link>
+  );
+}
+
+// O relógio da sessão; para quando ela acaba.
+function useElapsed(startedAt: number, running: boolean): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [running]);
+  return Math.max(0, now - startedAt);
+}
+
+// A sessão de cards na tela: o que muda entre a revisão e o estudo livre vem por propriedade.
+export function CardSession<R, N extends ReviewRating>({
+  run,
+  leave,
+  title,
+  banner,
+  badge,
+  grades,
+  end,
+}: {
+  run: ReturnType<typeof useCardRun<R, N>>;
+  leave: ScopeParams;
+  // O título que só o leitor de tela ouve.
+  title: string;
+  banner?: ReactNode;
+  badge: (card: DeckCard) => ReactNode;
+  grades: readonly Grade<R, N>[];
+  end: (elapsedMs: number) => ReactNode;
+}) {
+  const { card, revealed, answers } = run;
+  const elapsed = useElapsed(run.startedAt, card !== undefined);
+  const reveal = () => void run.reveal();
+  useFocusKeys({
+    Space: reveal,
+    ...Object.fromEntries(grades.map((grade, at) => [String(at + 1), () => run.rate(grade.rating)])),
+  });
+  const done = answers.length;
+  const total = done + run.left;
+  return (
+    <>
+      <div className="mb-4 flex items-center gap-3">
+        <LeaveLink search={leave} />
+        <ProgressBar value={done} max={total} aria-label="Progresso da sessão" className="flex-1" />
+        <span className="font-mono text-[12px] text-muted-foreground">
+          {Math.min(done + 1, total)}/{total} · {formatClock(elapsed)}
+        </span>
+      </div>
+      <WaitingNotice />
+      {card ? (
+        <>
+          <h1 className="sr-only">{title}</h1>
+          {banner}
+          <ReviewCard
+            key={run.turn}
+            card={card}
+            turn={run.turn}
+            position={`card ${done + 1} de ${total}`}
+            revealed={revealed !== null}
+            badge={badge(card)}
+          />
+          {run.saveFailed && (
+            <RetryNotice role="alert" className="mt-3">
+              <span>Não foi possível guardar a resposta. Escolha a nota de novo.</span>
+            </RetryNotice>
+          )}
+          {revealed !== null ? (
+            <div className={cn('mt-3 grid gap-2', grades.length === 2 ? 'grid-cols-2' : 'grid-cols-4')}>
+              {grades.map((grade) => (
+                <Button
+                  key={grade.rating}
+                  variant={grade.tone === 'good' ? 'default' : 'outline'}
+                  className={cn(
+                    'h-auto min-h-12 flex-col gap-0.5 px-1 py-2',
+                    grade.tone === 'again' && 'text-destructive',
+                  )}
+                  onClick={() => run.rate(grade.rating)}
+                >
+                  {grade.detail(revealed)}
+                  {grade.label}
+                </Button>
+              ))}
+            </div>
+          ) : (
+            <Button className="mt-3 min-h-11 w-full" onClick={reveal}>
+              Mostrar resposta
+            </Button>
+          )}
+          <p className="mt-3 hidden justify-center gap-4 text-[12px] text-muted-foreground desk:flex">
+            <span>
+              <Kbd>espaço</Kbd> {revealed !== null ? '—' : 'revelar'}
+            </span>
+            <span>
+              <Kbd>1–{grades.length}</Kbd> responder
+            </span>
+            <span>
+              <Kbd>P</Kbd> ouvir de novo
+            </span>
+          </p>
+        </>
+      ) : (
+        end(elapsed)
+      )}
+    </>
+  );
+}
