@@ -4,10 +4,14 @@ import {
   applyPending,
   buildReviewQueue,
   NEW_CARDS_PER_DAY,
+  type PendingFact,
   type PendingReview,
   type QueueCandidate,
   REVIEWS_PER_DAY,
   type ReviewFact,
+  type ReviewLimits,
+  scheduledToday,
+  withPending,
 } from './review-queue';
 import { NEW_CARD_STATE } from './review-schedule';
 import { dayWindow } from './today';
@@ -20,6 +24,7 @@ const NOW = '2026-12-23T15:00:00.000Z';
 const card = (cardId: string, overrides: Partial<QueueCandidate> = {}): QueueCandidate => ({
   cardId,
   sentenceId: `s-${cardId}`,
+  textId: 't',
   kind: 'reading',
   createdAt: '2026-12-01T00:00:00.000Z',
   sentencePosition: 0,
@@ -236,5 +241,156 @@ describe('C-03: respostas ainda na fila do aparelho', () => {
     expect(applyPending(queue, [answered], window).cards).toEqual([]);
     const old = { ...answered, reviewedAt: '2026-12-22T15:00:00.000Z' };
     expect(applyPending(queue, [old], window).cards).toHaveLength(1);
+  });
+});
+
+const limits = (overrides: Partial<ReviewLimits> = {}): ReviewLimits => ({
+  newPerDay: 20,
+  reviewsPerDay: 200,
+  newOrder: 'mixed',
+  ...overrides,
+});
+
+describe('2.1c C-01: o limite do dia é um só e corta depois do escopo', () => {
+  // 25 novos antigos no texto A e 5 novos no texto de #viagem.
+  const pool = [
+    ...many(25, (id) => card(`a-${id}`, { textId: 'A' })),
+    ...many(5, (id) => card(`v-${id}`, { textId: 'V', createdAt: '2026-12-20T00:00:00.000Z' })),
+  ];
+  const queue = (textIds: string[] | null, facts: ReviewFact[] = []) =>
+    buildReviewQueue(pool, facts, window, { limits: limits(), textIds });
+
+  it('Todos mostra 20 de A; o escopo da tag mostra os 5; respondidos, Todos mostra 15', () => {
+    const all = queue(null);
+    expect([all.newCount, all.leftNew]).toEqual([20, 10]);
+    expect(all.cards.every((item) => item.textId === 'A')).toBe(true);
+    const tag = queue(['V']);
+    expect([tag.newCount, tag.leftNew]).toEqual([5, 0]);
+    const answered = tag.cards.map((item) => fact(item.cardId, 0));
+    // Já agendados para outro dia, saem do baralho; o que gastaram continua gasto.
+    const rest = pool.filter((item) => item.textId === 'A');
+    const after = buildReviewQueue(rest, answered, window, { limits: limits() });
+    expect([after.newCount, after.leftNew]).toEqual([15, 10]);
+  });
+
+  it('a contagem por texto é o que o escopo mostraria, e a soma pode passar do total', () => {
+    const counts = ['A', 'V'].map((textId) => queue([textId]).cards.length);
+    expect(counts).toEqual([20, 5]);
+    expect(queue(null).cards).toHaveLength(20);
+  });
+
+  it('com o limite livre, a soma por texto é o total', () => {
+    const wide = { limits: limits({ newPerDay: 100 }) };
+    const count = (textIds: string[] | null) => buildReviewQueue(pool, [], window, { ...wide, textIds }).cards.length;
+    expect(count(['A']) + count(['V'])).toBe(count(null));
+  });
+
+  it('revisões: corta pelo limite e conta o que fica, sem cortar o passo em andamento', () => {
+    const cards = [
+      ...many(30, (id) => due(`r-${id}`)),
+      due('passo', '2026-12-23T15:01:00.000Z', { state: 1, reps: 1 }),
+    ];
+    const result = buildReviewQueue(cards, [], window, { limits: limits({ reviewsPerDay: 25 }) });
+    expect([result.reviewCount, result.leftReviews, result.leftNew]).toEqual([26, 5, 0]);
+  });
+
+  it('o irmão bloqueado não entra nem conta como o que fica para amanhã', () => {
+    const cards = [
+      card('escuta', { sentenceId: 's', kind: 'listening' }),
+      card('leitura', { sentenceId: 's' }),
+      card('outra'),
+    ];
+    const answered = fact('escuta', 0, { sentenceId: 's' });
+    const result = buildReviewQueue(cards.slice(1), [answered], window, { limits: limits({ newPerDay: 5 }) });
+    expect(ids(result.cards)).toEqual(['outra']);
+    expect(result.leftNew).toBe(0);
+  });
+
+  it('limite de novos em 0: nenhum entra e nenhum "fica para amanhã"', () => {
+    const result = buildReviewQueue(pool, [], window, { limits: limits({ newPerDay: 0 }) });
+    expect([result.cards.length, result.leftNew]).toEqual([0, 0]);
+  });
+
+  it('limite baixado abaixo do já respondido não fica negativo', () => {
+    const facts = many(10, (id) => card(`x-${id}`)).map((item) => fact(item.cardId, 0));
+    const result = buildReviewQueue(pool, facts, window, { limits: limits({ newPerDay: 5 }) });
+    expect([result.cards.length, result.leftNew]).toEqual([0, 30]);
+  });
+});
+
+describe('2.1c D12: novos no fim', () => {
+  const cards = [
+    ...many(8, (id) => card(`n-${id}`)),
+    ...many(8, (id) => due(`r-${id}`)),
+    due('volta', '2026-12-23T15:01:00.000Z', { state: 1, reps: 1 }),
+  ];
+  const facts = [fact('volta', 0)];
+  const order = (newOrder: ReviewLimits['newOrder']) =>
+    buildReviewQueue(cards, facts, window, { limits: limits({ newOrder }) })
+      .cards.map((item) => item.cardId.slice(0, 1))
+      .join('');
+
+  it('revisões, depois novos, depois o que volta', () => {
+    expect(order('last')).toBe('rrrrrrrrnnnnnnnnv');
+    expect(order('mixed')).not.toBe('rrrrrrrrnnnnnnnnv');
+  });
+});
+
+describe('2.1c D15: agendados para hoje', () => {
+  it('conta todo agendado que vence até o fim do dia, sem limite; novos e futuros ficam fora', () => {
+    const cards = [...many(210, (id) => due(`r-${id}`)), due('amanha', '2026-12-24T12:00:00.000Z'), card('novo')];
+    expect(scheduledToday(cards, window)).toBe(210);
+  });
+});
+
+describe('2.1c C-03: withPending desconta antes da conta', () => {
+  const later = { ...NEW_CARD_STATE, state: 2 as const, reps: 1, dueAt: '2026-12-31T00:00:00.000Z', lastReviewAt: NOW };
+  const pending = (cardId: string, overrides: Partial<PendingFact> = {}): PendingFact => ({
+    id: `p-${cardId}`,
+    cardId,
+    sentenceId: `s-${cardId}`,
+    round: 0,
+    reviewedAt: NOW,
+    next: later,
+    ...overrides,
+  });
+  const queue = (
+    pool: QueueCandidate[],
+    facts: ReviewFact[],
+    items: PendingFact[],
+    textIds: string[] | null = null,
+  ) => {
+    const merged = withPending(pool, facts, items);
+    return buildReviewQueue(merged.pool, merged.facts, window, { limits: limits({ newPerDay: 5 }), textIds });
+  };
+
+  it('o respondido sai e gasta o limite, mesmo fora do escopo', () => {
+    const pool = [card('fora', { textId: 'A' }), ...many(8, (id) => card(`v-${id}`, { textId: 'V' }))];
+    const result = queue(pool, [], [pending('fora')], ['V']);
+    expect([result.newCount, result.leftNew]).toEqual([4, 4]);
+  });
+
+  it('a mesma resposta, pelo mesmo id, conta uma vez: repetida na fila ou já gravada', () => {
+    const pool = many(8, (id) => card(`n-${id}`));
+    // Card removido depois de gravado: a resposta só se reconhece pelo id.
+    const saved: ReviewFact = { id: 'p-x', cardId: null, sentenceId: null, round: 0, reviewedAt: NOW };
+    expect(queue(pool, [saved], [pending('x'), pending('x')]).newCount).toBe(4);
+    expect(queue(pool, [], [pending('x'), pending('x')]).newCount).toBe(4);
+    expect(withPending(pool, [saved], [pending('x')]).facts).toEqual([saved]);
+  });
+
+  it('o que está em passo volta ao fim com o estado novo, e o irmão espera', () => {
+    const pool = [card('a', { sentenceId: 's', kind: 'listening' }), card('irmao', { sentenceId: 's' }), card('b')];
+    const step = { ...later, state: 1 as const, dueAt: '2026-12-23T15:01:00.000Z' };
+    const result = queue(pool, [], [pending('a', { sentenceId: 's', next: step })]);
+    expect(result.cards.map((item) => item.cardId)).toEqual(['b', 'a']);
+    expect(result.cards[1]).toMatchObject({ reps: 1, state: 1 });
+  });
+
+  it('vale a resposta mais nova do card, e a que o servidor já tem não mexe nele', () => {
+    const second = pending('a', { id: 'p2', round: 1, next: { ...later, reps: 2 } });
+    expect(withPending([card('a')], [], [second, pending('a')]).pool[0]).toMatchObject({ reps: 2 });
+    const current = due('a');
+    expect(withPending([current], [], [pending('a', { round: 2 })]).pool).toEqual([current]);
   });
 });

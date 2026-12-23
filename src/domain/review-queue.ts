@@ -11,6 +11,7 @@ export const REVIEWS_PER_DAY = 200;
 export type QueueCandidate = CardContent & {
   cardId: string;
   sentenceId: string;
+  textId: string;
   kind: CardKind;
   createdAt: string;
   sentencePosition: number;
@@ -31,6 +32,24 @@ export type ReviewFact = {
 };
 
 export type ReviewQueue<T> = { cards: T[]; newCount: number; reviewCount: number };
+
+// `left*`: o que o limite cortou no escopo e "fica para amanhã". O irmão que espera (D3) não conta.
+export type ScopedQueue<T> = ReviewQueue<T> & { leftNew: number; leftReviews: number };
+
+export type NewCardOrder = 'mixed' | 'last';
+export type ReviewLimits = { newPerDay: number; reviewsPerDay: number; newOrder: NewCardOrder };
+
+const DEFAULT_LIMITS: ReviewLimits = {
+  newPerDay: NEW_CARDS_PER_DAY,
+  reviewsPerDay: REVIEWS_PER_DAY,
+  newOrder: 'mixed',
+};
+
+export type QueueOptions = {
+  limits?: ReviewLimits;
+  // Os textos do escopo; sem eles, todos.
+  textIds?: readonly string[] | null;
+};
 
 // Passo curto de aprendizado: o card volta na mesma sessão (D4).
 export const isLearningState = (state: FsrsState) => state === 1 || state === 3;
@@ -92,18 +111,39 @@ function hash(text: string): number {
   return (value ^ (value >>> 16)) >>> 0;
 }
 
+// D5: numa ordem que não muda ao recarregar nem quando um deles sai.
+function shuffled<T extends QueueCandidate>(cards: readonly T[], day: string): T[] {
+  return cards
+    .map((card) => ({ card, key: hash(`${day}:${card.cardId}`) }))
+    .sort((a, b) => a.key - b.key || a.card.cardId.localeCompare(b.card.cardId))
+    .map((item) => item.card);
+}
+
+// O limite é um só, do dia inteiro: conta o respondido em qualquer escopo.
+function budget(facts: readonly ReviewFact[], limits: ReviewLimits): { newCards: number; reviews: number } {
+  const used = usedToday(facts);
+  return {
+    newCards: Math.max(0, limits.newPerDay - used.newCards),
+    reviews: Math.max(0, limits.reviewsPerDay - used.reviews),
+  };
+}
+
+// O corte vem depois do escopo: a contagem de um texto ou tag é o que aquele escopo mostraria, e a soma deles pode passar
+// do total.
 export function buildReviewQueue<T extends QueueCandidate>(
   candidates: readonly T[],
   reviews: readonly ReviewFact[],
   window: DayWindow,
-): ReviewQueue<T> {
+  { limits = DEFAULT_LIMITS, textIds = null }: QueueOptions = {},
+): ScopedQueue<T> {
   const today = reviews.filter((fact) => within(fact.reviewedAt, window));
   const answered = new Set(today.map((fact) => fact.cardId));
+  const scope = textIds === null ? null : new Set(textIds);
   const eligible = oneKindPerSentence(
     candidates.filter((card) => isEligible(card, window)),
     today,
-  );
-  const used = usedToday(today);
+  ).filter((card) => scope === null || scope.has(card.textId));
+  const left = budget(today, limits);
 
   // Já respondidos hoje voltam ao fim, na ordem da última resposta.
   const again = eligible
@@ -113,20 +153,27 @@ export function buildReviewQueue<T extends QueueCandidate>(
   const steps = waiting.filter((card) => card.reps > 0 && isLearningState(card.state));
   const due = waiting
     .filter((card) => card.reps > 0 && !isLearningState(card.state))
-    .sort((a, b) => dueMs(a) - dueMs(b) || a.cardId.localeCompare(b.cardId))
-    .slice(0, Math.max(0, REVIEWS_PER_DAY - used.reviews));
-  const fresh = waiting
-    .filter((card) => card.reps === 0)
-    .sort(newOrder)
-    .slice(0, Math.max(0, NEW_CARDS_PER_DAY - used.newCards));
+    .sort((a, b) => dueMs(a) - dueMs(b) || a.cardId.localeCompare(b.cardId));
+  const fresh = waiting.filter((card) => card.reps === 0).sort(newOrder);
+  const takenDue = due.slice(0, left.reviews);
+  const takenFresh = fresh.slice(0, left.newCards);
 
-  // D5: misturados, numa ordem que não muda ao recarregar nem quando um deles sai.
-  const mixed = [...steps, ...due, ...fresh]
-    .map((card) => ({ card, key: hash(`${window.day}:${card.cardId}`) }))
-    .sort((a, b) => a.key - b.key || a.card.cardId.localeCompare(b.card.cardId))
-    .map((item) => item.card);
+  const first =
+    limits.newOrder === 'last'
+      ? [...shuffled([...steps, ...takenDue], window.day), ...shuffled(takenFresh, window.day)]
+      : shuffled([...steps, ...takenDue, ...takenFresh], window.day);
 
-  return count([...mixed, ...again]);
+  return {
+    ...count([...first, ...again]),
+    // Com o limite de novos em zero eles não "ficam para amanhã".
+    leftNew: limits.newPerDay === 0 ? 0 : fresh.length - takenFresh.length,
+    leftReviews: due.length - takenDue.length,
+  };
+}
+
+// A barra "hoje" dos próximos 7 dias: todo card agendado que vence até o fim do dia, sem o limite (D15).
+export function scheduledToday(candidates: readonly QueueCandidate[], window: DayWindow): number {
+  return candidates.filter((card) => card.reps > 0 && isEligible(card, window)).length;
 }
 
 function count<T extends { reps: number }>(cards: T[]): ReviewQueue<T> {
@@ -144,6 +191,33 @@ export type PendingReview = {
   reviewedAt: string;
   next: CardState;
 };
+
+// Uma resposta do aparelho com o ID que o servidor vai gravar.
+export type PendingFact = PendingReview & { id: string };
+
+// O que o aparelho já respondeu entra na leitura do servidor antes da conta: vira resposta do dia (gasta o limite e segura
+// o irmão, em qualquer escopo) e leva o card ao estado novo. A mesma resposta, já gravada ou repetida, conta uma vez.
+export function withPending<T extends QueueCandidate>(
+  pool: readonly T[],
+  facts: readonly ReviewFact[],
+  pending: readonly PendingFact[],
+): { pool: T[]; facts: ReviewFact[] } {
+  const known = new Map(facts.map((fact) => [fact.id, fact]));
+  const latest = new Map<string, PendingFact>();
+  for (const item of pending) {
+    if (item.round >= (latest.get(item.cardId)?.round ?? 0)) latest.set(item.cardId, item);
+    const { id, cardId, sentenceId, round, reviewedAt } = item;
+    if (!known.has(id)) known.set(id, { id, cardId, sentenceId, round, reviewedAt });
+  }
+  return {
+    pool: pool.map((card) => {
+      const item = latest.get(card.cardId);
+      // `round` atrás de `reps`: o servidor já tem esta resposta.
+      return item === undefined || item.round < card.reps ? card : { ...card, ...item.next };
+    }),
+    facts: [...known.values()],
+  };
+}
 
 // Tira do baralho lido o que já foi respondido neste aparelho: o card sai, ou vai ao fim com o estado novo se ainda é de
 // hoje; o outro tipo da mesma frase espera (D3). Os limites se acertam sozinhos, porque o respondido estava no baralho.
