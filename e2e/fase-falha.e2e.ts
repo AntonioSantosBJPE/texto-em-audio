@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { login } from './support/auth';
+import { animationsSettled } from './support/axe';
 import { countPhaseChanges, resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
 import { detailUrl, makeText, patchText } from './support/study';
@@ -54,6 +55,8 @@ test.describe('C-07: rede fora e duas abas na mudança de fase', () => {
 
     await card(page).getByRole('button', { name: 'Mudar de fase' }).click();
     const panel = page.getByRole('dialog', { name: 'Mudar de fase' });
+    // O rádio é `sr-only` (1 px): no meio do zoom de entrada ele encolhe e o Playwright o dá como fora da tela.
+    await animationsSettled(page);
     await panel.getByRole('radio', { name: /95%/ }).check({ force: true });
     await context.setOffline(true);
     await panel.getByRole('button', { name: /^Mudar para/ }).click();
