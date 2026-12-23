@@ -1,18 +1,15 @@
 import { z } from 'zod';
+import type { TextSessionMode } from '@/domain/study-clock';
 import { DeviceQueue, type DeviceQueueDeps, type SendResult } from './device-queue';
 
 // Fila de sessões de estudo no aparelho (spec 1.9, D8): a mesma mecânica da fila de escutas, com um item por ID de sessão.
 // A sessão aberta recebe uma batida a cada 30 s com o total até ali; a fila guarda só o maior (`merge`), e o servidor também.
 
-export type QueuedStudySession = {
-  id: string;
-  textId: string;
-  variantId: string;
-  mode: 'unravel' | 'practice' | 'master' | 'playlist';
-  startedAt: string;
-  endedAt: string;
-  activeSeconds: number;
-};
+export type QueuedStudySession = { id: string; startedAt: string; endedAt: string; activeSeconds: number } & (
+  | { mode: TextSessionMode; textId: string; variantId: string }
+  // A revisão de cards mistura textos: sessão sem texto (spec 2.1b, D10).
+  | { mode: 'cards'; textId: null; variantId: null }
+);
 
 export type SendStudySession = (item: QueuedStudySession, userId: string) => Promise<SendResult>;
 
@@ -23,16 +20,23 @@ export type StudySessionQueueDeps = Omit<
   'keyPrefix' | 'itemSchema' | 'merge' | 'ageOf'
 >;
 
-const itemSchema = z.strictObject({
+const common = {
   // v7 como o servidor exige: item com outro ID seria recusado para sempre e travaria a fila.
   id: z.uuid({ version: 'v7' }),
-  textId: z.uuid(),
-  variantId: z.uuid(),
-  mode: z.enum(['unravel', 'practice', 'master', 'playlist']),
   startedAt: z.iso.datetime({ offset: true }),
   endedAt: z.iso.datetime({ offset: true }),
   activeSeconds: z.number().int().min(0),
-});
+};
+
+const itemSchema = z.discriminatedUnion('mode', [
+  z.strictObject({
+    ...common,
+    mode: z.enum(['unravel', 'practice', 'master', 'playlist']),
+    textId: z.uuid(),
+    variantId: z.uuid(),
+  }),
+  z.strictObject({ ...common, mode: z.literal('cards'), textId: z.null(), variantId: z.null() }),
+]);
 
 // A batida seguinte traz o total até ali: fica o maior, e o resto (início, modo, variante) é o que já estava.
 export function mergeStudySessions(existing: QueuedStudySession, incoming: QueuedStudySession): QueuedStudySession {

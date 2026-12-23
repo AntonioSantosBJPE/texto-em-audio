@@ -4,6 +4,7 @@ import { getCookie } from '@tanstack/react-start/server';
 import { useEffect } from 'react';
 import { getSessionUser } from '@/features/auth/session.server';
 import { configureSessionCheck, confirmSession } from '@/features/auth/session-check';
+import { recordReview } from '@/features/cards/cards.server';
 import { getPlayableAudios } from '@/features/player/player.server';
 import { PlaylistTracking } from '@/features/playlist/playlist-tracking';
 import { recordStudyListen, recordStudySessionBeat } from '@/features/study/study.server';
@@ -17,6 +18,8 @@ import { registerSessionCheck } from '@/shared/lib/session-check-request';
 import { parseSidebar, readSidebarCookie } from '@/shared/lib/sidebar';
 import { configureListenQueue, getListenQueue } from '@/shared/listen/listen';
 import { configureStudyQueue, getStudyQueue } from '@/shared/listen/study-queue';
+import { useDeviceQueue } from '@/shared/listen/use-device-queue';
+import { configureReviewQueue, getReviewQueue } from '@/shared/review/review-queue';
 
 // O motor do player não conhece o servidor: a raiz do app diz como buscar as URLs. Antes do primeiro render, porque os hooks
 // leem o motor uma vez só. No servidor `getPlayer()` é `null` e isto não cria nada.
@@ -30,6 +33,9 @@ configureStudyQueue((item, userId) =>
     fetch: (input, init) => fetch(input, { ...init, keepalive: true }),
   }),
 );
+
+// Idem as respostas dos cards (spec 2.1b, D8).
+configureReviewQueue((answer) => recordReview({ data: answer }));
 
 // Preferência de interface, não dado do usuário: leitura direta do cookie, sem server function.
 const readCollapsed = createIsomorphicFn()
@@ -99,26 +105,10 @@ function AuthedLayout() {
   useEffect(() => {
     getPlayer()?.signIn(user.id);
   }, [user.id]);
-  // A fila de escutas é desta conta; ao abrir o app e a cada 30 s ela reenvia o que ficou para trás (spec 1.7, D6).
-  useEffect(() => {
-    const queue = getListenQueue();
-    queue?.signIn(user.id);
-    const stop = queue?.start();
-    return () => {
-      stop?.();
-      queue?.signOut();
-    };
-  }, [user.id]);
-  // Idem as sessões de estudo (spec 1.9, D8).
-  useEffect(() => {
-    const queue = getStudyQueue();
-    queue?.signIn(user.id);
-    const stop = queue?.start();
-    return () => {
-      stop?.();
-      queue?.signOut();
-    };
-  }, [user.id]);
+  // Cada fila do aparelho é desta conta: escutas (spec 1.7, D6), sessões de estudo (1.9, D8) e respostas (2.1b, D8).
+  useDeviceQueue(getListenQueue(), user.id);
+  useDeviceQueue(getStudyQueue(), user.id);
+  useDeviceQueue(getReviewQueue(), user.id);
   // Depois de hidratar o usuário vem do servidor: sem isto a primeira troca de busca confere a sessão à toa.
   useEffect(() => {
     rememberUser(user);

@@ -172,3 +172,20 @@ describe('C-07: o rastreador com o `isPlaying` da playlist', () => {
     expect(new Set(rows().map((row) => row.id)).size).toBe(2);
   });
 });
+
+describe('2.1b C-07: a revisão de cards', () => {
+  it('grava uma sessão sem texto, contando o áudio das variantes que o dono aceita', async () => {
+    const tracker = createStudyTimeTracker({
+      mode: 'cards',
+      countsPulse: (id) => id === VARIANT,
+      isPlaying: (state) => state.status === 'playing',
+    });
+    trackers.push(tracker);
+    await startPlaying(false);
+    await playSeconds(40);
+    tracker.deliver();
+    await act(settle);
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toMatchObject({ mode: 'cards', textId: null, variantId: null, activeSeconds: 40 });
+  });
+});

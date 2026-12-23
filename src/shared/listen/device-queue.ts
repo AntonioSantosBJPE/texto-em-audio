@@ -27,7 +27,7 @@ export type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
 type Target = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
 
-export type DeviceQueueDeps<T extends { id: string; textId: string }> = {
+export type DeviceQueueDeps<T extends { id: string; textId: string | null }> = {
   // `null` quando o aparelho não deixa guardar: a fila vale só até recarregar.
   storage: StorageLike | null;
   // Chave no storage: o prefixo mais o ID da conta.
@@ -62,7 +62,7 @@ function parse<T>(raw: string | null, itemSchema: z.ZodType<T>): T[] {
   });
 }
 
-export class DeviceQueue<T extends { id: string; textId: string }> {
+export class DeviceQueue<T extends { id: string; textId: string | null }> {
   readonly #deps: DeviceQueueDeps<T>;
   #userId: string | null = null;
   // Cópia do que está no storage (e a verdade quando o storage não existe).
@@ -259,7 +259,8 @@ export class DeviceQueue<T extends { id: string; textId: string }> {
     const pendingByText: Record<string, number> = {};
     let oldest = Number.POSITIVE_INFINITY;
     for (const item of this.#items) {
-      pendingByText[item.textId] = (pendingByText[item.textId] ?? 0) + 1;
+      // Item sem texto (a sessão de cards) conta no total, mas não prende texto nenhum.
+      if (item.textId !== null) pendingByText[item.textId] = (pendingByText[item.textId] ?? 0) + 1;
       oldest = Math.min(oldest, this.#deps.ageOf(item));
     }
     const stale = this.#items.length > 0 && this.#deps.now() - oldest > DEVICE_QUEUE_STALE_AFTER_MS;
