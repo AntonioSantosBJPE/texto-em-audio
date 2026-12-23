@@ -103,7 +103,7 @@ function Session() {
           )}
           <p className="mt-3 hidden justify-center gap-4 text-[12px] text-muted-foreground desk:flex">
             <span>
-              <Kbd>espaço</Kbd> revelar
+              <Kbd>espaço</Kbd> {preview ? '—' : 'revelar'}
             </span>
             <span>
               <Kbd>1–4</Kbd> responder

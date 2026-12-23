@@ -69,7 +69,12 @@ describe('Sessão de revisão', () => {
     expect(rig.element.paused).toBe(false);
     expect(rig.element.currentTime).toBe(2);
     expect(screen.queryByText(card.original)).toBeNull();
-    rig.element.currentTime = 3;
+    const bar = () => document.querySelector('progress[aria-hidden]')?.getAttribute('value');
+    act(() => {
+      rig.element.currentTime = 3;
+      rig.runFrame();
+    });
+    await waitFor(() => expect(bar()).toBe('1000'));
     act(() => void press('p'));
     expect(rig.element.currentTime).toBe(2);
     cleanup();
@@ -154,5 +159,22 @@ describe('Sessão de revisão', () => {
     await renderRoute('/cards/revisar');
     fireEvent.click(await screen.findByRole('button', { name: 'Tentar de novo' }));
     await waitFor(() => expect(screen.getByText('I am a nurse.')).toBeTruthy());
+  });
+});
+
+describe('Sessão igual ao protótipo', () => {
+  it('a dica de teclas muda depois de revelar, e o fim mantém sair, progresso e contador', async () => {
+    server.getReviewDeck.mockResolvedValue(reviewDeck([first]));
+    await renderRoute('/cards/revisar');
+    const hint = () => screen.getByText('espaço').parentElement?.textContent;
+    await screen.findByText('I am a nurse.');
+    expect(hint()).toBe('espaço revelar');
+    await reveal();
+    expect(hint()).toBe('espaço —');
+    act(() => void press('4'));
+    await screen.findByRole('heading', { name: '1 card revisado' });
+    expect(screen.getByRole('link', { name: 'Sair da sessão' })).toBeTruthy();
+    expect(screen.getByRole('progressbar', { name: 'Progresso da sessão' }).getAttribute('value')).toBe('1');
+    expect(screen.getByText(/^1\/1 · \d\d:\d\d$/)).toBeTruthy();
   });
 });

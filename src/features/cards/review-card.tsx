@@ -1,13 +1,29 @@
-import { Volume2 } from 'lucide-react';
+import { Play, Volume2 } from 'lucide-react';
 import { useEffect } from 'react';
 import type { DeckCard } from '@/domain/review-queue';
 import { useClip } from '@/shared/audio/use-clip';
+import { usePlayerPosition } from '@/shared/audio/use-player';
+import { ProgressBar } from '@/shared/components/progress-bar';
 import { RetryNotice } from '@/shared/components/retry-notice';
 import { numberLabel } from '@/shared/lib/labels';
 import { PHASE_INFO } from '@/shared/lib/phases';
 import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
+
+// Quanto do trecho já tocou, como no protótipo: vazia parada.
+function ClipBar({ playing, startMs, endMs }: { playing: boolean; startMs: number; endMs: number }) {
+  const position = usePlayerPosition(100);
+  const length = endMs - startMs;
+  return (
+    <ProgressBar
+      aria-hidden
+      max={length}
+      value={playing ? Math.min(length, Math.max(0, position - startMs)) : 0}
+      className="h-[3px] w-40 [&::-moz-progress-bar]:bg-[var(--phase-praticar)] [&::-webkit-progress-value]:bg-[var(--phase-praticar)]"
+    />
+  );
+}
 
 // Um card na sua vez. Quem monta troca a `key` a cada vez, e o som do anterior para.
 export function ReviewCard({ card, turn, revealed }: { card: DeckCard; turn: number; revealed: boolean }) {
@@ -32,7 +48,7 @@ export function ReviewCard({ card, turn, revealed }: { card: DeckCard; turn: num
   const listenButton = (
     <Button data-listen variant="outline" className="min-h-11" aria-busy={clip.busy} onClick={listen}>
       <Volume2 aria-hidden="true" />
-      {listening ? 'Ouvir frase' : 'Ouvir'}
+      Ouvir
     </Button>
   );
   return (
@@ -43,7 +59,22 @@ export function ReviewCard({ card, turn, revealed }: { card: DeckCard; turn: num
       </p>
       {listening ? (
         <div className="grid justify-items-center gap-3 py-3">
-          {playable && listenButton}
+          {playable && (
+            <>
+              <button
+                type="button"
+                data-listen
+                data-playing={clip.playing || undefined}
+                aria-label="Ouvir frase"
+                aria-busy={clip.busy}
+                onClick={listen}
+                className="grid size-[84px] place-items-center rounded-full bg-foreground text-background outline-offset-4 data-playing:ring-2 data-playing:ring-[var(--phase-praticar)] data-playing:ring-offset-4 data-playing:ring-offset-card focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <Play aria-hidden="true" className="size-[30px] fill-current" />
+              </button>
+              <ClipBar playing={clip.playing} startMs={card.startMs ?? 0} endMs={card.endMs ?? 0} />
+            </>
+          )}
           {!revealed && (
             <p className="m-0 text-center text-[13px] text-muted-foreground">Ouça e tente entender antes de revelar.</p>
           )}
