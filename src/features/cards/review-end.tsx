@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { Clock } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { formatClock } from '@/domain/repeat';
 import type { NextReview } from '@/domain/review-queue';
 import { REVIEW_RATINGS, type ReviewRating } from '@/domain/review-schedule';
@@ -26,6 +27,8 @@ export function ReviewEnd({
   elapsedMs: number;
   next: NextReview | null;
 }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
   const cards = new Set(answers.map((answer) => answer.cardId)).size;
   const count = (rating: ReviewRating) => answers.filter((answer) => answer.rating === rating).length;
   const percent = answers.length ? Math.round(((answers.length - count(1)) / answers.length) * 100) : 0;
@@ -40,7 +43,9 @@ export function ReviewEnd({
         <p className="m-0 font-mono text-[11.5px] tracking-[0.05em] text-muted-foreground uppercase">
           Revisão de hoje concluída
         </p>
-        <h1 className="t-page my-2">{cards === 1 ? '1 card revisado' : `${cards} cards revisados`}</h1>
+        <h1 ref={heading} tabIndex={-1} className="t-page my-2 outline-none">
+          {cards === 1 ? '1 card revisado' : `${cards} cards revisados`}
+        </h1>
         <div className="my-4 grid grid-cols-3 gap-2">
           {figures.map(([value, label]) => (
             <div key={label} className="rounded-xl border border-border bg-card p-2.5">

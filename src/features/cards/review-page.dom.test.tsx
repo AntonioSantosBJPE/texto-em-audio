@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { configurePlayer, resetPlayer } from '@/shared/audio/player';
 import { audio, createRig, variantId } from '@/shared/audio/player-test-kit';
@@ -232,5 +233,70 @@ describe('2.1b C-02 e C-07: o instante da resposta e o fim do relógio', () => {
     fireEvent.pointerDown(document);
     cleanup();
     expect(getStudyQueue()?.items()).toEqual([]);
+  });
+
+  const focused = () => document.activeElement as HTMLElement;
+  const queued = () => getReviewQueue()?.items() ?? [];
+
+  it('foco: ao entrar vai ao começo do card, com tipo e posição, sem a resposta', async () => {
+    await renderRoute('/cards/revisar');
+    await screen.findByText('I am a nurse.');
+    await waitFor(() => expect(focused().textContent).toBe('Leitura, card 1 de 2'));
+  });
+
+  it('foco: ao revelar vai à resposta, e a mesma tecla de novo não dá nota', async () => {
+    const user = userEvent.setup();
+    await renderRoute('/cards/revisar');
+    screen.getByRole('button', { name: 'Mostrar resposta' }).focus();
+    await user.keyboard('{Enter}');
+    await screen.findByRole('button', { name: /Bom/ });
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Eu sou enfermeiro.' })).toBe(focused()));
+    await user.keyboard('{Enter}');
+    await user.keyboard(' ');
+    expect(queued()).toHaveLength(0);
+    press('3');
+    expect(queued()).toHaveLength(1);
+  });
+
+  it('foco: na escuta o nome da resposta traz a frase e a tradução', async () => {
+    server.getReviewDeck.mockResolvedValue(reviewDeck([deckCard({ kind: 'listening' })]));
+    await renderRoute('/cards/revisar');
+    await reveal();
+    await waitFor(() =>
+      expect(screen.getByRole('region', { name: 'I am a nurse. Eu sou enfermeiro.' })).toBe(focused()),
+    );
+  });
+
+  it('foco: cada resposta leva ao começo do card seguinte, e a última ao título do fim', async () => {
+    await renderRoute('/cards/revisar');
+    await reveal();
+    fireEvent.click(screen.getByRole('button', { name: /Fácil/ }));
+    await waitFor(() => expect(focused().textContent).toBe('Leitura, card 2 de 2'));
+    await reveal();
+    fireEvent.click(screen.getByRole('button', { name: /Fácil/ }));
+    await waitFor(() => expect(focused()).toBe(screen.getByRole('heading', { name: '2 cards revisados' })));
+  });
+
+  it('foco: a releitura do baralho não puxa o foco de outro controle', async () => {
+    const { queryClient } = await renderRoute('/cards/revisar');
+    await screen.findByText('I am a nurse.');
+    const leave = screen.getByRole('link', { name: 'Sair da sessão' });
+    leave.focus();
+    const reads = server.getReviewDeck.mock.calls.length;
+    server.getReviewDeck.mockResolvedValue(reviewDeck([second], { totalCards: 9 }));
+    // O Query avisa a tela numa tarefa seguinte: sem a espera, a asserção passaria antes do redesenho.
+    await act(async () => {
+      await queryClient.invalidateQueries();
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+    expect(server.getReviewDeck.mock.calls.length).toBeGreaterThan(reads);
+    expect(focused()).toBe(leave);
+  });
+
+  it('foco: sem nada para revisar vai ao título', async () => {
+    server.getReviewDeck.mockResolvedValue(reviewDeck([]));
+    await renderRoute('/cards/revisar');
+    const heading = await screen.findByRole('heading', { name: 'Nada para revisar agora.' });
+    await waitFor(() => expect(focused()).toBe(heading));
   });
 });

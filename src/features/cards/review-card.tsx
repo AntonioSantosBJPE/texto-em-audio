@@ -1,5 +1,5 @@
 import { Eye, Headphones, Play, Volume2 } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import type { DeckCard } from '@/domain/review-queue';
 import { useClip } from '@/shared/audio/use-clip';
 import { usePlayerPosition } from '@/shared/audio/use-player';
@@ -26,7 +26,18 @@ function ClipBar({ playing, startMs, endMs }: { playing: boolean; startMs: numbe
 }
 
 // Um card na sua vez. Quem monta troca a `key` a cada vez, e o som do anterior para.
-export function ReviewCard({ card, turn, revealed }: { card: DeckCard; turn: number; revealed: boolean }) {
+export function ReviewCard({
+  card,
+  turn,
+  position,
+  revealed,
+}: {
+  card: DeckCard;
+  turn: number;
+  // Onde o card está na sessão ("card 2 de 5"), para quem ouve a tela.
+  position: string;
+  revealed: boolean;
+}) {
   const listening = card.kind === 'listening';
   const clip = useClip({
     id: `${card.cardId}:${turn}`,
@@ -34,6 +45,15 @@ export function ReviewCard({ card, turn, revealed }: { card: DeckCard; turn: num
     startMs: card.startMs,
     endMs: card.endMs,
   });
+  const start = useRef<HTMLHeadingElement>(null);
+  const answer = useRef<HTMLElement>(null);
+  const originalId = useId();
+  const translationId = useId();
+  // Só as trocas da própria sessão movem o foco (o card novo e a revelação): a releitura do baralho não remonta nada.
+  useEffect(() => start.current?.focus(), []);
+  useEffect(() => {
+    if (revealed) answer.current?.focus();
+  }, [revealed]);
   const playable = card.hasAudio && card.startMs !== null && card.endMs !== null;
   const { listen } = clip;
   useEffect(() => {
@@ -59,21 +79,22 @@ export function ReviewCard({ card, turn, revealed }: { card: DeckCard; turn: num
   );
   return (
     <div className="rounded-[14px] border border-border bg-card p-4 shadow-card desk:p-6">
-      <p className="m-0 mb-3 flex items-center justify-between gap-2 font-mono text-[11.5px] tracking-[0.05em] text-muted-foreground uppercase">
-        <span className="flex items-center gap-1.5 font-semibold">
+      <div className="mb-3 flex items-center justify-between gap-2 font-mono text-[11.5px] tracking-[0.05em] text-muted-foreground uppercase">
+        <h2 ref={start} tabIndex={-1} className="m-0 flex items-center gap-1.5 font-mono font-semibold outline-none">
           {listening ? (
             <Headphones aria-hidden="true" className="size-4" />
           ) : (
             <Eye aria-hidden="true" className="size-4" />
           )}
           {listening ? 'Escuta' : 'Leitura'}
-        </span>
+          <span className="sr-only">, {position}</span>
+        </h2>
         {card.reps === 0 && (
           <span className="rounded-[5px] bg-[color-mix(in_oklab,var(--phase-desvendar)_13%,transparent)] px-[7px] py-[3px] text-[10.5px] font-semibold text-[var(--phase-desvendar)]">
             NOVO
           </span>
         )}
-      </p>
+      </div>
       {listening ? (
         <div className="grid justify-items-center gap-3 py-3">
           {playable && (
@@ -108,9 +129,21 @@ export function ReviewCard({ card, turn, revealed }: { card: DeckCard; turn: num
         </RetryNotice>
       )}
       {revealed && (
-        <div className="mt-3.5 grid gap-1.5 border-t border-dashed border-border pt-3.5">
-          {listening && <p className="m-0 font-read text-[23px] leading-[1.35] font-medium">{card.original}</p>}
-          <p className="m-0 font-read text-[17px] leading-[1.5] text-muted-foreground italic">{card.translation}</p>
+        // O foco vem para cá ao revelar (não para uma nota, que a tecla ainda segurada acionaria), e o nome lê a resposta.
+        <section
+          ref={answer}
+          tabIndex={-1}
+          aria-labelledby={listening ? `${originalId} ${translationId}` : translationId}
+          className="mt-3.5 grid gap-1.5 border-t border-dashed border-border pt-3.5 outline-none"
+        >
+          {listening && (
+            <p id={originalId} className="m-0 font-read text-[23px] leading-[1.35] font-medium">
+              {card.original}
+            </p>
+          )}
+          <p id={translationId} className="m-0 font-read text-[17px] leading-[1.5] text-muted-foreground italic">
+            {card.translation}
+          </p>
           <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono text-[11.5px] font-medium text-muted-foreground">
             <Badge variant={phase.variant}>{phase.label}</Badge>
             <span>
@@ -124,7 +157,7 @@ export function ReviewCard({ card, turn, revealed }: { card: DeckCard; turn: num
               </>
             )}
           </div>
-        </div>
+        </section>
       )}
     </div>
   );

@@ -157,6 +157,40 @@ test('a escuta toca só o trecho, repete com P, e o botão continua à mão se o
   await expect.poll(async () => (await heard(page)).plays.length).toBe(3);
 });
 
+test('o foco segue a sessão pelo teclado, sem rolar a tela em 390 px', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page);
+  await textWithCards(page);
+  await keepCards('reading');
+  await page.goto('/cards/revisar');
+  const card = (n: number, total: number) =>
+    page.getByRole('heading', { name: new RegExp(`^Leitura ?, card ${n} de ${total}$`) });
+  const answer = page.getByRole('region', { name: /^Tradução/ });
+  const scroll = () => page.evaluate(() => window.scrollY);
+  await expect(card(1, 3)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(show(page)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(answer).toBeFocused();
+  expect(await scroll()).toBe(0);
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Ouvir' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: /De novo$/ })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(card(2, 4)).toBeFocused();
+  expect(await scroll()).toBe(0);
+  for (const n of [2, 3, 4]) {
+    // biome-ignore-start lint/performance/noAwaitInLoops: cada tecla depende da tela que a anterior deixou
+    await expect(card(n, 4)).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(answer).toBeFocused();
+    await page.keyboard.press('4');
+    // biome-ignore-end lint/performance/noAwaitInLoops: fim do percurso
+  }
+  await expect(page.getByRole('heading', { name: '3 cards revisados' })).toBeFocused();
+});
+
 test('tirar dos cards uma frase já revisada pede confirmação', async ({ page }) => {
   await login(page);
   const id = await textWithCards(page);

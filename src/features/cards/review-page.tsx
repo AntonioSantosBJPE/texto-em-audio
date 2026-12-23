@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatClock } from '@/domain/repeat';
 import { formatInterval, REVIEW_RATINGS } from '@/domain/review-schedule';
 import { ScreenAudio } from '@/shared/audio/screen-audio';
@@ -45,6 +45,8 @@ function Session() {
   const session = useReviewSession(initial);
   const { card, preview, answers } = session;
   const elapsed = useElapsed(session.startedAt, card !== undefined);
+  const emptyHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => emptyHeading.current?.focus(), []);
   const reveal = () => void session.reveal();
   useFocusKeys({
     Space: reveal,
@@ -56,7 +58,13 @@ function Session() {
   if (initial.length === 0)
     return (
       <>
-        <h1 className="m-0 font-read text-[22px] leading-[1.35] font-medium">Nada para revisar agora.</h1>
+        <h1
+          ref={emptyHeading}
+          tabIndex={-1}
+          className="m-0 font-read text-[22px] leading-[1.35] font-medium outline-none"
+        >
+          Nada para revisar agora.
+        </h1>
         <Link to="/cards" className={cn(buttonVariants(), 'mt-3 min-h-11 w-full')}>
           Voltar para Cards
         </Link>
@@ -77,7 +85,13 @@ function Session() {
       {card ? (
         <>
           <h1 className="sr-only">Revisão de hoje</h1>
-          <ReviewCard key={session.turn} card={card} turn={session.turn} revealed={preview !== null} />
+          <ReviewCard
+            key={session.turn}
+            card={card}
+            turn={session.turn}
+            position={`card ${done + 1} de ${total}`}
+            revealed={preview !== null}
+          />
           {session.saveFailed && (
             <RetryNotice role="alert" className="mt-3">
               <span>Não foi possível guardar a resposta. Escolha a nota de novo.</span>
