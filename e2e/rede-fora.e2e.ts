@@ -81,6 +81,13 @@ for (const [name, cut] of [
       // A falha é da tela: o menu continua.
       await expect(menuLink(page, 'Textos')).toBeVisible();
       expect(await isSamePage(page)).toBe(true);
+
+      // De volta, "Tentar de novo" abre a tela sem recarregar: recarregar pararia o que estivesse tocando.
+      await context.setOffline(false);
+      await page.unrouteAll();
+      await page.getByRole('button', { name: 'Tentar de novo' }).click();
+      await expect(page.getByRole('heading', { name: 'Sem rede', level: 1 })).toBeVisible();
+      expect(await isSamePage(page), 'recarregou ao tentar de novo').toBe(true);
     });
   });
 }
