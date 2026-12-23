@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { DeckCard, ReviewAnswer } from '@/domain/review-queue';
 import { previewReview, type ReviewRating } from '@/domain/review-schedule';
 import { newId } from '@/shared/lib/id';
+import { type QueuedReview, ReviewQueue } from '@/shared/review/review-queue';
 import { audioFile, card, cardReview, sentence, textVariant, user } from '../db/schema';
 import { useTestDb } from '../db/test-db';
 import { saveSettings } from '../settings/settings';
@@ -106,10 +107,10 @@ describe('2.1b: fila de revisão e respostas (banco)', () => {
     await send(answer);
     const scheduled = await storedCard(shown.cardId);
     expect(await send(answer)).toEqual({ status: 'recorded' });
-    expect(await send(answerOf(shown, 4))).toEqual({ status: 'recorded' });
+    expect(await send(answerOf(shown, 4))).toEqual({ status: 'discarded' });
     // A segunda resposta de quem viu outro primeiro estado (a outra aba perdeu a rodada 0).
     const lost = { ...answerOf(shown, 4, later(20)), round: 1, previousReviewAt: later(1).toISOString() };
-    expect(await send(lost, me, later(20))).toEqual({ status: 'recorded' });
+    expect(await send(lost, me, later(20))).toEqual({ status: 'discarded' });
     expect(await stored()).toHaveLength(1);
     expect(await storedCard(shown.cardId)).toEqual(scheduled);
   });
@@ -117,10 +118,76 @@ describe('2.1b: fila de revisão e respostas (banco)', () => {
   it('rodada adiantada e relógio adiantado são recusados; dentro de 5 min vale', async () => {
     await seed(me);
     const shown = await firstCard();
-    expect(await send({ ...answerOf(shown), round: 1 })).toEqual({ status: 'rejected' });
+    expect(await send({ ...answerOf(shown), round: 1 })).toEqual({ status: 'ahead' });
     expect(await send(answerOf(shown, 3, later(6)))).toEqual({ status: 'rejected' });
     expect(await stored()).toEqual([]);
     expect(await send(answerOf(shown, 3, later(4)))).toEqual({ status: 'recorded' });
+    expect(await stored()).toHaveLength(1);
+  });
+
+  // O que o aparelho guarda ao responder: o agendamento calculado sobre o card mostrado.
+  async function queued(shown: DeckCard, at: Date): Promise<[QueuedReview, DeckCard]> {
+    const { next } = (await previewReview(shown, at.toISOString()))[3];
+    const { userId: _user, ...answer } = answerOf(shown, 3, at);
+    return [
+      { ...answer, id: newId(), sentenceId: shown.sentenceId, reviewedAt: at.toISOString(), next },
+      { ...shown, ...next },
+    ];
+  }
+
+  it('2.1b C-04: a corrente sem rede que perde para outro aparelho sai inteira e não trava a fila', async () => {
+    await seed(me);
+    const shown = await firstCard();
+    let online = false;
+    const table = new Map<string, string>();
+    const queue = new ReviewQueue({
+      storage: { getItem: (key) => table.get(key) ?? null, setItem: (key, value) => void table.set(key, value) },
+      send: (answer) => (online ? send(answer, me, later(10)) : Promise.reject(new Error('rede'))),
+      now: () => NOW.getTime(),
+      setInterval: () => 1,
+      clearInterval: () => undefined,
+      page: null,
+    });
+    queue.signIn(me);
+    let card = shown;
+    for (const minutes of [1, 2, 3]) {
+      // biome-ignore lint/performance/noAwaitInLoops: cada resposta parte do card que a anterior deixou
+      const [item, after] = await queued(card, later(minutes));
+      queue.put(item);
+      card = after;
+    }
+    expect(queue.items()).toHaveLength(3);
+    // O outro aparelho responde o card antes.
+    expect(await send(answerOf(shown, 4, later(5)), me, later(5))).toEqual({ status: 'recorded' });
+    online = true;
+    await queue.flush();
+    expect(queue.items()).toEqual([]);
+    expect(await stored()).toHaveLength(1);
+
+    const fresh = (await deck(me, later(10))).cards.find((item) => item.cardId === shown.cardId) ?? {
+      ...shown,
+      ...(await storedCard(shown.cardId)),
+    };
+    const row = await storedCard(shown.cardId);
+    const current = { ...fresh, reps: 1, lastReviewAt: row?.lastReviewAt?.toISOString() ?? null };
+    const [next] = await queued(current as DeckCard, later(9));
+    queue.put(next);
+    await queue.flush();
+    expect(queue.items()).toEqual([]);
+    expect(await stored()).toHaveLength(2);
+  });
+
+  it('um ID de resposta que já é de outra conta não conta como gravada nem fica na fila', async () => {
+    await seed(me);
+    const mine = answerOf(await firstCard());
+    await send(mine);
+    const other = await createUser();
+    await seed(other);
+    const [theirs] = (await deck(other)).cards;
+    if (!theirs) throw new Error('fila vazia');
+    const answer = { ...answerOf(theirs, 3, NOW, other), id: mine.id };
+    expect(await send(answer, other)).toEqual({ status: 'discarded' });
+    expect((await storedCard(theirs.cardId))?.reps).toBe(0);
     expect(await stored()).toHaveLength(1);
   });
 

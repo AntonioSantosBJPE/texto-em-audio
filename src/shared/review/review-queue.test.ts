@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { ReviewAnswer } from '@/domain/review-queue';
 import { NEW_CARD_STATE } from '@/domain/review-schedule';
 import { newId } from '@/shared/lib/id';
-import { type QueuedReview, REVIEW_QUEUE_KEY_PREFIX, ReviewQueue } from './review-queue';
+import type { SendResult } from '../listen/device-queue';
+import { type QueuedReview, REVIEW_QUEUE_KEY_PREFIX, ReviewQueue, type SendReview } from './review-queue';
 
 const ME = newId();
 const OTHER = newId();
@@ -41,7 +42,7 @@ function server() {
   return { state, received, send };
 }
 
-const queueOf = (send: ReturnType<typeof server>['send']) =>
+const queueOf = (send: SendReview) =>
   new ReviewQueue({
     storage,
     send,
@@ -111,5 +112,79 @@ describe('2.1b C-05 e C-04: respostas na fila do aparelho', () => {
     await queue.flush();
     expect(api.received).toEqual([]);
     expect(stored(ME)).toHaveLength(1);
+  });
+});
+
+describe('2.1b C-04: corrente de respostas que o servidor não grava', () => {
+  beforeEach(() => {
+    table = new Map();
+  });
+
+  // Três respostas em corrente do mesmo card e uma de outro.
+  function chain() {
+    const first = answer();
+    const link = (from: QueuedReview, minute: number): QueuedReview => ({
+      ...from,
+      id: newId(),
+      round: from.round + 1,
+      previousReviewAt: from.reviewedAt,
+      reviewedAt: `2026-12-23T12:0${minute}:00.000Z`,
+    });
+    const second = link(first, 1);
+    return [first, second, link(second, 2), answer()] as const;
+  }
+
+  // Grava na `queue` sem rede e devolve a fila religada a um servidor que responde o que `reply` disser.
+  async function drain(items: readonly QueuedReview[], reply: (answer: ReviewAnswer) => SendResult['status']) {
+    const off = server();
+    off.state.online = false;
+    const writer = queueOf(off.send);
+    writer.signIn(ME);
+    for (const item of items) writer.put(item);
+    await writer.flush();
+    const sent: string[] = [];
+    const queue = queueOf(async (item) => {
+      sent.push(item.id);
+      return { status: reply(item) };
+    });
+    queue.signIn(ME);
+    await queue.flush();
+    return { sent, left: stored(ME).map((item: QueuedReview) => item.id) };
+  }
+
+  it('descartada a primeira, as que nasceram dela saem sem envio; a de outro card segue', async () => {
+    const items = chain();
+    const [first, , , other] = items;
+    const { sent, left } = await drain(items, (item) => (item.id === first.id ? 'discarded' : 'recorded'));
+    expect(sent).toEqual([first.id, other.id]);
+    expect(left).toEqual([]);
+  });
+
+  it('a resposta dada sobre o baralho já atualizado não é da corrente perdida', async () => {
+    const [first] = chain();
+    const fresh = { ...first, id: newId(), round: 1, previousReviewAt: '2026-12-23T11:00:00.000Z' };
+    const { sent } = await drain([first, fresh], (item) => (item.id === first.id ? 'discarded' : 'recorded'));
+    expect(sent).toEqual([first.id, fresh.id]);
+  });
+
+  it('rodada adiantada sem a anterior na fila é solta, com as sucessoras', async () => {
+    const [, second, third] = chain();
+    const { sent, left } = await drain([second, third], () => 'ahead');
+    expect(sent).toEqual([second.id]);
+    expect(left).toEqual([]);
+  });
+
+  it('com a anterior ainda na fila (relógio adiantado, outra aba), nada se perde', async () => {
+    const [first, second, third] = chain();
+    const { left } = await drain([first, second, third], (item) => (item.id === first.id ? 'rejected' : 'ahead'));
+    expect(left).toEqual([first.id, second.id, third.id]);
+  });
+
+  it('erro de rede não descarta nada', async () => {
+    const items = chain();
+    const { left } = await drain(items, () => {
+      throw new Error('rede');
+    });
+    expect(left).toHaveLength(4);
   });
 });

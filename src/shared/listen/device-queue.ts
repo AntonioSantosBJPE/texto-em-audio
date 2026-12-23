@@ -9,7 +9,8 @@ import type { z } from 'zod';
 // servidor; o item fica na fila e passa quando o relógio do servidor alcança. `wrong_account`: a sessão já é de outra conta
 // (trocada em outra aba): o item fica na fila e esta aba para de enviar até a conta dela ser a dona. `userId` é a conta
 // que esta aba acha que está no app.
-export type SendResult = { status: 'recorded' | 'rejected' | 'wrong_account' };
+// `discarded` e `ahead` são das filas em corrente (respostas de card): ver `drop`.
+export type SendResult = { status: 'recorded' | 'rejected' | 'wrong_account' | 'discarded' | 'ahead' };
 
 export const DEVICE_QUEUE_FLUSH_INTERVAL_MS = 30_000;
 export const DEVICE_QUEUE_STALE_AFTER_MS = 60 * 60 * 1000;
@@ -35,6 +36,9 @@ export type DeviceQueueDeps<T extends { id: string; textId: string | null }> = {
   // Item estragado no storage some sozinho; os bons ficam.
   itemSchema: z.ZodType<T>;
   send: (item: T, userId: string) => Promise<SendResult>;
+  // O que sai da fila quando o servidor não vai gravar: os IDs; nenhum mantém o item para depois. `before` é a fila como
+  // estava ao enviar, `now` como está na volta.
+  drop?: (sent: T, status: 'discarded' | 'ahead', before: readonly T[], now: readonly T[]) => ReadonlySet<string>;
   // Mesmo ID já na fila: o que fica no lugar dos dois.
   merge: (existing: T, incoming: T) => T;
   // Horário (ms) em que o item nasceu, para o aviso de item parado.
@@ -137,6 +141,7 @@ export class DeviceQueue<T extends { id: string; textId: string | null }> {
       for (;;) {
         if (this.#userId !== userId) return;
         this.#items = this.#read();
+        const before = this.#items;
         const next = this.#items.find((item) => !skipped.has(item.id));
         if (!next) break;
         let status: SendResult['status'];
@@ -154,6 +159,20 @@ export class DeviceQueue<T extends { id: string; textId: string | null }> {
         }
         if (status === 'rejected') {
           skipped.add(next.id);
+          continue;
+        }
+        if (status === 'discarded' || status === 'ahead') {
+          const now = this.#read();
+          const gone = this.#deps.drop?.(next, status, before, now);
+          if (!gone?.size) {
+            skipped.add(next.id);
+            continue;
+          }
+          this.#items = now.filter((item) => !gone.has(item.id));
+          this.#write();
+          this.#publish();
+          // Avisa como numa entrega: o que o servidor tem mudou, e quem mostra relê.
+          for (const listener of this.#deliveredListeners) listener(next);
           continue;
         }
         // O item pode ter mudado durante o envio (a sessão aberta recebe batida nova): a resposta velha não solta o novo, que

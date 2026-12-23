@@ -131,7 +131,10 @@ export async function recordReview(
   if (Date.parse(input.reviewedAt) > now.getTime() + LISTEN_FUTURE_TOLERANCE_MS) return { status: 'rejected' };
   return await db.transaction(async (tx): Promise<RecordReviewResult> => {
     await lockUser(tx, userId);
-    const [known] = await tx.select({ id: cardReview.id }).from(cardReview).where(eq(cardReview.id, input.id));
+    const [known] = await tx
+      .select({ id: cardReview.id })
+      .from(cardReview)
+      .where(and(eq(cardReview.id, input.id), eq(cardReview.userId, userId)));
     if (known) return { status: 'recorded' };
     const [found] = await tx
       .select({ card, textId: textVariant.textId })
@@ -147,7 +150,7 @@ export async function recordReview(
         .from(textTable)
         .where(and(eq(textTable.id, input.textId), eq(textTable.userId, userId)));
       if (owned) {
-        await tx
+        const kept = await tx
           .insert(cardReview)
           .values({
             ...answer,
@@ -156,16 +159,19 @@ export async function recordReview(
             kind: input.kind,
             reviewedAt: new Date(input.reviewedAt),
           })
-          .onConflictDoNothing();
+          .onConflictDoNothing()
+          .returning({ id: cardReview.id });
+        // O ID já é de outra conta: não foi gravada, e não adianta reenviar.
+        if (kept.length === 0) return { status: 'discarded' };
       }
       return { status: 'recorded' };
     }
     const current = found.card;
     // D9: outra resposta desta rodada chegou antes; ou a anterior desta corrente perdeu, e a tela mostrou outro estado.
-    if (input.round < current.reps) return { status: 'recorded' };
-    if (input.round > current.reps) return { status: 'rejected' };
+    if (input.round < current.reps) return { status: 'discarded' };
+    if (input.round > current.reps) return { status: 'ahead' };
     const previous = input.previousReviewAt === null ? null : Date.parse(input.previousReviewAt);
-    if (previous !== (current.lastReviewAt?.getTime() ?? null)) return { status: 'recorded' };
+    if (previous !== (current.lastReviewAt?.getTime() ?? null)) return { status: 'discarded' };
 
     const { at, next } = await scheduleReview(
       { ...stateOf(current), cardId: current.id, createdAt: current.createdAt.toISOString() },
@@ -177,12 +183,12 @@ export async function recordReview(
       .values({ ...answer, cardId: current.id, textId: found.textId, kind: current.kind, reviewedAt: new Date(at) })
       .onConflictDoNothing()
       .returning({ id: cardReview.id });
-    if (inserted.length > 0) {
-      await tx
-        .update(card)
-        .set({ ...next, dueAt: next.dueAt === null ? null : new Date(next.dueAt), lastReviewAt: new Date(at) })
-        .where(eq(card.id, current.id));
-    }
+    // Sem inserir, o ID é de outra conta (o desta já foi visto acima).
+    if (inserted.length === 0) return { status: 'discarded' };
+    await tx
+      .update(card)
+      .set({ ...next, dueAt: next.dueAt === null ? null : new Date(next.dueAt), lastReviewAt: new Date(at) })
+      .where(eq(card.id, current.id));
     return { status: 'recorded' };
   });
 }

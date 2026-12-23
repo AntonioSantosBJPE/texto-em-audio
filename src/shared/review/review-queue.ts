@@ -53,6 +53,24 @@ export type ReviewQueueDeps = Omit<
   send: SendReview;
 };
 
+// A corrente que perdeu sai inteira: a resposta recusada e as que nasceram dela (cada uma parte do horário da anterior).
+function lostChain(
+  sent: QueuedReview,
+  status: 'discarded' | 'ahead',
+  before: readonly QueuedReview[],
+  now: readonly QueuedReview[],
+): ReadonlySet<string> {
+  // Rodada adiantada com a anterior ainda na fila ao enviar: ela só não chegou.
+  if (status === 'ahead' && before.some((item) => item.cardId === sent.cardId && item.round < sent.round))
+    return new Set();
+  const chain = [sent];
+  for (const item of now.filter((other) => other.cardId === sent.cardId).sort((a, b) => a.round - b.round)) {
+    const born = chain.some((from) => item.round === from.round + 1 && item.previousReviewAt === from.reviewedAt);
+    if (born) chain.push(item);
+  }
+  return new Set(chain.map((item) => item.id));
+}
+
 export class ReviewQueue extends DeviceQueue<QueuedReview> {
   constructor({ send, ...deps }: ReviewQueueDeps) {
     super({
@@ -60,6 +78,7 @@ export class ReviewQueue extends DeviceQueue<QueuedReview> {
       keyPrefix: REVIEW_QUEUE_KEY_PREFIX,
       itemSchema,
       send: ({ sentenceId: _sentence, next: _next, ...answer }, userId) => send({ ...answer, userId }),
+      drop: lostChain,
       // A resposta não muda depois de dada: o mesmo ID de novo é a mesma.
       merge: (existing) => existing,
       ageOf: (item) => Date.parse(item.reviewedAt),

@@ -211,6 +211,7 @@ export type ReviewAnswer = {
   previousReviewAt: string | null;
 };
 
-// `recorded`: gravada, repetida ou descartada de propósito; a fila pode soltá-la. `rejected`: o horário do aparelho está
-// adiantado, ou falta a resposta anterior; a fila guarda e tenta de novo. `wrong_account`: é de outra conta.
-export type RecordReviewResult = { status: 'recorded' } | { status: 'rejected' } | { status: 'wrong_account' };
+// `recorded`: gravada ou repetida. `discarded`: a corrente perdeu (outra resposta da rodada chegou antes); o aparelho solta
+// esta e as que nasceram dela. `ahead`: falta a resposta anterior. `rejected`: o horário do aparelho está adiantado.
+// `wrong_account`: é de outra conta.
+export type RecordReviewResult = { status: 'recorded' | 'discarded' | 'ahead' | 'rejected' | 'wrong_account' };

@@ -165,7 +165,7 @@ describe('cards (pedidos simultâneos)', () => {
       () => recordReview(db, userId, answer),
       () => recordReview(db, userId, { ...answer, id: newId(), rating: 4 }),
     ]);
-    expect(results.map((result) => result.status)).toEqual(['recorded', 'recorded', 'recorded']);
+    expect(results.map((result) => result.status)).toEqual(['recorded', 'recorded', 'discarded']);
     const rows = await db.select().from(cardReview).where(eq(cardReview.userId, userId));
     const [stored] = await db.select().from(card).where(eq(card.id, shown.cardId));
     expect([rows.length, stored?.reps]).toEqual([1, 1]);
