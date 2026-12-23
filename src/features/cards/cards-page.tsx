@@ -1,6 +1,8 @@
 import { Link } from '@tanstack/react-router';
+import { useEffect } from 'react';
 import { NEW_CARDS_PER_DAY, REVIEWS_PER_DAY } from '@/domain/review-queue';
 import { LoadFailure } from '@/shared/components/load-failure';
+import { preloadScreens } from '@/shared/lib/route-chunks';
 import { cn } from '@/shared/lib/utils';
 import { buttonVariants } from '@/shared/ui/button';
 import { cardsLabel, nextReviewWhen } from './next-review';
@@ -49,6 +51,9 @@ function Today({ newCount, reviewCount }: { newCount: number; reviewCount: numbe
 
 export function CardsPage() {
   const { queue, deck, isRefetchError, refetch } = useReviewDeck();
+  // A sessão não está no menu, então o app não a adianta: sem os pedaços dela (o da falha também), abri-la sem rede
+  // mostraria a falha geral em vez da dos cards.
+  useEffect(() => preloadScreens(['/cards/revisar']), []);
   return (
     <div className="max-w-[520px]">
       <h1 className="t-page mb-4 desk:mb-[18px]">Cards</h1>

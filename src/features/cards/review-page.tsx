@@ -150,6 +150,7 @@ export function ReviewError() {
   return (
     <FocusFrame>
       <LeaveLink />
+      <h1 className="sr-only">Revisão de hoje</h1>
       <CardsFailure />
     </FocusFrame>
   );
