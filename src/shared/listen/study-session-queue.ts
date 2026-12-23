@@ -28,14 +28,16 @@ const common = {
   activeSeconds: z.number().int().min(0),
 };
 
-const itemSchema = z.discriminatedUnion('mode', [
+// `union` e `literal(null)` no lugar de `discriminatedUnion` e `null()`: o resto do app já os usa, e os outros dois
+// pesariam no pacote de toda tela (teto de /_authed/).
+const itemSchema = z.union([
   z.strictObject({
     ...common,
     mode: z.enum(['unravel', 'practice', 'master', 'playlist']),
     textId: z.uuid(),
     variantId: z.uuid(),
   }),
-  z.strictObject({ ...common, mode: z.literal('cards'), textId: z.null(), variantId: z.null() }),
+  z.strictObject({ ...common, mode: z.literal('cards'), textId: z.literal(null), variantId: z.literal(null) }),
 ]);
 
 // A batida seguinte traz o total até ali: fica o maior, e o resto (início, modo, variante) é o que já estava.

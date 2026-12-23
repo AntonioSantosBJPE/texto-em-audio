@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { DominatePage } from '@/features/study/dominate-page';
 import { loadStudyText } from '@/features/study/queries';
-import { dominateSearch } from '@/features/study/schemas';
+import { dominateSearch } from '@/features/study/search';
 import { UnravelError, UnravelSkeleton } from '@/features/study/unravel-states';
 
 export const Route = createFileRoute('/_authed/textos/$textId/dominar')({

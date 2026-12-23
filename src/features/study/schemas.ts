@@ -3,6 +3,9 @@ import { isValidPhaseChange } from '@/domain/phase';
 import { isConsistentSession } from '@/domain/study-clock';
 import { PHASES } from '@/domain/texts';
 
+// Só as entradas das server functions, para ficarem fora do navegador: a busca das rotas, que vai no pacote de toda
+// tela, mora em `search.ts`.
+
 // Id que não é texto ou passa do limite vira '' e dá "não encontrado" como qualquer outro id sem texto, em vez de um
 // erro de validação.
 export const studyTextInput = z.strictObject({ id: z.string().max(100).catch('') });
@@ -10,34 +13,6 @@ export const studyTextInput = z.strictObject({ id: z.string().max(100).catch('')
 export const cardSentenceInput = z.strictObject({ sentenceId: z.uuid() });
 export const removeCardsInput = z.strictObject({ sentenceId: z.uuid(), confirmed: z.boolean().default(false) });
 export const cardVariantInput = z.strictObject({ variantId: z.uuid() });
-
-// `?variante=<id>`: qualquer outro valor (vazio, comprido demais, de outro tipo) é ignorado e abre a primeira variante.
-const variantSearch = z.string().min(1).max(100).optional().catch(undefined);
-
-export const detailSearch = z.object({ variante: variantSearch });
-
-// O Praticar guarda só a variante: a posição do áudio não vai para a URL.
-export const practiceSearch = detailSearch;
-
-// `?frase=<número>`: inteiro de 1 em diante, como número ou texto de dígitos. O resto é ignorado (abre a primeira).
-const sentenceSearch = z
-  .union([z.number(), z.string().regex(/^\d{1,9}$/)])
-  .transform((value) => (typeof value === 'number' ? value : Number(value)))
-  .pipe(z.number().int().min(1))
-  .optional()
-  .catch(undefined);
-
-// `?repetir=<N>` ou `?minutos=<X>` do Dominar: número ou texto de dígitos. Se o valor vale (limites e passo) quem decide é o
-// domínio (`repeatModeFromSearch`); aqui lixo de outro tipo vira "sem valor".
-const repeatValue = z
-  .union([z.number(), z.string().regex(/^\d{1,6}$/)])
-  .transform((value) => (typeof value === 'number' ? value : Number(value)))
-  .optional()
-  .catch(undefined);
-
-export const dominateSearch = z.object({ variante: variantSearch, repetir: repeatValue, minutos: repeatValue });
-
-export const unravelSearch = z.object({ variante: variantSearch, frase: sentenceSearch });
 
 // A escuta que o aparelho guarda e envia (spec 1.7, D6). O ID é do aparelho (UUID v7); o horário é o do aparelho, e o
 // servidor confere que não passa de 5 min no futuro. `phase` vem do texto e `userId` da sessão, nunca do cliente. `source`

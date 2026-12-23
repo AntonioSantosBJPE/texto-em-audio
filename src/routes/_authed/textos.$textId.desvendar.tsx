@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { loadStudyText } from '@/features/study/queries';
-import { unravelSearch } from '@/features/study/schemas';
+import { unravelSearch } from '@/features/study/search';
 import { UnravelPage } from '@/features/study/unravel-page';
 import { UnravelError, UnravelSkeleton } from '@/features/study/unravel-states';
 
