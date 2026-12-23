@@ -35,7 +35,8 @@ export function RouteError() {
   return <LoadFailure heading="Não foi possível carregar a página" onRetry={() => void router.invalidate()} />;
 }
 
-// Sem rede, a primeira chamada a falhar é a da sessão: o erro aparece no lugar do app inteiro, sem menu nem margens.
+// Erro da própria casca (a falha da sessão fica dentro dela, no `_authed`): aparece no lugar do app inteiro. Não importa a
+// casca: este pedaço vai no JavaScript de toda rota.
 export function AppError() {
   return (
     <main className="mx-auto max-w-xl px-4 py-10">
