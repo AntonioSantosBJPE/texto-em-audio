@@ -25,7 +25,7 @@ env:
   S3_SECRET_ACCESS_KEY: ci
 
 jobs:
-  # Decide se o e2e é necessário: mudança só de documentação (scripts/docs-only.ts) não precisa dos quatro grupos.
+  # Decide se o e2e é necessário: mudança só de documentação (scripts/docs-only.ts) não precisa dos grupos do e2e.
   # Na dúvida (erro no diff ou na API, SHA ausente, force-push) a saída é `true`: nunca se pula por falha.
   mudancas:
     name: mudancas
@@ -128,7 +128,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends ffmpeg
       - run: pnpm gate:all
 
-  # Quatro máquinas, cada uma com o próprio Postgres, Garage, banco e app: o isolamento vem da máquina.
+  # Seis máquinas, cada uma com o próprio Postgres, Garage, banco e app: o isolamento vem da máquina.
   # Os arquivos são divididos por duração (scripts/e2e-groups.ts); o total de grupos é o tamanho da matriz (`strategy.job-total`), uma fonte só.
   e2e-grupo:
     name: e2e (grupo ${{ matrix.grupo }})
@@ -139,7 +139,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        grupo: [1, 2, 3, 4]
+        grupo: [1, 2, 3, 4, 5, 6]
     services:
       postgres:
         image: postgres:18.7-alpine
@@ -185,7 +185,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # O nome `e2e` é o que a proteção da `main` exige. Passa em dois casos: os quatro grupos terminaram em `success`, ou o job
+  # O nome `e2e` é o que a proteção da `main` exige. Passa em dois casos: os seis grupos terminaram em `success`, ou o job
   # `mudancas` teve sucesso e decidiu pular (só documentação), e então os grupos ficam `skipped`. Todo o resto reprova: `mudancas`
   # falhou, grupo falhou, foi cancelado ou foi pulado sem ser por documentação. `if: always()` impede que este job fique pulado
   # quando um `needs` não roda, e pulado conta como aprovado na proteção.
