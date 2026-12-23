@@ -21,7 +21,7 @@ src/
                         `*.server.ts` (server functions), `schemas.ts` (Zod)
   domain/               regras puras (frases, escutas, ofensiva, FSRS)
   server/               db (schema Drizzle), storage, auth, eventos
-  shared/ui/            só shadcn, gerado pelo CLI
+  shared/ui/            só shadcn, gerado pelo CLI; ajuste nosso é permitido com o motivo registrado (§7)
   shared/components/    peças nossas usadas por mais de uma feature (casca do modo foco, falha e
                         "Tentar de novo", teclado das telas de foco, fase, trilha de frases)
   shared/audio/         motor único do player (tela de estudo e mini-player)
@@ -328,7 +328,9 @@ Cada tipo de estado tem um lugar só.
 - O tempo por etapa fica no `tasks.md` de cada entrega; as metas por porte estão em observação (1.11d).
 - No fechamento: capturas pelo Playwright (1280/390 px, claro/escuro) comparadas
   com o protótipo.
-- Sem meta de cobertura em %. Teste de mutação (Stryker) em `src/domain` no fechamento de cada fase.
+- Sem meta de cobertura em %. Mutação manual, feita pelo verificador nos pontos de maior risco da entrega e em `src/domain` quando ele muda.
+- Peça de `shared/ui` pode ser ajustada quando os tokens, a CSP, a acessibilidade ou o SSR pedem; o motivo fica num comentário na linha
+  mudada ou no commit, para não se perder quando o CLI gerar o arquivo de novo.
 - Toda regra nova do gate vem com a prova de que pega o caso que a motivou.
 
 ### Decisões e lições

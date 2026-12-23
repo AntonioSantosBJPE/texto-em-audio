@@ -197,7 +197,6 @@ function Session({
                   onReveal={() => setRevealedId(sentence.id)}
                   cards={
                     <CardButton
-                      key={sentence.id}
                       inCards={sentence.inCards}
                       busy={cards.pending.has(sentence.id)}
                       failure={cards.failures.get(sentence.id) ?? null}

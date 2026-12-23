@@ -1,7 +1,5 @@
 import { createFileRoute, Outlet, redirect, useLocation, useRouter } from '@tanstack/react-router';
-import { createIsomorphicFn } from '@tanstack/react-start';
-import { getCookie } from '@tanstack/react-start/server';
-import { useEffect } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { getSessionUser } from '@/features/auth/session.server';
 import { configureSessionCheck, confirmSession } from '@/features/auth/session-check';
 import { getPlayableAudios } from '@/features/player/player.server';
@@ -9,12 +7,13 @@ import { PlaylistTracking } from '@/features/playlist/playlist-tracking';
 import { recordStudyListen, recordStudySessionBeat } from '@/features/study/study.server';
 import { configurePlayer, getPlayer } from '@/shared/audio/player';
 import { AppShell } from '@/shared/components/app-shell/app-shell';
+import { AuthedError } from '@/shared/components/app-shell/authed-error';
 import { NAV_ITEMS } from '@/shared/components/app-shell/nav-items';
-import { AppError } from '@/shared/components/load-failure';
+import { RouteError } from '@/shared/components/load-failure';
 import { forgetUser, readConfirmedUser, rememberUser } from '@/shared/lib/confirmed-user';
 import { chunksLoaded, preloadScreens, watchRouteChunks } from '@/shared/lib/route-chunks';
 import { registerSessionCheck } from '@/shared/lib/session-check-request';
-import { parseSidebar, readSidebarCookie } from '@/shared/lib/sidebar';
+import { readCollapsed } from '@/shared/lib/sidebar-state';
 import { configureListenQueue, getListenQueue } from '@/shared/listen/listen';
 import { useDeviceQueue } from '@/shared/listen/queue-singleton';
 import { configureStudyQueue, getStudyQueue } from '@/shared/listen/study-queue';
@@ -32,11 +31,6 @@ configureStudyQueue((item, userId) =>
   }),
 );
 
-// Preferência de interface, não dado do usuário: leitura direta do cookie, sem server function.
-const readCollapsed = createIsomorphicFn()
-  .server(() => parseSidebar(getCookie('sidebar')) === 'collapsed')
-  .client(() => readSidebarCookie(document.cookie) === 'collapsed');
-
 export const Route = createFileRoute('/_authed')({
   beforeLoad: async ({ location, matches }) => {
     // Só a busca mudou na mesma tela (a frase do Desvendar, um filtro): a tela de destino já estava aberta e o usuário já foi
@@ -47,11 +41,20 @@ export const Route = createFileRoute('/_authed')({
     if (known !== null && (sameScreen || chunksLoaded(matches.map((match) => match.routeId)))) {
       // A troca de tela não espera: a conferência roda ao lado e leva ao login ou recarrega se for o caso.
       if (!sameScreen) void confirmSession();
-      return { user: known, sidebarCollapsed: readCollapsed() };
+      return { user: known, sidebarCollapsed: readCollapsed(), sessionFailed: false };
     }
     // Sem usuário confirmado, ou com um pedaço da tela de destino por carregar, a conferência vem antes: com a rede ou o
-    // servidor fora ela falha primeiro e a pessoa vê a falha do app, em vez de o roteador recarregar a página.
-    const user = await getSessionUser();
+    // servidor fora ela falha primeiro e a pessoa vê a falha, em vez de o roteador recarregar a página.
+    let user: Awaited<ReturnType<typeof getSessionUser>>;
+    try {
+      user = await getSessionUser();
+    } catch (error) {
+      // Rede ou servidor (sem sessão não lança). Sem usuário confirmado (todo o SSR cai aqui), lança: nenhum loader de tela
+      // roda, nada da conta vai ao HTML nem ao cache, e `AuthedError` mostra a falha. Com usuário confirmado não se lança: a
+      // casca desmontaria, e com ela a contagem da escuta e a sessão de estudo do que toca; o layout mostra a falha.
+      if (known === null) throw error;
+      return { user: known, sidebarCollapsed: readCollapsed(), sessionFailed: true };
+    }
     if (!user) {
       // Sessão vencida (a tela não recarrega): o áudio para, e o ponto guardado fica para a mesma conta voltar a ele.
       getPlayer()?.sessionExpired();
@@ -62,16 +65,39 @@ export const Route = createFileRoute('/_authed')({
     // Outra conta entrou em outra aba: a tela se refaz do zero, para nada da anterior ficar na memória.
     if (known !== null && known.id !== user.id) window.location.reload();
     rememberUser(user);
-    return { user, sidebarCollapsed: readCollapsed() };
+    return { user, sidebarCollapsed: readCollapsed(), sessionFailed: false };
   },
   component: AuthedLayout,
-  errorComponent: AppError,
+  errorComponent: AuthedError,
   // Sem isso, carregar o `errorComponent` adiantado tira o `Suspense` da rota e remonta a tela (`route-chunks.ts`).
   wrapInSuspense: true,
 });
 
 function AuthedLayout() {
-  const { user, sidebarCollapsed } = Route.useRouteContext();
+  const { user, sidebarCollapsed, sessionFailed } = Route.useRouteContext();
+  // A margem é para as telas de foco, onde a casca não dá nenhuma.
+  const screen = sessionFailed ? (
+    <div className="mx-auto max-w-xl px-4 py-10">
+      <RouteError />
+    </div>
+  ) : (
+    <Outlet />
+  );
+  return (
+    <SignedInShell user={user} sidebarCollapsed={sidebarCollapsed}>
+      {screen}
+    </SignedInShell>
+  );
+}
+
+type ShellProps = {
+  user: NonNullable<ReturnType<typeof readConfirmedUser>>;
+  sidebarCollapsed: boolean;
+  children: ReactNode;
+};
+
+// A casca com a conta: player, filas do aparelho e conferência da sessão.
+function SignedInShell({ user, sidebarCollapsed, children }: ShellProps) {
   const router = useRouter();
   // No ócio, para a troca pelo menu não precisar esperar a conferência da sessão.
   useEffect(() => {
@@ -124,7 +150,7 @@ function AuthedLayout() {
   }, [user]);
   return (
     <AppShell initialCollapsed={sidebarCollapsed}>
-      <Outlet />
+      {children}
       <PlaylistTracking interactive={onListenScreen} />
     </AppShell>
   );

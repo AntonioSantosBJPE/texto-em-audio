@@ -12,7 +12,6 @@ function summaryText({ total, inCards, waiting }: CardsSummary): string {
   return total === 1 ? 'a única frase' : `todas as ${sentences}`;
 }
 
-// A linha "Cards" do Detalhe, da variante aberta.
 export function CardsRow({
   summary,
   busy,
@@ -52,7 +51,7 @@ export function CardsRow({
           <h2 id={headingId} className="m-0 text-[14.5px] font-semibold">
             Cards
           </h2>
-          <p role="status" className="m-0 text-[12.5px] text-muted-foreground">
+          <p aria-live="polite" className="m-0 text-[12.5px] text-muted-foreground">
             {summaryText(summary)}
           </p>
         </div>

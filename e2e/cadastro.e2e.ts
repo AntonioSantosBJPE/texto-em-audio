@@ -649,6 +649,35 @@ test.describe('1.11c: o código do editor', () => {
     expect(await isSamePage(page)).toBe(true);
   });
 
+  // 1.11e: enquanto o código não chega, o formato da tela sob o cabeçalho de verdade, que não se mexe na troca.
+  test('demorando na troca de tela: esqueleto sob o cabeçalho, e o editor no lugar dele', async ({ page }) => {
+    await login(page);
+    await openFromMenu(page, 'Textos');
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(EDITOR_CHUNK, async (route) => {
+      await gate;
+      await route.continue();
+    });
+    await page.getByRole('main').getByRole('link', { name: /Novo/ }).first().click();
+    const skeleton = page.getByRole('status', { name: 'Carregando' });
+    await expect(skeleton).toBeVisible();
+    const title = page.getByRole('heading', { name: 'Novo texto', level: 1 });
+    // A largura do título muda (o cabeçalho do editor é flex, para o número do texto); o lugar e a altura não.
+    const place = async () => {
+      const box = await title.boundingBox();
+      return box && { x: box.x, y: box.y, height: box.height };
+    };
+    const before = await place();
+
+    release();
+    await expect(page.getByRole('textbox', { name: 'Título' })).toBeVisible();
+    await expect(skeleton).toHaveCount(0);
+    expect(await place()).toEqual(before);
+  });
+
   // Segura o código do editor: a página carrega com o HTML do servidor e só hidrata depois do `release`.
   async function loadUnhydrated(page: Page, url: string) {
     let release: () => void = () => undefined;

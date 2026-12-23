@@ -82,7 +82,6 @@ export type StudySentence = {
   note: string;
   startMs: number | null;
   endMs: number | null;
-  // A frase tem card do usuário (spec 2.1a).
   inCards: boolean;
 };
 
