@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import { useId, useMemo, useState } from 'react';
+import { cardsSummary } from '@/domain/cards';
 import {
   resolveVariantIndex,
   type StudyText,
@@ -16,6 +17,7 @@ import { cameFromList, entriesToList, originState } from '@/shared/lib/history-s
 import { LANGUAGE_LABELS } from '@/shared/lib/language-labels';
 import { listenSplit } from '@/shared/lib/phases';
 import { useListenCount } from '@/shared/listen/use-listen-queue';
+import { CardsRow } from './cards-row';
 import {
   BackLink,
   DetailHeader,
@@ -33,6 +35,7 @@ import { PhaseHistory } from './phase-history';
 import { PlayFailure } from './play-failure';
 import { studyTextQueryOptions } from './queries';
 import { useCanonicalSearch } from './use-canonical-search';
+import { useCards } from './use-cards';
 import { usePhaseChange } from './use-phase-change';
 import { useRefreshStudyOnDelivery } from './use-refresh-study-on-delivery';
 
@@ -72,6 +75,7 @@ function StudyDetail({ text, variante }: { text: StudyText; variante: string | u
   const changeLinkId = useId();
   const { notice, show } = useNotice();
   const changePhase = usePhaseChange(text.id);
+  const cards = useCards(text.id);
   const player = usePlayerState();
   // Uma escuta entregue enquanto o Detalhe está aberto (a fila reenvia em segundo plano): o total do servidor sobe.
   useRefreshStudyOnDelivery(text.id);
@@ -182,6 +186,15 @@ function StudyDetail({ text, variante }: { text: StudyText; variante: string | u
               sentenceCount={variant.sentences.length}
               audioDurationMs={variant.audioDurationMs}
               listens={{ total: listenTotal, split: listenSplit(text.listens) }}
+            />
+          )}
+          {variant !== undefined && variant.sentences.length > 0 && (
+            <CardsRow
+              key={variant.id}
+              summary={cardsSummary(variant)}
+              busy={cards.pending.has(variant.id)}
+              failed={cards.failures.has(variant.id)}
+              onAddAll={() => void cards.addAll(variant.id)}
             />
           )}
           {text.notes.trim() !== '' && <NotesCard notes={text.notes} />}

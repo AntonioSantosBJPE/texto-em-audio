@@ -13,6 +13,7 @@ import {
 import { FocusFrame } from '@/shared/components/focus/focus-frame';
 import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { useStableCallback } from '@/shared/lib/use-stable-callback';
+import { CardButton } from './card-button';
 import { DetailNotFound } from './detail-states';
 import { PlayFailure } from './play-failure';
 import { studyTextQueryOptions } from './queries';
@@ -28,6 +29,7 @@ import {
 } from './unravel-parts';
 import { SentencePanel } from './unravel-sentence';
 import { useCanonicalSearch } from './use-canonical-search';
+import { useCards } from './use-cards';
 import { useScreenAudio, useSentenceAudio } from './use-sentence-audio';
 import { useStudyTime } from './use-study-time';
 
@@ -55,6 +57,7 @@ function Session({
   const endHeading = useRef<HTMLHeadingElement>(null);
   const focusAfter = useRef<FocusTarget | null>(null);
   const audio = useSentenceAudio(variant, sentence);
+  const cards = useCards(text.id);
   useStudyTime({ textId: text.id, variantId: variant.id, mode: 'unravel' });
   const items = useMemo(
     () => variant.sentences.map((item) => ({ id: item.id, original: item.original })),
@@ -190,6 +193,16 @@ function Session({
                   revealed={revealedId === sentence.id}
                   onToggleReveal={toggleReveal}
                   onReveal={() => setRevealedId(sentence.id)}
+                  cards={
+                    <CardButton
+                      key={sentence.id}
+                      inCards={sentence.inCards}
+                      busy={cards.pending.has(sentence.id)}
+                      failure={cards.failures.get(sentence.id) ?? null}
+                      onAdd={() => void cards.add(sentence.id)}
+                      onRemove={() => void cards.remove(sentence.id)}
+                    />
+                  }
                 />
                 <StepButtons isFirst={index === 0} isLast={index === total - 1} onPrevious={previous} onNext={next} />
                 <KeysHint />

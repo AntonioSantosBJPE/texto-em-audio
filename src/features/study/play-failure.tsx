@@ -1,5 +1,5 @@
 import { RetryButton } from '@/shared/components/retry-button';
-import { cn } from '@/shared/lib/utils';
+import { RetryNotice } from './retry-notice';
 
 // Falhou ao tocar a frase (ou o áudio foi apagado): o aviso aparece e o resto da tela continua.
 export function PlayFailure({
@@ -12,13 +12,7 @@ export function PlayFailure({
   className?: string;
 }) {
   return (
-    <div
-      role="alert"
-      className={cn(
-        'mb-2 flex flex-wrap items-center justify-between gap-2.5 rounded-[10px] border border-destructive/45 px-3 py-[9px] text-[13.5px]',
-        className,
-      )}
-    >
+    <RetryNotice role="alert" className={className}>
       {missing ? (
         <span>
           <b>Este áudio não existe mais.</b> Envie outro na edição do texto.
@@ -29,6 +23,6 @@ export function PlayFailure({
           <RetryButton className="max-desk:min-h-11" onClick={onRetry} />
         </>
       )}
-    </div>
+    </RetryNotice>
   );
 }
