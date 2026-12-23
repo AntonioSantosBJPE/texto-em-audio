@@ -12,6 +12,7 @@ import {
 import type { Phase } from '@/domain/texts';
 import { getPlayer } from '@/shared/audio/player';
 import { usePlayerState } from '@/shared/audio/use-player';
+import { BackToTexts } from '@/shared/components/back-to-texts';
 import { NoticeRegion, useNotice } from '@/shared/components/notice-region';
 import { cameFromList, entriesToList, originState } from '@/shared/lib/history-state';
 import { LANGUAGE_LABELS } from '@/shared/lib/language-labels';
@@ -19,7 +20,6 @@ import { listenSplit } from '@/shared/lib/phases';
 import { useListenCount } from '@/shared/listen/use-listen-queue';
 import { CardsRow } from './cards-row';
 import {
-  BackLink,
   DetailHeader,
   NotesCard,
   SentenceList,
@@ -154,7 +154,7 @@ function StudyDetail({ text, variante }: { text: StudyText; variante: string | u
     <>
       <div className="grid gap-x-8 desk:grid-cols-[minmax(0,1fr)_330px] desk:grid-rows-[auto_auto_1fr] desk:items-start">
         <div className="desk:col-start-1">
-          <DetailHeader text={text} languages={languages} variante={canonical} back={<BackLink onClick={back} />} />
+          <DetailHeader text={text} languages={languages} variante={canonical} back={<BackToTexts onClick={back} />} />
         </div>
         {text.variants.length > 1 && variant !== undefined && (
           <div className="desk:col-start-1">

@@ -65,4 +65,4 @@ Decisões só com o dono. O porquê do fluxo está em `arquitetura.md` §7.
 - Commits em Conventional Commits, em português, com `Co-Authored-By` do modelo que escreveu.
 - Contradição na `arquitetura.md` ou `ideia.md`: não resolva; leve ao dono.
 - Fechamento: `pnpm gate:all` e, no e2e, só os arquivos das áreas mexidas, uma vez por lote (`pnpm e2e:lanes <arquivo> <arquivo>`, ver `.claude/rules/testing.md`; a suíte inteira roda no CI do PR); capturas 1280/390 px claro/escuro comparadas com o protótipo
-  quando houver tela; mutação em `src/domain` no fechamento de cada fase.
+  quando houver tela; mutação manual em `src/domain` quando ele muda.

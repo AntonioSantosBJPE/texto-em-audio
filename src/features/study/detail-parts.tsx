@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { ChevronDown, ChevronLeft, ExternalLink, Pencil, Play, Volume2 } from 'lucide-react';
+import { ChevronDown, ExternalLink, Pencil, Play, Volume2 } from 'lucide-react';
 import { type ReactNode, useId, useState } from 'react';
 import type { IncompleteReason } from '@/domain/text-list';
 import { MarkdownNotes } from '@/shared/components/markdown-notes';
@@ -154,19 +154,6 @@ export function DetailHeader({
         </ul>
       )}
     </header>
-  );
-}
-
-export function BackLink({ onClick }: { onClick: (event: React.MouseEvent<HTMLAnchorElement>) => void }) {
-  return (
-    <Link
-      to="/textos"
-      onClick={onClick}
-      className="-ml-1 flex w-fit items-center gap-1 rounded-md px-1 text-[13px] font-semibold text-muted-foreground hover:text-foreground max-desk:min-h-11"
-    >
-      <ChevronLeft aria-hidden className="size-4" />
-      Textos
-    </Link>
   );
 }
 

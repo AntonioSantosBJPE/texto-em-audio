@@ -18,7 +18,7 @@ O porquê está em `arquitetura.md` §1 (Testes) e §7 (Verificação).
 - Teste lento é defeito: o gate tem 60 s no total. Conserte o teste, não o orçamento.
 - Não faça mock do que é nosso no banco; use o Postgres de teste. Mock só nas bordas (relógio, rede, storage).
 - Sem `@testing-library/jest-dom`: asserções com Testing Library e `expect` puro.
-- Sem meta de cobertura em %. Mutação (Stryker) em `src/domain` no fechamento de cada fase.
+- Sem meta de cobertura em %. Mutação manual nos pontos de maior risco e em `src/domain` quando ele muda.
 - Não pule (`skip`, `only`) nem afrouxe asserção para o gate passar.
 - Teste de corrida (clique duplo, resposta atrasada, duas abas, trava) deixa a primeira chamada pendente até a
   segunda acontecer. Confirme por mutação: tire a proteção, veja o teste cair, desfaça. O relatório diz qual foi.

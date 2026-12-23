@@ -22,9 +22,12 @@ test.afterEach(async () => {
   await resetTexts();
 });
 
-for (const [name, cut] of [
-  ['a rede fora', networkOff],
-  ['o servidor fora', serverOff],
+const networkOn = (_page: Page, context: BrowserContext) => context.setOffline(false);
+const serverOn = (page: Page) => page.unroute('**/*');
+
+for (const [name, cut, restore] of [
+  ['a rede fora', networkOff, networkOn],
+  ['o servidor fora', serverOff, serverOn],
 ] as const) {
   test.describe(`com ${name}`, () => {
     test('as telas do menu, visitadas ou não, abrem dentro do app', async ({ page, context, consoleGuard }) => {
@@ -62,6 +65,12 @@ for (const [name, cut] of [
       await expect(menuLink(page, 'Textos')).toBeVisible();
       await page.waitForLoadState('networkidle');
       expect(await isSamePage(page)).toBe(true);
+
+      // Com a rede de volta, "Tentar de novo" abre o editor no lugar do erro, sem recarregar.
+      await restore(page, context);
+      await page.getByRole('button', { name: 'Tentar de novo' }).click();
+      await expect(page.getByRole('textbox', { name: 'Título' })).toBeVisible();
+      expect(await isSamePage(page)).toBe(true);
     });
 
     test('uma tela nunca visitada fora do menu mostra a falha, sem recarregar', async ({
@@ -78,7 +87,16 @@ for (const [name, cut] of [
       await cut(page, context);
       await page.getByRole('link', { name: /Sem rede/ }).click();
       await expect(page.getByRole('alert')).toContainText('Não foi possível carregar a página');
+      // A falha é da tela: o menu continua.
+      await expect(menuLink(page, 'Textos')).toBeVisible();
       expect(await isSamePage(page)).toBe(true);
+
+      // De volta, "Tentar de novo" abre a tela sem recarregar: recarregar pararia o que estivesse tocando.
+      await context.setOffline(false);
+      await page.unrouteAll();
+      await page.getByRole('button', { name: 'Tentar de novo' }).click();
+      await expect(page.getByRole('heading', { name: 'Sem rede', level: 1 })).toBeVisible();
+      expect(await isSamePage(page), 'recarregou ao tentar de novo').toBe(true);
     });
   });
 }

@@ -20,13 +20,24 @@ export async function resetTexts() {
   await client.connect();
   try {
     const owner = `(select id from "user" where email = '${E2E_USER.email}')`;
+    // Numa transação que segura as gravações da conta: uma escuta que o app envie no meio violaria a FK ao apagar o texto.
+    // Primeiro a mesma trava do `lockUser` do servidor, na mesma ordem dele (trava, depois linha do usuário), para não haver
+    // impasse com um Salvar em curso; a linha travada segura o que não usa a trava (todo insert com FK para o usuário).
+    await client.query('begin');
+    await client.query(
+      `select pg_advisory_xact_lock(hashtextextended('text-save:' || id, 0)) from "user" where email = $1`,
+      [E2E_USER.email],
+    );
+    await client.query('select 1 from "user" where email = $1 for update', [E2E_USER.email]);
     // Texto com escuta não se apaga (FK); o e2e começa limpo, escutas incluídas.
     await client.query(`delete from listen where user_id = ${owner}`);
     await client.query(`delete from phase_change where user_id = ${owner}`);
     await client.query(`delete from study_session where user_id = ${owner}`);
     await client.query(`delete from text where user_id = ${owner}`);
     await client.query(`delete from tag where user_id = ${owner}`);
+    await client.query('commit');
   } finally {
+    // Falhou antes do `commit`: fechar a conexão desfaz a transação.
     await client.end();
   }
 }
