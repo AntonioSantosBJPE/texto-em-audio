@@ -189,4 +189,40 @@ describe.each(kinds)('aparelho sem espaço: $name', ({ prefix, create, item }) =
     expect([...remote.sent].sort()).toEqual([theirs, mine, later].sort());
     expect(stored()).toEqual([]);
   });
+
+  it('duas contas: o que ficou só na memória não passa de uma para a outra', async () => {
+    const { disk, remote, open, put } = setup();
+    remote.state.online = false;
+    disk.state.full = true;
+    const queue = open();
+    const ids = () => queue.items().map((entry: { id: string }) => entry.id);
+    const mine = put(queue);
+    await queue.flush();
+    queue.signIn(newId());
+    expect(ids()).toEqual([]);
+    const theirs = put(queue);
+    await queue.flush();
+    expect(ids()).toEqual([theirs]);
+    queue.signIn(user);
+    expect(ids()).toEqual([mine]);
+  });
+
+  it('duas abas: a memória de uma não ressuscita o que a outra entregou', async () => {
+    const { disk, remote, open, stored, put } = setup();
+    remote.state.online = false;
+    const here = open();
+    const saved = put(here);
+    await here.flush();
+    disk.state.full = true;
+    const unsaved = put(here);
+    await here.flush();
+    disk.state.full = false;
+    remote.state.online = true;
+    // A outra aba só conhece o guardado: entrega e tira.
+    await open().flush();
+    expect(stored()).toEqual([]);
+    await here.flush();
+    expect(remote.sent).toEqual([saved, unsaved]);
+    expect(here.items()).toEqual([]);
+  });
 });
