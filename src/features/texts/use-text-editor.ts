@@ -30,12 +30,16 @@ import {
 import { textKeys, textQueryOptions } from './queries';
 import { saveText } from './texts.server';
 
+type CardsAtRisk = { sentenceIds: string[]; retry: SaveOptions & { revision: number } };
+
 type Meta = {
   dirty: boolean;
   saving: boolean;
   failed: boolean;
   // Outra aba salvou antes: a revisão do servidor, enquanto o aviso está aberto.
   conflict: number | null;
+  // O servidor não gravou porque frases que saíram do texto têm card: o que repetir se a pessoa confirmar.
+  cardsAtRisk: CardsAtRisk | null;
   // Outra aba apagou o texto: o conteúdo fica na tela, mas não há mais onde salvar.
   deleted: boolean;
   // Já houve um Salvar (ou o texto veio do servidor): o rodapé diz "Salvo" em vez de "Nada salvo ainda".
@@ -51,6 +55,8 @@ type Action =
   | { type: 'failed' }
   | { type: 'conflict'; revision: number }
   | { type: 'deleted' }
+  | ({ type: 'cardsAtRisk' } & CardsAtRisk)
+  | { type: 'cardsDismissed' }
   | { type: 'loaded'; revision: number; number: number };
 
 function reducer(state: Meta, action: Action): Meta {
@@ -59,7 +65,7 @@ function reducer(state: Meta, action: Action): Meta {
       // Digitar não redesenha a tela quando ela já está "Mudanças não salvas".
       return state.dirty && !state.failed ? state : { ...state, dirty: true, failed: false };
     case 'saveStart':
-      return { ...state, saving: true, failed: false, conflict: null };
+      return { ...state, saving: true, failed: false, conflict: null, cardsAtRisk: null };
     case 'saved':
       return {
         ...state,
@@ -76,10 +82,21 @@ function reducer(state: Meta, action: Action): Meta {
     case 'conflict':
       return { ...state, saving: false, failed: false, dirty: true, conflict: action.revision };
     case 'deleted':
-      return { ...state, saving: false, failed: false, dirty: true, conflict: null, deleted: true };
+      return { ...state, saving: false, failed: false, dirty: true, conflict: null, deleted: true, cardsAtRisk: null };
+    case 'cardsAtRisk':
+      return {
+        ...state,
+        saving: false,
+        failed: false,
+        dirty: true,
+        cardsAtRisk: { sentenceIds: action.sentenceIds, retry: action.retry },
+      };
+    case 'cardsDismissed':
+      return { ...state, cardsAtRisk: null };
     case 'loaded':
       return {
         ...state,
+        cardsAtRisk: null,
         saving: false,
         failed: false,
         conflict: null,
@@ -132,7 +149,8 @@ function mergeTags(known: readonly string[], used: readonly string[]): string[] 
   return [...new Set([...known, ...used])].sort((a, b) => a.localeCompare(b));
 }
 
-export type SaveOptions = { next?: Step; finish?: boolean };
+// `then` roda quando o texto é gravado, também na repetição depois do aviso de cards.
+export type SaveOptions = { next?: Step; finish?: boolean; then?: () => void };
 
 // O que o Salvar diz a quem o pediu: para onde "Próximo" leva, se era "Concluir" e se nada mudou na tela durante a espera.
 export type SavedOptions = { next: Step | null; finish: boolean; clean: boolean };
@@ -165,6 +183,7 @@ export function useTextEditor({ source, onSaved, step, onStepChange, initialVari
     saving: false,
     failed: false,
     conflict: null,
+    cardsAtRisk: null,
     deleted: false,
     hasSaved: source.kind === 'edit',
     revision: source.kind === 'edit' ? source.text.revision : 0,
@@ -343,7 +362,9 @@ export function useTextEditor({ source, onSaved, step, onStepChange, initialVari
   }
 
   // Devolve o texto gravado, ou `null` quando nada foi gravado (erro, conflito, apagado ou envio em andamento).
-  async function save(options: SaveOptions & { revision?: number } = {}): Promise<TextDocument | null> {
+  async function save(
+    options: SaveOptions & { revision?: number; cardsAcknowledged?: string[] } = {},
+  ): Promise<TextDocument | null> {
     const revision = options.revision ?? meta.revision;
     if (inFlight.current) return null;
     applySentenceDraft();
@@ -363,7 +384,14 @@ export function useTextEditor({ source, onSaved, step, onStepChange, initialVari
     const startEdits = edits.current;
     dispatch({ type: 'saveStart' });
     try {
-      const response = await saveText({ data: result.input });
+      const { cardsAcknowledged, ...retry } = options;
+      const response = await saveText({
+        data: cardsAcknowledged === undefined ? result.input : { ...result.input, cardsAcknowledged },
+      });
+      if (response.status === 'cards-at-risk') {
+        dispatch({ type: 'cardsAtRisk', sentenceIds: response.sentenceIds, retry: { ...retry, revision } });
+        return null;
+      }
       if (response.status === 'conflict') {
         dispatch({ type: 'conflict', revision: response.currentRevision });
         return null;
@@ -397,6 +425,7 @@ export function useTextEditor({ source, onSaved, step, onStepChange, initialVari
       setSavedTranslationLanguage(response.text.translationLanguage);
       cacheSaved(response.text);
       onSavedRef.current?.(response.text, { next: options.next ?? null, finish: options.finish === true, clean });
+      options.then?.();
       return response.text;
     } catch {
       dispatch({ type: 'failed' });
@@ -427,6 +456,18 @@ export function useTextEditor({ source, onSaved, step, onStepChange, initialVari
   // "Salvar a minha": reenvia o que está na tela sobre a revisão que o servidor tem agora.
   function saveMine() {
     if (meta.conflict !== null) void save({ revision: meta.conflict });
+  }
+
+  // "Salvar" no aviso de cards: repete o mesmo envio, agora dizendo quais cards a pessoa aceitou perder.
+  function confirmCards() {
+    if (meta.cardsAtRisk === null) return;
+    const { sentenceIds, retry } = meta.cardsAtRisk;
+    void save({ ...retry, cardsAcknowledged: sentenceIds });
+  }
+
+  // "Voltar ao texto": nada foi gravado e o documento continua sujo.
+  function dismissCards() {
+    dispatch({ type: 'cardsDismissed' });
   }
 
   // Troca o que está na tela pelo texto do servidor.
@@ -532,6 +573,8 @@ export function useTextEditor({ source, onSaved, step, onStepChange, initialVari
     discardSentenceDraft,
     save,
     saveMine,
+    confirmCards,
+    dismissCards,
     loadSaved,
     audioReplaced,
     dismissTimingsNotice,

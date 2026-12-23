@@ -16,6 +16,7 @@ import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
 import { textAudiosQueryOptions } from './audio-queries';
 import { AudioStep, isUploading } from './audio-step';
+import { CardsDialog } from './cards-dialog';
 import { type EditorSource, needsDivision, type Step } from './editor-model';
 import { FieldError, FieldLabel, STATUS_DOT, TOUCH } from './form-parts';
 import { MARK_ENTER_ID } from './marking-block';
@@ -312,10 +313,20 @@ export function TextEditor({
           status={status}
           saveDisabled={meta.saving || meta.deleted}
           banners={banners}
-          onSave={async () => (await editor.save()) !== null}
+          onSave={async (then) => (await editor.save(then === undefined ? {} : { then })) !== null}
           onExit={() => onMarkingChange?.(false)}
         />
       )}
+      {/* Fora do passo escondido: o aviso também vale para o Salvar da tela de marcar. */}
+      <CardsDialog
+        count={meta.cardsAtRisk?.sentenceIds.length ?? null}
+        onDismiss={editor.dismissCards}
+        onConfirm={() => {
+          // O botão Salvar fica desligado durante o envio: o foco volta a ele quando terminar.
+          restoreFocusTo.current = 'text-save';
+          editor.confirmCards();
+        }}
+      />
       <div hidden={hideStep} className={hideStep ? undefined : 'contents'}>
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
