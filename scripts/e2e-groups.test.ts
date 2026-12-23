@@ -20,13 +20,13 @@ describe('splitGroups', () => {
     expect(groups.flat().sort()).toEqual([...FIXED_FILES].sort());
   });
 
-  it.each([1, 2, 3, 4, 5])('com %i grupos e os arquivos reais, cada um entra uma vez só', (total) => {
+  it.each([1, 2, 3, 4, 5, 6])('com %i grupos e os arquivos reais, cada um entra uma vez só', (total) => {
     expect(splitGroups(files, durations, total).flat().sort()).toEqual([...files].sort());
   });
 
-  it('nenhum grupo fica vazio com 4 grupos', () => {
-    for (const group of splitGroups(FIXED_FILES, FIXED, 4)) expect(group.length).toBeGreaterThan(0);
-    for (const group of splitGroups(files, durations, Math.min(4, files.length)))
+  it('nenhum grupo fica vazio com 6 grupos', () => {
+    for (const group of splitGroups(FIXED_FILES, FIXED, 6)) expect(group.length).toBeGreaterThan(0);
+    for (const group of splitGroups(files, durations, Math.min(6, files.length)))
       expect(group.length).toBeGreaterThan(0);
   });
 
@@ -131,9 +131,12 @@ describe('linha de comando', () => {
   const cli = (args: string[], env: Record<string, string> = {}) =>
     spawnSync('node', ['scripts/e2e-groups.ts', ...args], { encoding: 'utf8', env: { ...process.env, ...env } });
 
-  it('os quatro grupos juntos têm um padrão por arquivo', () => {
-    const lines = [1, 2, 3, 4].flatMap((group) =>
-      cli([String(group), '4'])
+  // O total de grupos do CI (a matriz de .github/workflows/ci.yml).
+  const GROUPS = [1, 2, 3, 4, 5, 6];
+
+  it('os seis grupos juntos têm um padrão por arquivo', () => {
+    const lines = GROUPS.flatMap((group) =>
+      cli([String(group), '6'])
         .stdout.trim()
         .split('\n'),
     );
@@ -141,19 +144,19 @@ describe('linha de comando', () => {
   });
 
   it('grupo fora do intervalo falha, sem imprimir nada que rode a suíte inteira', () => {
-    const result = cli(['5', '4']);
+    const result = cli(['7', '6']);
     expect(result.status).not.toBe(0);
     expect(result.stdout).toBe('');
   });
 
   it('com semente, embaralha e deixa o 0-seed de fora', () => {
-    const plain = [1, 2, 3, 4].map((group) =>
-      cli([String(group), '4'])
+    const plain = GROUPS.map((group) =>
+      cli([String(group), '6'])
         .stdout.trim()
         .split('\n'),
     );
-    const seeded = [1, 2, 3, 4].map((group) =>
-      cli([String(group), '4'], { E2E_SHUFFLE_SEED: '7' })
+    const seeded = GROUPS.map((group) =>
+      cli([String(group), '6'], { E2E_SHUFFLE_SEED: '7' })
         .stdout.trim()
         .split('\n'),
     );

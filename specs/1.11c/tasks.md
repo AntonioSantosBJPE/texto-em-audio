@@ -19,6 +19,9 @@ sobre trabalho não commitado. Cópia do repositório nunca leva `node_modules`.
   · feito quando: C-06 a C-09 · prova: testes de tela, e2e e captura
 - [ ] **T05** Limpeza: URL canônica, `ScreenAudio`, exports sem uso, esperas fixas.
   · feito quando: C-10 · prova: gate e e2e tocados
+- [ ] **T05b** Carga direta do editor: o que se digita antes de a página hidratar aparece no campo, mas não entra no formulário, e o
+  Salvar o apaga. Já acontecia; o editor tardio alargou a janela. Ler o DOM ao montar, como no login.
+  · feito quando: o digitado antes da hidratação é salvo · prova: e2e com o código atrasado, e mutação
 - [ ] **T06** Verificação: `verifier` (Sonnet) e `conformance` (Haiku); percurso no navegador; correções.
   · feito quando: sem achado que bloqueia · prova: relatórios
 
@@ -33,12 +36,22 @@ sobre trabalho não commitado. Cópia do repositório nunca leva `node_modules`.
 - 22/12/2026: T00 ao implementador (Sonnet); design revisado e aprovado com condições.
 - 22/12/2026: lote 1 (T01, T02) ao implementador (Sonnet).
 - 22/12/2026: lote 1 concluído (`546233b`, `97fe8b7`, `533bf4a`), `gate:all` verde. **Pausa a pedido do dono.**
+- 23/12/2026, 09:36: retomada no fluxo da 1.11d. Lote 2 (T03, T04) e lote 3 (T05, T05b) ao implementador (Sonnet), nessa ordem.
+- Verificação: **completa** para T01, T02 e T05b (código tardio, rede fora e texto digitado); **leve** para T03, T04 e o resto da T05.
 
-## Na retomada
+## A conferir na T06
 
-- Lote 2: T03, T04, T05. Depois T06, PR e CI (a suíte inteira de e2e ainda não rodou com o agrupamento novo).
-- Entra no lote 2: na carga direta do editor, o que se digita antes de a página hidratar aparece no campo mas não entra no
-  formulário, e o Salvar o apaga. Já acontecia; o editor tardio alarga a janela. Ler o DOM ao montar, como no login.
-- A conferir na T06: "Novo texto" e "Editar" (cerca de 300 KB) não têm teto no script; na troca de tela, a anterior fica à
-  vista enquanto o editor baixa, sem esqueleto (C-03).
-- O dono pediu a 1.11d (desempenho na entrega) antes do deploy. Sugestão, a confirmar: fazê-la antes do lote 2.
+- "Novo texto" e "Editar" (cerca de 300 KB) não têm teto no script.
+- Na troca de tela, a anterior fica à vista enquanto o editor baixa, sem esqueleto (C-03).
+
+## Tempo
+
+| Etapa | Quando | Minutos |
+|---|---|---|
+| Spec e tarefas | 22/12, 16:30 | 1 |
+| T00 (design) | 22/12, 16:31 | 21 |
+| Lote 1 (T01, T02), fluxo antigo | 22/12, 16:53 | 21 |
+| Lote 2 | 23/12 | |
+| Lote 3 | 23/12 | |
+| Verificação e correções | 23/12 | |
+| CI | 23/12 | |

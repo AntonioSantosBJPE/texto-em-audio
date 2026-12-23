@@ -3,7 +3,17 @@ import { parseEnv } from 'node:util';
 
 export const E2E_PORT = Number(process.env.E2E_PORT ?? 45173);
 export const E2E_ORIGIN = `http://localhost:${E2E_PORT}`;
-export const E2E_DB_NAME = 'app_e2e';
+
+// Fila do `pnpm e2e:lanes`: cada uma tem banco, bucket e chave próprios. Sem E2E_LANE, os nomes de sempre.
+// O valor entra em nome de banco (SQL sem parâmetro), por isso só um dígito de 1 a 4.
+export function parseLane(value: string | undefined): string {
+  if (value === undefined) return '';
+  if (!/^[1-4]$/.test(value)) throw new Error(`E2E_LANE inválido (${JSON.stringify(value)}): use um dígito de 1 a 4.`);
+  return value;
+}
+
+export const E2E_LANE = parseLane(process.env.E2E_LANE);
+export const E2E_DB_NAME = `app_e2e${E2E_LANE}`;
 
 // A conta do seed no e2e: frases de teste, nada que pareça segredo.
 export const E2E_USER = { email: 'e2e@exemplo.com', password: 'frase de teste do e2e' } as const;

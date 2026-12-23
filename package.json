@@ -18,6 +18,7 @@
     "format": "biome check --write",
     "captures": "node --import ./scripts/register-resolver.mjs scripts/captures.ts",
     "e2e": "playwright test",
+    "e2e:lanes": "node --import ./scripts/register-resolver.mjs scripts/e2e-lanes.ts",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:dom": "vitest run --project dom",

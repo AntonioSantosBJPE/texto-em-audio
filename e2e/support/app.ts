@@ -1,7 +1,7 @@
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { Client } from 'pg';
-import { E2E_DB_NAME, E2E_ORIGIN, E2E_PORT, E2E_USER, testDatabaseUrl, withDatabase } from './env';
+import { E2E_DB_NAME, E2E_LANE, E2E_ORIGIN, E2E_PORT, E2E_USER, testDatabaseUrl, withDatabase } from './env';
 import { prepareE2eStorage, publishE2eStorage } from './storage';
 
 const READY_TIMEOUT_MS = 30_000;
@@ -85,18 +85,18 @@ export async function startApp(): Promise<() => Promise<void>> {
 
   run('pnpm', ['run', 'db:migrate'], env);
   run('pnpm', ['run', 'db:seed'], env);
-  run('pnpm', ['run', 'build'], env);
+  // Nas filas do `e2e:lanes` o build já foi feito, uma vez, antes: um segundo apagaria o dist das outras.
+  if (E2E_LANE === '') run('pnpm', ['run', 'build'], env);
 
   // Grupo próprio: o kill no fim alcança os filhos do pnpm.
-  const server = spawn(
-    'pnpm',
-    ['exec', 'vite', 'preview', '--port', String(E2E_PORT), '--strictPort', '--host', 'localhost'],
-    {
-      env,
-      detached: true,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    },
-  );
+  const args = ['exec', 'vite', 'preview', '--port', String(E2E_PORT), '--strictPort', '--host', 'localhost'];
+  // O Vite recusa um segundo preview do mesmo projeto; as filas só leem o dist e cada uma tem a sua porta.
+  if (E2E_LANE !== '') args.push('--bypass-lock');
+  const server = spawn('pnpm', args, {
+    env,
+    detached: true,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
   let output = '';
   server.stdout?.on('data', (chunk: Buffer) => {
     output += chunk.toString();

@@ -31,7 +31,9 @@ O porquê está em `arquitetura.md` §1 (Testes) e §7 (Verificação).
 - Nenhum teste depende da duração de uma animação ou transição. Depois de cada ação, afirme o estado esperado (o diálogo
   segue aberto e focado, a cor final); a medição espera as animações terminarem (`animationsSettled`), sem espera fixa.
   Lições da 1.2c e da 1.6: na máquina rápida passou, no CI caiu.
-- E2E na máquina: `pnpm e2e e2e/<arquivo>.e2e.ts` roda só aquele arquivo (o argumento é uma expressão regular sobre o
+- E2E na máquina: `pnpm e2e:lanes <arquivo> <arquivo>` (nome sem `.e2e.ts`) divide os arquivos em até quatro filas ao mesmo tempo, cada
+  uma com banco, bucket e porta próprios. Durante a tarefa, só o arquivo do teste mexido; os da tabela, uma vez no fim do lote.
+  `pnpm e2e e2e/<arquivo>.e2e.ts` roda só aquele arquivo (o argumento é uma expressão regular sobre o
   caminho; terminando em `.e2e.ts` ele casa um arquivo só). Na entrega, rode só os arquivos do que mudou:
 
   | O que mudou | Arquivos de e2e (`e2e/…`) |
@@ -55,7 +57,7 @@ O porquê está em `arquitetura.md` §1 (Testes) e §7 (Verificação).
   | `e2e/support`, `src/server/db` (schema, migrações) ou o que não está na tabela | na dúvida, abra o PR em rascunho: o CI roda tudo |
 
   Um arquivo não pode depender de outro ter rodado antes (a exceção é `0-seed`, que confere o seed antes de qualquer
-  reset e roda primeiro por desenho). A suíte inteira roda no CI do PR, em quatro grupos (`scripts/e2e-groups.ts`);
+  reset e roda primeiro por desenho). A suíte inteira roda no CI do PR, em seis grupos (`scripts/e2e-groups.ts`);
   não a rode na máquina.
 - O CI pula os grupos de e2e quando a mudança é só documentação (`*.md`, `specs/`, `design/`, `captures/`, `.claude/`;
   `scripts/docs-only.ts`): no PR inteiro, ou desde o push anterior se o `e2e` dele passou. Na dúvida, roda. Commit de

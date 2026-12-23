@@ -14,7 +14,7 @@ Porte: <pequeno|médio|grande> · Cumpre: arquitetura.md <seções>
 
 - <Decisão e o motivo curto; cite a seção da arquitetura quando houver.>
 
-## Design técnico (médio e grande)
+## Design técnico (só com decisão de estado, concorrência ou contrato)
 
 Em [design.md](design.md), escrito na T00 e revisado antes da T01.
 
