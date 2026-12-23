@@ -149,6 +149,11 @@ test('só com o teclado: botão do Desvendar, "Adicionar todas" e o diálogo do 
   await page.keyboard.press('Enter');
   await expect(inCards(page)).toBeFocused();
   await expect(inCards(page)).toHaveAttribute('aria-pressed', 'true');
+  // A seta troca de frase e o foco continua no botão, que mostra o estado da frase nova.
+  await page.keyboard.press('ArrowRight');
+  await expect(add(page)).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(inCards(page)).toBeFocused();
 
   await page.goto(detailUrl(id));
   await tabTo(page, addAll(page));

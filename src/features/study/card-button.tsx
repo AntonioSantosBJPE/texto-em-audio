@@ -21,14 +21,12 @@ export function CardButton({
   onRemove: () => void;
 }) {
   const button = useRef<HTMLButtonElement>(null);
-  const failed = useRef(false);
-  // O "Tentar de novo" deu certo e sumiu com o aviso: o foco que era dele vai para o botão.
+  const retryFocused = useRef(false);
+  // O "Tentar de novo" sumiu com o foco nele (deu certo, ou a pessoa passou a uma frase sem falha): o foco vai para o botão.
   useEffect(() => {
-    if (failure !== null) failed.current = true;
-    else if (failed.current) {
-      failed.current = false;
-      if (document.activeElement === document.body) button.current?.focus();
-    }
+    if (failure !== null || !retryFocused.current) return;
+    retryFocused.current = false;
+    if (document.activeElement === document.body) button.current?.focus();
   }, [failure]);
   const toggle = inCards ? onRemove : onAdd;
   const Icon = inCards ? Check : Plus;
@@ -58,6 +56,13 @@ export function CardButton({
             className="max-desk:min-h-11"
             aria-disabled={busy || undefined}
             onClick={busy ? undefined : failure === 'add' ? onAdd : onRemove}
+            onFocus={() => {
+              retryFocused.current = true;
+            }}
+            // Sem destino é o botão saindo da tela; com destino, o foco foi embora por vontade da pessoa.
+            onBlur={(event) => {
+              if (event.relatedTarget !== null) retryFocused.current = false;
+            }}
           />
         </RetryNotice>
       )}

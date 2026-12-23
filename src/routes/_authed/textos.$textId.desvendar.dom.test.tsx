@@ -1129,4 +1129,57 @@ describe('2.1a: botão dos cards', () => {
     expect(await screen.findByText('Não foi possível tirar.')).toBeTruthy();
     expect(inCards().getAttribute('aria-pressed')).toBe('true');
   });
+
+  it('trocar de frase pela seta mantém o foco no botão, e a resposta atrasada vale para a frase dela', async () => {
+    const user = userEvent.setup();
+    let answer!: (value: { status: 'ok' }) => void;
+    server.addCards.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await open();
+    await user.click(add());
+    await user.keyboard('{ArrowRight}');
+    await screen.findByText('Original 2', { selector: 'p' });
+    expect(document.activeElement).toBe(add());
+    expect(add().getAttribute('aria-busy')).toBeNull();
+    server.getStudyText.mockResolvedValue(
+      found(study({ variants: [variant(1, { sentences: [sentence(1, { inCards: true }), sentence(2)] })] })),
+    );
+    await act(async () => answer({ status: 'ok' }));
+    await act(settle);
+    expect(add().getAttribute('aria-pressed')).toBe('false');
+    await user.keyboard('{ArrowLeft}');
+    await screen.findByText('Original 1', { selector: 'p' });
+    expect(document.activeElement).toBe(inCards());
+  });
+
+  it('a falha que chega depois da troca fica na frase dela; com o foco no "Tentar de novo", a troca o leva ao botão', async () => {
+    const user = userEvent.setup();
+    let fail!: (error: Error) => void;
+    server.addCards.mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)));
+    await open();
+    await user.click(add());
+    await user.keyboard('{ArrowRight}');
+    await screen.findByText('Original 2', { selector: 'p' });
+    await act(async () => fail(new Error('rede')));
+    expect(screen.queryByText('Não foi possível adicionar.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Tentar de novo' })).toBeNull();
+    await user.keyboard('{ArrowLeft}');
+    const retry = await screen.findByRole('button', { name: 'Tentar de novo' });
+    act(() => retry.focus());
+    await user.keyboard('{ArrowRight}');
+    await screen.findByText('Original 2', { selector: 'p' });
+    await waitFor(() => expect(document.activeElement).toBe(add()));
+    expect(server.addCards).toHaveBeenCalledTimes(1);
+  });
+
+  it('a falha de outra frase não puxa o foco de quem nunca esteve no aviso', async () => {
+    const user = userEvent.setup();
+    server.addCards.mockRejectedValue(new Error('rede'));
+    await open();
+    await user.click(add());
+    await screen.findByText('Não foi possível adicionar.');
+    act(() => (document.activeElement as HTMLElement).blur());
+    await user.keyboard('{ArrowRight}');
+    await screen.findByText('Original 2', { selector: 'p' });
+    expect(document.activeElement).toBe(document.body);
+  });
 });
