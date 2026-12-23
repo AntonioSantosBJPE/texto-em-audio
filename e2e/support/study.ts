@@ -113,10 +113,6 @@ export async function variantIds(title: string): Promise<string[]> {
   });
 }
 
-export async function removeText(title: string) {
-  await withDb((client, owner) => client.query(`delete from text where id = ${textOf(owner)}`, [title]));
-}
-
 // Envia o áudio de exemplo à variante aberta pelo passo 3 e espera a confirmação.
 export async function uploadAudio(page: Page, textId: string) {
   await page.goto(`/textos/${textId}/editar?passo=3`);

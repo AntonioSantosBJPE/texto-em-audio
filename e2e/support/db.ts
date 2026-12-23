@@ -189,25 +189,6 @@ export async function readStudySessions(): Promise<
   });
 }
 
-// Mudanças de fase já gravadas, da mais velha para a mais nova (a mais recente há `minutesAgo` min), com a fase atual do
-// texto no fim. O estudo de verdade grava pelo Detalhe; aqui o teste quer só o histórico e o "Apagar" travado.
-export async function addPhaseChange(
-  title: string,
-  from: string,
-  to: string,
-  selfAssessment: number | null,
-  minutesAgo = 5,
-) {
-  await withClient(async (client, owner) => {
-    await client.query(
-      `insert into phase_change (id, user_id, text_id, from_phase, to_phase, self_assessment, changed_at, received_at)
-       select gen_random_uuid(), t.user_id, t.id, $2, $3, $4, now() - make_interval(mins => $5), now() - make_interval(mins => $5)
-       from text t where t.title = $1 and t.user_id = ${owner}`,
-      [title, from, to, selfAssessment, minutesAgo],
-    );
-  });
-}
-
 export async function countPhaseChanges(title: string): Promise<number> {
   return withClient(async (client, owner) => {
     const result = await client.query(
@@ -270,14 +251,6 @@ export async function addStudySessionToday(title: string, activeSeconds: number,
        where t.title = $1 and t.user_id = ${owner}`,
       [title, activeSeconds, mode, daysAgo],
     );
-  });
-}
-
-// Os minutos que o servidor soma hoje seriam os da conta; o teste lê só para conferir a montagem.
-export async function countStudySessions(): Promise<number> {
-  return withClient(async (client, owner) => {
-    const result = await client.query(`select count(*)::int as total from study_session where user_id = ${owner}`);
-    return result.rows[0].total;
   });
 }
 

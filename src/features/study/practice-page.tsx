@@ -1,5 +1,4 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
 import { type RefObject, useEffect, useMemo, useRef } from 'react';
 import { firstTimedIndex } from '@/domain/practice';
 import { resolveVariantIndex, type StudyText, type StudyVariant, variantParam } from '@/domain/study';
@@ -14,10 +13,11 @@ import { ListenTopBar, NoAudio, QueueNotice } from './listen-parts';
 import { PlayFailure } from './play-failure';
 import { Dock, PartialNotice, Reading } from './practice-parts';
 import { studyTextQueryOptions } from './queries';
+import { ScreenAudio } from './screen-audio';
 import { NoSentences } from './unravel-parts';
+import { useCanonicalSearch } from './use-canonical-search';
 import { useCurrentSentence, usePractice } from './use-practice';
 import { useRefreshStudyOnDelivery } from './use-refresh-study-on-delivery';
-import { useScreenAudio } from './use-sentence-audio';
 import { useStudyTime } from './use-study-time';
 
 // A rolagem da mão tem a vez: depois dela a tela deixa de seguir a frase por este tempo.
@@ -142,23 +142,17 @@ function Session({
 }
 
 function StudyPractice({ text, variante }: { text: StudyText; variante: string | undefined }) {
-  const navigate = useNavigate();
   const ids = useMemo(() => text.variants.map((variant) => variant.id), [text.variants]);
   const index = resolveVariantIndex(ids, variante);
   const variant = index === null ? undefined : text.variants[index];
   const canonical = variant === undefined ? undefined : variantParam(ids, variant.id);
 
-  // Variante que não existe (ou escrita à toa): a URL passa a dizer o que a tela mostra, sem empilhar.
-  useEffect(() => {
-    if (variante === canonical) return;
-    void navigate({
-      to: '/textos/$textId/praticar',
-      params: { textId: text.id },
-      search: { variante: canonical },
-      replace: true,
-      state: true,
-    });
-  }, [variante, canonical, navigate, text.id]);
+  useCanonicalSearch({
+    to: '/textos/$textId/praticar',
+    textId: text.id,
+    search: { variante },
+    canonical: { variante: canonical },
+  });
 
   if (variant === undefined || variant.sentences.length === 0) {
     return (
@@ -185,13 +179,6 @@ function StudyPractice({ text, variante }: { text: StudyText; variante: string |
     );
   }
   return <Session key={variant.id} text={text} variant={variant} variante={canonical} />;
-}
-
-// Pausa o que tocava ao entrar e para o trecho ao sair. Irmã que vem antes da tela: o efeito dela roda antes de a sessão
-// carregar o áudio do Praticar (o de um pai rodaria depois e cancelaria a carga).
-function ScreenAudio() {
-  useScreenAudio();
-  return null;
 }
 
 export function PracticePage({ textId, variante }: { textId: string; variante: string | undefined }) {

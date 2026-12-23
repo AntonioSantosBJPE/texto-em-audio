@@ -17,7 +17,7 @@ sobre trabalho não commitado. Cópia do repositório nunca leva `node_modules`.
   · feito quando: C-05 · prova: e2e
 - [x] **T04** Foco na fila, nas tags e em Ajustes; mini-player com título longo.
   · feito quando: C-06 a C-09 · prova: testes de tela, e2e e captura
-- [ ] **T05** Limpeza: URL canônica, `ScreenAudio`, exports sem uso, esperas fixas.
+- [x] **T05** Limpeza: URL canônica, `ScreenAudio`, exports sem uso, esperas fixas.
   · feito quando: C-10 · prova: gate e e2e tocados
 - [x] **T05b** Carga direta do editor: o que se digita antes de a página hidratar aparece no campo, mas não entra no formulário, e o
   Salvar o apaga. Já acontecia; o editor tardio alargou a janela. Ler o DOM ao montar, como no login.

@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Page, Request } from '@playwright/test';
 import { login } from './support/auth';
 import { countArchived, countTexts, resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
@@ -285,6 +285,29 @@ async function slowServerFns(page: Page, ms: number) {
   });
 }
 
+// Observa as leituras ao servidor. `settled`: saiu ao menos uma, todas voltaram e a tela teve dois desenhos para usá-las.
+function watchReads(page: Page) {
+  let sent = 0;
+  let pending = 0;
+  const isRead = (request: Request) => request.method() === 'GET' && request.url().includes('/_serverFn/');
+  const done = (request: Request) => {
+    if (isRead(request)) pending -= 1;
+  };
+  page.on('request', (request) => {
+    if (!isRead(request)) return;
+    sent += 1;
+    pending += 1;
+  });
+  page.on('requestfinished', done);
+  page.on('requestfailed', done);
+  return {
+    async settled() {
+      await expect.poll(() => sent > 0 && pending === 0).toBe(true);
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    },
+  };
+}
+
 test.describe('voltar e avançar rápido', () => {
   for (const [gap, delay] of [
     [0, 400],
@@ -301,6 +324,7 @@ test.describe('voltar e avançar rápido', () => {
 
       await slowServerFns(page, delay);
       await page.goBack();
+      // Espera fixa de propósito: o intervalo curto entre voltar e avançar é o caso testado.
       await page.waitForTimeout(gap);
       await page.goForward();
       await expect(page).toHaveURL(EDIT_URL);
@@ -318,13 +342,16 @@ test.describe('voltar e avançar rápido', () => {
 
     await page.getByRole('textbox', { name: 'Título' }).fill('AAA digitado');
     await slowServerFns(page, 400);
+    const reads = watchReads(page);
     await page.goBack();
+    // Espera fixa de propósito: o intervalo curto entre voltar e avançar é o caso testado.
     await page.waitForTimeout(30);
     await page.goForward();
     // O aviso de saída pode surgir pela ida à lista; escolher ficar mantém a tela como está.
     const dialog = page.getByRole('alertdialog', { name: 'Sair sem salvar?' });
     if (await dialog.isVisible()) await dialog.getByRole('button', { name: 'Continuar editando' }).click();
-    await page.waitForTimeout(2000);
+    // As leituras atrasadas já chegaram: se fossem trocar o digitado, teriam trocado.
+    await reads.settled();
     await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue('AAA digitado');
     await expect(page.getByRole('status')).toHaveText('Mudanças não salvas');
     // A tela segue numa versão velha: salvar vira o aviso de outra aba, sem sobrescrever.
