@@ -40,4 +40,5 @@ Opus no lugar do Sonnet só com autorização do dono.
 - Nenhum segredo no repositório (só `.env.example`); gitleaks barra no hook.
 - Regra nova no gate só depois de lição repetida em duas entregas (`specs/LESSONS.md`), com prova.
 - Tela muda primeiro no protótipo e volta para aprovação.
+- Cópia ou worktree do projeto faz a própria instalação (`pnpm install --frozen-lockfile`); nunca ligue nem copie o `node_modules` de outra pasta.
 - Comentário só para o porquê não óbvio.

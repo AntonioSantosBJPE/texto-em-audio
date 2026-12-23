@@ -42,7 +42,7 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 - **Aconteceu:** para medir o pacote de um commit antigo, uma cópia do repositório usou o `node_modules` da branch por
   symlink; o build de lá reinstalou por cima e a branch ficou sem as ferramentas quando a cópia saiu.
 - **Mudar:** worktree temporário faz a própria instalação (`pnpm install --frozen-lockfile`).
-  Segunda ocorrência (a primeira foi na 1.11b): regra a propor ao dono.
+  Segunda ocorrência (a primeira foi na 1.11b): virou regra no `CLAUDE.md` com o ok do dono (2026-12-23).
 
 ### 2026-12-23 · 1.11c · Ler o DOM ao montar adotou o valor que o navegador restaurou
 
