@@ -1,20 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { findNextReview } from './review-next';
 import {
-  applyPending,
   buildReviewQueue,
-  NEW_CARDS_PER_DAY,
   type PendingFact,
-  type PendingReview,
   type QueueCandidate,
-  REVIEWS_PER_DAY,
   type ReviewFact,
   type ReviewLimits,
   scheduledToday,
   withPending,
 } from './review-queue';
 import { NEW_CARD_STATE } from './review-schedule';
-import { dayWindow } from './today';
+import { type DayWindow, dayWindow } from './today';
 
 // Recife é UTC−3: o dia 23 vai de 03:00Z do dia 23 a 03:00Z do dia 24.
 const ZONE = 'America/Recife';
@@ -53,14 +49,27 @@ const many = (total: number, make: (id: string) => QueueCandidate) =>
   Array.from({ length: total }, (_, at) => make(`c${String(at).padStart(3, '0')}`));
 const ids = (cards: readonly QueueCandidate[]) => cards.map((item) => item.cardId).sort();
 
+// Os limites do protótipo: o padrão de Ajustes.
+const NEW = 20;
+const REVIEWS = 200;
+const limits = (overrides: Partial<ReviewLimits> = {}): ReviewLimits => ({
+  newPerDay: 20,
+  reviewsPerDay: 200,
+  newOrder: 'mixed',
+  ...overrides,
+});
+
+const build = (pool: readonly QueueCandidate[], facts: readonly ReviewFact[], day: DayWindow = window) =>
+  buildReviewQueue(pool, facts, day, { limits: limits() });
+
 describe('D1: limites do dia', () => {
   it('20 novos, os mais antigos, e 200 revisões, as mais vencidas', () => {
     const fresh = many(25, (id) => card(`n-${id}`, { createdAt: `2026-12-01T00:00:${id.slice(2)}.000Z` }));
     const old = many(205, (id) =>
       due(`r-${id}`, new Date(Date.parse(NOW) - 1000 * (300 - Number(id.slice(1)))).toISOString()),
     );
-    const queue = buildReviewQueue([...fresh.toReversed(), ...old.toReversed()], [], window);
-    expect([queue.newCount, queue.reviewCount]).toEqual([NEW_CARDS_PER_DAY, REVIEWS_PER_DAY]);
+    const queue = build([...fresh.toReversed(), ...old.toReversed()], [], window);
+    expect([queue.newCount, queue.reviewCount]).toEqual([NEW, REVIEWS]);
     const chosen = new Set(ids(queue.cards));
     expect(chosen.has('n-c019') && !chosen.has('n-c020')).toBe(true);
     expect(chosen.has('r-c199') && !chosen.has('r-c200')).toBe(true);
@@ -70,20 +79,20 @@ describe('D1: limites do dia', () => {
     const fresh = many(30, (id) => card(`n-${id}`));
     const old = many(210, (id) => due(`r-${id}`));
     const facts = [fact('x', 0), fact('x', 1), fact('x', 2), fact('y', 4), fact('y', 5), fact('z', 2)];
-    const queue = buildReviewQueue([...fresh, ...old], facts, window);
-    expect([queue.newCount, queue.reviewCount]).toEqual([NEW_CARDS_PER_DAY - 1, REVIEWS_PER_DAY - 2]);
+    const queue = build([...fresh, ...old], facts, window);
+    expect([queue.newCount, queue.reviewCount]).toEqual([NEW - 1, REVIEWS - 2]);
   });
 
   it('passo em andamento entra mesmo com os limites gastos, e o já respondido vai ao fim', () => {
     const facts = [
-      ...many(NEW_CARDS_PER_DAY, (id) => card(`n-${id}`)).map((item) => fact(item.cardId, 0)),
-      ...many(REVIEWS_PER_DAY, (id) => card(`r-${id}`)).map((item) => fact(item.cardId, 3)),
+      ...many(NEW, (id) => card(`n-${id}`)).map((item) => fact(item.cardId, 0)),
+      ...many(REVIEWS, (id) => card(`r-${id}`)).map((item) => fact(item.cardId, 3)),
       fact('volta2', 0, { reviewedAt: '2026-12-23T14:00:00.000Z' }),
       fact('volta1', 0, { reviewedAt: '2026-12-23T13:00:00.000Z' }),
     ];
     const step = (id: string, lastReviewAt: string) =>
       due(id, '2026-12-23T15:01:00.000Z', { state: 1, reps: 1, lastReviewAt });
-    const queue = buildReviewQueue(
+    const queue = build(
       [step('volta2', '2026-12-23T14:00:00.000Z'), step('volta1', '2026-12-23T13:00:00.000Z'), step('ontem', NOW)],
       facts,
       window,
@@ -94,7 +103,7 @@ describe('D1: limites do dia', () => {
 
 describe('D2 no fuso: o que é hoje', () => {
   it('vence hoje o que vence antes da meia-noite de Recife, não a de Greenwich', () => {
-    const queue = buildReviewQueue(
+    const queue = build(
       [due('antes', '2026-12-24T02:59:00.000Z'), due('depois', '2026-12-24T03:00:00.000Z')],
       [],
       window,
@@ -106,14 +115,14 @@ describe('D2 no fuso: o que é hoje', () => {
     const fresh = many(30, (id) => card(`n-${id}`));
     const yesterday = fact('x', 0, { reviewedAt: '2026-12-23T02:59:00.000Z' });
     const today = fact('y', 0, { reviewedAt: '2026-12-23T03:01:00.000Z' });
-    expect(buildReviewQueue(fresh, [yesterday], window).newCount).toBe(NEW_CARDS_PER_DAY);
-    expect(buildReviewQueue(fresh, [today], window).newCount).toBe(NEW_CARDS_PER_DAY - 1);
+    expect(build(fresh, [yesterday], window).newCount).toBe(NEW);
+    expect(build(fresh, [today], window).newCount).toBe(NEW - 1);
   });
 });
 
 describe('2.1a D2 e D6: o que fica fora', () => {
   it('texto arquivado e card sem o que mostrar não entram', () => {
-    const queue = buildReviewQueue(
+    const queue = build(
       [
         card('ok'),
         card('arquivado', { archived: true }),
@@ -135,7 +144,7 @@ describe('D3: Escuta e Leitura nunca no mesmo dia', () => {
   ];
   const review = { state: 2, reps: 2 } as const;
   const chosen = (candidates: QueueCandidate[], facts: ReviewFact[] = []) =>
-    ids(buildReviewQueue(candidates, facts, window).cards);
+    ids(build(candidates, facts, window).cards);
 
   it('dos dois novos entra a Escuta; sem estar pronta, a Leitura', () => {
     expect(chosen(pair())).toEqual(['escuta']);
@@ -163,19 +172,17 @@ describe('D3: Escuta e Leitura nunca no mesmo dia', () => {
     expect(chosen(pair(gone), [answered])).toEqual([]);
     // No dia seguinte o outro entra.
     const tomorrow = dayWindow(window.endMs, ZONE);
-    expect(ids(buildReviewQueue(cards.slice(0, 1), [answered], tomorrow).cards)).toEqual(['leitura']);
+    expect(ids(build(cards.slice(0, 1), [answered], tomorrow).cards)).toEqual(['leitura']);
   });
 });
 
 describe('D5: ordem misturada e estável', () => {
   it('mistura novos e revisões, repete ao recarregar e não mexe nos outros quando um sai', () => {
     const cards = [...many(8, (id) => card(`n-${id}`)), ...many(8, (id) => due(`r-${id}`))];
-    const first = buildReviewQueue(cards, [], window).cards.map((item) => item.cardId);
-    expect(buildReviewQueue(cards.toReversed(), [], window).cards.map((item) => item.cardId)).toEqual(first);
+    const first = build(cards, [], window).cards.map((item) => item.cardId);
+    expect(build(cards.toReversed(), [], window).cards.map((item) => item.cardId)).toEqual(first);
     const rest = cards.filter((item) => item.cardId !== first[3]);
-    expect(buildReviewQueue(rest, [], window).cards.map((item) => item.cardId)).toEqual(
-      first.filter((id) => id !== first[3]),
-    );
+    expect(build(rest, [], window).cards.map((item) => item.cardId)).toEqual(first.filter((id) => id !== first[3]));
     const kinds = first.map((id) => id.slice(0, 1)).join('');
     expect(kinds).not.toBe('nnnnnnnnrrrrrrrr');
     expect(kinds).not.toBe('rrrrrrrrnnnnnnnn');
@@ -189,66 +196,14 @@ describe('próxima revisão', () => {
       due('b', '2026-12-24T20:00:00.000Z'),
       card('arq', { archived: true }),
     ];
-    expect(findNextReview(cards, window, ZONE)).toEqual({ inDays: 1, count: 2 });
+    expect(findNextReview(cards, window, ZONE, limits())).toEqual({ inDays: 1, count: 2 });
   });
 
   it('sem nada para amanhã, o primeiro dia marcado; sem nada marcado, nulo', () => {
     const cards = [due('a', '2026-12-28T12:00:00.000Z'), due('b', '2027-01-09T12:00:00.000Z')];
-    expect(findNextReview(cards, window, ZONE)).toEqual({ inDays: 5, count: 1 });
-    expect(findNextReview([], window, ZONE)).toBeNull();
+    expect(findNextReview(cards, window, ZONE, limits())).toEqual({ inDays: 5, count: 1 });
+    expect(findNextReview([], window, ZONE, limits())).toBeNull();
   });
-});
-
-describe('C-03: respostas ainda na fila do aparelho', () => {
-  const next = (state: 1 | 2, dueAt: string) => ({
-    ...NEW_CARD_STATE,
-    state,
-    reps: 1,
-    dueAt,
-    lastReviewAt: NOW,
-  });
-  const pending = (cardId: string, overrides: Partial<PendingReview> = {}): PendingReview => ({
-    cardId,
-    sentenceId: `s-${cardId}`,
-    round: 0,
-    reviewedAt: NOW,
-    next: next(2, '2026-12-31T00:00:00.000Z'),
-    ...overrides,
-  });
-  const deck = () => buildReviewQueue([card('a'), card('b'), card('c')], [], window);
-
-  it('o respondido sai; o que está em passo vai ao fim com o estado novo', () => {
-    const before = deck();
-    const [first, second] = before.cards.map((item) => item.cardId) as [string, string];
-    const after = applyPending(
-      before,
-      [pending(first, { next: next(1, '2026-12-23T15:01:00.000Z') }), pending(second)],
-      window,
-    );
-    expect(after.cards.map((item) => item.cardId)).toEqual([before.cards[2]?.cardId, first]);
-    expect(after.cards[1]).toMatchObject({ reps: 1, state: 1 });
-    expect([after.newCount, after.reviewCount]).toEqual([1, 1]);
-  });
-
-  it('o que o servidor já tem não muda nada', () => {
-    const queue = buildReviewQueue([due('a')], [], window);
-    expect(applyPending(queue, [pending('a', { round: 2 })], window).cards).toEqual(queue.cards);
-  });
-
-  it('o outro tipo da frase respondida hoje sai; resposta de ontem não o segura', () => {
-    const queue = buildReviewQueue([card('leitura', { sentenceId: 's' })], [], window);
-    const answered = pending('escuta', { sentenceId: 's' });
-    expect(applyPending(queue, [answered], window).cards).toEqual([]);
-    const old = { ...answered, reviewedAt: '2026-12-22T15:00:00.000Z' };
-    expect(applyPending(queue, [old], window).cards).toHaveLength(1);
-  });
-});
-
-const limits = (overrides: Partial<ReviewLimits> = {}): ReviewLimits => ({
-  newPerDay: 20,
-  reviewsPerDay: 200,
-  newOrder: 'mixed',
-  ...overrides,
 });
 
 describe('2.1c C-01: o limite do dia é um só e corta depois do escopo', () => {
@@ -392,5 +347,28 @@ describe('2.1c C-03: withPending desconta antes da conta', () => {
     expect(withPending([card('a')], [], [second, pending('a')]).pool[0]).toMatchObject({ reps: 2 });
     const current = due('a');
     expect(withPending([current], [], [pending('a', { round: 2 })]).pool).toEqual([current]);
+  });
+});
+
+describe('2.1c: a virada da meia-noite não perde nem prende card', () => {
+  // 23:55 no Recife: o passo de "Errei" vence 00:05, já no dia seguinte.
+  const answered = '2026-12-24T02:55:00.000Z';
+  const step = {
+    ...NEW_CARD_STATE,
+    state: 1 as const,
+    reps: 4,
+    dueAt: '2026-12-24T03:05:00.000Z',
+    lastReviewAt: answered,
+  };
+  const pending: PendingFact = { id: 'p', cardId: 'a', sentenceId: 's-a', round: 3, reviewedAt: answered, next: step };
+  const tomorrow = dayWindow(window.endMs, ZONE);
+
+  it('sai da contagem de hoje e entra na de amanhã, ainda na fila ou já gravado', () => {
+    const queued = withPending([due('a')], [], [pending]);
+    expect(build(queued.pool, queued.facts).cards).toEqual([]);
+    expect(ids(build(queued.pool, queued.facts, tomorrow).cards)).toEqual(['a']);
+    const stored = [card('a', { ...step })];
+    expect(build(stored, [fact('a', 3, { reviewedAt: answered })]).cards).toEqual([]);
+    expect(ids(build(stored, [fact('a', 3, { reviewedAt: answered })], tomorrow).cards)).toEqual(['a']);
   });
 });

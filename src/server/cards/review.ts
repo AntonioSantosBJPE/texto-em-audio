@@ -1,9 +1,11 @@
-import { and, eq, gte, isNotNull, lt } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, lt } from 'drizzle-orm';
+import { isCardReady } from '@/domain/cards';
 import { LISTEN_FUTURE_TOLERANCE_MS } from '@/domain/listen';
 import { findNextReview } from '@/domain/review-next';
 import {
-  buildReviewQueue,
   type DeckCard,
+  type DeckText,
+  isEligible,
   type RecordReviewResult,
   type ReviewAnswer,
   type ReviewDeck,
@@ -12,7 +14,7 @@ import {
 import { type CardState, type FsrsState, scheduleReview } from '@/domain/review-schedule';
 import type { Phase } from '@/domain/texts';
 import { dayWindow } from '@/domain/today';
-import { audioFile, card, cardReview, sentence, textTable, textVariant } from '../db/schema';
+import { audioFile, card, cardReview, sentence, tag, textTable, textTag, textVariant } from '../db/schema';
 import { readSettings } from '../settings/settings';
 import { lockUser } from '../texts/lock';
 import type { Executor } from '../texts/texts';
@@ -81,11 +83,45 @@ async function readCandidates(db: Executor, userId: string): Promise<DeckCard[]>
   }));
 }
 
-// A fila de hoje no fuso de Ajustes (spec 2.1b, D1 a D6). Em série: no teste a conexão é uma só.
+// Os textos que o escopo pode escolher: os não arquivados com card de tipo ligado.
+async function readDeckTexts(db: Executor, userId: string, cards: readonly DeckCard[]): Promise<DeckText[]> {
+  const texts = new Map<string, DeckText>();
+  for (const item of cards) {
+    if (item.archived) continue;
+    const text = texts.get(item.textId) ?? {
+      textId: item.textId,
+      number: item.textNumber,
+      title: item.textTitle,
+      phase: item.phase,
+      tags: [],
+      free: 0,
+    };
+    if (isCardReady(item.kind, item)) text.free += 1;
+    texts.set(item.textId, text);
+  }
+  if (texts.size === 0) return [];
+  const rows = await db
+    .select({ textId: textTag.textId, name: tag.name })
+    .from(textTag)
+    .innerJoin(tag, and(eq(tag.id, textTag.tagId), eq(tag.userId, userId)))
+    .where(inArray(textTag.textId, [...texts.keys()]))
+    .orderBy(asc(textTag.position));
+  for (const row of rows) texts.get(row.textId)?.tags.push(row.name);
+  return [...texts.values()].sort((a, b) => a.number - b.number);
+}
+
+// O que pode entrar hoje no fuso de Ajustes, com os limites e os tipos do usuário (spec 2.1c, D8 e D10). O corte pelos
+// limites e pelo escopo é da tela. Em série: no teste a conexão é uma só.
 export async function readReviewDeck(db: Executor, userId: string, now: Date = new Date()): Promise<ReviewDeck> {
-  const { timezone } = await readSettings(db, userId);
-  const window = dayWindow(now.getTime(), timezone);
-  const candidates = await readCandidates(db, userId);
+  const settings = await readSettings(db, userId);
+  const window = dayWindow(now.getTime(), settings.timezone);
+  const limits = {
+    newPerDay: settings.newCardsPerDay,
+    reviewsPerDay: settings.reviewsPerDay,
+    newOrder: settings.newCardOrder,
+  };
+  const all = await readCandidates(db, userId);
+  const enabled = all.filter((item) => (item.kind === 'listening' ? settings.listeningCards : settings.readingCards));
   const rows = await db
     .select({
       id: cardReview.id,
@@ -114,9 +150,12 @@ export async function readReviewDeck(db: Executor, userId: string, now: Date = n
     day: window.day,
     dayStartIso: new Date(window.startMs).toISOString(),
     dayEndIso: new Date(window.endMs).toISOString(),
-    totalCards: candidates.length,
-    next: findNextReview(candidates, window, timezone),
-    ...buildReviewQueue(candidates, facts, window),
+    limits,
+    texts: await readDeckTexts(db, userId, enabled),
+    pool: enabled.filter((item) => isEligible(item, window)),
+    facts,
+    totalCards: all.length,
+    next: findNextReview(enabled, window, settings.timezone, limits),
   };
 }
 

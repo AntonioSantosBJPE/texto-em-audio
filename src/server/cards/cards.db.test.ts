@@ -2,7 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { TextDocument, TextInput } from '@/domain/texts';
 import { newId } from '@/shared/lib/id';
-import { card, user } from '../db/schema';
+import { card, cardReview, user } from '../db/schema';
 import { type TestDb, useTestDb } from '../db/test-db';
 import { readStudyText } from '../study/study';
 import { saveText } from '../texts/texts';
@@ -136,5 +136,31 @@ describe('cards da frase (banco)', () => {
         .from(card)
         .where(and(eq(card.sentenceId, first(text)), eq(card.userId, other))),
     ).toHaveLength(1);
+  });
+
+  it('2.1c D17: só com estudo livre, o card sai sem perguntar; com revisão, pergunta', async () => {
+    const text = await save(me);
+    const sentenceId = first(text);
+    const answer = async (round: number | null) => {
+      const [row] = await cardsOf([sentenceId]);
+      if (!row) throw new Error('sem card');
+      await getDb().insert(cardReview).values({
+        id: newId(),
+        userId: me,
+        cardId: row.id,
+        textId: text.id,
+        kind: row.kind,
+        rating: 3,
+        round,
+        reviewedAt: new Date(),
+      });
+    };
+    await addCards(getDb(), me, sentenceId);
+    await answer(null);
+    expect(await removeCards(getDb(), me, sentenceId)).toEqual({ status: 'ok' });
+    await addCards(getDb(), me, sentenceId);
+    await answer(0);
+    await answer(null);
+    expect(await removeCards(getDb(), me, sentenceId)).toEqual({ status: 'has_reviews' });
   });
 });

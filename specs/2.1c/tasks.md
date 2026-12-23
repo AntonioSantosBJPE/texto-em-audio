@@ -8,7 +8,7 @@ Verificação: completa ao fim de cada fase, porque mexe em dados, na fila do ap
 
 ## Fase 1: limites, tipos e escopo
 
-- [ ] **T01** Migração das configurações e a fila do dia obedecendo a limites, ordem, tipos e escopo.
+- [x] **T01** Migração das configurações e a fila do dia obedecendo a limites, ordem, tipos e escopo.
   · feito quando: o que já foi respondido desconta e o agendamento de tipo desligado fica · prova: C-01, C-03, C-04, C-08
 - [ ] **T02** Seção Cards em Ajustes.
   · feito quando: salva como os outros ajustes e trava o último tipo ligado · prova: C-03

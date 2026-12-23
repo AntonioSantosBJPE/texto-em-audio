@@ -8,7 +8,12 @@ export const Route = createFileRoute('/_authed/cards/')({
   // esqueleto).
   ssr: false,
   loader: async ({ context }) => {
-    const { loadReviewDeck } = await import('@/features/cards/load-review');
+    // Limite ou tipo mudado em Ajustes e ainda indo: a fila se lê depois de gravado.
+    const [{ loadReviewDeck }, { waitForLeavingSaves }] = await Promise.all([
+      import('@/features/cards/load-review'),
+      import('@/features/settings/pending-saves'),
+    ]);
+    await waitForLeavingSaves();
     await loadReviewDeck(context.queryClient, context.user.id);
   },
   gcTime: 0,

@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, isNotNull } from 'drizzle-orm';
 import { newId } from '@/shared/lib/id';
 import { card, cardReview, sentence, textTable, textVariant } from '../db/schema';
 import { lockUser } from '../texts/lock';
@@ -52,7 +52,8 @@ export async function removeCards(
         .select({ id: cardReview.id })
         .from(cardReview)
         .innerJoin(card, eq(card.id, cardReview.cardId))
-        .where(mine)
+        // Só estudo livre (sem rodada) não segura o card (spec 2.1c, D17).
+        .where(and(mine, isNotNull(cardReview.round)))
         .limit(1);
       if (answered) return { status: 'has_reviews' };
     }

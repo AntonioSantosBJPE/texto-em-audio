@@ -1,10 +1,10 @@
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { DeckCard, ReviewAnswer } from '@/domain/review-queue';
+import { buildReviewQueue, type DeckCard, type ReviewAnswer } from '@/domain/review-queue';
 import { previewReview, type ReviewRating } from '@/domain/review-schedule';
 import { newId } from '@/shared/lib/id';
 import { type QueuedReview, ReviewQueue } from '@/shared/review/review-queue';
-import { audioFile, card, cardReview, sentence, textVariant, user } from '../db/schema';
+import { audioFile, card, cardReview, sentence, tag, textTag, textVariant, user } from '../db/schema';
 import { useTestDb } from '../db/test-db';
 import { saveSettings } from '../settings/settings';
 import { archiveText, deleteText, listTexts, saveText } from '../texts/texts';
@@ -61,8 +61,15 @@ describe('2.1b: fila de revisão e respostas (banco)', () => {
   }
 
   const deck = (userId = me, now = NOW) => readReviewDeck(getDb(), userId, now);
+  // A fila como a tela a corta, sobre o que o servidor leu.
+  async function queueOf(userId = me, now = NOW, textIds: string[] | null = null) {
+    const read = await deck(userId, now);
+    const window = { day: read.day, startMs: Date.parse(read.dayStartIso), endMs: Date.parse(read.dayEndIso) };
+    const queue = buildReviewQueue(read.pool, read.facts, window, { limits: read.limits, textIds });
+    return { ...read, ...queue };
+  }
   async function firstCard(): Promise<DeckCard> {
-    const [first] = (await deck()).cards;
+    const [first] = (await queueOf()).cards;
     if (!first) throw new Error('fila vazia');
     return first;
   }
@@ -164,7 +171,7 @@ describe('2.1b: fila de revisão e respostas (banco)', () => {
     expect(queue.items()).toEqual([]);
     expect(await stored()).toHaveLength(1);
 
-    const fresh = (await deck(me, later(10))).cards.find((item) => item.cardId === shown.cardId) ?? {
+    const fresh = (await queueOf(me, later(10))).cards.find((item) => item.cardId === shown.cardId) ?? {
       ...shown,
       ...(await storedCard(shown.cardId)),
     };
@@ -183,7 +190,7 @@ describe('2.1b: fila de revisão e respostas (banco)', () => {
     await send(mine);
     const other = await createUser();
     await seed(other);
-    const [theirs] = (await deck(other)).cards;
+    const [theirs] = (await queueOf(other)).cards;
     if (!theirs) throw new Error('fila vazia');
     const answer = { ...answerOf(theirs, 3, NOW, other), id: mine.id };
     expect(await send(answer, other)).toEqual({ status: 'discarded' });
@@ -195,7 +202,7 @@ describe('2.1b: fila de revisão e respostas (banco)', () => {
     const { sentenceId } = await seed(me);
     const other = await createUser();
     const shown = await firstCard();
-    expect(await deck(other)).toMatchObject({ totalCards: 0, cards: [] });
+    expect(await deck(other)).toMatchObject({ totalCards: 0, pool: [], facts: [], texts: [] });
     expect(await send(answerOf(shown), other)).toEqual({ status: 'wrong_account' });
     expect(await send(answerOf(shown, 3, NOW, other), other)).toEqual({ status: 'recorded' });
     expect(await removeCards(getDb(), other, sentenceId, true)).toEqual({ status: 'ok' });
@@ -205,15 +212,15 @@ describe('2.1b: fila de revisão e respostas (banco)', () => {
 
   it('D3: respondido um tipo, o outro da frase espera até o dia seguinte', async () => {
     await seed(me, { audio: true });
-    const before = await deck();
+    const before = await queueOf();
     expect(before).toMatchObject({ totalCards: 6, newCount: 3 });
     const shown = before.cards[0];
     if (!shown) throw new Error('fila vazia');
     await send(answerOf(shown, 4));
-    const today = await deck();
+    const today = await queueOf();
     expect(today.cards.map((item) => item.sentenceId)).not.toContain(shown.sentenceId);
     expect(today.newCount).toBe(2);
-    const tomorrow = await deck(me, later(24 * 60));
+    const tomorrow = await queueOf(me, later(24 * 60));
     expect(tomorrow.cards.filter((item) => item.sentenceId === shown.sentenceId).map((item) => item.kind)).toEqual([
       shown.kind === 'listening' ? 'reading' : 'listening',
     ]);
@@ -237,14 +244,14 @@ describe('2.1b: fila de revisão e respostas (banco)', () => {
           reviewedAt: lastNight,
         })),
       );
-    expect((await deck()).newCount).toBe(3);
+    expect((await queueOf()).newCount).toBe(3);
     await saveSettings(getDb(), me, { timezone: 'America/Noronha' });
-    expect((await deck()).newCount).toBe(0);
+    expect((await queueOf()).newCount).toBe(0);
   });
 
   it('D6 e C-08: texto arquivado sai da fila; com resposta, não se apaga, e o card só sai confirmado', async () => {
     const { textId, sentenceId } = await seed(me);
-    const shown = (await deck()).cards.find((item) => item.sentenceId === sentenceId);
+    const shown = (await queueOf()).cards.find((item) => item.sentenceId === sentenceId);
     if (!shown) throw new Error('sem a frase');
     await send(answerOf(shown));
     expect((await listTexts(getDb(), me))[0]).toMatchObject({ hasHistory: true });
@@ -256,6 +263,120 @@ describe('2.1b: fila de revisão e respostas (banco)', () => {
     expect(await send(answerOf(shown, 1, later(1)))).toEqual({ status: 'recorded' });
     expect(await stored()).toHaveLength(2);
     await archiveText(getDb(), me, textId);
-    expect(await deck()).toMatchObject({ totalCards: 4, cards: [] });
+    expect(await deck()).toMatchObject({ totalCards: 4, pool: [], texts: [] });
+  });
+
+  const tagged = async (userId: string, textId: string, names: string[]) => {
+    for (const [position, name] of names.entries()) {
+      const id = newId();
+      // biome-ignore lint/performance/noAwaitInLoops: no teste a conexão é uma só
+      await getDb().insert(tag).values({ id, userId, name });
+      await getDb().insert(textTag).values({ textId, tagId: id, position });
+    }
+  };
+  const columns = () => getDb().select().from(card).orderBy(card.id);
+
+  it('2.1c C-01: o escopo corta a fila e a contagem com um limite só para o dia', async () => {
+    const a = await seed(me);
+    const b = await seed(me);
+    await tagged(me, b.textId, ['viagem', 'aula']);
+    await saveSettings(getDb(), me, { newCardsPerDay: 5 });
+    const all = await queueOf();
+    expect(all.texts).toMatchObject([
+      { textId: a.textId, number: 1, tags: [], free: 3 },
+      { textId: b.textId, number: 2, tags: ['viagem', 'aula'], free: 3 },
+    ]);
+    expect(all.pool).toHaveLength(6);
+    expect([all.newCount, all.leftNew]).toEqual([5, 1]);
+    const scoped = await queueOf(me, NOW, [b.textId]);
+    expect([scoped.newCount, scoped.leftNew]).toEqual([3, 0]);
+    expect(scoped.cards.every((item) => item.textId === b.textId)).toBe(true);
+    for (const shown of scoped.cards) {
+      // biome-ignore lint/performance/noAwaitInLoops: no teste a conexão é uma só
+      await send(answerOf(shown, 4));
+    }
+    // O gasto no escopo é o mesmo de Todos.
+    expect((await queueOf()).newCount).toBe(2);
+  });
+
+  it('2.1c C-03: limites e ordem valem na leitura seguinte, descontando o respondido', async () => {
+    await seed(me);
+    await send(answerOf(await firstCard(), 4));
+    await saveSettings(getDb(), me, { newCardsPerDay: 5, reviewsPerDay: 25, newCardOrder: 'last' });
+    const read = await queueOf();
+    expect(read.limits).toEqual({ newPerDay: 5, reviewsPerDay: 25, newOrder: 'last' });
+    expect(read.newCount).toBe(2);
+    await saveSettings(getDb(), me, { newCardsPerDay: 0 });
+    expect(await queueOf()).toMatchObject({ newCount: 0, leftNew: 0 });
+  });
+
+  it('2.1c C-04: tipo desligado sai do baralho e da próxima; religado, o agendamento é o mesmo', async () => {
+    await seed(me, { audio: true });
+    const shown = (await queueOf()).cards.find((item) => item.kind === 'listening');
+    if (!shown) throw new Error('sem Escuta');
+    await send(answerOf(shown, 4));
+    const before = await columns();
+    await saveSettings(getDb(), me, { listeningCards: false });
+    const off = await deck();
+    expect(off.pool.map((item) => item.kind)).toEqual(['reading', 'reading', 'reading']);
+    expect(off.texts).toMatchObject([{ free: 3 }]);
+    expect(off.totalCards).toBe(6);
+    // A resposta de Escuta de hoje segue gastando o limite e segurando a Leitura da frase.
+    expect(off.facts).toHaveLength(1);
+    expect((await queueOf()).newCount).toBe(2);
+    // Desligado, o card não volta nem quando vence.
+    expect((await deck(me, later(30 * 24 * 60))).pool.some((item) => item.cardId === shown.cardId)).toBe(false);
+    expect(await columns()).toEqual(before);
+    await saveSettings(getDb(), me, { listeningCards: true });
+    expect(await columns()).toEqual(before);
+    expect((await deck(me, later(30 * 24 * 60))).pool.map((item) => item.cardId)).toContain(shown.cardId);
+  });
+
+  it('2.1c C-08: textos, tags, respostas e ajustes de outra conta não entram', async () => {
+    const mine = await seed(me);
+    const other = await createUser();
+    const theirs = await seed(other);
+    await tagged(other, theirs.textId, ['deles']);
+    await tagged(me, mine.textId, ['minha']);
+    const [first] = (await queueOf(other)).cards;
+    if (!first) throw new Error('fila vazia');
+    await send(answerOf(first, 4, NOW, other), other);
+    await saveSettings(getDb(), other, { newCardsPerDay: 0, readingCards: true, listeningCards: false });
+    const read = await queueOf();
+    expect(read.texts).toMatchObject([{ textId: mine.textId, tags: ['minha'] }]);
+    expect(read.pool.every((item) => item.textId === mine.textId)).toBe(true);
+    expect(read.facts).toEqual([]);
+    expect(read).toMatchObject({ newCount: 3, totalCards: 6, limits: { newPerDay: 20 } });
+  });
+
+  it('2.1c C-04: arquivado e tipo desligado não entram no baralho nem nos textos', async () => {
+    const { textId } = await seed(me);
+    expect((await deck()).pool).toHaveLength(3);
+    await saveSettings(getDb(), me, { readingCards: false });
+    // Sem áudio, a Escuta não está pronta: o texto fica com 0 para o estudo livre.
+    expect(await deck()).toMatchObject({ pool: [], totalCards: 6, next: null });
+    await saveSettings(getDb(), me, { readingCards: true });
+    await archiveText(getDb(), me, textId);
+    expect(await deck()).toMatchObject({ pool: [], texts: [], next: null, totalCards: 6 });
+  });
+
+  it('2.1c: resposta sem rodada (estudo livre) não gasta limite nem segura o irmão', async () => {
+    const { textId } = await seed(me, { audio: true });
+    const before = await queueOf();
+    const shown = before.cards[0];
+    if (!shown) throw new Error('fila vazia');
+    await getDb().insert(cardReview).values({
+      id: newId(),
+      userId: me,
+      cardId: shown.cardId,
+      textId,
+      kind: shown.kind,
+      rating: 1,
+      round: null,
+      reviewedAt: NOW,
+    });
+    const after = await queueOf();
+    expect(after.facts).toEqual([]);
+    expect(after.cards.map((item) => item.cardId)).toEqual(before.cards.map((item) => item.cardId));
   });
 });

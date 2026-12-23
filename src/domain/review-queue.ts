@@ -5,9 +5,6 @@ import type { CardState, FsrsState, ReviewRating } from './review-schedule';
 import type { Phase } from './texts';
 import type { DayWindow } from './today';
 
-export const NEW_CARDS_PER_DAY = 20;
-export const REVIEWS_PER_DAY = 200;
-
 export type QueueCandidate = CardContent & {
   cardId: string;
   sentenceId: string;
@@ -39,14 +36,8 @@ export type ScopedQueue<T> = ReviewQueue<T> & { leftNew: number; leftReviews: nu
 export type NewCardOrder = 'mixed' | 'last';
 export type ReviewLimits = { newPerDay: number; reviewsPerDay: number; newOrder: NewCardOrder };
 
-const DEFAULT_LIMITS: ReviewLimits = {
-  newPerDay: NEW_CARDS_PER_DAY,
-  reviewsPerDay: REVIEWS_PER_DAY,
-  newOrder: 'mixed',
-};
-
 export type QueueOptions = {
-  limits?: ReviewLimits;
+  limits: ReviewLimits;
   // Os textos do escopo; sem eles, todos.
   textIds?: readonly string[] | null;
 };
@@ -63,7 +54,7 @@ export const dueMs = (card: { dueAt: string | null }) => (card.dueAt === null ? 
 
 const listeningFirst = (kind: CardKind) => (kind === 'listening' ? 0 : 1);
 
-const isEligible = (card: QueueCandidate, window: DayWindow) =>
+export const isEligible = (card: QueueCandidate, window: DayWindow) =>
   !card.archived && isCardReady(card.kind, card) && (card.reps === 0 || dueMs(card) < window.endMs);
 
 // Entre Escuta e Leitura da mesma frase, qual entra hoje: passo em andamento, revisão mais vencida, novo (Escuta antes).
@@ -134,7 +125,7 @@ export function buildReviewQueue<T extends QueueCandidate>(
   candidates: readonly T[],
   reviews: readonly ReviewFact[],
   window: DayWindow,
-  { limits = DEFAULT_LIMITS, textIds = null }: QueueOptions = {},
+  { limits, textIds = null }: QueueOptions,
 ): ScopedQueue<T> {
   const today = reviews.filter((fact) => within(fact.reviewedAt, window));
   const answered = new Set(today.map((fact) => fact.cardId));
@@ -219,37 +210,6 @@ export function withPending<T extends QueueCandidate>(
   };
 }
 
-// Tira do baralho lido o que já foi respondido neste aparelho: o card sai, ou vai ao fim com o estado novo se ainda é de
-// hoje; o outro tipo da mesma frase espera (D3). Os limites se acertam sozinhos, porque o respondido estava no baralho.
-export function applyPending<T extends QueueCandidate>(
-  queue: ReviewQueue<T>,
-  pending: readonly PendingReview[],
-  window: DayWindow,
-): ReviewQueue<T> {
-  const latest = new Map<string, PendingReview>();
-  for (const item of pending) {
-    if (item.round >= (latest.get(item.cardId)?.round ?? 0)) latest.set(item.cardId, item);
-  }
-  const answeredToday = pending.filter((item) => within(item.reviewedAt, window));
-  const answeredCards = new Set(answeredToday.map((item) => item.cardId));
-  const answeredSentences = new Set(answeredToday.map((item) => item.sentenceId));
-
-  const kept: T[] = [];
-  const back: T[] = [];
-  for (const card of queue.cards) {
-    const item = latest.get(card.cardId);
-    // Resposta que o servidor já tem (`round` atrás de `reps`) não muda nada.
-    if (item === undefined || item.round < card.reps) {
-      if (answeredSentences.has(card.sentenceId) && !answeredCards.has(card.cardId)) continue;
-      kept.push(card);
-    } else if (isLearningState(item.next.state) || dueMs(item.next) < window.endMs) {
-      back.push({ ...card, ...item.next });
-    }
-  }
-  back.sort((a, b) => Date.parse(a.lastReviewAt ?? a.createdAt) - Date.parse(b.lastReviewAt ?? b.createdAt));
-  return count([...kept, ...back]);
-}
-
 // O card como a tela o mostra: o candidato, o agendamento inteiro e o que ele traz da frase e do texto.
 export type DeckCard = QueueCandidate &
   CardState & {
@@ -261,12 +221,28 @@ export type DeckCard = QueueCandidate &
     original: string;
   };
 
-export type ReviewDeck = ReviewQueue<DeckCard> & {
+// Um texto do escopo. `free`: os cards prontos dele, o que o estudo livre traria.
+export type DeckText = {
+  textId: string;
+  number: number;
+  title: string;
+  phase: Phase;
+  tags: string[];
+  free: number;
+};
+
+// O que o servidor leu; quem corta pelos limites é a tela (`withPending` e `buildReviewQueue`).
+export type ReviewDeck = {
   status: 'ok';
-  // A janela do dia no fuso do usuário: `applyPending` a usa no aparelho.
+  // A janela do dia no fuso do usuário.
   day: string;
   dayStartIso: string;
   dayEndIso: string;
+  limits: ReviewLimits;
+  texts: DeckText[];
+  // Todo card que pode entrar hoje, sem o corte.
+  pool: DeckCard[];
+  facts: ReviewFact[];
   totalCards: number;
   next: NextReview | null;
 };

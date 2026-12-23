@@ -9,6 +9,9 @@ import { getReviewDeck, recordReview } from './cards.server';
 import { deckCard, pendingAnswer, renderCards, reviewDeck } from './cards-test-utils';
 
 vi.mock('./cards.server', () => ({ getReviewDeck: vi.fn(), recordReview: vi.fn() }));
+// A espera da rota pelos envios de Ajustes, que o teste segura.
+const leaving = vi.hoisted(() => ({ wait: vi.fn(async () => undefined) }));
+vi.mock('@/features/settings/pending-saves', () => ({ waitForLeavingSaves: leaving.wait }));
 
 const serve = (deck = reviewDeck()) => vi.mocked(getReviewDeck).mockResolvedValue(deck);
 
@@ -97,5 +100,18 @@ describe('2.1b C-01: tela Cards', () => {
     read.resolve(reviewDeck([answered, deckCard()]));
     await rendered;
     expect(await screen.findByRole('link', { name: 'Revisar 1 card' })).toBeDefined();
+  });
+
+  it('2.1c C-03: ajuste ainda indo ao servidor segura a leitura do baralho', async () => {
+    const save = deferred<undefined>();
+    leaving.wait.mockImplementationOnce(() => save.promise);
+    serve(reviewDeck([deckCard()], { limits: { newPerDay: 5, reviewsPerDay: 25, newOrder: 'mixed' } }));
+    const reads = vi.mocked(getReviewDeck).mock.calls.length;
+    const rendered = renderCards();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(vi.mocked(getReviewDeck).mock.calls.length).toBe(reads);
+    save.resolve(undefined);
+    await rendered;
+    expect(await screen.findByText('até 5 novos e 25 revisões por dia')).toBeDefined();
   });
 });

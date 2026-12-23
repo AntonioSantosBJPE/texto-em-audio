@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { useEffect } from 'react';
-import { NEW_CARDS_PER_DAY, REVIEWS_PER_DAY } from '@/domain/review-queue';
+import type { ReviewLimits } from '@/domain/review-queue';
 import { LoadFailure } from '@/shared/components/load-failure';
 import { preloadScreens } from '@/shared/lib/route-chunks';
 import { cn } from '@/shared/lib/utils';
@@ -17,7 +17,7 @@ const WIDE = 'mt-3 min-h-11 w-full';
 const NEW_DOT = 'bg-[var(--phase-desvendar)]';
 const REVIEW_DOT = 'bg-muted-foreground/55';
 
-function Today({ newCount, reviewCount }: { newCount: number; reviewCount: number }) {
+function Today({ newCount, reviewCount, limits }: { newCount: number; reviewCount: number; limits: ReviewLimits }) {
   const total = newCount + reviewCount;
   return (
     <>
@@ -43,7 +43,7 @@ function Today({ newCount, reviewCount }: { newCount: number; reviewCount: numbe
         Revisar {cardsLabel(total)}
       </Link>
       <p className="m-0 mt-2 text-center text-[12px] text-muted-foreground">
-        até {NEW_CARDS_PER_DAY} novos e {REVIEWS_PER_DAY} revisões por dia
+        até {limits.newPerDay} novos e {limits.reviewsPerDay} revisões por dia
       </p>
     </>
   );
@@ -78,7 +78,7 @@ export function CardsPage() {
           <>
             <h2 className={HEADING}>Revisão de hoje</h2>
             {queue.cards.length > 0 ? (
-              <Today newCount={queue.newCount} reviewCount={queue.reviewCount} />
+              <Today newCount={queue.newCount} reviewCount={queue.reviewCount} limits={deck.limits} />
             ) : (
               <>
                 <p className={cn(SENTENCE, 'mt-3')}>Nada para revisar agora.</p>
