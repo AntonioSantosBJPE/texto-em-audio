@@ -118,6 +118,8 @@ function VariantBody({
           </FieldLabel>
           <Textarea
             id="variant-text"
+            name="variantText"
+            autoComplete="off"
             className="min-h-60"
             placeholder="Cole o texto aqui…"
             value={variant.text}

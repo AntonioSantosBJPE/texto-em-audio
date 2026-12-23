@@ -1,91 +1,65 @@
-import { type ComponentProps, createContext, createElement, type ReactNode, use } from 'react';
-import Markdown, { type Components } from 'react-markdown';
+import { memo, Suspense, use } from 'react';
 import { cn } from '@/shared/lib/utils';
+import type { HeadingLevel, MarkdownBody } from './markdown-body';
 
-// Só estes protocolos viram link. O que for relativo, `javascript:`, `data:` e o resto fica como texto.
-const LINK_PROTOCOLS = new Set(['http:', 'https:', 'mailto:']);
+// O `react-markdown` só desce quando há nota a mostrar (spec 1.11c, D1). Nem `React.lazy` nem o componente preguiçoso do
+// roteador: a falha do primeiro subiria para a rota e o segundo recarrega a página. Enquanto o código não chega, e se ele
+// não chegar, a nota fica em texto simples.
+type Body = typeof MarkdownBody;
+type Attempt = { body: Promise<Body>; settled: Promise<void>; failed: boolean };
 
-function safeUrl(url: string): string {
-  try {
-    return LINK_PROTOCOLS.has(new URL(url).protocol) ? url : '';
-  } catch {
-    return '';
-  }
-}
+let loaded: Body | undefined;
+let attempt: Attempt | undefined;
 
-// Link dentro de link não existe em HTML; a imagem dentro de um link vira só o texto dela.
-const InsideLink = createContext(false);
-
-function Link({ href, children }: ComponentProps<'a'>) {
-  if (!href) return <span>{children}</span>;
-  return (
-    <InsideLink value>
-      <a href={href} target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-3">
-        {children}
-      </a>
-    </InsideLink>
-  );
-}
-
-// A imagem nunca é carregada (a CSP também não deixa): vira um link para ela, com o texto alternativo.
-function ImageAsLink({ src, alt }: ComponentProps<'img'>) {
-  const insideLink = use(InsideLink);
-  const label = alt && alt.trim() !== '' ? alt : (src ?? '');
-  if (insideLink || typeof src !== 'string' || src === '') return <span>{alt}</span>;
-  return <Link href={src}>{label}</Link>;
-}
-
-function Heading({ level, children }: { level: number; children?: ReactNode }) {
-  return createElement(
-    `h${Math.min(level, 6)}`,
-    { className: 'text-[15px] leading-[1.3] font-semibold text-foreground' },
-    children,
-  );
-}
-
-const BLOCK = 'whitespace-pre-line';
-
-function buildComponents(firstHeadingLevel: number): Components {
-  return {
-    h1: ({ children }) => <Heading level={firstHeadingLevel}>{children}</Heading>,
-    h2: ({ children }) => <Heading level={1 + firstHeadingLevel}>{children}</Heading>,
-    h3: ({ children }) => <Heading level={2 + firstHeadingLevel}>{children}</Heading>,
-    h4: ({ children }) => <Heading level={3 + firstHeadingLevel}>{children}</Heading>,
-    h5: ({ children }) => <Heading level={4 + firstHeadingLevel}>{children}</Heading>,
-    h6: ({ children }) => <Heading level={5 + firstHeadingLevel}>{children}</Heading>,
-    // A quebra de linha simples do texto é mantida.
-    p: ({ children }) => <p className={BLOCK}>{children}</p>,
-    li: ({ children }) => <li className={BLOCK}>{children}</li>,
-    strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
-    ul: ({ children }) => <ul className="list-disc pl-5">{children}</ul>,
-    ol: ({ children }) => <ol className="list-decimal pl-5">{children}</ol>,
-    blockquote: ({ children }) => <blockquote className="border-l-[3px] border-border pl-2.5">{children}</blockquote>,
-    code: ({ children }) => (
-      <code className="rounded-[4px] bg-muted px-[5px] py-px font-mono text-[12.5px] font-medium [pre_&]:bg-transparent [pre_&]:p-0">
-        {children}
-      </code>
+function start(): Attempt {
+  let deliver: (body: Body) => void = () => undefined;
+  // Na falha esta promessa fica pendente: o `use()` segue no texto simples, sem erro na tela.
+  const body = new Promise<Body>((resolve) => {
+    deliver = resolve;
+  });
+  const next: Attempt = {
+    body,
+    failed: false,
+    settled: import('./markdown-body').then(
+      (module) => {
+        loaded = module.MarkdownBody;
+        deliver(loaded);
+      },
+      () => {
+        next.failed = true;
+      },
     ),
-    pre: ({ children }) => (
-      <pre className="overflow-x-auto rounded-lg bg-muted p-2.5 font-mono text-[12.5px]">{children}</pre>
-    ),
-    hr: () => <hr className="border-border" />,
-    a: Link,
-    img: ImageAsLink,
   };
+  return next;
 }
 
-// Prontos de antemão: componentes novos a cada renderização remontariam as notas.
-const COMPONENTS = { 2: buildComponents(2), 3: buildComponents(3), 4: buildComponents(4), 5: buildComponents(5) };
+// Para os loaders: com o código na memória, o servidor renderiza o Markdown pronto e a troca de tela não salta. Nunca
+// rejeita; depois de uma falha, a chamada seguinte tenta de novo.
+export function preloadNotes(): Promise<void> {
+  if (loaded !== undefined) return Promise.resolve();
+  if (attempt === undefined || attempt.failed) attempt = start();
+  return attempt.settled;
+}
+
+function Loaded({ children, firstHeadingLevel }: { children: string; firstHeadingLevel: HeadingLevel }) {
+  if (loaded === undefined) attempt ??= start();
+  // `attempt` existe quando `loaded` não: a mesma promessa a cada renderização.
+  const Component = loaded ?? use((attempt as Attempt).body);
+  return <Component firstHeadingLevel={firstHeadingLevel}>{children}</Component>;
+}
 
 // As notas do texto, em Markdown, sem HTML cru (`react-markdown` sem plugins). `firstHeadingLevel` é o nível do
 // título `#`: rebaixado para não quebrar a ordem dos títulos da página (o `#` do texto nunca vira `h1`).
-export function MarkdownNotes({
+//
+// `memo` não é otimização: numa carga direta o HTML do servidor só fica enquanto a fronteira ainda por hidratar não recebe
+// atualização. Sem ele, abrir as notas antes de o código chegar trocava o Markdown pelo texto simples.
+export const MarkdownNotes = memo(function MarkdownNotes({
   children,
   firstHeadingLevel = 3,
   className,
 }: {
   children: string;
-  firstHeadingLevel?: 2 | 3 | 4 | 5;
+  firstHeadingLevel?: HeadingLevel;
   className?: string;
 }) {
   return (
@@ -95,9 +69,9 @@ export function MarkdownNotes({
         className,
       )}
     >
-      <Markdown urlTransform={safeUrl} components={COMPONENTS[firstHeadingLevel]}>
-        {children}
-      </Markdown>
+      <Suspense fallback={<p className="whitespace-pre-line">{children}</p>}>
+        <Loaded firstHeadingLevel={firstHeadingLevel}>{children}</Loaded>
+      </Suspense>
     </div>
   );
-}
+});

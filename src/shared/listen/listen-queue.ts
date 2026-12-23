@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import {
   DEVICE_QUEUE_FLUSH_INTERVAL_MS,
-  DEVICE_QUEUE_STALE_AFTER_MS,
   DeviceQueue,
   type DeviceQueueDeps,
   type DeviceQueueState,
@@ -20,7 +19,6 @@ export type QueuedListen = { id: string; textId: string; variantId: string; sour
 export type SendListen = (item: QueuedListen, userId: string) => Promise<SendResult>;
 
 export const LISTEN_FLUSH_INTERVAL_MS = DEVICE_QUEUE_FLUSH_INTERVAL_MS;
-export const LISTEN_STALE_AFTER_MS = DEVICE_QUEUE_STALE_AFTER_MS;
 export const LISTEN_QUEUE_KEY_PREFIX = 'tea.listen-queue.v1.';
 
 export type ListenQueueState = DeviceQueueState;

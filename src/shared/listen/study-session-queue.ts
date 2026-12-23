@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DEVICE_QUEUE_FLUSH_INTERVAL_MS, DeviceQueue, type DeviceQueueDeps, type SendResult } from './device-queue';
+import { DeviceQueue, type DeviceQueueDeps, type SendResult } from './device-queue';
 
 // Fila de sessões de estudo no aparelho (spec 1.9, D8): a mesma mecânica da fila de escutas, com um item por ID de sessão.
 // A sessão aberta recebe uma batida a cada 30 s com o total até ali; a fila guarda só o maior (`merge`), e o servidor também.
@@ -17,7 +17,6 @@ export type QueuedStudySession = {
 export type SendStudySession = (item: QueuedStudySession, userId: string) => Promise<SendResult>;
 
 export const STUDY_QUEUE_KEY_PREFIX = 'tea.study-queue.v1.';
-export const STUDY_QUEUE_FLUSH_INTERVAL_MS = DEVICE_QUEUE_FLUSH_INTERVAL_MS;
 
 export type StudySessionQueueDeps = Omit<
   DeviceQueueDeps<QueuedStudySession>,

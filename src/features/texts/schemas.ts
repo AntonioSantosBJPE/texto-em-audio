@@ -136,7 +136,6 @@ export const saveTextInput = z
     }
   });
 export type SaveTextInput = z.input<typeof saveTextInput>;
-export type SaveTextData = z.output<typeof saveTextInput>;
 
 export const textIdInput = z.strictObject({ id: z.string().max(100) });
 

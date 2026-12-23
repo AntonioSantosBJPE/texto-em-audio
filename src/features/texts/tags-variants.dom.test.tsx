@@ -101,6 +101,27 @@ describe('C-13: tags', () => {
     expect(tagBox().value).toBe('k');
   });
 
+  it('C-07: a sugestão mantém o rascunho digitado e leva o foco ao campo', async () => {
+    const u = user();
+    renderEditor(editExisting(), ['casa', 'familia']);
+    await u.type(tagBox(), 'via');
+    await u.click(screen.getByRole('button', { name: 'Adicionar tag casa' }));
+    expect(chips()).toEqual(['#casa']);
+    expect(tagBox().value).toBe('via');
+    expect(document.activeElement).toBe(tagBox());
+  });
+
+  it('C-07: com 10 tags a sugestão é recusada, com o rascunho mantido e o foco no campo', async () => {
+    const u = user();
+    renderEditor(editExisting(), ['casa']);
+    await u.type(tagBox(), 'a{Enter}b{Enter}c{Enter}d{Enter}e{Enter}f{Enter}g{Enter}h{Enter}i{Enter}j{Enter}vi');
+    await u.click(screen.getByRole('button', { name: 'Adicionar tag casa' }));
+    expect(chips()).toHaveLength(10);
+    expect(screen.getByRole('alert').textContent).toBe('Use até 10 tags.');
+    expect(tagBox().value).toBe('vi');
+    expect(document.activeElement).toBe(tagBox());
+  });
+
   it('a tag digitada e não adicionada entra no Salvar', async () => {
     const u = user();
     renderEditor(editExisting());

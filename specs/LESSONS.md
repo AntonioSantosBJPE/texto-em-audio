@@ -24,6 +24,13 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 
 ## Lições
 
+### 2026-12-23 · 1.11c · Ler o DOM ao montar adotou o valor que o navegador restaurou
+
+- **Aconteceu:** para salvar o digitado antes da hidratação, o editor passou a ler os campos do DOM. No "voltar", o navegador repõe neles
+  o valor antigo, que virou mudança falsa e sobrescreveu a edição de outra aba. Gate, e2e e CI estavam verdes; só a verificação achou.
+- **Mudar:** quem lê valor do DOM prova também o "voltar" sem bfcache com o dado mudado em outra aba. Campo que já nasce com dado do servidor
+  leva `autocomplete="off"`.
+
 ### 2026-12-22 · 1.11b · Tirar uma espera do `beforeLoad` mudou quem falha primeiro
 
 - **Aconteceu:** a conferência da sessão, por ser a primeira a falhar, protegia sem querer outros casos: com a rede fora, evitava

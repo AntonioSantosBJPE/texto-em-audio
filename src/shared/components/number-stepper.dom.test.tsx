@@ -37,14 +37,30 @@ it('Mais e Menos andam um passo e mostram o valor formatado', async () => {
   expect(screen.getByText('25 min')).toBeTruthy();
 });
 
+const off = (name: 'Menos' | 'Mais') => screen.getByRole('button', { name }).getAttribute('aria-disabled');
+
 it('desabilita Menos no mínimo e Mais no máximo', () => {
   const { unmount } = render(<Goal start={5} />);
-  expect((screen.getByRole('button', { name: 'Menos' }) as HTMLButtonElement).disabled).toBe(true);
-  expect((screen.getByRole('button', { name: 'Mais' }) as HTMLButtonElement).disabled).toBe(false);
+  expect(off('Menos')).toBe('true');
+  expect(off('Mais')).toBe('false');
   unmount();
   render(<Goal start={180} />);
-  expect((screen.getByRole('button', { name: 'Mais' }) as HTMLButtonElement).disabled).toBe(true);
-  expect((screen.getByRole('button', { name: 'Menos' }) as HTMLButtonElement).disabled).toBe(false);
+  expect(off('Mais')).toBe('true');
+  expect(off('Menos')).toBe('false');
+});
+
+it('C-08: ao chegar ao limite o foco fica no botão, e o clique ali não muda nada', async () => {
+  const onChange = vi.fn();
+  const user = userEvent.setup();
+  const { container } = render(<Goal start={175} onChange={onChange} />);
+  const more = screen.getByRole('button', { name: 'Mais' });
+  await user.click(more);
+  expect(off('Mais')).toBe('true');
+  expect(document.activeElement).toBe(more);
+  await user.keyboard('{Enter}');
+  await user.click(more);
+  expect(onChange.mock.calls.map(([value]) => value)).toEqual([180]);
+  expect(await axeViolations(container)).toEqual([]);
 });
 
 it('funciona por teclado e passa no axe', async () => {

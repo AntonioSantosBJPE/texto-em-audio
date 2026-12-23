@@ -52,6 +52,7 @@ test('C-07: mudar a meta e navegar sai logo e, na volta, com o envio em curso, o
     }).observe(document.body, { subtree: true, childList: true, characterData: true });
   });
   await menu(page).getByRole('link', { name: 'Ajustes' }).click();
+  // Espera fixa de propósito: com o envio preso não há o que aguardar, e só o tempo prova que o valor antigo não aparece.
   await page.waitForTimeout(800);
   release();
   await expect(goal(page)).toContainText('25 min');

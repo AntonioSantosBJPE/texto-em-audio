@@ -27,6 +27,7 @@ import {
   TopBar,
 } from './unravel-parts';
 import { SentencePanel } from './unravel-sentence';
+import { useCanonicalSearch } from './use-canonical-search';
 import { useScreenAudio, useSentenceAudio } from './use-sentence-audio';
 import { useStudyTime } from './use-study-time';
 
@@ -218,7 +219,6 @@ function StudyUnravel({
   variante: string | undefined;
   frase: number | undefined;
 }) {
-  const navigate = useNavigate();
   const ids = useMemo(() => text.variants.map((variant) => variant.id), [text.variants]);
   const position = resolveStudyPosition(
     text.variants.map((variant) => ({ id: variant.id, sentenceCount: variant.sentences.length })),
@@ -229,17 +229,12 @@ function StudyUnravel({
   const canonicalVariant = variant === undefined ? undefined : variantParam(ids, variant.id);
   const canonicalSentence = index === null ? undefined : sentenceParam(index);
 
-  // Valor estranho, variante apagada, frase além do fim ou escrita à toa: a URL passa a dizer o que a tela mostra, sem empilhar.
-  useEffect(() => {
-    if (variante === canonicalVariant && frase === canonicalSentence) return;
-    void navigate({
-      to: '/textos/$textId/desvendar',
-      params: { textId: text.id },
-      search: { variante: canonicalVariant, frase: canonicalSentence },
-      replace: true,
-      state: true,
-    });
-  }, [variante, frase, canonicalVariant, canonicalSentence, navigate, text.id]);
+  useCanonicalSearch({
+    to: '/textos/$textId/desvendar',
+    textId: text.id,
+    search: { variante, frase },
+    canonical: { variante: canonicalVariant, frase: canonicalSentence },
+  });
 
   if (variant === undefined || index === null) {
     return (

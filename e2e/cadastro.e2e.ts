@@ -1,7 +1,9 @@
-import type { Page } from '@playwright/test';
+import type { Page, Request } from '@playwright/test';
+import { TRANSLATION_MAX } from '../src/domain/texts';
 import { login } from './support/auth';
 import { countArchived, countTexts, resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
+import { isSamePage, markPage, menu, openFromMenu } from './support/session';
 
 test.beforeEach(async () => {
   await resetTexts();
@@ -284,6 +286,29 @@ async function slowServerFns(page: Page, ms: number) {
   });
 }
 
+// Observa as leituras ao servidor. `settled`: saiu ao menos uma, todas voltaram e a tela teve dois desenhos para usá-las.
+function watchReads(page: Page) {
+  let sent = 0;
+  let pending = 0;
+  const isRead = (request: Request) => request.method() === 'GET' && request.url().includes('/_serverFn/');
+  const done = (request: Request) => {
+    if (isRead(request)) pending -= 1;
+  };
+  page.on('request', (request) => {
+    if (!isRead(request)) return;
+    sent += 1;
+    pending += 1;
+  });
+  page.on('requestfinished', done);
+  page.on('requestfailed', done);
+  return {
+    async settled() {
+      await expect.poll(() => sent > 0 && pending === 0).toBe(true);
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    },
+  };
+}
+
 test.describe('voltar e avançar rápido', () => {
   for (const [gap, delay] of [
     [0, 400],
@@ -300,6 +325,7 @@ test.describe('voltar e avançar rápido', () => {
 
       await slowServerFns(page, delay);
       await page.goBack();
+      // Espera fixa de propósito: o intervalo curto entre voltar e avançar é o caso testado.
       await page.waitForTimeout(gap);
       await page.goForward();
       await expect(page).toHaveURL(EDIT_URL);
@@ -317,13 +343,16 @@ test.describe('voltar e avançar rápido', () => {
 
     await page.getByRole('textbox', { name: 'Título' }).fill('AAA digitado');
     await slowServerFns(page, 400);
+    const reads = watchReads(page);
     await page.goBack();
+    // Espera fixa de propósito: o intervalo curto entre voltar e avançar é o caso testado.
     await page.waitForTimeout(30);
     await page.goForward();
     // O aviso de saída pode surgir pela ida à lista; escolher ficar mantém a tela como está.
     const dialog = page.getByRole('alertdialog', { name: 'Sair sem salvar?' });
     if (await dialog.isVisible()) await dialog.getByRole('button', { name: 'Continuar editando' }).click();
-    await page.waitForTimeout(2000);
+    // As leituras atrasadas já chegaram: se fossem trocar o digitado, teriam trocado.
+    await reads.settled();
     await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue('AAA digitado');
     await expect(page.getByRole('status')).toHaveText('Mudanças não salvas');
     // A tela segue numa versão velha: salvar vira o aviso de outra aba, sem sobrescrever.
@@ -591,5 +620,214 @@ test.describe('C-11 da 1.11b: "Sair sem salvar" durante um salvamento lento', ()
     releaseList();
     await expect(page.getByRole('link', { name: 'Texto com variante' })).toBeVisible();
     await expect(page).toHaveURL(/\/textos$/);
+  });
+});
+
+// 1.11c, C-03 e C-04: o código do editor chega depois.
+const EDITOR_CHUNK = '**/assets/text-editor-page-*';
+
+test.describe('1.11c: o código do editor', () => {
+  test('não chega na troca de tela: erro dentro do app, e "Tentar de novo" abre sem recarregar', async ({
+    page,
+    consoleGuard,
+  }) => {
+    consoleGuard.allow(/Failed to load resource|ERR_FAILED|dynamically imported module/);
+    await login(page);
+    await openFromMenu(page, 'Textos');
+    await markPage(page);
+    await page.route(EDITOR_CHUNK, (route) => route.abort('failed'));
+    await page.getByRole('main').getByRole('link', { name: /Novo/ }).first().click();
+    await expect(page.getByRole('alert')).toContainText('Não foi possível carregar o texto');
+    await expect(menu(page, 'Textos')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    expect(await isSamePage(page)).toBe(true);
+
+    await page.unroute(EDITOR_CHUNK);
+    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(page.getByRole('heading', { name: 'Novo texto', level: 1 })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Título' })).toBeVisible();
+    expect(await isSamePage(page)).toBe(true);
+  });
+
+  // Segura o código do editor: a página carrega com o HTML do servidor e só hidrata depois do `release`.
+  async function loadUnhydrated(page: Page, url: string) {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let held = 0;
+    await page.route(EDITOR_CHUNK, async (route) => {
+      held += 1;
+      await gate;
+      await route.continue();
+    });
+    // Sem o `goto` do fixture, que espera a hidratação: ela só vem depois do código.
+    await page.evaluate((next) => window.location.assign(next), url);
+    await page.waitForURL(`**${url}`, { waitUntil: 'commit' });
+    await expect.poll(() => held).toBeGreaterThan(0);
+    return async () => {
+      release();
+      await page.waitForFunction(() =>
+        Object.keys(document.querySelector('[name]') ?? {}).some((key) => key.startsWith('__reactFiber')),
+      );
+      await page.unroute(EDITOR_CHUNK);
+    };
+  }
+
+  const field = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true });
+  const save = async (page: Page) => {
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page.getByRole('status')).toHaveText('Salvo');
+  };
+
+  test('atrasado na carga direta de "Novo texto": o digitado antes da hidratação fica, suja a tela e é salvo', async ({
+    page,
+  }) => {
+    await login(page);
+    const hydrate = await loadUnhydrated(page, '/textos/novo');
+    await field(page, 'Título').fill('digitado antes');
+    await field(page, 'Fonte').fill('https://exemplo.com/a');
+    await field(page, 'Tags').fill('cedo');
+    await field(page, 'Texto completo').fill('One. Two.');
+    await field(page, 'Notas do texto').fill('nota de antes');
+    await field(page, 'Título').evaluate((node: HTMLElement & { __mark?: boolean }) => {
+      node.__mark = true;
+    });
+    await hydrate();
+    await expect(page.getByRole('status')).toHaveText('Mudanças não salvas');
+    await expect(field(page, 'Título')).toHaveValue('digitado antes');
+    // O código que chega não redesenha o campo.
+    expect(await field(page, 'Título').evaluate((node: HTMLElement & { __mark?: boolean }) => node.__mark)).toBe(true);
+    // Sair agora pergunta: o que foi digitado conta como mudança.
+    await menu(page, 'Textos').click();
+    await page.getByRole('button', { name: 'Continuar editando' }).click();
+
+    await page.getByRole('button', { name: 'Dividir em frases' }).click();
+    await save(page);
+    await page.reload();
+    await expect(field(page, 'Título')).toHaveValue('digitado antes');
+    await expect(field(page, 'Fonte')).toHaveValue('https://exemplo.com/a');
+    await expect(field(page, 'Notas do texto')).toHaveValue('nota de antes');
+    await expect(page.getByRole('button', { name: 'Remover tag cedo' })).toBeVisible();
+    await expect(page.getByText('One.', { exact: true })).toBeVisible();
+  });
+
+  test('atrasado na carga direta de "Editar": só o que mudou conta, e substitui o que o servidor renderizou', async ({
+    page,
+  }) => {
+    const id = await createText(page, 'No servidor');
+    await field(page, 'Notas do texto').fill('nota do servidor');
+    await field(page, 'Texto completo').fill('One. Two.');
+    await page.getByRole('button', { name: 'Dividir em frases' }).click();
+    await save(page);
+    await page.getByRole('button', { name: 'Próximo: traduções' }).click();
+    await field(page, 'Tradução completa').fill('tradução do servidor');
+    await save(page);
+    const url = `/textos/${id}/editar`;
+
+    // Sem digitar nada, a tela não fica suja.
+    const untouched = await loadUnhydrated(page, url);
+    await untouched();
+    await expect(page.getByRole('status')).toHaveText('Salvo');
+
+    const hydrate = await loadUnhydrated(page, url);
+    await field(page, 'Título').fill('mudado antes');
+    await field(page, 'Notas do texto').fill('nota mudada antes');
+    await hydrate();
+    await expect(page.getByRole('status')).toHaveText('Mudanças não salvas');
+    await save(page);
+    await page.reload();
+    await expect(field(page, 'Título')).toHaveValue('mudado antes');
+    await expect(field(page, 'Notas do texto')).toHaveValue('nota mudada antes');
+
+    // O passo 2 também tem campos no HTML do servidor.
+    const translate = await loadUnhydrated(page, `${url}?passo=2`);
+    await field(page, 'Tradução completa').fill('tradução mudada antes');
+    await field(page, 'Tradução da frase 2').fill('dois');
+    await translate();
+    await expect(page.getByRole('status')).toHaveText('Mudanças não salvas');
+    await save(page);
+    await page.reload();
+    await expect(field(page, 'Tradução completa')).toHaveValue('tradução mudada antes');
+    await expect(field(page, 'Tradução da frase 2')).toHaveValue('dois');
+  });
+
+  // Sem bfcache (o padrão do Playwright) e com HTML novo, o "voltar" do navegador repunha nos campos o que eles tinham.
+  test('voltar por carga completa mostra o que o servidor tem agora, não o que o navegador guardou', async ({
+    page,
+  }) => {
+    const id = await createText(page, 'Restaurado');
+    await field(page, 'Notas do texto').fill('nota v1');
+    await field(page, 'Texto completo').fill('One. Two.');
+    await page.getByRole('button', { name: 'Dividir em frases' }).click();
+    await save(page);
+    const other = await openSecondTab(page, id);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Network.enable');
+    await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+    const leaveThenSaveElsewhere = async (url: string, name: string, before: string, after: string) => {
+      await page.goto(url);
+      await field(page, name).fill(before);
+      await save(page);
+      await page.goto(url);
+      await page.evaluate(() => window.location.assign('/ajustes'));
+      await page.waitForURL('**/ajustes');
+      await other.goto(url);
+      await other.waitForFunction(() =>
+        Object.keys(document.querySelector('[name]') ?? {}).some((key) => key.startsWith('__reactFiber')),
+      );
+      await field(other, name).fill(after);
+      await save(other);
+      await page.goBack();
+      await page.waitForFunction(() =>
+        Object.keys(document.querySelector('[name]') ?? {}).some((key) => key.startsWith('__reactFiber')),
+      );
+      await expect(field(page, name)).toHaveValue(after);
+      await expect(page.getByRole('status')).toHaveText('Salvo');
+    };
+
+    const url = `/textos/${id}/editar`;
+    await leaveThenSaveElsewhere(url, 'Notas do texto', 'nota antes de sair', 'nota da outra aba');
+    await leaveThenSaveElsewhere(`${url}?passo=2`, 'Tradução da frase 1', 'um antes de sair', 'um da outra aba');
+    await other.close();
+  });
+
+  test('na carga direta do passo 2, os campos das frases são achados: Enter, "Próxima sem tradução" e erro', async ({
+    page,
+  }) => {
+    const id = await createText(page, 'Passo dois');
+    await field(page, 'Texto completo').fill('One. Two. Three.');
+    await page.getByRole('button', { name: 'Dividir em frases' }).click();
+    await save(page);
+    await page.goto(`/textos/${id}/editar?passo=2`);
+
+    await field(page, 'Tradução da frase 1').fill('um');
+    await page.keyboard.press('Enter');
+    await expect(field(page, 'Tradução da frase 2')).toBeFocused();
+
+    await page.getByRole('button', { name: 'Próxima sem tradução' }).click();
+    await expect(field(page, 'Tradução da frase 3')).toBeFocused();
+
+    await field(page, 'Tradução da frase 1').fill('a'.repeat(TRANSLATION_MAX + 1));
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page.getByRole('alert')).toContainText('A tradução passa de');
+    await expect(field(page, 'Tradução da frase 1')).toBeFocused();
+  });
+
+  test('sumido na carga direta: fica o erro do cadastro, sem laço de recarga', async ({ page, consoleGuard }) => {
+    consoleGuard.allow(/Failed to load resource|ERR_FAILED|dynamically imported module/);
+    // O servidor mandou o editor pronto e o navegador não consegue desenhá-lo: o React troca pelo erro da rota e registra a
+    // recuperação (#418 ou #520, conforme o instante em que a falha chega; a causa é o `import()` que falhou).
+    consoleGuard.allow(/Minified React error #(418|520)/);
+    await login(page);
+    await page.route(EDITOR_CHUNK, (route) => route.abort('failed'));
+    let documents = 0;
+    page.on('request', (request) => {
+      if (request.resourceType() === 'document') documents += 1;
+    });
+    await page.goto('/textos/novo');
+    await expect(page.getByRole('alert')).toContainText('Não foi possível carregar o texto');
+    await page.waitForLoadState('networkidle');
+    expect(documents).toBe(1);
   });
 });

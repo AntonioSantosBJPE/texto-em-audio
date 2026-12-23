@@ -6,6 +6,7 @@ import { normalizeTag } from '@/domain/tags';
 import type { TextDocument } from '@/domain/texts';
 import { getPlayer } from '@/shared/audio/player';
 import { textEntityKeys } from '@/shared/lib/text-keys';
+import { useTypedBeforeHydration } from '@/shared/lib/use-typed-before-hydration';
 import {
   applyServerIds,
   clearSuggestions,
@@ -477,6 +478,26 @@ export function useTextEditor({ source, onSaved, step, onStepChange, initialVari
       dispatch({ type: 'failed' });
     }
   }
+
+  // O campo tem o `name` do valor; os das frases, o nome e a posição (a chave local muda do servidor para o navegador).
+  useTypedBeforeHydration((name, value) => {
+    const [field, position] = name.split('.');
+    if (field === 'title' || field === 'sourceUrl' || field === 'notes' || field === 'tagDraft') {
+      form.setFieldValue(field, value);
+      markEdited();
+    } else if (field === 'variantText') {
+      updateVariant(currentKey, (variant) => ({ ...variant, text: value }));
+    } else if (field === 'fullTranslation') {
+      updateVariant(currentKey, (variant) => ({ ...variant, fullTranslation: value }));
+    } else if (field === 'translation' || field === 'note') {
+      updateVariant(currentKey, (variant) => ({
+        ...variant,
+        sentences: variant.sentences.map((item, index) =>
+          index === Number(position) ? { ...item, [field]: value } : item,
+        ),
+      }));
+    }
+  });
 
   const status: SaveStatus = meta.saving
     ? 'saving'

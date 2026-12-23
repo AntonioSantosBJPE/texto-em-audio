@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { Link, useRouter } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { BookOpen, Plus, Search } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { filterTexts, sortTexts } from '@/domain/text-list';
@@ -311,41 +311,4 @@ export function TextList() {
       />
     </div>
   );
-}
-
-export function TextListSkeleton() {
-  return (
-    <div className="grid gap-[18px]" aria-busy="true">
-      <h1 className="t-page">Textos</h1>
-      <div role="status" aria-label="Carregando os textos" className="grid gap-2">
-        {[0, 1].map((key) => (
-          <div
-            key={key}
-            className="grid h-[78px] content-center gap-2.5 rounded-[14px] border border-border bg-card p-4"
-          >
-            <i className="block h-3.5 w-[55%] rounded-md bg-muted" />
-            <i className="block h-[11px] w-[32%] rounded-md bg-muted" />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-export function TextListError({ onRetry }: { onRetry: () => void }) {
-  return (
-    <LoadFailure heading="Não foi possível carregar os textos" onRetry={onRetry}>
-      <h1 className="t-page">Textos</h1>
-    </LoadFailure>
-  );
-}
-
-// Falha ao abrir o cadastro (novo ou editar): mesma tela de "Não carregou" da lista.
-export function TextEditorLoadError({ onRetry }: { onRetry: () => void }) {
-  return <LoadFailure heading="Não foi possível carregar o texto" onRetry={onRetry} />;
-}
-
-export function TextEditorRouteError() {
-  const router = useRouter();
-  return <TextEditorLoadError onRetry={() => void router.invalidate()} />;
 }

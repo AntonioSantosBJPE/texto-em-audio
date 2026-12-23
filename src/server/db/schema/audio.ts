@@ -2,8 +2,6 @@ import { sql } from 'drizzle-orm';
 import { check, index, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { user } from './auth';
 
-export const AUDIO_STATUSES = ['pending', 'ready'] as const;
-
 // Um arquivo de áudio do usuário. Nasce `pending` ao pedir a URL de envio; `ready` quando a confirmação confere o
 // arquivo no storage (duração e onda só chegam aí). A ligação com a variante fica em `text_variant.audio_file_id`.
 export const audioFile = pgTable(

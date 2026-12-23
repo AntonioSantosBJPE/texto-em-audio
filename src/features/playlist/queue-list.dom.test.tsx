@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { moveItem, type PlayableText, removeAt } from '@/domain/playlist';
 import { axeViolations } from '@/shared/lib/test/axe';
 import { playable } from './ouvir-test-utils';
@@ -11,20 +11,30 @@ afterEach(cleanup);
 
 const initial = [playable(14, 'done'), playable(9, 'mastering'), playable(4, 'done'), playable(1, 'practicing')];
 
-type Props = { reorderable?: boolean; phone?: boolean; editing?: boolean; currentIndex?: number };
+type Props = {
+  reorderable?: boolean;
+  phone?: boolean;
+  editing?: boolean;
+  currentIndex?: number;
+  items?: PlayableText[];
+  onNoNeighbor?: () => void;
+};
 
 // A lista com o estado que a tela tem: quem a usa devolve a lista editada.
-function Harness({ reorderable = true, phone = false, editing = false, currentIndex = -1 }: Props) {
-  const [items, setItems] = useState<PlayableText[]>(initial);
+function Harness({ reorderable = true, phone = false, editing = false, currentIndex = -1, ...rest }: Props) {
+  const [items, setItems] = useState<PlayableText[]>(rest.items ?? initial);
+  // Como no motor: quem toca é o mesmo texto, mude a posição ou não.
+  const [playingId] = useState(items[currentIndex]?.variantId);
   return (
     <QueueList
       items={items}
-      currentIndex={currentIndex}
+      currentIndex={items.findIndex((item) => item.variantId === playingId)}
       reorderable={reorderable}
       phone={phone}
       editing={editing}
       onRemove={(index) => setItems((list) => removeAt(list, index))}
       onMove={(from, to) => setItems((list) => moveItem(list, from, to))}
+      onNoNeighbor={rest.onNoNeighbor ?? (() => {})}
     />
   );
 }
@@ -117,6 +127,37 @@ describe('C-03: a lista da fila', () => {
     await user.click(screen.getByRole('button', { name: 'Descer o texto 014' }));
     expect(titles()).toEqual(['Texto 9', 'Texto 14', 'Texto 4', 'Texto 1']);
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Descer o texto 014' }));
+  });
+
+  const removeButton = (label: string) => screen.getByRole('button', { name: `Tirar o texto ${label} da fila` });
+  const removeByKeyboard = async (label: string) => {
+    removeButton(label).focus();
+    await userEvent.setup().keyboard('{Enter}');
+  };
+
+  it('C-06: tirar leva o foco ao "tirar" do seguinte; no último, ao do anterior', async () => {
+    render(<Harness />);
+    await removeByKeyboard('009');
+    expect(document.activeElement).toBe(removeButton('004'));
+    await removeByKeyboard('001');
+    expect(document.activeElement).toBe(removeButton('004'));
+  });
+
+  it('C-06: o foco pula o que está tocando, para os dois lados', async () => {
+    render(<Harness currentIndex={1} />);
+    await removeByKeyboard('014');
+    expect(document.activeElement).toBe(removeButton('004'));
+    cleanup();
+    render(<Harness currentIndex={2} />);
+    await removeByKeyboard('001');
+    expect(document.activeElement).toBe(removeButton('009'));
+  });
+
+  it('C-06: sem vizinho para tirar, avisa quem usa', async () => {
+    const onNoNeighbor = vi.fn();
+    render(<Harness items={initial.slice(0, 2)} currentIndex={0} onNoNeighbor={onNoNeighbor} />);
+    await removeByKeyboard('009');
+    expect(onNoNeighbor).toHaveBeenCalledOnce();
   });
 
   it('axe: computador e celular editando', async () => {

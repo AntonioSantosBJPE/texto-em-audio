@@ -13,8 +13,9 @@ type NumberStepperProps = {
 };
 
 const BUTTON =
-  'grid size-9 cursor-pointer place-items-center text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-[-2px] focus-visible:outline-ring disabled:cursor-not-allowed disabled:text-muted-foreground disabled:opacity-45 disabled:hover:bg-transparent [&_svg]:size-[15px]';
+  'grid size-9 cursor-pointer place-items-center text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-[-2px] focus-visible:outline-ring aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground aria-disabled:opacity-45 aria-disabled:hover:bg-transparent [&_svg]:size-[15px]';
 
+// No limite o botão fica `aria-disabled`, não `disabled`: desligado de verdade, ele perderia o foco.
 export function NumberStepper({ value, onChange, min, max, step, format, label, className }: NumberStepperProps) {
   return (
     <fieldset
@@ -28,8 +29,8 @@ export function NumberStepper({ value, onChange, min, max, step, format, label, 
         type="button"
         aria-label="Menos"
         className={BUTTON}
-        disabled={value <= min}
-        onClick={() => onChange(Math.max(min, value - step))}
+        aria-disabled={value <= min}
+        onClick={() => value > min && onChange(Math.max(min, value - step))}
       >
         <Minus aria-hidden />
       </button>
@@ -40,8 +41,8 @@ export function NumberStepper({ value, onChange, min, max, step, format, label, 
         type="button"
         aria-label="Mais"
         className={BUTTON}
-        disabled={value >= max}
-        onClick={() => onChange(Math.min(max, value + step))}
+        aria-disabled={value >= max}
+        onClick={() => value < max && onChange(Math.min(max, value + step))}
       >
         <Plus aria-hidden />
       </button>

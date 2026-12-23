@@ -21,9 +21,8 @@ vi.mock('./texts.server', () => server);
 const { sentencesLabel } = await import('@/shared/lib/labels');
 const { renderScreens, summary } = await import('./list-test-utils');
 const { textKeys } = await import('./queries');
-const { TextEditorLoadError, TextList, TextListError, TextListSkeleton, countLabel, listCountLabel } = await import(
-  './text-list'
-);
+const { TextList, countLabel, listCountLabel } = await import('./text-list');
+const { TextEditorLoadError, TextListError, TextListSkeleton } = await import('./text-states');
 
 afterEach(cleanup);
 beforeEach(() => {

@@ -1,4 +1,5 @@
-import { queryOptions } from '@tanstack/react-query';
+import { type QueryClient, queryOptions } from '@tanstack/react-query';
+import { preloadNotes } from '@/shared/components/markdown-notes';
 import { textEntityKeys } from '@/shared/lib/text-keys';
 import { getStudyText } from './study.server';
 
@@ -10,3 +11,14 @@ export const studyKeys = { text: textEntityKeys.study };
 // Sem retry: o aviso de falha não espera as tentativas.
 export const studyTextQueryOptions = (id: string) =>
   queryOptions({ queryKey: studyKeys.text(id), queryFn: () => getStudyText({ data: { id } }), retry: false });
+
+// O loader do Detalhe e das telas de estudo: a versão atual do texto e, se ele tem nota, o código que a desenha.
+export async function loadStudyText(queryClient: QueryClient, id: string) {
+  const result = await queryClient.fetchQuery({ ...studyTextQueryOptions(id), staleTime: 0 });
+  const hasNotes =
+    result.status === 'found' &&
+    (result.text.notes.trim() !== '' ||
+      result.text.variants.some((variant) => variant.sentences.some((sentence) => sentence.note.trim() !== '')));
+  if (hasNotes) await preloadNotes();
+  return result;
+}

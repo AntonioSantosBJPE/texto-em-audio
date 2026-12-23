@@ -9,7 +9,6 @@ export const AUDIO_DURATION_MAX_MS = 24 * 60 * 60 * 1000;
 const MIME_BY_EXTENSION = { mp3: 'audio/mpeg', m4a: 'audio/mp4' } as const;
 export type AudioExtension = keyof typeof MIME_BY_EXTENSION;
 export type AudioMimeType = (typeof MIME_BY_EXTENSION)[AudioExtension];
-export const AUDIO_MIME_TYPES: readonly AudioMimeType[] = Object.values(MIME_BY_EXTENSION);
 
 export type AudioFileRejection = 'format' | 'empty' | 'size' | 'name';
 export type AudioFileCheck =

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { Client } from 'pg';
-import { axeViolations } from './axe';
+import { animationsSettled, axeViolations } from './axe';
 import { E2E_DB_NAME, E2E_USER, testDatabaseUrl, withDatabase } from './env';
 import { expect } from './fixtures';
 import { MP3 } from './marking';
@@ -113,10 +113,6 @@ export async function variantIds(title: string): Promise<string[]> {
   });
 }
 
-export async function removeText(title: string) {
-  await withDb((client, owner) => client.query(`delete from text where id = ${textOf(owner)}`, [title]));
-}
-
 // Envia o áudio de exemplo à variante aberta pelo passo 3 e espera a confirmação.
 export async function uploadAudio(page: Page, textId: string) {
   await page.goto(`/textos/${textId}/editar?passo=3`);
@@ -173,6 +169,7 @@ export const detailUrl = (id: string, variante?: string) =>
 // Controles do conteúdo da tela (`main`, sem a casca do app) que se tocam com menos de 44 px (largura ou altura); o chamador
 // põe a janela no tamanho do celular. Link no meio de um texto fica de fora: o alvo é a própria linha.
 export async function smallTouchTargets(page: Page): Promise<string[]> {
+  await animationsSettled(page);
   return page.evaluate(() => {
     const small: string[] = [];
     for (const node of document.querySelectorAll<HTMLElement>(

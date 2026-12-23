@@ -3,8 +3,6 @@ import { check, index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-cor
 import { user } from './auth';
 import { textTable, textVariant } from './texts';
 
-export const LISTEN_SOURCES = ['study', 'playlist'] as const;
-
 // Evento imutável (arquitetura §2, §5): o ID vem do aparelho e a gravação ignora repetição. `text_id` não cascateia:
 // texto com escuta não se apaga (o servidor confere e o banco também recusa). A variante some na edição sem levar a
 // escuta junto, por isso `variant_id` pode ficar vazio.

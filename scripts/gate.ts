@@ -143,16 +143,23 @@ async function testArgs(): Promise<TestPlan> {
     : { label: 'testes (afetados)', args: ['exec', 'vitest', 'run', '--changed', base, '--passWithNoTests'], needsDb };
 }
 
-// O build só vale se o bundle do navegador não carregar o schema do env.
+// O build só vale se o bundle do navegador não carregar o schema do env e couber no teto por rota (spec 1.11c, C-02).
+const BUILD_CHECKS = [
+  ['--import', './scripts/register-resolver.mjs', 'scripts/check-client-bundle.ts'],
+  ['scripts/check-bundle-size.ts'],
+];
+
 async function buildAndCheck(): Promise<Result> {
-  const build = await run('build', 'pnpm', ['run', 'build']);
-  if (!build.ok) return build;
-  const check = await run('build', 'node', [
-    '--import',
-    './scripts/register-resolver.mjs',
-    'scripts/check-client-bundle.ts',
-  ]);
-  return { ...check, ms: build.ms + check.ms };
+  const result = await run('build', 'pnpm', ['run', 'build']);
+  let { ms } = result;
+  if (!result.ok) return result;
+  for (const args of BUILD_CHECKS) {
+    // biome-ignore lint/performance/noAwaitInLoops: uma conferência por vez, e a primeira que falhar encerra
+    const check = await run('build', 'node', args);
+    ms += check.ms;
+    if (!check.ok) return { ...check, ms };
+  }
+  return { ...result, ms };
 }
 
 // Sem orçamento no gate:all, mas um build travado não pode prender o fechamento para sempre.

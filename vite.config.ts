@@ -5,6 +5,20 @@ import { tanstackStart } from '@tanstack/react-start/plugin/vite';
 import viteReact from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
+// Agrupamento do cliente (spec 1.11c, D1 e D3): sem ele a divisão por tela passa de 30 arquivos por visita. `primitives` é o
+// que o login divide com o app; a lista é frágil a atualização do Base UI, e `scripts/check-bundle-size.ts` acusa.
+const PRIMITIVES =
+  /lucide-react[\\/]dist[\\/]esm[\\/](?!icons[\\/])|@base-ui[\\/].*[\\/](createBaseUIEventDetails|reason-parts|useBaseUiId|useValueChanged|useOnMount|useTimeout|useForcedRerendering|useId)\.m?js$/;
+const CLIENT_CHUNKS = {
+  includeDependenciesRecursively: false,
+  groups: [
+    { name: 'base', tags: ['$initial' as const], priority: 4, includeDependenciesRecursively: true },
+    { name: 'primitives', test: PRIMITIVES, priority: 3, includeDependenciesRecursively: true },
+    { name: 'common', minShareCount: 5, priority: 2 },
+    { name: 'icons', test: /lucide-react/, priority: 1 },
+  ],
+};
+
 export default defineConfig(async ({ command }) => {
   // Só no dev: valida o ambiente já na subida (build e gate:all não precisam do .env).
   if (command === 'serve') {
@@ -18,6 +32,9 @@ export default defineConfig(async ({ command }) => {
     build: {
       // Fonte pequena virava data: URI e o CSP (default-src 'self') a barra; sempre arquivo próprio.
       assetsInlineLimit: (file: string) => (file.endsWith('.woff2') ? false : undefined),
+    },
+    environments: {
+      client: { build: { rolldownOptions: { output: { codeSplitting: CLIENT_CHUNKS } } } },
     },
     plugins: [
       tanstackStart({

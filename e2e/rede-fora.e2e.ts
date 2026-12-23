@@ -43,6 +43,27 @@ for (const [name, cut] of [
       }
     });
 
+    // O editor é a peça que falha no lugar (`failsInPlace`): a troca não espera a sessão, e o código que não chega vira o
+    // erro do cadastro, dentro do app. Sem a opção, a falha da sessão tomaria o app inteiro; com o componente preguiçoso
+    // do roteador, a página recarregaria.
+    test('o primeiro "Novo texto" mostra a falha do cadastro dentro do app, sem recarregar', async ({
+      page,
+      context,
+      consoleGuard,
+    }) => {
+      consoleGuard.allow(FAILURES);
+      await login(page);
+      await openFromMenu(page, 'Textos');
+      await menuScreensLoaded(page);
+      await markPage(page);
+      await cut(page, context);
+      await page.getByRole('main').getByRole('link', { name: /Novo/ }).first().click();
+      await expect(page.getByRole('alert')).toContainText('Não foi possível carregar o texto');
+      await expect(menuLink(page, 'Textos')).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      expect(await isSamePage(page)).toBe(true);
+    });
+
     test('uma tela nunca visitada fora do menu mostra a falha, sem recarregar', async ({
       page,
       context,

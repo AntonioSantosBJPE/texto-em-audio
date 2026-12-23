@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { TRACK_AUDIO_ELEMENTS } from './support/audio-files';
 import { login } from './support/auth';
-import { axeViolations } from './support/axe';
+import { animationsSettled, axeViolations } from './support/axe';
 import { resetSettings, resetTexts } from './support/db';
 import { E2E_ORIGIN } from './support/env';
 import { expect, test } from './support/fixtures';
@@ -25,6 +25,7 @@ test.afterEach(async () => {
 
 // Alvos de toque de 44 px e sem rolagem horizontal, no que está na tela agora.
 async function expectTouchAndScroll(page: Page, label: string) {
+  await animationsSettled(page);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow, `${label}: rolagem horizontal`).toBeLessThanOrEqual(0);
   const small = await page.evaluate(() =>

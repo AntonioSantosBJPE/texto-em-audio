@@ -157,8 +157,7 @@ test.describe('C-13: o que apaga ou troca o áudio que toca', () => {
     // O Salvar não chega ao servidor: nada foi apagado, e o áudio segue.
     await page.route('**/_serverFn/**', (route) => route.abort());
     await page.getByRole('button', { name: 'Salvar' }).click();
-    await expect(page.getByRole('button', { name: 'Salvar' })).toBeVisible();
-    await page.waitForTimeout(500);
+    await expect(page.getByRole('status')).toHaveText('Não foi possível salvar');
     await expect(MINI(page).or(card(page)).getByRole('button', { name: 'Pausar' }).first()).toBeVisible();
     await page.unrouteAll();
 
@@ -310,8 +309,12 @@ test.describe('C-14: sair, sessão vencida e outra conta', () => {
       .first()
       .fill('Outro título');
     await context.clearCookies();
+    const refused = page.waitForResponse(
+      (response) => response.url().includes('/_serverFn/') && response.status() === 401,
+    );
     await page.getByRole('button', { name: 'Salvar' }).click();
-    await page.waitForTimeout(2000);
+    await refused;
+    await expect(page.getByRole('status')).toHaveText('Não foi possível salvar');
     await expect(page).toHaveURL(new RegExp(`/textos/${textId}/editar`));
   });
 

@@ -37,6 +37,15 @@ export function SettingsPage({ email, initialTheme, onSignOut }: SettingsPagePro
   // Os dois idiomas vão sempre juntos, como estão na tela: com a tela desatualizada (outra aba mudou o par), enviar
   // só o campo tocado montaria um par que o servidor recusa (texto = tradução) e a última escolha não valeria.
 
+  // O "Tentar de novo" some com o alerta: antes, o foco vai ao controle da primeira mudança que falhou.
+  function retry() {
+    const [pending] = Object.keys(save.unsaved ?? {});
+    document
+      .querySelector<HTMLElement>(`[data-setting="${pending}"] button:not(:disabled, [aria-disabled="true"])`)
+      ?.focus();
+    void save.retry();
+  }
+
   async function signOut() {
     await save.flush();
     await onSignOut();
@@ -62,12 +71,13 @@ export function SettingsPage({ email, initialTheme, onSignOut }: SettingsPagePro
             className="flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-[color-mix(in_oklab,var(--destructive)_40%,var(--border))] bg-card py-2 pr-2 pl-3.5 text-[13px] font-medium text-destructive"
           >
             Não foi possível salvar
-            <RetryButton onClick={save.retry} />
+            <RetryButton onClick={retry} />
           </div>
         )}
 
         <SettingsSection title="Estudo">
           <SettingsRow
+            setting="defaultTextLanguage"
             control={
               <LanguageSelect
                 label="Idioma dos textos"
@@ -86,6 +96,7 @@ export function SettingsPage({ email, initialTheme, onSignOut }: SettingsPagePro
             <RowHint>Padrão ao cadastrar um texto novo.</RowHint>
           </SettingsRow>
           <SettingsRow
+            setting="defaultTranslationLanguage"
             control={
               <LanguageSelect
                 label="Idioma da tradução"
@@ -107,6 +118,7 @@ export function SettingsPage({ email, initialTheme, onSignOut }: SettingsPagePro
             <RowHint>Em que língua você escreve as traduções.</RowHint>
           </SettingsRow>
           <SettingsRow
+            setting="dailyGoalMinutes"
             control={
               <NumberStepper
                 label="Meta diária"
@@ -123,6 +135,7 @@ export function SettingsPage({ email, initialTheme, onSignOut }: SettingsPagePro
             <RowHint>Tempo de estudo para contar o dia.</RowHint>
           </SettingsRow>
           <SettingsRow
+            setting="markOffsetMs"
             control={
               <NumberStepper
                 label="Desconto do toque"
@@ -139,6 +152,7 @@ export function SettingsPage({ email, initialTheme, onSignOut }: SettingsPagePro
             <RowHint>Quanto cada marca volta, para compensar o atraso do toque.</RowHint>
           </SettingsRow>
           <SettingsRow
+            setting="defaultPlaybackRate"
             control={
               <ToggleGroup
                 aria-label="Velocidade padrão"
@@ -162,6 +176,7 @@ export function SettingsPage({ email, initialTheme, onSignOut }: SettingsPagePro
             <RowHint>Com que velocidade o Praticar começa. Mudar lá não muda aqui.</RowHint>
           </SettingsRow>
           <SettingsRow
+            setting="timezone"
             control={
               <TimezoneSelect
                 label="Fuso horário"

@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate, useRouter } from '@tanstack/react-router';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import {
   resolveVariantIndex,
   type StudyText,
@@ -32,6 +32,7 @@ import { PhaseDialog } from './phase-dialog';
 import { PhaseHistory } from './phase-history';
 import { PlayFailure } from './play-failure';
 import { studyTextQueryOptions } from './queries';
+import { useCanonicalSearch } from './use-canonical-search';
 import { usePhaseChange } from './use-phase-change';
 import { useRefreshStudyOnDelivery } from './use-refresh-study-on-delivery';
 
@@ -76,18 +77,12 @@ function StudyDetail({ text, variante }: { text: StudyText; variante: string | u
   useRefreshStudyOnDelivery(text.id);
   const listenTotal = useListenCount(text.id, text.listens.total);
 
-  // Valor estranho, variante apagada ou a primeira escrita por extenso: a URL passa a dizer o que a tela mostra.
-  // Troca a entrada, sem empilhar, e guarda de onde se veio.
-  useEffect(() => {
-    if (variante === canonical) return;
-    void navigate({
-      to: '/textos/$textId',
-      params: { textId: text.id },
-      search: { variante: canonical },
-      replace: true,
-      state: true,
-    });
-  }, [variante, canonical, navigate, text.id]);
+  useCanonicalSearch({
+    to: '/textos/$textId',
+    textId: text.id,
+    search: { variante },
+    canonical: { variante: canonical },
+  });
 
   function selectVariant(id: string) {
     void navigate({

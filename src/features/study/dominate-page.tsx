@@ -30,10 +30,11 @@ import {
 import { ListenTopBar, NoAudio, QueueNotice } from './listen-parts';
 import { PlayFailure } from './play-failure';
 import { studyTextQueryOptions } from './queries';
+import { ScreenAudio } from './screen-audio';
+import { useCanonicalSearch } from './use-canonical-search';
 import { useListenSession } from './use-listen-session';
 import { useRefreshStudyOnDelivery } from './use-refresh-study-on-delivery';
 import { useRepeatRun } from './use-repeat-run';
-import { useScreenAudio } from './use-sentence-audio';
 import { useStudyTime } from './use-study-time';
 
 type Search = { variante: string | undefined } & RepeatSearch;
@@ -180,12 +181,12 @@ function StudyDominate({ text, search }: { text: StudyText; search: Search }) {
     });
   });
 
-  // A URL passa a dizer o que a tela mostra (variante que não existe, valor fora do limite), sem empilhar.
-  const sameUrl =
-    search.variante === canonical && search.repetir === wanted.repetir && search.minutos === wanted.minutos;
-  useEffect(() => {
-    if (!sameUrl) go(canonical, mode);
-  }, [sameUrl, canonical, mode, go]);
+  useCanonicalSearch({
+    to: '/textos/$textId/dominar',
+    textId: text.id,
+    search,
+    canonical: { variante: canonical, repetir: wanted.repetir, minutos: wanted.minutos },
+  });
 
   if (variant === undefined || variant.audioFileId === null || variant.audioDurationMs === null) {
     return (
@@ -219,13 +220,6 @@ function StudyDominate({ text, search }: { text: StudyText; search: Search }) {
       onSearch={(next) => go(canonical, next)}
     />
   );
-}
-
-// Pausa o que tocava ao entrar e para o trecho ao sair. Irmã que vem antes da tela: o efeito dela roda antes de a sessão
-// carregar o áudio do Dominar (o de um pai rodaria depois e cancelaria a carga).
-function ScreenAudio() {
-  useScreenAudio();
-  return null;
 }
 
 export function DominatePage({

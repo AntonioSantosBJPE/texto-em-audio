@@ -177,6 +177,8 @@ function FullTranslation({ variant, error, lang, onChange, onDistribute, notice 
       <div id="full-translation-panel" className={cn('max-desk:pb-3.5', !shown && 'max-desk:hidden')}>
         <Textarea
           id="full-translation"
+          name="fullTranslation"
+          autoComplete="off"
           lang={lang}
           aria-label="Tradução completa"
           placeholder="Cole ou escreva a tradução do texto inteiro…"

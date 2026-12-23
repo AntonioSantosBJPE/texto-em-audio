@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { login } from './support/auth';
-import { axeViolations } from './support/axe';
+import { animationsSettled, axeViolations } from './support/axe';
 import { resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
 
@@ -163,6 +163,7 @@ for (const size of [
       const dialog = page.getByRole('alertdialog');
       await expect(dialog).toContainText(label);
       expect(await fits()).toBe(true);
+      await animationsSettled(page);
       const box = await dialog.boundingBox();
       expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
       expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(size.width);

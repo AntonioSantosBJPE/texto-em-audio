@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { login } from './support/auth';
-import { axeViolations } from './support/axe';
+import { animationsSettled, axeViolations } from './support/axe';
 import { countPhaseChanges, resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
 import { detailUrl, makeText, patchText } from './support/study';
@@ -49,6 +49,8 @@ for (const [label, size] of [
       expect(await countPhaseChanges(title)).toBe(0);
       expect(await axeViolations(page, { popupOpen: true })).toEqual([]);
 
+      // O rádio é `sr-only` (1 px): no meio do zoom de entrada ele encolhe e o Playwright o dá como fora da tela.
+      await animationsSettled(page);
       await panel(page).getByRole('radio', { name: /80%/ }).check({ force: true });
       await submit.click();
       await expect(panel(page)).toHaveCount(0);
@@ -74,6 +76,8 @@ for (const [label, size] of [
 
       await card(page).getByRole('button', { name: 'Mudar de fase' }).click();
       await panel(page).getByRole('button', { name: 'Praticar', exact: true }).click();
+      // O rádio é `sr-only` (1 px): no meio do zoom de entrada ele encolhe e o Playwright o dá como fora da tela.
+      await animationsSettled(page);
       await panel(page).getByRole('radio', { name: /60%/ }).check({ force: true });
       await panel(page).getByRole('button', { name: 'Voltar para Praticar' }).click();
       await expect(panel(page)).toHaveCount(0);

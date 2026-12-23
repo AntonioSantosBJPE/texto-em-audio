@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { login } from './support/auth';
-import { axeViolations } from './support/axe';
+import { animationsSettled, axeViolations } from './support/axe';
 import { resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
 import {
@@ -49,6 +49,7 @@ async function longText(page: Page, title = TITLE) {
 
 // Cada controle que se toca tem pelo menos 44 px nos dois lados, no celular.
 async function smallTargets(page: Page): Promise<string[]> {
+  await animationsSettled(page);
   return page.evaluate(() => {
     const small: string[] = [];
     for (const node of document.querySelectorAll<HTMLElement>('a[href], button, [role="button"]')) {
