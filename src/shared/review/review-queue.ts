@@ -67,11 +67,19 @@ export class ReviewQueue extends DeviceQueue<QueuedReview> {
   }
 }
 
-export const {
-  configure: configureReviewQueue,
-  get: getReviewQueue,
-  reset: resetReviewQueue,
-} = createQueueSingleton((deps: BrowserQueueDeps<SendReview>) => new ReviewQueue(deps));
+// A fila existe antes de haver quem envie: a casca do app carrega o envio depois da primeira tela, e quem só lê a fila
+// (o menu "Apagar") já a acompanha. Sem envio, o item fica guardado.
+let sender: SendReview = () => Promise.reject(new Error('fila de respostas sem envio'));
+
+const singleton = createQueueSingleton((deps: BrowserQueueDeps<SendReview>) => new ReviewQueue(deps));
+const forward: SendReview = (answer) => sender(answer);
+singleton.configure(forward);
+
+export function configureReviewQueue(send: SendReview): void {
+  sender = send;
+}
+
+export const getReviewQueue = singleton.get;
 
 const noopSubscribe = () => () => undefined;
 const emptyState = () => EMPTY_DEVICE_QUEUE_STATE;
