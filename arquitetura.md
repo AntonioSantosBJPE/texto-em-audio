@@ -293,7 +293,7 @@ Cada tipo de estado tem um lugar só.
   Não lê código nem arquivos grandes: lê specs, planos e relatórios.
 - **Implementador (Sonnet):** código e testes, um commit por tarefa, gate verde em cada commit.
 - **Verificador (Sonnet, contexto novo):** no fim de cada fase, sem ter escrito o código, quando a mudança mexe em sessão, dados,
-  corrida, texto digitado, progresso ou servidor. Mudança visual, de limpeza ou de documentação fica com a conformance e o CI.
+  corrida, texto digitado, progresso ou servidor. Mudança visual, de limpeza, de documentação ou de ferramenta de teste fica com a conformance e o CI.
   Pergunta central: "este teste falharia se o comportamento estivesse errado?"
 - **Haiku:** `/conformance` sobre o diff, comparação de capturas com o protótipo,
   exploração e tarefas pequenas com instrução fechada.

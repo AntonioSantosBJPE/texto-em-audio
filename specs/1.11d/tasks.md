@@ -11,12 +11,14 @@ Spec: [spec.md](spec.md). Sem design técnico: a peça nova é um script, provad
 
 - 23/12/2026: T01 e T02 ao implementador (Sonnet); T03 com o orquestrador, em paralelo.
 - Verificação: leve (ferramenta de teste e documentação; nada do app muda). CI do PR e conferência do orquestrador.
+- Conformance (Haiku), 23/12/2026: sobras do fluxo antigo no texto, corrigidas. O achado do Garage não procede: o layout é do nó, e o
+  script o prepara uma vez antes das filas.
 - 23/12/2026: T01 (`4298127`) e T02 (`e4411a6`) em 13 min.
 
 ## Provas
 
 - **C-01:** 15 arquivos, 102 testes nesta branch, três rodadas seguidas verdes sem nova tentativa: 78, 73 e 72 s com o build.
-  Falha de propósito sai com 1; Ctrl+C não deixa processo sobrando. Não testado: a primeira rodada num Garage recém-criado.
+  As 112 do experimento eram do código da 1.11c, que tem testes a mais. Falha de propósito sai com 1; Ctrl+C não deixa processo sobrando. Não testado: a primeira rodada num Garage recém-criado.
 - **C-02:** `resumo 6` com 202 a 204 s por grupo; o tempo do CI sai na rodada do PR.
 - **C-03:** diff da T03.
 - **C-04:** pendente, no fechamento da 1.11c.

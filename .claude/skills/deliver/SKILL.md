@@ -35,14 +35,14 @@ Decisões só com o dono. O porquê do fluxo está em `arquitetura.md` §7.
    commits do lote em Despachos.
 8. **Verificação** no tamanho do risco, com o CI do PR verde no mesmo commit:
    - **Completa** (sessão, dados, corrida, texto digitado, progresso do usuário, servidor): critérios, percurso e até 5 mutações.
-   - **Leve** (visual, limpeza, documentação): `conformance`, CI e, com tela, o percurso. Sem `verifier`.
+   - **Leve** (visual, limpeza, documentação, ferramenta de teste ou CI que a própria rodada prova): `conformance`, CI e, com tela, o percurso. Sem `verifier`.
    Na dúvida, completa. Diga no despacho qual é e o motivo, e registre em Despachos.
-   `verifier` (Sonnet, contexto novo) ao fim da entrega (grande: de cada fase);
+   Na completa: `verifier` (Sonnet, contexto novo) ao fim da entrega (grande: de cada fase). Nas duas:
    `conformance` (Haiku) sobre o diff e, quando houver tela,
    comparação das capturas do Playwright com o protótipo.
    Quando houver tela, o orquestrador percorre o fluxo no navegador do harness (T3 Code ou Claude
    Desktop), sobre o build: 1280 e 390 px, claro e escuro, teclado, falha de rede e console sem erros.
-   Sem navegador no harness, o verificador faz o mesmo percurso com Playwright. O relatório diz qual
+   Sem navegador no harness, o verificador (ou, na leve, o implementador) faz o mesmo percurso com Playwright. O relatório diz qual
    foi usado e traz as capturas.
 9. **Correções.** Achados "bloqueia" e "deveria corrigir" voltam ao implementador na mesma entrega.
    Toda correção é reverificada, só no diff dela e no que ela pode quebrar; não se repete a verificação inteira.
