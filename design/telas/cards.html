@@ -479,6 +479,9 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .tgl[aria-pressed="true"]::after{left:19px;background:var(--background)}
 .saved{font:500 11.5px var(--font-code);color:var(--phase-dominar);display:flex;align-items:center;gap:5px}
 .saved svg.i{width:13px;height:13px}
+.saved span{color:color-mix(in oklab,var(--phase-dominar) 90%,var(--foreground))}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .saved span{color:var(--phase-dominar)}}
+:root[data-theme="dark"] .saved span{color:var(--phase-dominar)}
 .sethead{font:600 11px var(--font-code);letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground);margin:18px 0 0}
 .sethead:first-of-type{margin-top:6px}
 .navnote{font-size:12.5px;color:var(--muted-foreground);max-width:300px;text-align:center}
@@ -684,7 +687,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
     <div class="sbar"><span>9:41</span><span>●●●</span></div>
     <div class="scroll">
       <div class="crumb"><svg class="i"><use href="#i-left"/></svg>Hoje</div>
-      <div class="row between" style="align-items:baseline"><div class="ch1" style="margin:0">Ajustes</div><span class="saved" id="saved"><svg class="i"><use href="#i-check"/></svg>Alterações salvas</span></div>
+      <div class="row between" style="align-items:baseline"><div class="ch1" style="margin:0">Ajustes</div><span class="saved" id="saved"><svg class="i"><use href="#i-check"/></svg><span>Alterações salvas</span></span></div>
       <div class="sethead">Cards</div>
       <div class="setrow"><div><b>Novos por dia</b><small>Quantos cards novos entram na revisão.</small></div><div class="stp" data-step="5" data-min="0"><button aria-label="Menos">−</button><span>20</span><button aria-label="Mais">+</button></div></div>
       <div class="setrow"><div><b>Revisões por dia</b><small>Teto de revisões vencidas.</small></div><div class="stp" data-step="25" data-min="25"><button aria-label="Menos">−</button><span>200</span><button aria-label="Mais">+</button></div></div>
