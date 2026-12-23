@@ -4,6 +4,9 @@ import { CardsSkeleton } from '@/shared/components/cards-skeleton';
 
 export const Route = createFileRoute('/_authed/cards/revisar')({
   staticData: { focusMode: true },
+  // A fila de respostas é do aparelho: o loader roda só no navegador, também ao abrir a página direto (o servidor manda o
+  // esqueleto).
+  ssr: false,
   // Sem o envio das respostas carregado não há sessão: a falha aparece com "Tentar de novo".
   loader: async ({ context }) => {
     const { loadReviewDeck } = await import('@/features/cards/load-review');

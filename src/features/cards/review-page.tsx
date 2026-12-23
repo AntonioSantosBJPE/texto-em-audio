@@ -76,6 +76,7 @@ function Session() {
       <WaitingNotice />
       {card ? (
         <>
+          <h1 className="sr-only">Revisão de hoje</h1>
           <ReviewCard key={session.turn} card={card} turn={session.turn} revealed={preview !== null} />
           {session.saveFailed && (
             <RetryNotice role="alert" className="mt-3">

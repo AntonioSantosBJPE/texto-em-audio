@@ -1,0 +1,183 @@
+import type { Page } from '@playwright/test';
+import { login } from './support/auth';
+import { cardStudySeconds, countCardReviews, keepCards, resetSettings, resetTexts } from './support/db';
+import { expect, test } from './support/fixtures';
+import { checkAxeAndScroll, detailUrl, makeText } from './support/study';
+import { heard, TRACK_SOUND, unravelUrl } from './support/unravel';
+
+test.beforeEach(async () => {
+  await resetTexts();
+  await resetSettings();
+});
+test.afterEach(async () => {
+  await resetTexts();
+  await resetSettings();
+});
+
+const CLIPS: [number, number][] = [
+  [0, 600],
+  [1800, 3300],
+  [4200, 5700],
+];
+
+const show = (page: Page) => page.getByRole('button', { name: 'Mostrar resposta' });
+const good = (page: Page) => page.getByRole('button', { name: /Bom$/ });
+const counter = (page: Page, text: string) => page.getByText(new RegExp(`^${text} · \\d\\d:\\d\\d$`));
+const sentence = (page: Page) => page.getByText(/^Frase \d\.$/);
+
+async function answerByKeys(page: Page, rating: '1' | '4') {
+  await expect(show(page)).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(good(page)).toBeVisible();
+  await page.keyboard.press(rating);
+}
+
+async function textWithCards(page: Page) {
+  const { id } = await makeText(page, 'Revisão', { sentences: 3, audio: true, timings: CLIPS });
+  await page.goto(detailUrl(id));
+  await page.getByRole('button', { name: 'Adicionar todas' }).click();
+  await expect(page.getByRole('region', { name: 'Cards' })).toContainText('todas as 3 frases');
+  return id;
+}
+
+test('revisar por teclado do início ao fim: "De novo" volta e o tempo é gravado (C-10, C-03, C-07)', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await login(page);
+  await textWithCards(page);
+  await keepCards('reading');
+  await page.goto('/cards');
+  await expect(page.getByRole('link', { name: 'Revisar 3 cards' })).toBeVisible();
+  await checkAxeAndScroll(page, 'cards com revisão de hoje');
+  await page.getByRole('link', { name: 'Revisar 3 cards' }).click();
+  await expect(counter(page, '1/3')).toBeVisible();
+  await checkAxeAndScroll(page, 'sessão antes de revelar');
+  const first = await sentence(page).textContent();
+
+  // O relógio de estudo conta a partir da primeira interação.
+  await page.keyboard.press('Shift');
+  await page.clock.fastForward(40_000);
+  await page.keyboard.press('Space');
+  await expect(good(page)).toBeVisible();
+  await checkAxeAndScroll(page, 'sessão revelada');
+  await page.keyboard.press('1');
+  await expect(counter(page, '2/4')).toBeVisible();
+  await answerByKeys(page, '4');
+  await answerByKeys(page, '4');
+  await expect(counter(page, '4/4')).toBeVisible();
+  await expect(sentence(page)).toHaveText(first ?? '');
+  await answerByKeys(page, '4');
+
+  await expect(page.getByRole('heading', { name: '3 cards revisados' })).toBeVisible();
+  await expect(page.getByText('de novo 1')).toBeVisible();
+  await expect(counter(page, '4/4')).toBeVisible();
+  await checkAxeAndScroll(page, 'fim da revisão');
+  await expect.poll(countCardReviews).toBe(4);
+  await page.getByRole('link', { name: 'Voltar para Hoje' }).click();
+  await expect.poll(cardStudySeconds).toBeGreaterThanOrEqual(40);
+  await page.goto('/cards');
+  await expect(page.getByText('Nada para revisar agora.')).toBeVisible();
+  await checkAxeAndScroll(page, 'cards em dia');
+});
+
+test('sem rede responde, recarrega sem repetir o card e a resposta chega uma vez só (C-05)', async ({
+  page,
+  context,
+  consoleGuard,
+}) => {
+  consoleGuard.allow(/Failed to load resource/);
+  await login(page);
+  await textWithCards(page);
+  await keepCards('reading');
+  await page.goto('/cards/revisar');
+  await expect(counter(page, '1/3')).toBeVisible();
+  const first = await sentence(page).textContent();
+
+  // O envio fica barrado mesmo depois de a rede voltar para a tela poder recarregar.
+  await page.route('**/_serverFn/**', (route) =>
+    route.request().postData()?.includes('previousReviewAt') ? route.abort() : route.continue(),
+  );
+  await context.setOffline(true);
+  await answerByKeys(page, '4');
+  await expect(page.getByText('Sem conexão. 1 resposta será enviada quando a rede voltar.')).toBeVisible();
+  await checkAxeAndScroll(page, 'resposta esperando a rede');
+  await context.setOffline(false);
+  await page.reload();
+  await expect(counter(page, '1/2')).toBeVisible();
+  await expect(sentence(page)).not.toHaveText(first ?? '');
+  expect(await countCardReviews()).toBe(0);
+
+  await page.unroute('**/_serverFn/**');
+  await page.reload();
+  await expect.poll(countCardReviews).toBe(1);
+  await page.reload();
+  await expect(counter(page, '1/2')).toBeVisible();
+  expect(await countCardReviews()).toBe(1);
+});
+
+test('a escuta toca só o trecho, repete com P, e o botão continua à mão se o navegador barrar (C-06)', async ({
+  page,
+}) => {
+  await page.addInitScript(TRACK_SOUND);
+  await login(page);
+  await textWithCards(page);
+  await keepCards('listening');
+  await page.goto('/cards');
+  await page.getByRole('link', { name: 'Revisar 3 cards' }).click();
+  const listen = page.getByRole('button', { name: 'Ouvir frase' });
+  await expect(listen).toBeVisible();
+  await expect.poll(async () => (await heard(page)).plays.length).toBe(1);
+  await expect.poll(async () => (await heard(page)).paused).toBe(true);
+  const once = await heard(page);
+  const clip = CLIPS.find(
+    ([start, end]) => (once.plays[0] ?? -1) >= start / 1000 - 0.05 && once.at <= end / 1000 + 0.3,
+  );
+  expect(clip, `trecho tocado: ${once.plays[0]} a ${once.at}`).toBeDefined();
+  await checkAxeAndScroll(page, 'escuta');
+
+  await page.keyboard.press('p');
+  await expect.poll(async () => (await heard(page)).plays.length).toBe(2);
+  await expect.poll(async () => (await heard(page)).paused).toBe(true);
+  expect(Math.abs(((await heard(page)).plays[1] ?? -1) - (once.plays[0] ?? 0))).toBeLessThan(0.1);
+
+  await page.evaluate(() => {
+    const original = HTMLMediaElement.prototype.play;
+    (window as unknown as { __allow: () => void }).__allow = () => {
+      HTMLMediaElement.prototype.play = original;
+    };
+    HTMLMediaElement.prototype.play = () => Promise.reject(new DOMException('barrado', 'NotAllowedError'));
+  });
+  await answerByKeys(page, '4');
+  await expect(counter(page, '2/3')).toBeVisible();
+  await expect(listen).toBeVisible();
+  expect((await heard(page)).plays.length).toBe(2);
+  await page.evaluate(() => (window as unknown as { __allow: () => void }).__allow());
+  await listen.click();
+  await expect.poll(async () => (await heard(page)).plays.length).toBe(3);
+});
+
+test('tirar dos cards uma frase já revisada pede confirmação', async ({ page }) => {
+  await login(page);
+  const id = await textWithCards(page);
+  await page.goto('/cards/revisar');
+  await answerByKeys(page, '4');
+  await answerByKeys(page, '4');
+  await answerByKeys(page, '4');
+  await expect.poll(countCardReviews).toBe(3);
+
+  await page.goto(unravelUrl(id, 1));
+  const inCards = page.getByRole('button', { name: 'Nos cards' });
+  const dialog = page.getByRole('alertdialog', { name: 'Tirar dos cards?' });
+  await inCards.click();
+  await expect(dialog).toBeVisible();
+  await checkAxeAndScroll(page, 'diálogo de tirar dos cards');
+  await dialog.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(inCards).toBeVisible();
+  await inCards.click();
+  await dialog.getByRole('button', { name: 'Tirar dos cards' }).click();
+  await expect(page.getByRole('button', { name: 'Adicionar aos cards' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Adicionar aos cards' })).toBeVisible();
+  expect(await countCardReviews()).toBe(3);
+});

@@ -4,6 +4,9 @@ import { CardsError } from '@/features/cards/cards-states';
 import { CardsSkeleton } from '@/shared/components/cards-skeleton';
 
 export const Route = createFileRoute('/_authed/cards/')({
+  // A fila de respostas é do aparelho: o loader roda só no navegador, também ao abrir a página direto (o servidor manda o
+  // esqueleto).
+  ssr: false,
   loader: async ({ context }) => {
     const { loadReviewDeck } = await import('@/features/cards/load-review');
     await loadReviewDeck(context.queryClient, context.user.id);
