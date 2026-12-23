@@ -45,3 +45,5 @@ Verificação: completa ao fim de cada fase, porque mexe em dados, na fila do ap
 - T04 `1bfedc3`, 15:19, em pasta própria (Fase 2, adiantada).
 - T05: `23e89bd`, `b1e6130` (cópias da conformance), `6816ad2`, 15:32. T06 (Fase 3, adiantada) → Sonnet, em `feat/2.1c-numeros`.
 - Correções da Fase 1, 15:21 a 15:41: `380c94e` ("Ouvir trecho": defeito do teste), `6969c8a` (Ajustes → outras telas), `17a47e2`, `48a00db`. Reverificação → mesmo `verifier`, só no diff das correções.
+- Reverificação da Fase 1, 15:42 a 15:54: aprovada em `5641b50`, com uma ressalva (envio pendurado de Ajustes atrasa 3 s cada troca de tela), levada à Fase 2. PR 41 na `main` (`bdd0ad8`), 15:55.
+- Junções: `bc981fb` (Fase 2) e `c6ba4a8` (Fase 3). Conformance das Fases 2 e 3 em curso desde 15:53.
