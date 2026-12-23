@@ -4,6 +4,7 @@ import { getSessionUser } from '@/features/auth/session.server';
 import { configureSessionCheck, confirmSession } from '@/features/auth/session-check';
 import { getPlayableAudios } from '@/features/player/player.server';
 import { PlaylistTracking } from '@/features/playlist/playlist-tracking';
+import { waitForPendingSaves } from '@/features/settings/pending-saves';
 import { recordStudyListen, recordStudySessionBeat } from '@/features/study/study.server';
 import { configurePlayer, getPlayer } from '@/shared/audio/player';
 import { AppShell } from '@/shared/components/app-shell/app-shell';
@@ -33,6 +34,8 @@ configureStudyQueue((item, userId) =>
 
 export const Route = createFileRoute('/_authed')({
   beforeLoad: async ({ location, matches }) => {
+    // Antes de qualquer loader: ajuste ainda por gravar sai agora, e a tela de destino (Cards, Hoje, um texto) já o lê.
+    await waitForPendingSaves();
     // Só a busca mudou na mesma tela (a frase do Desvendar, um filtro): a tela de destino já estava aberta e o usuário já foi
     // conferido. Voltar ao servidor atrasa a troca e a derruba com a rede fora. Entrar numa rota, recarregar e invalidar
     // conferem de novo. A proteção dos dados não depende daqui: toda server function confere a sessão (arquitetura §6).

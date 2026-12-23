@@ -156,14 +156,14 @@ test('duas abas: com a tela desatualizada, a última escolha de idioma vale e a 
   context,
 }) => {
   await open(page);
-  const outra = await context.newPage();
-  await outra.goto('/ajustes');
-  await expect(outra.getByRole('combobox', { name: 'Idioma da tradução' })).toHaveText(/Português/);
+  const other = await context.newPage();
+  await other.goto('/ajustes');
+  await expect(other.getByRole('combobox', { name: 'Idioma da tradução' })).toHaveText(/Português/);
 
   // B troca a tradução para Espanhol (en → es); A continua mostrando en → pt-BR.
-  await outra.getByRole('combobox', { name: 'Idioma da tradução' }).click();
-  await outra.getByRole('option', { name: 'Espanhol' }).click();
-  await expect(outra.getByRole('status')).toHaveText(/Alterações salvas/);
+  await other.getByRole('combobox', { name: 'Idioma da tradução' }).click();
+  await other.getByRole('option', { name: 'Espanhol' }).click();
+  await expect(other.getByRole('status')).toHaveText(/Alterações salvas/);
 
   // A, desatualizada, escolhe Espanhol para os textos: o par que vale é a última escolha (es → pt-BR).
   await page.getByRole('combobox', { name: 'Idioma dos textos' }).click();
@@ -257,10 +257,10 @@ test('2.1c D9: pelo teclado, o último tipo ligado recebe o foco, diz o motivo e
 
 test('2.1c D9: duas abas desligando um tipo cada uma, a segunda vê o seu voltar ligado', async ({ page, context }) => {
   await open(page);
-  const outra = await context.newPage();
-  await outra.goto('/ajustes');
-  await typeSwitch(outra, 'Leitura').click();
-  await saved(outra);
+  const other = await context.newPage();
+  await other.goto('/ajustes');
+  await typeSwitch(other, 'Leitura').click();
+  await saved(other);
 
   await typeSwitch(page, 'Escuta').click();
   await expect(typeSwitch(page, 'Leitura')).toHaveAttribute('aria-checked', 'false');
