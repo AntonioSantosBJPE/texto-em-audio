@@ -1,9 +1,11 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CardStats } from '@/domain/card-stats';
 import type { DeckText } from '@/domain/review-queue';
 import { newId } from '@/shared/lib/id';
 import { axeViolations } from '@/shared/lib/test/axe';
+import { deferred } from '@/shared/lib/test/deferred';
 import { getReviewQueue } from '@/shared/review/review-queue';
 import { deckCard, pendingAnswer, renderCards, reviewDeck } from './cards-test-utils';
 
@@ -131,6 +133,36 @@ describe('2.1c C-07: números na tela Cards', () => {
     expect(screen.getByRole('button', { name: /^002 Texto 2/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     expect(await screen.findByText('212')).toBeTruthy();
+  });
+
+  const retryByKeyboard = async () => {
+    const retry = await screen.findByRole('button', { name: 'Tentar de novo' });
+    retry.focus();
+    await userEvent.keyboard('{Enter}');
+    return retry;
+  };
+
+  it('tentar de novo que falha outra vez mantém o foco no botão', async () => {
+    serve();
+    server.getCardStats.mockRejectedValueOnce(new Error('rede'));
+    const again = deferred<CardStats>();
+    server.getCardStats.mockReturnValueOnce(again.promise);
+    await renderCards();
+    const retry = await retryByKeyboard();
+    await waitFor(() => expect(retry.getAttribute('aria-disabled')).toBe('true'));
+    expect(document.activeElement).toBe(retry);
+    again.reject(new Error('rede'));
+    await waitFor(() => expect(retry.getAttribute('aria-disabled')).toBeNull());
+    expect(document.activeElement).toBe(retry);
+  });
+
+  it('tentar de novo que carrega leva o foco aos números', async () => {
+    serve();
+    server.getCardStats.mockRejectedValueOnce(new Error('rede'));
+    await renderCards();
+    await retryByKeyboard();
+    expect(await screen.findByText('212')).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Números' })));
   });
 
   it('demorando, a tela não espera por eles', async () => {

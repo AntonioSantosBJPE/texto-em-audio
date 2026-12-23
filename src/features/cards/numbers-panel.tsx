@@ -5,6 +5,7 @@ import type { CardStats } from '@/domain/card-stats';
 import { type DeckCard, type DeckText, scheduledToday } from '@/domain/review-queue';
 import { scopeParams } from '@/domain/review-scope';
 import type { DayWindow } from '@/domain/today';
+import { useFocusRescue } from '@/shared/audio/use-focus-rescue';
 import { SectionLabel } from '@/shared/components/section-label';
 import { SkeletonBlock, SkeletonStatus } from '@/shared/components/skeleton';
 import { numberLabel, plural, pluralWord } from '@/shared/lib/labels';
@@ -147,22 +148,28 @@ export function NumbersPanel({
   reviewId: string;
 }) {
   const stats = useQuery(cardStatsQueryOptions());
+  // O "Tentar de novo" some quando os números chegam: o foco que era dele fica na área deles.
+  const area = useRef<HTMLElement>(null);
+  useFocusRescue(area, stats.data ? 'loaded' : null, () => area.current);
   return (
     <>
-      {stats.data ? (
-        <>
-          <Kpis stats={stats.data} />
-          {/* "Hoje" sai do baralho: não discorda da contagem da revisão com resposta ainda no aparelho. */}
-          <Forecast day={today.day} counts={[scheduledToday(pool, today), ...stats.data.nextDays]} />
-        </>
-      ) : stats.isError && !stats.isFetching ? (
-        <NumbersError onRetry={() => void stats.refetch()} />
-      ) : (
-        <SkeletonStatus label="Carregando os números">
-          <SkeletonBlock size="h-16" />
-          <SkeletonBlock size="h-32" />
-        </SkeletonStatus>
-      )}
+      <section ref={area} tabIndex={-1} aria-label="Números" className="grid gap-3.5">
+        {stats.data ? (
+          <>
+            <Kpis stats={stats.data} />
+            {/* "Hoje" sai do baralho: não discorda da contagem da revisão com resposta ainda no aparelho. */}
+            <Forecast day={today.day} counts={[scheduledToday(pool, today), ...stats.data.nextDays]} />
+          </>
+        ) : stats.errorUpdateCount > 0 ? (
+          // `isError` volta a falso enquanto tenta de novo: a falha fica na tela até os números chegarem.
+          <NumbersError retrying={stats.isFetching} onRetry={() => void stats.refetch()} />
+        ) : (
+          <SkeletonStatus label="Carregando os números">
+            <SkeletonBlock size="h-16" />
+            <SkeletonBlock size="h-32" />
+          </SkeletonStatus>
+        )}
+      </section>
       <ByText texts={texts} queueFor={queueFor} reviewId={reviewId} />
     </>
   );
