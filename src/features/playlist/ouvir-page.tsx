@@ -21,6 +21,7 @@ import { useOuvirSearch } from './use-ouvir-search';
 import { usePlaylistQueue } from './use-playlist-queue';
 
 export const OUVIR_TITLE_ID = 'ouvir-title';
+const QUEUE_TITLE_ID = 'ouvir-queue-title';
 export const EMPTY_MESSAGE = 'Nenhum texto nessa seleção. Escolha uma fase, tag ou textos acima.';
 export const TRUNCATED_MESSAGE = 'Fila limitada a 500 textos';
 
@@ -159,6 +160,7 @@ export function OuvirPage() {
         {phone && summary.count > 0 && summaryBar}
 
         <SectionLabel
+          titleId={QUEUE_TITLE_ID}
           aside={
             phone && queue.items.length > 0 ? (
               <button
@@ -189,6 +191,7 @@ export function OuvirPage() {
               editing={editing}
               onRemove={queue.remove}
               onMove={queue.move}
+              onNoNeighbor={() => document.getElementById(QUEUE_TITLE_ID)?.focus()}
             />
             {queue.truncated && (
               <p role="status" className="m-0 text-center text-[13px] text-muted-foreground">

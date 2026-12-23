@@ -15,7 +15,7 @@ sobre trabalho não commitado. Cópia do repositório nunca leva `node_modules`.
   · feito quando: C-01, C-03, C-04 · prova: medida, e2e
 - [x] **T03** Animações dos componentes e "reduzir movimento".
   · feito quando: C-05 · prova: e2e
-- [ ] **T04** Foco na fila, nas tags e em Ajustes; mini-player com título longo.
+- [x] **T04** Foco na fila, nas tags e em Ajustes; mini-player com título longo.
   · feito quando: C-06 a C-09 · prova: testes de tela, e2e e captura
 - [ ] **T05** Limpeza: URL canônica, `ScreenAudio`, exports sem uso, esperas fixas.
   · feito quando: C-10 · prova: gate e e2e tocados

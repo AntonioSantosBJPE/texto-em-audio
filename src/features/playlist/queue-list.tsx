@@ -21,17 +21,19 @@ type Props = {
   editing: boolean;
   onRemove: (index: number) => void;
   onMove: (from: number, to: number) => void;
+  // Tirou o último que dava para tirar: não sobrou "×" para receber o foco.
+  onNoNeighbor: () => void;
 };
 
 const ICON_BUTTON =
   'grid size-7 shrink-0 cursor-pointer place-items-center rounded-[7px] border-0 bg-transparent text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent max-desk:size-11';
 
 // A lista da fila (design 3.2). Arrastar nativo com o mouse, Alt+↑/↓ na alça e, no celular, subir e descer.
-export function QueueList({ items, currentIndex, reorderable, phone, editing, onRemove, onMove }: Props) {
+export function QueueList({ items, currentIndex, reorderable, phone, editing, onRemove, onMove, onNoNeighbor }: Props) {
   const dragFrom = useRef<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const [announcement, setAnnouncement] = useState('');
-  // Depois de mover pelo teclado o foco volta ao mesmo item, que mudou de lugar.
+  // Depois de mover pelo teclado o foco volta ao mesmo item, que mudou de lugar; depois de tirar, vai ao vizinho.
   const focusId = useRef<string | null>(null);
   const root = useRef<HTMLUListElement>(null);
 
@@ -39,6 +41,11 @@ export function QueueList({ items, currentIndex, reorderable, phone, editing, on
   useEffect(() => {
     if (focusId.current === null) return;
     const [id, kind] = focusId.current.split('|');
+    if (kind === 'remove') {
+      focusId.current = null;
+      root.current?.querySelector<HTMLElement>(`[data-remove="${id}"]`)?.focus();
+      return;
+    }
     const handles = [...(root.current?.querySelectorAll<HTMLElement>(`[data-move-handle="${id}"]`) ?? [])];
     focusId.current = null;
     // O mesmo botão que foi usado; se ele ficou desligado (chegou à ponta), o outro do mesmo item.
@@ -53,6 +60,16 @@ export function QueueList({ items, currentIndex, reorderable, phone, editing, on
     focusId.current = `${item.variantId}|${kind}`;
     onMove(index, to);
     setAnnouncement(`Texto ${numberLabel(item.number)} na posição ${to + 1} de ${items.length}`);
+  }
+
+  function remove(index: number) {
+    // O que toca não tem "×": o foco pula para o outro lado dele.
+    const removable = (_: PlayableText, at: number) => at !== currentIndex && at !== index;
+    const neighbor =
+      items.find((item, at) => at > index && removable(item, at)) ?? items.findLast((item, at) => removable(item, at));
+    if (neighbor === undefined) onNoNeighbor();
+    else focusId.current = `${neighbor.variantId}|remove`;
+    onRemove(index);
   }
 
   return (
@@ -161,9 +178,10 @@ export function QueueList({ items, currentIndex, reorderable, phone, editing, on
                     )}
                     <button
                       type="button"
+                      data-remove={item.variantId}
                       aria-label={`Tirar o texto ${label} da fila`}
                       className={ICON_BUTTON}
-                      onClick={() => onRemove(index)}
+                      onClick={() => remove(index)}
                     >
                       <X aria-hidden className="size-3.5" />
                     </button>

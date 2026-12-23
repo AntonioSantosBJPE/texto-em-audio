@@ -201,6 +201,28 @@ describe('C-03: editar a fila', () => {
   });
 });
 
+describe('C-06: foco depois de tirar', () => {
+  it('a fila esvaziou: o foco vai ao título "Fila"', async () => {
+    serve([playable(3, 'mastering')]);
+    const u = userEvent.setup();
+    await renderOuvir('/ouvir');
+    screen.getByRole('button', { name: 'Tirar o texto 003 da fila' }).focus();
+    await u.keyboard('{Enter}');
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Fila' })).toBeNull());
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Fila', level: 2 }));
+  });
+
+  it('a lista que vem da URL entrega o foco ao seguinte', async () => {
+    serve();
+    const u = userEvent.setup();
+    await renderOuvir('/ouvir?embaralhar=nao');
+    screen.getByRole('button', { name: 'Tirar o texto 004 da fila' }).focus();
+    await u.keyboard('{Enter}');
+    await waitFor(() => expect(queueTitles()).toEqual(['Texto 3', 'Texto 5']));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Tirar o texto 005 da fila' }));
+  });
+});
+
 describe('C-02/C-05: tocar a fila (a lista acompanha o motor)', () => {
   async function startQueue(url = '/ouvir?embaralhar=nao') {
     const rig = serve();

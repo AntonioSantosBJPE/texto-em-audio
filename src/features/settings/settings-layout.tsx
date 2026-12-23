@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { Settings } from '@/domain/settings';
 import { Card } from '@/shared/ui/card';
 
 export function SettingsSection({ title, children }: { title: string; children: ReactNode }) {
@@ -16,13 +17,19 @@ export function SettingsRow({
   children,
   control,
   textOnlyOnDesktop = false,
+  setting,
 }: {
   children: ReactNode;
   control?: ReactNode;
   textOnlyOnDesktop?: boolean;
+  // O campo salvo que a linha edita, para a tela achar o controle dela.
+  setting?: keyof Settings;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3.5 border-t border-border px-3.5 py-3 desk:px-[18px] desk:py-3.5 [h2+&]:border-t-0">
+    <div
+      data-setting={setting}
+      className="flex flex-wrap items-center justify-between gap-3.5 border-t border-border px-3.5 py-3 desk:px-[18px] desk:py-3.5 [h2+&]:border-t-0"
+    >
       <div className={textOnlyOnDesktop ? 'hidden desk:grid' : 'grid'}>{children}</div>
       {control}
     </div>

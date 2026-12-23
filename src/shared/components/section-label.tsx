@@ -6,10 +6,13 @@ export function SectionLabel({
   children,
   aside,
   className = 'mt-[22px] mb-2.5',
+  titleId,
 }: {
   children: ReactNode;
   aside?: ReactNode;
   className?: string;
+  // Quem leva o foco ao título por código dá o `id`.
+  titleId?: string;
 }) {
   return (
     <div
@@ -18,7 +21,13 @@ export function SectionLabel({
         className,
       )}
     >
-      <h2 className="m-0 font-[inherit] text-[length:inherit] tracking-[inherit] uppercase">{children}</h2>
+      <h2
+        id={titleId}
+        tabIndex={titleId === undefined ? undefined : -1}
+        className="m-0 font-[inherit] text-[length:inherit] tracking-[inherit] uppercase"
+      >
+        {children}
+      </h2>
       {aside}
     </div>
   );

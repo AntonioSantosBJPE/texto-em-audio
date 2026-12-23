@@ -182,3 +182,40 @@ test.describe('celular (390 px)', () => {
     await expect(MINI(page).getByRole('button', { name: 'Pausar' })).toBeVisible();
   });
 });
+
+test('C-09: no computador, com título longo, o mini-player cabe no menu e os botões respondem', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await login(page);
+  const title = 'Uma história muito longa sobre a padaria da esquina e os pães que saem do forno antes do sol nascer';
+  await textWithAudio(page, title, longMp3('mini-titulo-longo.mp3'));
+  await card(page).getByRole('button', { name: 'Tocar' }).click();
+  await page.getByRole('navigation', { name: 'Menu lateral' }).getByRole('link', { name: 'Ajustes' }).click();
+
+  const menu = await box(page.getByRole('navigation', { name: 'Menu lateral' }));
+  const section = await box(MINI(page));
+  expect(section.x + section.width).toBeLessThanOrEqual(menu.x + menu.width);
+  const buttons = await MINI(page).getByRole('button').all();
+  expect(buttons.length).toBeGreaterThan(2);
+  for (const button of buttons) {
+    // biome-ignore lint/performance/noAwaitInLoops: poucas medidas, em sequência
+    const found = await box(button);
+    expect(found.x).toBeGreaterThanOrEqual(section.x);
+    expect(found.x + found.width).toBeLessThanOrEqual(section.x + section.width);
+  }
+  const heading = MINI(page).getByRole('link', { name: title });
+  const name = heading.locator('b');
+  expect(await name.evaluate((node) => node.scrollWidth > node.clientWidth), 'título cortado').toBe(true);
+  await expect(name).toHaveCSS('text-overflow', 'ellipsis');
+  await page.screenshot({ path: test.info().outputPath('mini-titulo-longo.png') });
+  if (process.env.CAPTURE_DIR) await page.screenshot({ path: `${process.env.CAPTURE_DIR}/mini-titulo-longo.png` });
+
+  // Clique de verdade: o Playwright reprova se outra coisa estiver por cima.
+  await MINI(page).getByRole('button', { name: 'Pausar' }).click();
+  await expect(MINI(page).getByRole('button', { name: 'Tocar' })).toBeVisible();
+  await MINI(page).getByRole('button', { name: /^−5 s/ }).click();
+  await MINI(page)
+    .getByRole('button', { name: /^\+5 s/ })
+    .click();
+  await MINI(page).getByRole('button', { name: 'Fechar o player' }).click();
+  await expect(MINI(page)).toHaveCount(0);
+});

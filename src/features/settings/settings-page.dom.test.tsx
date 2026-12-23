@@ -183,11 +183,11 @@ describe('Desconto do toque (C-20)', () => {
 
   it('Menos desliga em 0 e Mais em 500', () => {
     renderPage({ ...DEFAULT_SETTINGS, markOffsetMs: 0 });
-    expect((stepper('Desconto do toque', 'Menos') as HTMLButtonElement).disabled).toBe(true);
-    expect((stepper('Desconto do toque', 'Mais') as HTMLButtonElement).disabled).toBe(false);
+    expect(stepper('Desconto do toque', 'Menos').getAttribute('aria-disabled')).toBe('true');
+    expect(stepper('Desconto do toque', 'Mais').getAttribute('aria-disabled')).toBe('false');
     cleanup();
     renderPage({ ...DEFAULT_SETTINGS, markOffsetMs: 500 });
-    expect((stepper('Desconto do toque', 'Mais') as HTMLButtonElement).disabled).toBe(true);
+    expect(stepper('Desconto do toque', 'Mais').getAttribute('aria-disabled')).toBe('true');
   });
 });
 
@@ -425,6 +425,34 @@ describe('aviso (C-06)', () => {
   });
 });
 
+describe('C-08: foco depois de "Tentar de novo"', () => {
+  it('vai ao primeiro controle habilitado da linha que falhou, com o axe limpo', async () => {
+    const u = user();
+    const { container } = renderPage({ ...DEFAULT_SETTINGS, dailyGoalMinutes: 10 });
+    await u.click(stepper('Meta diária', 'Menos'));
+    await advance(500);
+    await act(async () => calls[0]?.fail());
+    await u.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    // "Menos" está no limite: o vizinho habilitado é "Mais".
+    expect(document.activeElement).toBe(stepper('Meta diária', 'Mais'));
+    await act(async () => calls[1]?.ok());
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(document.activeElement).toBe(stepper('Meta diária', 'Mais'));
+    expect(await axe(container)).toEqual([]);
+  });
+
+  it('num seletor, vai ao próprio seletor', async () => {
+    const u = user();
+    renderPage();
+    await u.click(screen.getByRole('combobox', { name: 'Fuso horário' }));
+    await u.click(await screen.findByRole('option', { name: /^Manaus/ }));
+    await advance(500);
+    await act(async () => calls[0]?.fail());
+    await u.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Fuso horário' }));
+  });
+});
+
 describe('saída', () => {
   it('Sair envia o pendente, espera a resposta e só então encerra a sessão', async () => {
     const u = user();
@@ -510,11 +538,11 @@ describe('tema', () => {
 describe('limites e idiomas (C-10)', () => {
   it('Menos desabilita em 5 e Mais em 180', () => {
     renderPage({ ...DEFAULT_SETTINGS, dailyGoalMinutes: 5 });
-    expect((stepper('Meta diária', 'Menos') as HTMLButtonElement).disabled).toBe(true);
+    expect(stepper('Meta diária', 'Menos').getAttribute('aria-disabled')).toBe('true');
     cleanup();
     renderPage({ ...DEFAULT_SETTINGS, dailyGoalMinutes: 180 });
-    expect((stepper('Meta diária', 'Mais') as HTMLButtonElement).disabled).toBe(true);
-    expect((stepper('Meta diária', 'Menos') as HTMLButtonElement).disabled).toBe(false);
+    expect(stepper('Meta diária', 'Mais').getAttribute('aria-disabled')).toBe('true');
+    expect(stepper('Meta diária', 'Menos').getAttribute('aria-disabled')).toBe('false');
   });
 
   it('texto: a opção do idioma da tradução fica desabilitada', async () => {

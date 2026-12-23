@@ -296,7 +296,7 @@ export function MiniPlayer({ layout, collapsed = false }: { layout: Layout; coll
     <section
       ref={root}
       aria-label="Player"
-      className="relative grid min-w-0 gap-1.5 overflow-hidden rounded-xl border border-border bg-background py-2.5 pr-2.5 pb-2 pl-3"
+      className="relative grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5 overflow-hidden rounded-xl border border-border bg-background py-2.5 pr-2.5 pb-2 pl-3"
     >
       <div className="flex items-start gap-1">
         <Title layout="side" />

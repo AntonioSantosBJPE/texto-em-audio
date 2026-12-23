@@ -19,7 +19,8 @@ export function TagsSection({ editor, userTags }: { editor: Editor; userTags: re
   const draft = useStore(form.store, (state) => state.values.tagDraft);
   const [full, setFull] = useState(false);
 
-  function add(raw: string) {
+  // A sugestão não vem do campo: o que se estava digitando fica.
+  function add(raw: string, { keepDraft = false } = {}) {
     const tag = normalizeTag(raw);
     const current = form.state.values.tags;
     if (tag !== '' && !current.includes(tag)) {
@@ -31,7 +32,7 @@ export function TagsSection({ editor, userTags }: { editor: Editor; userTags: re
       editor.markEdited('tags');
     }
     setFull(false);
-    form.setFieldValue('tagDraft', '');
+    if (!keepDraft) form.setFieldValue('tagDraft', '');
   }
 
   function remove(tag: string) {
@@ -104,7 +105,11 @@ export function TagsSection({ editor, userTags }: { editor: Editor; userTags: re
                 type="button"
                 className={cn(CHIP, 'cursor-pointer border border-dashed border-border text-muted-foreground')}
                 aria-label={`Adicionar tag ${tag}`}
-                onClick={() => add(tag)}
+                onClick={() => {
+                  add(tag, { keepDraft: true });
+                  // A sugestão some ao entrar.
+                  document.getElementById('text-tag')?.focus();
+                }}
               >
                 <Plus className="size-3" aria-hidden />
                 {tag}
