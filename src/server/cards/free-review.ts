@@ -3,7 +3,7 @@ import type { FreeDeck, FreeReviewAnswer, RecordFreeReviewResult } from '@/domai
 import { cardReview } from '../db/schema';
 import { readSettings } from '../settings/settings';
 import type { Executor } from '../texts/texts';
-import { readCandidates, receiveAnswer } from './review';
+import { isKindEnabled, readCandidates, receiveAnswer } from './review';
 
 // Estudo livre (spec 2.1c, D4 a D8): todo card pronto, de tipo ligado, dos textos pedidos e não arquivados, vencido ou
 // não. Número que não é de um texto do usuário não traz nada. Sem limite do dia e sem o bloqueio do irmão.
@@ -13,10 +13,7 @@ export async function readFreeDeck(db: Executor, userId: string, numbers: readon
   const all = await readCandidates(db, userId);
   const cards = all.filter(
     (item) =>
-      wanted.has(item.textNumber) &&
-      !item.archived &&
-      (item.kind === 'listening' ? settings.listeningCards : settings.readingCards) &&
-      isCardReady(item.kind, item),
+      wanted.has(item.textNumber) && !item.archived && isKindEnabled(item, settings) && isCardReady(item.kind, item),
   );
   return { status: 'ok', cards };
 }

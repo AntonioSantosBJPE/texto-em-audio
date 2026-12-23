@@ -3,10 +3,11 @@ import { type ReactNode, useEffect, useRef } from 'react';
 import { formatClock } from '@/domain/repeat';
 import { cn } from '@/shared/lib/utils';
 import { buttonVariants } from '@/shared/ui/button';
+import { Figure } from './figure';
 import { Share } from './share';
 import type { Answer } from './use-card-run';
 
-export type EndSegment = { label: string; count: number; color: string };
+type EndSegment = { label: string; count: number; color: string };
 
 // O fim de uma sessão de cards. "De novo" é a nota 1 nas duas; acertos são as respostas dadas que não foram ela, e os
 // cards revisados são os distintos.
@@ -42,10 +43,7 @@ export function ReviewEnd({
         </h1>
         <div className="my-4 grid grid-cols-3 gap-2">
           {figures.map(([value, label]) => (
-            <div key={label} className="rounded-xl border border-border bg-card p-2.5">
-              <b className="block font-read text-[22px] leading-[1.1] font-medium">{value}</b>
-              <span className="font-mono text-[10.5px] font-medium text-muted-foreground">{label}</span>
-            </div>
+            <Figure key={label} value={value} label={label} labelClassName="font-medium" />
           ))}
         </div>
         <div aria-hidden="true" className="mb-2 flex h-2 overflow-hidden rounded-full bg-muted">

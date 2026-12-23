@@ -9,7 +9,8 @@ export function totalLabel(durationMs: number): string {
 }
 
 // "1 frase", "2 frases".
-export const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+export const pluralWord = (count: number, one: string, many: string) => (count === 1 ? one : many);
+export const plural = (count: number, one: string, many: string) => `${count} ${pluralWord(count, one, many)}`;
 
 export const textsLabel = (count: number) => (count === 1 ? '1 texto' : `${count} textos`);
 

@@ -1,24 +1,24 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import type { CardStats } from '@/domain/card-stats';
 import { type DeckCard, type DeckText, scheduledToday } from '@/domain/review-queue';
 import { scopeParams } from '@/domain/review-scope';
 import type { DayWindow } from '@/domain/today';
 import { SectionLabel } from '@/shared/components/section-label';
 import { SkeletonBlock, SkeletonStatus } from '@/shared/components/skeleton';
-import { cardEntityKeys } from '@/shared/lib/card-keys';
-import { plural } from '@/shared/lib/labels';
+import { numberLabel, plural, pluralWord } from '@/shared/lib/labels';
 import { useCssVar } from '@/shared/lib/use-css-var';
 import { cn } from '@/shared/lib/utils';
-import { Button } from '@/shared/ui/button';
-import { getCardStats } from './cards.server';
+import { Figure } from './figure';
+import { FirstFew } from './first-few';
 import { NumbersError } from './numbers-error';
+import { cardStatsQueryOptions } from './queries';
 import type { CountFor } from './scope-options';
 
-const TEXTS_SHOWN = 5;
 const BOX = 'rounded-[14px] border border-border bg-card shadow-card';
 const BAR_PX = 42;
+const rowId = (text: DeckText) => `por-texto-${text.number}`;
 
 const dayName = (day: string, ahead: number, width: 'long' | 'narrow') => {
   const at = new Date(`${day}T12:00:00Z`);
@@ -28,18 +28,15 @@ const dayName = (day: string, ahead: number, width: 'long' | 'narrow') => {
 
 function Kpis({ stats }: { stats: CardStats }) {
   const items = [
-    [String(stats.total), stats.total === 1 ? 'card' : 'cards'],
-    [String(stats.mature), stats.mature === 1 ? 'maduro' : 'maduros'],
+    [String(stats.total), pluralWord(stats.total, 'card', 'cards')],
+    [String(stats.mature), pluralWord(stats.mature, 'maduro', 'maduros')],
     [stats.retention === null ? '—' : `${stats.retention}%`, 'acerto 30d'],
   ] as const;
   return (
     <div>
       <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0">
         {items.map(([value, label]) => (
-          <li key={label} className="rounded-xl border border-border bg-card p-2.5">
-            <b className="block font-read text-[22px] leading-[1.1] font-medium">{value}</b>{' '}
-            <span className="font-mono text-[10.5px] text-muted-foreground">{label}</span>
-          </li>
+          <Figure key={label} as="li" value={value} label={label} />
         ))}
       </ul>
       {stats.retention === null && (
@@ -95,15 +92,10 @@ function Forecast({ day, counts }: { day: string; counts: readonly number[] }) {
 // "Para hoje, por texto" (D16): tocar põe a revisão no escopo do texto e leva o foco até ela.
 function ByText({ texts, queueFor, reviewId }: { texts: readonly DeckText[]; queueFor: CountFor; reviewId: string }) {
   const navigate = useNavigate();
-  const [all, setAll] = useState(false);
-  const sixth = useRef<HTMLButtonElement>(null);
   const rows = texts
     .map((text) => ({ text, count: queueFor([text.textId]).cards.length }))
     .filter((row) => row.count > 0)
     .sort((a, b) => b.count - a.count || a.text.number - b.text.number);
-  useEffect(() => {
-    if (all) sixth.current?.focus();
-  }, [all]);
   if (rows.length === 0) return null;
   const choose = async (number: number) => {
     await navigate({ to: '/cards', search: scopeParams({ kind: 'texts', numbers: [number] }), replace: true });
@@ -112,32 +104,31 @@ function ByText({ texts, queueFor, reviewId }: { texts: readonly DeckText[]; que
   return (
     <section aria-label="Para hoje, por texto">
       <SectionLabel className="mt-1 mb-2.5">Para hoje, por texto</SectionLabel>
-      <ul className="m-0 grid list-none gap-1.5 p-0">
-        {(all ? rows : rows.slice(0, TEXTS_SHOWN)).map(({ text, count }, index) => (
-          <li key={text.textId} className="min-w-0">
-            <button
-              ref={index === TEXTS_SHOWN ? sixth : undefined}
-              type="button"
-              className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-card px-3 py-2.5 text-left"
-              onClick={() => void choose(text.number)}
-            >
-              <span className="font-mono text-[11.5px] font-semibold text-muted-foreground">
-                {String(text.number).padStart(3, '0')}
-              </span>{' '}
-              <span className="min-w-0 flex-1 truncate font-read text-[15px] font-medium">{text.title}</span>{' '}
-              <span className="font-mono text-xs font-semibold">
-                {count}
-                <span className="sr-only"> {count === 1 ? 'card' : 'cards'}</span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {!all && rows.length > TEXTS_SHOWN && (
-        <Button variant="ghost" className="mt-1.5 min-h-11 w-full" onClick={() => setAll(true)}>
-          Ver todos os {rows.length} textos
-        </Button>
-      )}
+      <FirstFew items={rows} idOf={(row) => rowId(row.text)}>
+        {(visible) => (
+          <ul className="m-0 grid list-none gap-1.5 p-0">
+            {visible.map(({ text, count }) => (
+              <li key={text.textId} className="min-w-0">
+                <button
+                  id={rowId(text)}
+                  type="button"
+                  className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-card px-3 py-2.5 text-left"
+                  onClick={() => void choose(text.number)}
+                >
+                  <span className="font-mono text-[11.5px] font-semibold text-muted-foreground">
+                    {numberLabel(text.number)}
+                  </span>{' '}
+                  <span className="min-w-0 flex-1 truncate font-read text-[15px] font-medium">{text.title}</span>{' '}
+                  <span className="font-mono text-xs font-semibold">
+                    {count}
+                    <span className="sr-only"> {pluralWord(count, 'card', 'cards')}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </FirstFew>
     </section>
   );
 }
@@ -155,15 +146,7 @@ export function NumbersPanel({
   queueFor: CountFor;
   reviewId: string;
 }) {
-  // Relidos a cada entrada, como o baralho; a tela não espera por eles.
-  const stats = useQuery({
-    queryKey: cardEntityKeys.stats,
-    queryFn: () => getCardStats(),
-    retry: false,
-    staleTime: 0,
-    gcTime: 0,
-    refetchOnWindowFocus: 'always',
-  });
+  const stats = useQuery(cardStatsQueryOptions());
   return (
     <>
       {stats.data ? (
