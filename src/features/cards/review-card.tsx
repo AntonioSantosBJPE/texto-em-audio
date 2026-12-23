@@ -49,7 +49,7 @@ export function ReviewCard({ card, turn, revealed }: { card: DeckCard; turn: num
     <Button
       data-listen
       variant="ghost"
-      className="min-h-11 gap-1.5 px-0 text-[12.5px] text-muted-foreground"
+      className="min-h-11 gap-1.5 px-0 font-sans text-[12.5px] font-semibold text-muted-foreground"
       aria-busy={clip.busy}
       onClick={listen}
     >
@@ -108,16 +108,21 @@ export function ReviewCard({ card, turn, revealed }: { card: DeckCard; turn: num
         </RetryNotice>
       )}
       {revealed && (
-        <div className="mt-4 border-t border-border pt-4">
-          {listening && <p className="m-0 mb-2 font-read text-2xl leading-[1.35]">{card.original}</p>}
-          <p className="m-0 text-base text-muted-foreground">{card.translation}</p>
-          <div className="mt-3 flex flex-wrap items-center gap-2 text-[12.5px] text-muted-foreground">
+        <div className="mt-3.5 grid gap-1.5 border-t border-dashed border-border pt-3.5">
+          {listening && <p className="m-0 font-read text-[23px] leading-[1.35] font-medium">{card.original}</p>}
+          <p className="m-0 font-read text-[17px] leading-[1.5] text-muted-foreground italic">{card.translation}</p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono text-[11.5px] font-medium text-muted-foreground">
             <Badge variant={phase.variant}>{phase.label}</Badge>
             <span>
               #{numberLabel(card.textNumber)} · {card.textTitle} · frase{' '}
               {String(card.sentencePosition + 1).padStart(2, '0')}
             </span>
-            {!listening && playable && listenButton}
+            {!listening && playable && (
+              <>
+                <span aria-hidden="true">·</span>
+                {listenButton}
+              </>
+            )}
           </div>
         </div>
       )}
