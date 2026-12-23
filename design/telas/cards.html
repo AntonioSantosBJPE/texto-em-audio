@@ -481,6 +481,59 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .navnote{font-size:12.5px;color:var(--muted-foreground);max-width:300px;text-align:center}
 </style>
 
+<!-- ================= ENTREGAS 2.1a e 2.1b ================= -->
+<style>
+.x21 .stage{align-items:flex-start}
+.x21 .pn{width:340px;padding:16px}
+.x21 .pn .btn{min-height:44px}
+.x21 .cl{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px}
+.x21 .cl b{display:block;font:600 14.5px var(--font-ui)}
+.x21 .cl small{font-size:12.5px;color:var(--muted-foreground)}
+.x21 .f21{font:400 24px/1.35 var(--font-read);margin:0 0 8px}
+.x21 .t21{color:var(--muted-foreground);margin:0 0 16px}
+.x21 .in{color:var(--phase-dominar)}
+.x21 .dlg21{width:340px;padding:20px 22px}
+.x21 .dlg21 h3{font:500 22px/1.2 var(--font-read);margin:0 0 6px}
+.x21 .dlg21 p{font-size:14px;line-height:1.5;color:var(--muted-foreground);margin:0 0 16px}
+.x21 .dlg21 .r{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.x21 .av{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;border:1px solid color-mix(in oklab,var(--destructive) 45%,transparent);border-radius:10px;padding:8px 12px;font-size:13px}
+.x21 .due{margin:0}
+.x21 h3.s21{font:500 20px Literata,Georgia,serif;margin:30px 0 14px;text-align:center}
+.x21>.note{font:500 13px/1.5 'Instrument Sans',system-ui,sans-serif;text-align:center}
+.x21 .av .btn{min-height:32px;padding:0 8px}
+</style>
+<div class="x21" id="entrega-21">
+<div class="block-title"><h2>Entregas 2.1a e 2.1b</h2><p>só o que entra agora · o resto desta página chega na 2.1c</p></div>
+<h3 class="s21">2.1a · Desvendar</h3>
+<div class="stage">
+  <div class="shot"><span class="cap">Frase fora dos cards</span><div class="ds pn"><p class="f21">I am a nurse.</p><p class="t21">Eu sou enfermeiro.</p><button class="btn btn-outline" aria-pressed="false"><svg class="i"><use href="#i-plus"/></svg>Adicionar aos cards</button></div></div>
+  <div class="shot"><span class="cap">Nos cards · tocar de novo tira</span><div class="ds pn"><p class="f21">I am a nurse.</p><p class="t21">Eu sou enfermeiro.</p><button class="btn btn-outline in" aria-pressed="true"><svg class="i"><use href="#i-check"/></svg>Nos cards</button></div></div>
+  <div class="shot"><span class="cap">Sem rede · o botão volta</span><div class="ds pn"><p class="f21">I am a nurse.</p><p class="t21">Eu sou enfermeiro.</p><button class="btn btn-outline" aria-pressed="false"><svg class="i"><use href="#i-plus"/></svg>Adicionar aos cards</button><div class="av" role="status"><span>Não foi possível adicionar.</span><button class="btn btn-ghost">Tentar de novo</button></div></div></div>
+  <div class="shot"><span class="cap">Tirar card que já tem resposta</span><div class="ds card dlg21" role="dialog" aria-label="Tirar dos cards?"><h3>Tirar dos cards?</h3><p>Você já revisou esta frase. Se tirar, as próximas datas de revisão se perdem; o histórico fica.</p><div class="r"><button class="btn btn-ghost">Cancelar</button><button class="btn btn-outline btn-danger">Tirar dos cards</button></div></div></div>
+</div>
+<h3 class="s21">2.1a · Detalhe do texto e cadastro</h3>
+<div class="stage">
+  <div class="shot"><span class="cap">Detalhe · nenhuma ou só algumas</span><div class="ds" style="width:340px"><div class="card cl"><div><b>Cards</b><small>6 de 20 frases</small></div><button class="btn btn-outline">Adicionar todas</button></div></div></div>
+  <div class="shot"><span class="cap">Detalhe · todas</span><div class="ds" style="width:340px"><div class="card cl"><div><b>Cards</b><small>todas as 20 frases</small></div><svg class="i in" aria-hidden="true"><use href="#i-check"/></svg></div></div></div>
+  <div class="shot"><span class="cap">Detalhe · com frases incompletas</span><div class="ds" style="width:340px"><div class="card cl"><div><b>Cards</b><small>20 frases · 3 esperam tradução ou marcação</small></div></div></div></div>
+  <div class="shot"><span class="cap">Cadastro · ao salvar, só se há card a perder</span><div class="ds card dlg21" role="dialog" aria-label="Salvar e tirar cards?"><h3>Salvar e tirar cards?</h3><p>4 frases que saíram deste texto estão nos cards. Ao salvar, os cards delas saem também; o histórico fica.</p><div class="r"><button class="btn btn-ghost">Voltar ao texto</button><button class="btn btn-primary">Salvar</button></div></div></div>
+</div>
+<h3 class="s21">2.1b · Tela Cards</h3>
+<div class="stage">
+  <div class="shot"><span class="cap">Com cards para hoje</span><div class="ds" style="width:340px"><div class="card due"><div class="kick"><b>Revisão de hoje</b></div><div class="num">30<small>cards</small></div><div class="dbar"><i style="flex:8;background:var(--phase-desvendar)"></i><i style="flex:22;background:color-mix(in oklab,var(--muted-foreground) 55%,transparent)"></i></div><div class="split"><span><i style="background:var(--phase-desvendar)"></i>8 novos</span><span><i style="background:color-mix(in oklab,var(--muted-foreground) 55%,transparent)"></i>22 revisões</span></div><button class="btn btn-primary wide">Revisar 30 cards</button><p class="lim" style="margin-top:8px;text-align:center">até 20 novos e 200 revisões por dia</p></div></div></div>
+  <div class="shot"><span class="cap">Em dia</span><div class="ds" style="width:340px"><div class="card due"><div class="kick"><b>Revisão de hoje</b></div><p class="f21" style="margin-top:12px">Nada para revisar agora.</p><p class="note">Próxima revisão: amanhã, 18 cards.</p></div></div></div>
+  <div class="shot"><span class="cap">Ainda sem cards</span><div class="ds" style="width:340px"><div class="card due"><p class="f21">Você ainda não tem cards.</p><p class="note">Abra um texto e adicione as frases que quer lembrar.</p><button class="btn btn-primary wide">Ir para Textos</button></div></div></div>
+  <div class="shot"><span class="cap">Não carregou</span><div class="ds" style="width:340px"><div class="card due"><p class="f21">Não foi possível carregar os cards.</p><button class="btn btn-outline wide">Tentar de novo</button></div></div></div>
+</div>
+<h3 class="s21">2.1b · Sessão</h3>
+<p class="note">Igual à “Sessão de revisão” no fim desta página, sem a opção de estudo livre. Estados que faltavam:</p>
+<div class="stage" style="margin-top:12px">
+  <div class="shot"><span class="cap">Respostas esperando a rede</span><div class="ds pn"><p class="f21">I am from Wales,</p><p class="t21">Eu sou do País de Gales,</p><div class="av" role="status"><span>Sem conexão. 3 respostas serão enviadas quando a rede voltar.</span></div></div></div>
+  <div class="shot"><span class="cap">Áudio do card não carregou</span><div class="ds pn"><p class="note">Escuta</p><div class="av" role="status"><span>Não foi possível tocar esta frase.</span><button class="btn btn-ghost">Tentar de novo</button></div><button class="btn btn-primary" style="width:100%;margin-top:14px">Mostrar resposta</button></div></div>
+</div>
+<p class="note" style="margin-top:16px">Menu nesta etapa: Hoje, Textos, Cards, Ouvir e Ajustes. Palavras entra na 2.2.</p>
+</div>
+
 <!-- ================= INÍCIO DE CARDS ================= -->
 <div class="block-title"><h2>Início de Cards</h2><p>revisão de hoje · estudo livre</p></div>
 

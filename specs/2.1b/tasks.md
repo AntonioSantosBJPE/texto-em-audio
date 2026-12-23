@@ -1,0 +1,23 @@
+# 2.1b: tarefas
+
+Spec: [spec.md](spec.md) · Design: [design.md](design.md). Implementador: Sonnet, um commit por tarefa.
+Verificação: completa, porque grava o progresso do usuário e tem fila e corrida.
+
+- [ ] **T00** Design técnico: regra do FSRS, contrato da fila de revisão, reenvio e tempo de estudo, sem código.
+  · feito quando: o orquestrador revisou · prova: `design.md`
+- [ ] **T01** Regra pura: agendar, montar a fila de hoje e trazer de volta os errados.
+  · feito quando: provada com mutação manual · prova: C-01, C-02, C-03
+- [ ] **T02** `card_review`, migração e server functions de ler a fila e responder.
+  · feito quando: repetição e dono provados no banco · prova: C-01, C-02, C-04, C-08, C-09
+- [ ] **T03** Respostas pela fila do aparelho e tempo de estudo em modo `cards`.
+  · feito quando: nada se perde sem rede · prova: C-05, C-07
+- [ ] **T04** Tela Cards e item no menu.
+  · feito quando: estados do protótipo prontos · prova: C-01, C-10
+- [ ] **T05** Sessão em modo foco, áudio, teclado e fim.
+  · feito quando: percurso completo no navegador · prova: C-03, C-06, C-10
+- [ ] **T06** E2E e capturas.
+  · feito quando: verdes e comparadas com o protótipo · prova: C-05, C-06, C-10
+
+## Despachos
+
+- (vazio)
