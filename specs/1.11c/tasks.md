@@ -13,7 +13,7 @@ sobre trabalho não commitado. Cópia do repositório nunca leva `node_modules`.
   · feito quando: C-02 · prova: script e o caso que reprova
 - [x] **T02** Código por tela: editor, Markdown e telas fora do pedaço inicial.
   · feito quando: C-01, C-03, C-04 · prova: medida, e2e
-- [ ] **T03** Animações dos componentes e "reduzir movimento".
+- [x] **T03** Animações dos componentes e "reduzir movimento".
   · feito quando: C-05 · prova: e2e
 - [ ] **T04** Foco na fila, nas tags e em Ajustes; mini-player com título longo.
   · feito quando: C-06 a C-09 · prova: testes de tela, e2e e captura

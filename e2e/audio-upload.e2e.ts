@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page, Route } from '@playwright/test';
 import { login } from './support/auth';
-import { axeViolations } from './support/axe';
+import { animationsSettled, axeViolations } from './support/axe';
 import { resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
 import { createText } from './support/texts';
@@ -208,6 +208,7 @@ for (const theme of ['light', 'dark'] as const) {
 }
 
 async function expectTouchAndScroll(page: Page) {
+  await animationsSettled(page);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow, 'rolagem horizontal').toBeLessThanOrEqual(0);
   const small = await page.evaluate(() =>

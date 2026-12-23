@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 @import "@fontsource-variable/literata";
 @import "@fontsource-variable/instrument-sans";
 @import "@fontsource-variable/jetbrains-mono";
@@ -216,6 +217,18 @@
 @utility animate-dominate-bar {
   animation: dominate-bar 1.1s ease-in-out infinite;
   @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/*
+ * Quem pede menos movimento não vê animação nenhuma (os `animate-in`/`animate-out` do shadcn não tratam isso).
+ * Fora de `@layer`, vence qualquer utilitário sem `!important`.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
     animation: none;
   }
 }
