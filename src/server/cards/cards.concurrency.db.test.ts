@@ -45,48 +45,96 @@ describe('cards (pedidos simultâneos)', () => {
     await asAdmin(`drop database if exists ${DB_NAME}`);
   });
 
-  it('C-03: duas abas adicionando a mesma frase e todas ao mesmo tempo: ninguém falha e fica um card por tipo', async () => {
-    const rounds = Array.from({ length: 8 }, async () => {
-      const userId = newId();
-      await db.insert(user).values({ id: userId, name: 'corrida', email: `cards-${userId}@exemplo.com` });
-      const saved = await saveText(db, userId, draft());
-      if (saved.status !== 'saved') throw new Error('criação falhou');
-      const variant = saved.text.variants[0];
-      const sentenceId = variant?.sentences[0]?.id ?? '';
-      const results = await Promise.all([
-        addCards(db, userId, sentenceId),
-        addCards(db, userId, sentenceId),
-        addAllCards(db, userId, variant?.id ?? ''),
-      ]);
-      const rows = await db.select().from(card).where(eq(card.userId, userId));
-      return { results, rows };
-    });
-    for (const { results, rows } of await Promise.all(rounds)) {
-      expect(results.map((result) => result.status)).toEqual(['ok', 'ok', 'ok']);
-      expect(rows).toHaveLength(6);
-      expect(new Set(rows.map((row) => `${row.sentenceId}:${row.kind}`)).size).toBe(6);
+  async function freshUser() {
+    const userId = newId();
+    await db.insert(user).values({ id: userId, name: 'corrida', email: `cards-${userId}@exemplo.com` });
+    return userId;
+  }
+
+  async function waiting() {
+    const result = await pool.query(
+      `select count(*)::int as total from pg_locks
+        where locktype = 'advisory' and not granted
+          and database = (select oid from pg_database where datname = current_database())`,
+    );
+    return result.rows[0].total as number;
+  }
+
+  // Ordem forçada, sem depender de sorte: uma transação à parte segura a trava do usuário e cada chamada só parte quando a
+  // anterior já está esperando por ela. Solta a trava, elas rodam na ordem da fila. Sem `lockUser`, a chamada passaria
+  // direto e a fila não se formaria.
+  async function inQueue<T>(userId: string, calls: (() => Promise<T>)[]): Promise<T[]> {
+    const holder = await pool.connect();
+    const started: Promise<T>[] = [];
+    let released = false;
+    try {
+      await holder.query('begin');
+      await holder.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [`text-save:${userId}`]);
+      for (const [index, call] of calls.entries()) {
+        started.push(call());
+        const deadline = Date.now() + 5000;
+        // biome-ignore lint/performance/noAwaitInLoops: polling sequencial até a chamada entrar na fila
+        while ((await waiting()) <= index && Date.now() < deadline) {
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        expect(await waiting()).toBe(index + 1);
+      }
+      await holder.query('commit');
+      released = true;
+      return await Promise.all(started);
+    } finally {
+      if (!released) await holder.query('rollback');
+      holder.release();
+      await Promise.allSettled(started);
     }
+  }
+
+  it('C-03: duas abas adicionando a mesma frase e todas na mesma fila: ninguém falha e fica um card por tipo', async () => {
+    const userId = await freshUser();
+    const saved = await saveText(db, userId, draft());
+    if (saved.status !== 'saved') throw new Error('criação falhou');
+    const variant = saved.text.variants[0];
+    const sentenceId = variant?.sentences[0]?.id ?? '';
+    const results = await inQueue<{ status: string }>(userId, [
+      () => addCards(db, userId, sentenceId),
+      () => addCards(db, userId, sentenceId),
+      () => addAllCards(db, userId, variant?.id ?? ''),
+    ]);
+    expect(results.map((result) => result.status)).toEqual(['ok', 'ok', 'ok']);
+    const rows = await db.select().from(card).where(eq(card.userId, userId));
+    expect(rows).toHaveLength(6);
+    expect(new Set(rows.map((row) => `${row.sentenceId}:${row.kind}`)).size).toBe(6);
   });
 
-  it('C-04: adicionar junto com um Salvar que apaga a frase: ou o Salvar pergunta, ou o card já não tem frase', async () => {
-    const rounds = Array.from({ length: 12 }, async () => {
-      const userId = newId();
-      await db.insert(user).values({ id: userId, name: 'corrida', email: `cards-${userId}@exemplo.com` });
-      const created = await saveText(db, userId, draft());
-      if (created.status !== 'saved') throw new Error('criação falhou');
-      const input = asInput(created.text);
-      const [variant] = input.variants;
-      const gone = variant?.sentences.shift()?.id ?? '';
-      const [saved, added] = await Promise.all([saveText(db, userId, input), addCards(db, userId, gone)]);
-      const rows = await db.select().from(card).where(eq(card.userId, userId));
-      return { saved: saved.status, added: added.status, cards: rows.length };
-    });
-    // Nunca "salvou e o card sumiu sem aviso" (saved + ok).
-    for (const outcome of await Promise.all(rounds)) {
-      expect([
-        { saved: 'cards-at-risk', added: 'ok', cards: 2 },
-        { saved: 'saved', added: 'not-found', cards: 0 },
-      ]).toContainEqual(outcome);
-    }
+  // Texto salvo e o envio que apaga a primeira frase dele.
+  async function removingFirstSentence(userId: string) {
+    const created = await saveText(db, userId, draft());
+    if (created.status !== 'saved') throw new Error('criação falhou');
+    const input = asInput(created.text);
+    const [variant] = input.variants;
+    const gone = variant?.sentences.shift()?.id ?? '';
+    return { input, gone };
+  }
+
+  const cardsOf = async (userId: string) => (await db.select().from(card).where(eq(card.userId, userId))).length;
+
+  it('C-04: o card entra na fila antes do Salvar que apaga a frase: o Salvar pergunta e o card fica', async () => {
+    const userId = await freshUser();
+    const { input, gone } = await removingFirstSentence(userId);
+    const [added, saved] = await inQueue<{ status: string }>(userId, [
+      () => addCards(db, userId, gone),
+      () => saveText(db, userId, input),
+    ]);
+    expect([added?.status, saved?.status, await cardsOf(userId)]).toEqual(['ok', 'cards-at-risk', 2]);
+  });
+
+  it('C-04: o Salvar que apaga a frase entra antes do card: o card já não tem frase', async () => {
+    const userId = await freshUser();
+    const { input, gone } = await removingFirstSentence(userId);
+    const [saved, added] = await inQueue<{ status: string }>(userId, [
+      () => saveText(db, userId, input),
+      () => addCards(db, userId, gone),
+    ]);
+    expect([saved?.status, added?.status, await cardsOf(userId)]).toEqual(['saved', 'not-found', 0]);
   });
 });
