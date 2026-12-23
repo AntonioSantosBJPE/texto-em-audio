@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { z } from 'zod';
 import type { PendingReview, ReviewAnswer } from '@/domain/review-queue';
 import {
@@ -88,4 +88,13 @@ const emptyState = () => EMPTY_DEVICE_QUEUE_STATE;
 export function useReviewQueueState(): DeviceQueueState {
   const queue = getReviewQueue();
   return useSyncExternalStore(queue?.subscribe ?? noopSubscribe, queue?.getSnapshot ?? emptyState, emptyState);
+}
+
+// O servidor confirmou uma resposta: o baralho dele mudou, quem o mostra relê.
+export function useOnReviewDelivered(onDelivered: () => void): void {
+  const latest = useRef(onDelivered);
+  useEffect(() => {
+    latest.current = onDelivered;
+  });
+  useEffect(() => getReviewQueue()?.onDelivered(() => latest.current()), []);
 }

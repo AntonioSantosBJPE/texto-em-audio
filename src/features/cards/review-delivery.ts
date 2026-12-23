@@ -1,4 +1,4 @@
-import { openDeviceQueue } from '@/shared/listen/use-device-queue';
+import { openDeviceQueue } from '@/shared/listen/queue-singleton';
 import { configureReviewQueue, getReviewQueue } from '@/shared/review/review-queue';
 import { recordReview } from './cards.server';
 
@@ -7,4 +7,10 @@ import { recordReview } from './cards.server';
 export function startReviewDelivery(userId: string): () => void {
   configureReviewQueue((answer) => recordReview({ data: answer }));
   return openDeviceQueue(getReviewQueue(), userId);
+}
+
+// Para as telas de cards, que não podem esperar a casca: a fila já com a conta, sem ligar o reenvio periódico.
+export function prepareReviewDelivery(userId: string): void {
+  configureReviewQueue((answer) => recordReview({ data: answer }));
+  getReviewQueue()?.signIn(userId);
 }

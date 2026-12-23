@@ -16,8 +16,8 @@ import { chunksLoaded, preloadScreens, watchRouteChunks } from '@/shared/lib/rou
 import { registerSessionCheck } from '@/shared/lib/session-check-request';
 import { parseSidebar, readSidebarCookie } from '@/shared/lib/sidebar';
 import { configureListenQueue, getListenQueue } from '@/shared/listen/listen';
+import { useDeviceQueue } from '@/shared/listen/queue-singleton';
 import { configureStudyQueue, getStudyQueue } from '@/shared/listen/study-queue';
-import { useDeviceQueue } from '@/shared/listen/use-device-queue';
 
 // O motor do player não conhece o servidor: a raiz do app diz como buscar as URLs. Antes do primeiro render, porque os hooks
 // leem o motor uma vez só. No servidor `getPlayer()` é `null` e isto não cria nada.

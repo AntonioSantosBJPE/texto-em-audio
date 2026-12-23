@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { findNextReview } from './review-next';
 import {
   applyPending,
   buildReviewQueue,
-  findNextReview,
   NEW_CARDS_PER_DAY,
   type PendingReview,
   type QueueCandidate,

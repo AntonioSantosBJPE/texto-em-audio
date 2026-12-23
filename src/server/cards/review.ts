@@ -1,9 +1,9 @@
 import { and, eq, gte, isNotNull, lt } from 'drizzle-orm';
 import { LISTEN_FUTURE_TOLERANCE_MS } from '@/domain/listen';
+import { findNextReview } from '@/domain/review-next';
 import {
   buildReviewQueue,
   type DeckCard,
-  findNextReview,
   type RecordReviewResult,
   type ReviewAnswer,
   type ReviewDeck,

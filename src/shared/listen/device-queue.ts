@@ -230,6 +230,9 @@ export class DeviceQueue<T extends { id: string; textId: string | null }> {
 
   getSnapshot = (): DeviceQueueState => this.#state;
 
+  // O que ainda espera o servidor (a revisão desconta do baralho lido).
+  items = (): readonly T[] => this.#items;
+
   #key(): string {
     return `${this.#deps.keyPrefix}${this.#userId ?? ''}`;
   }

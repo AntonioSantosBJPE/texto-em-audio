@@ -13,7 +13,7 @@ export function BottomNav() {
           <Link
             key={to}
             to={to}
-            className="grid justify-items-center gap-[3px] rounded-[10px] px-2.5 py-1 text-[10.5px] font-semibold text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring [&.active]:text-foreground [&.active_svg]:text-primary"
+            className="grid min-w-0 flex-1 justify-items-center gap-[3px] rounded-[10px] px-1 py-1 whitespace-nowrap text-[10.5px] font-semibold text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring [&.active]:text-foreground [&.active_svg]:text-primary"
           >
             <Icon className="size-[21px]" aria-hidden="true" />
             {label}

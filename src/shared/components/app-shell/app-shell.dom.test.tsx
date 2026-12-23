@@ -54,7 +54,7 @@ async function renderShell(initialCollapsed = false, path = '/textos') {
 
 const sidebar = () => screen.getByRole('navigation', { name: 'Menu lateral' });
 const bottom = () => screen.getByRole('navigation', { name: 'Barra inferior' });
-const ITEMS = ['Hoje', 'Textos', 'Ouvir', 'Ajustes'];
+const ITEMS = ['Hoje', 'Textos', 'Cards', 'Ouvir', 'Ajustes'];
 
 beforeEach(() => {
   document.documentElement.className = '';
@@ -167,7 +167,7 @@ it('em /textos/arquivados o item "Textos" continua marcado e a barra de baixo ap
     .getAllByRole('link')
     .filter((l) => l.getAttribute('aria-current') === 'page');
   expect(current.map((l) => l.textContent)).toEqual(['Textos']);
-  expect(within(bottom()).getAllByRole('link')).toHaveLength(4);
+  expect(within(bottom()).getAllByRole('link')).toHaveLength(ITEMS.length);
 });
 
 describe('modo foco: a rota pede e a casca esconde a navegação', () => {

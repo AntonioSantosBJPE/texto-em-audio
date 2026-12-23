@@ -3,8 +3,7 @@
 import { type CardContent, type CardKind, isCardReady } from './cards';
 import type { CardState, FsrsState, ReviewRating } from './review-schedule';
 import type { Phase } from './texts';
-import type { Timezone } from './timezones';
-import { type DayWindow, dayWindow } from './today';
+import type { DayWindow } from './today';
 
 export const NEW_CARDS_PER_DAY = 20;
 export const REVIEWS_PER_DAY = 200;
@@ -41,7 +40,7 @@ const within = (iso: string, window: DayWindow) => {
   return at >= window.startMs && at < window.endMs;
 };
 
-const dueMs = (card: { dueAt: string | null }) => (card.dueAt === null ? 0 : Date.parse(card.dueAt));
+export const dueMs = (card: { dueAt: string | null }) => (card.dueAt === null ? 0 : Date.parse(card.dueAt));
 
 const listeningFirst = (kind: CardKind) => (kind === 'listening' ? 0 : 1);
 
@@ -136,28 +135,6 @@ function count<T extends { reps: number }>(cards: T[]): ReviewQueue<T> {
 }
 
 export type NextReview = { inDays: number; count: number };
-
-const DAY_MS = 86_400_000;
-
-// Quando há o que rever de novo, a partir de amanhã; `null` se nada está marcado.
-export function findNextReview(
-  candidates: readonly QueueCandidate[],
-  window: DayWindow,
-  timezone: Timezone,
-): NextReview | null {
-  const tomorrow = dayWindow(window.endMs, timezone);
-  const queueTomorrow = buildReviewQueue(candidates, [], tomorrow);
-  if (queueTomorrow.cards.length > 0) return { inDays: 1, count: queueTomorrow.cards.length };
-  const later = candidates
-    .filter((card) => !card.archived && isCardReady(card.kind, card) && card.reps > 0 && dueMs(card) >= tomorrow.endMs)
-    .map(dueMs);
-  if (later.length === 0) return null;
-  const day = dayWindow(Math.min(...later), timezone);
-  return {
-    inDays: Math.round((Date.parse(day.day) - Date.parse(window.day)) / DAY_MS),
-    count: buildReviewQueue(candidates, [], day).cards.length,
-  };
-}
 
 // Uma resposta que o servidor ainda pode não ter.
 export type PendingReview = {
