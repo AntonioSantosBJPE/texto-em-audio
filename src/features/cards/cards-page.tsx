@@ -1,7 +1,8 @@
 import { Link } from '@tanstack/react-router';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type { DeckCard, ReviewDeck, ScopedQueue } from '@/domain/review-queue';
 import { type ReviewScope, scopeParams } from '@/domain/review-scope';
+import { useFocusRescue } from '@/shared/audio/use-focus-rescue';
 import { LoadFailure } from '@/shared/components/load-failure';
 import { plural } from '@/shared/lib/labels';
 import { preloadScreens } from '@/shared/lib/route-chunks';
@@ -135,6 +136,13 @@ export function CardsPage() {
   const numbers = useLazyModule(importNumbers);
   const Numbers = numbers.module?.NumbersPanel;
   const hasCards = deck.totalCards > 0;
+  // O "Tentar de novo" do pedaço some quando ele chega: o foco que era dele vai para a área dos números.
+  const side = useRef<HTMLDivElement>(null);
+  useFocusRescue(
+    side,
+    Numbers ? 'loaded' : null,
+    () => side.current?.querySelector<HTMLElement>('section[aria-label="Números"]') ?? null,
+  );
   // A sessão não está no menu, então o app não a adianta: sem os pedaços dela (o da falha também), abri-la sem rede
   // mostraria a falha geral em vez da dos cards.
   useEffect(() => preloadScreens(['/cards/revisar', '/cards/estudo-livre']), []);
@@ -168,11 +176,11 @@ export function CardsPage() {
           {deck.texts.length > 0 && <FreePanel texts={deck.texts} className={cn(PANEL, 'mt-3.5')} />}
         </div>
         {hasCards && (
-          <div className="grid min-w-0 content-start gap-3.5">
+          <div ref={side} className="grid min-w-0 content-start gap-3.5">
             {Numbers ? (
               <Numbers pool={pool} today={today} texts={deck.texts} queueFor={queueFor} reviewId={REVIEW_ID} />
             ) : (
-              numbers.failed && <NumbersError onRetry={numbers.load} />
+              numbers.failed && <NumbersError retrying={numbers.loading} onRetry={numbers.load} />
             )}
           </div>
         )}
