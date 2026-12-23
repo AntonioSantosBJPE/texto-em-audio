@@ -24,6 +24,12 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 
 ## Lições
 
+### 2026-12-23 · 2.1d · Pedaços pequenos demais pesavam na primeira carga
+
+- **Aconteceu:** `/_authed/` estava a 0,1 KB do teto. O peso não era código novo: o pedaço comum levava o diálogo e a
+  navegação em lista do Base UI, sem uso na Hoje, e a casca vinha em vários arquivos pequenos.
+- **Mudar:** antes de adiar código do app, medir a primeira carga módulo a módulo e rever o agrupamento em `vite.config.ts`.
+
 ### 2026-12-23 · 2.1b · Sequência de respostas sem rede só foi testada com duas
 
 - **Aconteceu:** o design dizia que a corrente que perde para outro aparelho sai inteira, mas os testes usavam duas
@@ -43,6 +49,7 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
   symlink; o build de lá reinstalou por cima e a branch ficou sem as ferramentas quando a cópia saiu.
 - **Mudar:** worktree temporário faz a própria instalação (`pnpm install --frozen-lockfile`).
   Segunda ocorrência (a primeira foi na 1.11b): virou regra no `CLAUDE.md` com o ok do dono (2026-12-23).
+  Aconteceu de novo na 2.1d, já com a regra escrita, ao medir o `zod/mini` numa cópia; a branch foi reinstalada e testada de novo.
 
 ### 2026-12-23 · 1.11c · Ler o DOM ao montar adotou o valor que o navegador restaurou
 
