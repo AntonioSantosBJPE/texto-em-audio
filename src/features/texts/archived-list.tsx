@@ -1,8 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
-import { ChevronLeft } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { sortTexts } from '@/domain/text-list';
+import { BackToTexts } from '@/shared/components/back-to-texts';
 import { NoticeRegion, useNotice } from '@/shared/components/notice-region';
 import { type DeleteTarget, DeleteTextDialog } from './delete-text-dialog';
 import { textsQueryOptions } from './queries';
@@ -38,13 +37,7 @@ export function ArchivedList() {
   return (
     <div className="grid content-start gap-[18px]">
       <div>
-        <Link
-          to="/textos"
-          className="-ml-1 flex w-fit items-center gap-1 rounded-md px-1 text-[13px] font-semibold text-muted-foreground hover:text-foreground max-desk:min-h-11"
-        >
-          <ChevronLeft aria-hidden className="size-4" />
-          Textos
-        </Link>
+        <BackToTexts />
         <h1 id={TITLE_ID} tabIndex={-1} className="t-page mt-1 outline-none">
           Arquivados
         </h1>

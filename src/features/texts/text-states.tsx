@@ -1,5 +1,5 @@
-import { Link, useRouter } from '@tanstack/react-router';
-import { ChevronLeft } from 'lucide-react';
+import { useRouter } from '@tanstack/react-router';
+import { BackToTexts } from '@/shared/components/back-to-texts';
 import { LoadFailure } from '@/shared/components/load-failure';
 import { SkeletonBlock, SkeletonStatus } from '@/shared/components/skeleton';
 
@@ -51,24 +51,12 @@ export function ArchivedListError({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-// Cabeçalho do cadastro: o mesmo no esqueleto e no editor, para a troca não deslocar nada.
-export function EditorCrumb() {
-  return (
-    <Link
-      to="/textos"
-      className="-ml-1 flex w-fit items-center gap-1 rounded-md px-1 text-[13px] font-semibold text-muted-foreground hover:text-foreground max-desk:min-h-11"
-    >
-      <ChevronLeft aria-hidden className="size-4" />
-      Textos
-    </Link>
-  );
-}
-
+// O mesmo título no esqueleto e no editor, para a troca não deslocar o cabeçalho.
 export function EditorTitle({ isNew }: { isNew: boolean }) {
   return <h1 className="t-display mt-1 max-desk:text-[28px]">{isNew ? 'Novo texto' : 'Editar texto'}</h1>;
 }
 
-// Um campo: o rótulo e a caixa. O `mb` do rótulo é o padrão do bloco.
+// O rótulo não leva `mb`: o padrão do `SkeletonBlock` já é o vão dele até a caixa.
 function FieldSkeleton({
   label,
   box = 'h-10 max-desk:h-11',
@@ -80,7 +68,7 @@ function FieldSkeleton({
 }) {
   return (
     <div className={hidden ? 'max-desk:hidden' : undefined}>
-      <SkeletonBlock size={`h-[11px] rounded-[5px] ${label}`} />
+      <SkeletonBlock size={`h-2.75 rounded-sm ${label}`} />
       <SkeletonBlock size={`mb-0 ${box}`} />
     </div>
   );
@@ -90,13 +78,13 @@ function FieldSkeleton({
 // formato do passo 1.
 function TextEditorSkeleton({ isNew }: { isNew: boolean }) {
   return (
-    <div className="grid content-start gap-[18px]">
+    <div className="grid content-start gap-4.5">
       <header>
-        <EditorCrumb />
+        <BackToTexts />
         <EditorTitle isNew={isNew} />
       </header>
       <SkeletonStatus label="Carregando">
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-[18px] max-desk:gap-4">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4.5 max-desk:gap-4">
           <div className="flex gap-1.5 desk:gap-2">
             {[1, 2, 3].map((step) => (
               <div key={step} className="min-w-0 flex-1">

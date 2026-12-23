@@ -9,28 +9,36 @@ import {
 } from '@tanstack/react-router';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '@/shared/lib/test/axe';
 
 // O código do editor fica retido até o teste liberar.
-const code = vi.hoisted(() => {
-  let release: () => void = () => undefined;
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  return { gate, release: () => release() };
-});
-vi.mock('./text-editor-page', async (importOriginal) => {
-  await code.gate;
-  return importOriginal();
-});
+let releaseCode: () => void;
 // Borda: a rede (server functions).
 vi.mock('./texts.server', () => ({ saveText: vi.fn(), getText: vi.fn(), getNewTextData: vi.fn(), getTexts: vi.fn() }));
 vi.mock('./audio.server', () => ({ getTextAudios: vi.fn(async () => []) }));
-const server = await import('./texts.server');
-const { Route: Layout } = await import('@/routes/_authed/textos');
-const { Route: NewRoute } = await import('@/routes/_authed/textos.novo');
-const { Route: EditRoute } = await import('@/routes/_authed/textos.$textId.editar');
+let server: typeof import('./texts.server');
+let Layout: { options: unknown };
+let NewRoute: { options: unknown };
+let EditRoute: { options: unknown };
+
+// Módulos novos a cada caso: o editor carregado num não vale para o seguinte.
+beforeEach(async () => {
+  vi.resetModules();
+  vi.resetAllMocks();
+  // Registrado de novo a cada caso: a fábrica de um `vi.mock` fica em cache e devolveria o editor já carregado.
+  const gate = new Promise<void>((resolve) => {
+    releaseCode = resolve;
+  });
+  vi.doMock('./text-editor-page', async (importOriginal) => {
+    await gate;
+    return importOriginal();
+  });
+  server = await import('./texts.server');
+  ({ Route: Layout } = await import('@/routes/_authed/textos'));
+  ({ Route: NewRoute } = await import('@/routes/_authed/textos.novo'));
+  ({ Route: EditRoute } = await import('@/routes/_authed/textos.$textId.editar'));
+});
 
 // Parte da lista e troca de tela, como na vida real: a carga direta vem pronta do servidor.
 async function open(url: string) {
@@ -88,7 +96,7 @@ describe('1.11e: esqueleto do editor', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(await axeViolations(container)).toEqual([]);
 
-    await act(async () => code.release());
+    await act(async () => releaseCode());
     expect(await screen.findByRole('textbox', { name: 'Título' })).toBeTruthy();
     expect(skeleton()).toBeNull();
     expect(heading('Novo texto')).toBeTruthy();
@@ -101,6 +109,7 @@ describe('1.11e: esqueleto do editor', () => {
     vi.mocked(server.getNewTextData)
       .mockRejectedValueOnce(new Error('rede'))
       .mockReturnValue(new Promise((resolve) => (release = () => resolve(data))));
+    releaseCode();
     await open('/textos/novo');
     await userEvent.click(await screen.findByRole('button', { name: 'Tentar de novo' }));
     expect(await screen.findByRole('status', { name: 'Carregando' })).toBeTruthy();

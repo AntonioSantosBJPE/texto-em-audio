@@ -3,13 +3,13 @@ import { Link, useNavigate, useRouter, useRouterState } from '@tanstack/react-ro
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { TextDocument } from '@/domain/texts';
 import { editTextId, resolvedPath } from '@/shared/components/app-shell/nav-items';
+import { BackToTexts } from '@/shared/components/back-to-texts';
 import { newId } from '@/shared/lib/id';
 import type { EditorSource, Step } from './editor-model';
 import { LeaveGuard } from './leave-guard';
 import { editorSourceQueryOptions, type TextForEdit } from './queries';
 import { editorSearch } from './schemas';
 import { TextEditor } from './text-editor';
-import { EditorCrumb } from './text-states';
 import type { UploadGuard } from './use-audio-uploads';
 import type { SavedOptions } from './use-text-editor';
 
@@ -178,7 +178,7 @@ export function TextEditorPage() {
         key={session.id}
         source={source}
         userTags={data.userTags}
-        crumb={<EditorCrumb />}
+        crumb={<BackToTexts />}
         onSaved={afterSave}
         onFinish={finish}
         step={step}
