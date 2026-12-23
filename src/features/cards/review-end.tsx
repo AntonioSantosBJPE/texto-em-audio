@@ -43,7 +43,7 @@ export function ReviewEnd({
         </h1>
         <div className="my-4 grid grid-cols-3 gap-2">
           {figures.map(([value, label]) => (
-            <Figure key={label} value={value} label={label} labelClassName="font-medium" />
+            <Figure key={label} value={value} label={label} />
           ))}
         </div>
         <div aria-hidden="true" className="mb-2 flex h-2 overflow-hidden rounded-full bg-muted">
