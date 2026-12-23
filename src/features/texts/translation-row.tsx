@@ -86,6 +86,7 @@ export const TranslationRow = memo(function TranslationRow({
         <Textarea
           ref={translation}
           id={`translation-${key}`}
+          name={`translation.${index}`}
           rows={1}
           lang={translationLanguage}
           enterKeyHint="next"
@@ -136,6 +137,7 @@ export const TranslationRow = memo(function TranslationRow({
             <Textarea
               ref={note}
               id={`note-${key}`}
+              name={`note.${index}`}
               rows={1}
               lang={translationLanguage}
               placeholder="Explicação de estrutura ou uso…"

@@ -56,6 +56,7 @@ export function TagsSection({ editor, userTags }: { editor: Editor; userTags: re
       <div className="flex gap-2">
         <Input
           id="text-tag"
+          name="tagDraft"
           className={cn('min-w-0 flex-1 max-desk:h-11', problem !== undefined && 'border-destructive')}
           placeholder="ex.: iniciante"
           maxLength={TAG_MAX_LENGTH}

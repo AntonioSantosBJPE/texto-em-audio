@@ -179,7 +179,7 @@ T02: falha e hidratação do Markdown do jeito da §3.1, e o `failsInPlace` com 
 | --- | --- |
 | C-01 | `check-bundle-size` sobre o build, tabela antes e depois, arquivos por rota |
 | C-02 | teste da função de medida (passa e reprova); mutação: import estático do editor de volta, Textos vai a ~318 KB e o script falha |
-| C-03 | e2e `cadastro`, `detalhe-variantes`, `desvendar`, `shell` (o `consoleGuard` pega hidratação e CSP); carga direta com o pedaço atrasado não perde o digitado; `markdown-notes.dom.test` e testes de tela com nota passam a usar `findBy` |
+| C-03 | e2e `cadastro`, `detalhe-variantes`, `desvendar`, `shell` (o `consoleGuard` pega hidratação e CSP); carga direta com o pedaço atrasado não perde o digitado (e ele é salvo, T05b); `markdown-notes.dom.test` e testes de tela com nota passam a usar `findBy` |
 | C-04 | e2e `rede-fora`, `login`, `cadastro`, `*-falha`; casos novos: editor bloqueado (erro no app, repetir abre sem recarregar), servidor fora no primeiro "Novo texto", Markdown bloqueado (texto simples, sem recarga); `route-chunks` com `failsInPlace` |
 | C-05 | e2e que lê `animationName` do diálogo, menu, seletor e dica, com `emulateMedia` nos dois modos, abrindo e fechando; medidas de caixa logo após abrir passam a chamar `animationsSettled` (ex.: `fluxo.e2e.ts`) |
 | C-06 | `queue-list.dom.test` e `ouvir-page`: próximo, anterior, vazio e pulando o que toca |
@@ -193,9 +193,11 @@ T02: falha e hidratação do Markdown do jeito da §3.1, e o `failsInPlace` com 
 - Pedaços de rota que somem num deploy seguem com a recarga única do router (1.11b).
 - Editor ou Markdown que sumiram num deploy só voltam com F5: recarregar sozinho contraria o C-04.
 - O Markdown que falhou não é retentado na mesma montagem; a próxima visita tenta.
-- O que se digita no editor antes de a página hidratar fica no campo, mas não entra no formulário, e o Salvar o perde.
-  Já era assim com o JavaScript atrasado (sondado na T02 atrasando o pedaço inicial); o editor à parte alarga a janela em
-  uma ida ao servidor, na carga direta. O e2e prova só que a chegada do código não redesenha o campo.
+- O que se digita no editor (ou no login) antes de a página hidratar entra no formulário (T05b,
+  `shared/lib/use-typed-before-hydration.ts`): campos de texto com `name`, só os que diferem do HTML do servidor. A leitura
+  é no desenho da hidratação, porque o React devolve ao `<textarea>` o texto do servidor. Fica de fora o que se digitar, num
+  `<textarea>` que já tinha texto, entre esse desenho e o fim da hidratação. O seletor de idioma não é nativo e nasce
+  desligado até hidratar.
 - A medida é da primeira visita e não conta o código tardio. Desvendar, Dominar, arquivados, edição e Ajustes não têm teto.
 
 ## 7. Decisões para o dono

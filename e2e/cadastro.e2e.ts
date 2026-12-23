@@ -621,12 +621,8 @@ test.describe('1.11c: o código do editor', () => {
     expect(await isSamePage(page)).toBe(true);
   });
 
-  // O que se digita antes de a página hidratar fica no campo, mas não entra no formulário (como já acontecia com o
-  // JavaScript todo atrasado). O que se prova aqui é que a chegada do código não redesenha nem apaga o campo.
-  test('atrasado na carga direta: o HTML do servidor fica, e o campo não é redesenhado quando ele chega', async ({
-    page,
-  }) => {
-    await login(page);
+  // Segura o código do editor: a página carrega com o HTML do servidor e só hidrata depois do `release`.
+  async function loadUnhydrated(page: Page, url: string) {
     let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => {
       release = resolve;
@@ -638,20 +634,94 @@ test.describe('1.11c: o código do editor', () => {
       await route.continue();
     });
     // Sem o `goto` do fixture, que espera a hidratação: ela só vem depois do código.
-    await page.evaluate(() => window.location.assign('/textos/novo'));
-    const title = page.getByRole('textbox', { name: 'Título' });
-    await expect(title).toBeVisible();
+    await page.evaluate((next) => window.location.assign(next), url);
+    await page.waitForURL(`**${url}`, { waitUntil: 'commit' });
     await expect.poll(() => held).toBeGreaterThan(0);
-    await title.fill('digitado antes');
-    await title.evaluate((node: HTMLElement & { __mark?: boolean }) => {
+    return async () => {
+      release();
+      await page.waitForFunction(() =>
+        Object.keys(document.querySelector('[name]') ?? {}).some((key) => key.startsWith('__reactFiber')),
+      );
+      await page.unroute(EDITOR_CHUNK);
+    };
+  }
+
+  const field = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true });
+  const save = async (page: Page) => {
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page.getByRole('status')).toHaveText('Salvo');
+  };
+
+  test('atrasado na carga direta de "Novo texto": o digitado antes da hidratação fica, suja a tela e é salvo', async ({
+    page,
+  }) => {
+    await login(page);
+    const hydrate = await loadUnhydrated(page, '/textos/novo');
+    await field(page, 'Título').fill('digitado antes');
+    await field(page, 'Fonte').fill('https://exemplo.com/a');
+    await field(page, 'Tags').fill('cedo');
+    await field(page, 'Texto completo').fill('One. Two.');
+    await field(page, 'Notas do texto').fill('nota de antes');
+    await field(page, 'Título').evaluate((node: HTMLElement & { __mark?: boolean }) => {
       node.__mark = true;
     });
-    release();
-    await page.waitForFunction(() =>
-      Object.keys(document.getElementById('text-title') ?? {}).some((key) => key.startsWith('__reactFiber')),
-    );
-    await expect(title).toHaveValue('digitado antes');
-    expect(await title.evaluate((node: HTMLElement & { __mark?: boolean }) => node.__mark)).toBe(true);
+    await hydrate();
+    await expect(page.getByRole('status')).toHaveText('Mudanças não salvas');
+    await expect(field(page, 'Título')).toHaveValue('digitado antes');
+    // O código que chega não redesenha o campo.
+    expect(await field(page, 'Título').evaluate((node: HTMLElement & { __mark?: boolean }) => node.__mark)).toBe(true);
+    // Sair agora pergunta: o que foi digitado conta como mudança.
+    await menu(page, 'Textos').click();
+    await page.getByRole('button', { name: 'Continuar editando' }).click();
+
+    await page.getByRole('button', { name: 'Dividir em frases' }).click();
+    await save(page);
+    await page.reload();
+    await expect(field(page, 'Título')).toHaveValue('digitado antes');
+    await expect(field(page, 'Fonte')).toHaveValue('https://exemplo.com/a');
+    await expect(field(page, 'Notas do texto')).toHaveValue('nota de antes');
+    await expect(page.getByRole('button', { name: 'Remover tag cedo' })).toBeVisible();
+    await expect(page.getByText('One.', { exact: true })).toBeVisible();
+  });
+
+  test('atrasado na carga direta de "Editar": só o que mudou conta, e substitui o que o servidor renderizou', async ({
+    page,
+  }) => {
+    const id = await createText(page, 'No servidor');
+    await field(page, 'Notas do texto').fill('nota do servidor');
+    await field(page, 'Texto completo').fill('One. Two.');
+    await page.getByRole('button', { name: 'Dividir em frases' }).click();
+    await save(page);
+    await page.getByRole('button', { name: 'Próximo: traduções' }).click();
+    await field(page, 'Tradução completa').fill('tradução do servidor');
+    await save(page);
+    const url = `/textos/${id}/editar`;
+
+    // Sem digitar nada, a tela não fica suja.
+    const untouched = await loadUnhydrated(page, url);
+    await untouched();
+    await expect(page.getByRole('status')).toHaveText('Salvo');
+
+    const hydrate = await loadUnhydrated(page, url);
+    await field(page, 'Título').fill('mudado antes');
+    await field(page, 'Notas do texto').fill('nota mudada antes');
+    await hydrate();
+    await expect(page.getByRole('status')).toHaveText('Mudanças não salvas');
+    await save(page);
+    await page.reload();
+    await expect(field(page, 'Título')).toHaveValue('mudado antes');
+    await expect(field(page, 'Notas do texto')).toHaveValue('nota mudada antes');
+
+    // O passo 2 também tem campos no HTML do servidor.
+    const translate = await loadUnhydrated(page, `${url}?passo=2`);
+    await field(page, 'Tradução completa').fill('tradução mudada antes');
+    await field(page, 'Tradução da frase 2').fill('dois');
+    await translate();
+    await expect(page.getByRole('status')).toHaveText('Mudanças não salvas');
+    await save(page);
+    await page.reload();
+    await expect(field(page, 'Tradução completa')).toHaveValue('tradução mudada antes');
+    await expect(field(page, 'Tradução da frase 2')).toHaveValue('dois');
   });
 
   test('sumido na carga direta: fica o erro do cadastro, sem laço de recarga', async ({ page, consoleGuard }) => {
