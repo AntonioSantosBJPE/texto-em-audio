@@ -195,3 +195,17 @@ describe('2.1c C-01: a sessão é a do escopo', () => {
     expect(searchOf(router)).toEqual({ tag: 'trabalho' });
   });
 });
+
+describe('2.1c C-02: leitura que falha', () => {
+  it('não reescreve a URL com o baralho velho', async () => {
+    serve(deckOf(tagged()));
+    const { router, queryClient } = await renderCards();
+    await review('6 cards');
+    vi.mocked(getReviewDeck).mockRejectedValue(new Error('rede fora'));
+    await act(() => queryClient.refetchQueries());
+    expect(await screen.findByText('Não foi possível carregar os cards.')).toBeDefined();
+    // A tag pode existir no servidor (criada noutra aba): sem leitura boa, não se sabe.
+    await act(() => router.navigate({ to: '/cards', search: { tag: 'nova' } } as never));
+    expect(searchOf(router)).toEqual({ tag: 'nova' });
+  });
+});
