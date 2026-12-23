@@ -57,3 +57,12 @@ Hoje 263, Ouvir 259, Textos 321, Detalhe 365, Praticar 333.
   Prova: e2e que compara as caixas em 1280 px, e captura.
 - **C-10** A URL canônica das telas de estudo e o `ScreenAudio` existem uma vez só; os 12 exports sem uso saem; as cinco esperas
   fixas apontadas nos e2e viram espera de condição, ou ganham o motivo escrito quando só o tempo prova. Prova: diff, gate e e2e.
+
+## Limites aceitos
+
+- "Novo texto" e "Editar" não têm teto no script: hoje cerca de 300 KB com o editor, abaixo do que a lista de Textos tinha antes.
+- Na troca para o editor pela primeira vez, a tela anterior fica à vista até o código chegar, sem esqueleto. Difere do texto do C-03;
+  essas rotas já não tinham esqueleto antes. Levado ao dono no fechamento.
+- Num campo de várias linhas que já tinha texto, perde-se o que for digitado entre o primeiro desenho e o fim da hidratação.
+- Se um deploy tirar o arquivo do editor ou do Markdown, só recarregar a página resolve.
+- Não verificado: Firefox, Safari, aba descartada e restauração de sessão do navegador.

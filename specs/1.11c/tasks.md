@@ -42,7 +42,11 @@ sobre trabalho não commitado. Cópia do repositório nunca leva `node_modules`.
 - 23/12/2026, 09:36: retomada no fluxo da 1.11d. Lote 2 (T03, T04) e lote 3 (T05, T05b) ao implementador (Sonnet), nessa ordem.
 - Verificação: **completa** para T01, T02 e T05b (código tardio, rede fora e texto digitado); **leve** para T03, T04 e o resto da T05.
 
-## A conferir na T06
+- 23/12/2026, 10:05: lote 3 (`2603c63`, `40488f1`) concluído; `verifier` (completa: T01, T02, T05b) e `conformance` (leve: o resto).
+- Verificação: um bloqueio (o "voltar" do navegador repunha valor velho, efeito da T05b) e um defeito antigo (chaves das frases na carga
+  direta de `?passo=2`). Corrigidos na T07 (`f46f17b`, `c1ba7f3`); reverificação só desse diff.
+
+## A conferir na T06 (resolvido: limites aceitos na spec)
 
 - "Novo texto" e "Editar" (cerca de 300 KB) não têm teto no script.
 - Na troca de tela, a anterior fica à vista enquanto o editor baixa, sem esqueleto (C-03).
@@ -54,7 +58,9 @@ sobre trabalho não commitado. Cópia do repositório nunca leva `node_modules`.
 | Spec e tarefas | 22/12, 16:30 | 1 |
 | T00 (design) | 22/12, 16:31 | 21 |
 | Lote 1 (T01, T02), fluxo antigo | 22/12, 16:53 | 21 |
-| Lote 2 | 23/12 | |
-| Lote 3 | 23/12 | |
-| Verificação e correções | 23/12 | |
-| CI | 23/12 | |
+| Lote 2 (T03, T04) | 23/12, 09:36 | 15 |
+| Lote 3 (T05b, T05) | 23/12, 09:51 | 14 |
+| Verificação completa e conformance, juntas | 23/12, 10:05 | 10 |
+| Correções (T07) | 23/12 | 5 |
+| Reverificação do diff | 23/12 | |
+| CI, em paralelo com o trabalho | 23/12 | cerca de 5 por rodada |
