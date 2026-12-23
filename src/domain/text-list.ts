@@ -48,10 +48,10 @@ export function parseNameList(value: string): string[] {
 
 // Números de texto da URL (`textos=1,14`): o que não for inteiro positivo sai.
 export function parseNumberList(value: string): number[] {
-  const numbers = parseNameList(value)
+  // Sem repetidos: `parseNameList` já os tira, e sem zero à esquerda texto diferente é número diferente.
+  return parseNameList(value)
     .filter((item) => /^[1-9]\d{0,8}$/.test(item))
     .map(Number);
-  return [...new Set(numbers)];
 }
 
 // Valor inválido é ignorado, sem erro.
