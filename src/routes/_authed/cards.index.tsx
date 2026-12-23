@@ -11,12 +11,7 @@ export const Route = createFileRoute('/_authed/cards/')({
   // O escopo na URL; valor inválido é ignorado (domain/review-scope).
   validateSearch: (raw: Record<string, unknown>) => scopeParams(parseScope(raw)),
   loader: async ({ context }) => {
-    // Limite ou tipo mudado em Ajustes e ainda indo: a fila se lê depois de gravado.
-    const [{ loadReviewDeck }, { waitForLeavingSaves }] = await Promise.all([
-      import('@/features/cards/load-review'),
-      import('@/features/settings/pending-saves'),
-    ]);
-    await waitForLeavingSaves();
+    const { loadReviewDeck } = await import('@/features/cards/load-review');
     await loadReviewDeck(context.queryClient, context.user.id);
   },
   // Trocar de escopo não relê o baralho.

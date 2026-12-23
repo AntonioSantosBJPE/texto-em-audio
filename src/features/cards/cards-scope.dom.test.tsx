@@ -7,7 +7,6 @@ import { getReviewDeck } from './cards.server';
 import { deckCard, renderCards, renderRoute, reviewDeck } from './cards-test-utils';
 
 vi.mock('./cards.server', () => ({ getReviewDeck: vi.fn(), recordReview: vi.fn() }));
-vi.mock('@/features/settings/pending-saves', () => ({ waitForLeavingSaves: async () => undefined }));
 
 // Um texto com `count` cards novos, cada um numa frase.
 function textWith(number: number, count: number, tags: string[] = []) {
