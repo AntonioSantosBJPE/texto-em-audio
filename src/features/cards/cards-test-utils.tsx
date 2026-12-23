@@ -79,7 +79,7 @@ export function pendingAnswer(card: DeckCard): QueuedReview {
 // A tela montada pela rota de verdade (loader, esqueleto e falha). O teste precisa de `vi.mock('./cards.server')`.
 export async function renderRoute(path: '/cards' | '/cards/revisar', userId = newId()) {
   const { Route } =
-    path === '/cards' ? await import('@/routes/_authed/cards.index') : await import('@/routes/_authed/cards.index');
+    path === '/cards' ? await import('@/routes/_authed/cards.index') : await import('@/routes/_authed/cards.revisar');
   const queryClient = new QueryClient();
   const root = createRootRoute({ component: Outlet });
   const screenRoute = createRoute({ ...(Route.options as object), getParentRoute: () => root, path } as never);

@@ -1,0 +1,158 @@
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { configurePlayer, resetPlayer } from '@/shared/audio/player';
+import { audio, createRig, variantId } from '@/shared/audio/player-test-kit';
+import { axeViolations } from '@/shared/lib/test/axe';
+import { configureStudyQueue, getStudyQueue, resetStudyQueue } from '@/shared/listen/study-queue';
+import { getReviewQueue } from '@/shared/review/review-queue';
+import { deckCard, renderRoute, reviewDeck } from './cards-test-utils';
+
+const server = vi.hoisted(() => ({ getReviewDeck: vi.fn(), recordReview: vi.fn() }));
+vi.mock('./cards.server', () => server);
+
+const first = deckCard({ original: 'I am a nurse.', reps: 3 });
+const second = deckCard({ original: 'I am British.', reps: 3 });
+const press = (key: string, code = key) => fireEvent.keyDown(window, { key, code });
+const reveal = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: 'Mostrar resposta' }));
+  await screen.findByRole('button', { name: /Bom/ });
+};
+
+beforeEach(() => {
+  localStorage.clear();
+  server.getReviewDeck.mockResolvedValue(reviewDeck([first, second]));
+  // Sem rede: as respostas ficam na fila, onde o teste as conta.
+  server.recordReview.mockRejectedValue(new Error('rede'));
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe('Sessão de revisão', () => {
+  it('2.1b C-03: duplo clique e tecla repetida na nota gravam uma vez', async () => {
+    const { container } = await renderRoute('/cards/revisar');
+    await reveal();
+    expect(await axeViolations(container)).toEqual([]);
+    const good = screen.getByRole('button', { name: /Bom/ });
+    act(() => {
+      good.click();
+      good.click();
+      press('3');
+    });
+    expect(getReviewQueue()?.items()).toHaveLength(1);
+    expect(await screen.findByText('I am British.')).toBeTruthy();
+  });
+
+  it('2.1b C-03: sair no meio e voltar continua de onde parou', async () => {
+    const userId = crypto.randomUUID();
+    await renderRoute('/cards/revisar', userId);
+    await reveal();
+    fireEvent.click(screen.getByRole('button', { name: /Fácil/ }));
+    cleanup();
+    await renderRoute('/cards/revisar', userId);
+    expect(await screen.findByText('I am British.')).toBeTruthy();
+    expect(screen.queryByText('I am a nurse.')).toBeNull();
+  });
+
+  it('escuta toca ao aparecer e P recomeça, só o trecho da frase', async () => {
+    const rig = createRig([audio(variantId(1))]);
+    configurePlayer(rig.fetchPlayable, { ...rig.deps });
+    const card = deckCard({ kind: 'listening', variantId: variantId(1), hasAudio: true, startMs: 2000, endMs: 4000 });
+    server.getReviewDeck.mockResolvedValue(reviewDeck([card]));
+    await renderRoute('/cards/revisar');
+    await screen.findByRole('button', { name: 'Ouvir frase' });
+    await waitFor(() => expect(rig.element.src).not.toBe(''));
+    act(() => rig.element.loaded());
+    act(() => rig.element.startPlayback());
+    expect(rig.element.paused).toBe(false);
+    expect(rig.element.currentTime).toBe(2);
+    expect(screen.queryByText(card.original)).toBeNull();
+    rig.element.currentTime = 3;
+    act(() => void press('p'));
+    expect(rig.element.currentTime).toBe(2);
+    cleanup();
+    expect(rig.element.paused).toBe(true);
+    resetPlayer();
+  });
+
+  it('áudio que não carrega avisa com "Tentar de novo" e não impede a resposta', async () => {
+    const rig = createRig([audio(variantId(1))]);
+    rig.failNextFetch();
+    configurePlayer(rig.fetchPlayable, { ...rig.deps });
+    const card = deckCard({ kind: 'listening', variantId: variantId(1), hasAudio: true, startMs: 2000, endMs: 4000 });
+    server.getReviewDeck.mockResolvedValue(reviewDeck([card]));
+    const { container } = await renderRoute('/cards/revisar');
+    expect(await screen.findByText('Não foi possível tocar esta frase.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeTruthy();
+    expect(await axeViolations(container)).toEqual([]);
+    await reveal();
+    resetPlayer();
+  });
+
+  it('o errado volta na mesma sessão, e o fim conta cards e de novo', async () => {
+    server.getReviewDeck.mockResolvedValue(reviewDeck([first]));
+    const { container } = await renderRoute('/cards/revisar');
+    await reveal();
+    act(() => void press('1'));
+    expect(await screen.findByRole('button', { name: 'Mostrar resposta' })).toBeTruthy();
+    expect(screen.getByText('I am a nurse.')).toBeTruthy();
+    act(() => void press(' ', 'Space'));
+    await screen.findByRole('button', { name: /Bom/ });
+    act(() => void press('4'));
+    expect(await screen.findByRole('heading', { name: '1 card revisado' })).toBeTruthy();
+    expect(screen.getByText('50%')).toBeTruthy();
+    expect(screen.getByText('de novo 1')).toBeTruthy();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('virada do dia com a sessão aberta: a sessão segue e a resposta leva o horário novo', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-24T02:59:00.000Z') });
+    await renderRoute('/cards/revisar');
+    await screen.findByText('I am a nurse.');
+    vi.setSystemTime(new Date('2026-12-24T03:05:00.000Z'));
+    await reveal();
+    fireEvent.click(screen.getByRole('button', { name: /Bom/ }));
+    expect(getReviewQueue()?.items()[0]?.reviewedAt).toBe('2026-12-24T03:05:00.000Z');
+    expect(await screen.findByText('I am British.')).toBeTruthy();
+    vi.useRealTimers();
+  });
+
+  it('o tempo da sessão vira estudo no modo cards, sem texto', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T12:00:00.000Z') });
+    configureStudyQueue(() => Promise.reject(new Error('rede')));
+    getStudyQueue()?.signIn(crypto.randomUUID());
+    await renderRoute('/cards/revisar');
+    await screen.findByText('I am a nurse.');
+    fireEvent.pointerDown(document);
+    vi.setSystemTime(new Date('2026-12-23T12:01:00.000Z'));
+    cleanup();
+    expect(getStudyQueue()?.items()).toMatchObject([
+      { mode: 'cards', textId: null, variantId: null, activeSeconds: 60 },
+    ]);
+    resetStudyQueue();
+    vi.useRealTimers();
+  });
+
+  it('sem guardar a resposta, o card fica e a tela avisa', async () => {
+    await renderRoute('/cards/revisar');
+    await reveal();
+    const queue = getReviewQueue();
+    if (!queue) throw new Error('sem fila');
+    vi.spyOn(queue, 'put').mockReturnValueOnce(false);
+    fireEvent.click(screen.getByRole('button', { name: /Bom/ }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByText('I am a nurse.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Bom/ }));
+    expect(await screen.findByText('I am British.')).toBeTruthy();
+    expect(queue.items()).toHaveLength(1);
+  });
+
+  it('falha ao carregar mostra "Tentar de novo", que carrega a sessão', async () => {
+    server.getReviewDeck.mockRejectedValueOnce(new Error('rede'));
+    await renderRoute('/cards/revisar');
+    fireEvent.click(await screen.findByRole('button', { name: 'Tentar de novo' }));
+    await waitFor(() => expect(screen.getByText('I am a nurse.')).toBeTruthy());
+  });
+});

@@ -1,8 +1,19 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { ReviewError, ReviewPage } from '@/features/cards/review-page';
 import { CardsSkeleton } from '@/shared/components/cards-skeleton';
 
-// A sessão é do lote 5.
 export const Route = createFileRoute('/_authed/cards/revisar')({
   staticData: { focusMode: true },
-  component: CardsSkeleton,
+  // Sem o envio das respostas carregado não há sessão: a falha aparece com "Tentar de novo".
+  loader: async ({ context }) => {
+    const { loadReviewDeck } = await import('@/features/cards/load-review');
+    await loadReviewDeck(context.queryClient, context.user.id);
+  },
+  // Voltar à tela lê de novo; a sessão aberta não é recarregada por baixo.
+  shouldReload: false,
+  gcTime: 0,
+  component: ReviewPage,
+  pendingComponent: CardsSkeleton,
+  errorComponent: ReviewError,
+  codeSplitGroupings: [['component', 'pendingComponent', 'errorComponent']],
 });
