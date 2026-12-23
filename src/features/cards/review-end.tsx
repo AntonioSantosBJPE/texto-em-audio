@@ -62,7 +62,7 @@ export function ReviewEnd({
         <p className="m-0 flex flex-wrap gap-3 text-[12.5px] text-muted-foreground">
           {REVIEW_RATINGS.map((rating) => (
             <span key={rating} className="flex items-center gap-1.5">
-              <i className={cn('size-2 rounded-full', RATING_COLOR[rating])} />
+              <i className={cn('size-2 rounded-[2px]', RATING_COLOR[rating])} />
               {RATING_LABEL[rating].toLowerCase()} {count(rating)}
             </span>
           ))}
