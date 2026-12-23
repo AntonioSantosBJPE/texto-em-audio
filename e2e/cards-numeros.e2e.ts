@@ -3,7 +3,7 @@ import { deferred } from '../src/shared/lib/test/deferred';
 import { login } from './support/auth';
 import { keepCards, makeCardsDue, resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
-import { checkAxeAndScroll, detailUrl, makeText } from './support/study';
+import { addAllCards, checkAxeAndScroll, detailUrl, makeText } from './support/study';
 
 test.beforeEach(async () => {
   await resetTexts();
@@ -20,8 +20,7 @@ const days = (page: Page) => page.getByRole('region', { name: 'Próximos 7 dias'
 async function dueCards(page: Page) {
   const { id } = await makeText(page, 'Números', { sentences: 3 });
   await page.goto(detailUrl(id));
-  await page.getByRole('button', { name: 'Adicionar todas' }).click();
-  await expect(page.getByRole('region', { name: 'Cards' })).toContainText('3 frases');
+  await addAllCards(page, 3);
   await keepCards('reading');
   await makeCardsDue();
 }
