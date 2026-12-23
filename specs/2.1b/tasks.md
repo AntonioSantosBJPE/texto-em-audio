@@ -11,7 +11,7 @@ Verificação: completa, porque grava o progresso do usuário e tem fila e corri
   · feito quando: repetição e dono provados no banco · prova: C-01, C-02, C-04, C-08, C-09
 - [x] **T03** Respostas pela fila do aparelho e tempo de estudo em modo `cards`.
   · feito quando: nada se perde sem rede · prova: C-05, C-07
-- [ ] **T04** Tela Cards, item no menu e diálogo "Tirar dos cards?" no Desvendar.
+- [x] **T04** Tela Cards, item no menu e diálogo "Tirar dos cards?" no Desvendar.
   · feito quando: estados do protótipo prontos · prova: C-01, C-10
 - [ ] **T05** Sessão em modo foco, áudio, teclado e fim.
   · feito quando: percurso completo no navegador · prova: C-03, C-06, C-10

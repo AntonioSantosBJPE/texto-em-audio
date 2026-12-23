@@ -1098,7 +1098,7 @@ describe('2.1a: botão dos cards', () => {
     await waitFor(() => expect(inCards().getAttribute('aria-pressed')).toBe('true'));
     server.getStudyText.mockResolvedValue(found(study()));
     await user.click(inCards());
-    expect(server.removeCards).toHaveBeenCalledWith({ data: { sentenceId: sentence(1).id } });
+    expect(server.removeCards).toHaveBeenCalledWith({ data: { sentenceId: sentence(1).id, confirmed: false } });
     await waitFor(() => expect(add().getAttribute('aria-pressed')).toBe('false'));
   });
 
@@ -1128,5 +1128,26 @@ describe('2.1a: botão dos cards', () => {
     await user.click(inCards());
     expect(await screen.findByText('Não foi possível tirar.')).toBeTruthy();
     expect(inCards().getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('2.1b: card com resposta só sai confirmado; cancelar mantém e devolve o foco', async () => {
+    const user = userEvent.setup();
+    server.removeCards.mockImplementation(async ({ data }: { data: { confirmed: boolean } }) => ({
+      status: data.confirmed ? 'ok' : 'has_reviews',
+    }));
+    await open(study({ variants: [variant(1, { sentences: [sentence(1, { inCards: true })] })] }));
+    await user.click(inCards());
+    const dialog = await screen.findByRole('alertdialog', { name: 'Tirar dos cards?' });
+    expect(await axeViolations(dialog)).toEqual([]);
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(server.removeCards).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(document.activeElement).toBe(inCards()));
+
+    server.getStudyText.mockResolvedValue(found(study({ variants: [variant(1, { sentences: [sentence(1)] })] })));
+    await user.click(inCards());
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Tirar dos cards' }));
+    expect(await screen.findByRole('button', { name: 'Adicionar aos cards' })).toBeTruthy();
+    expect(server.removeCards).toHaveBeenLastCalledWith({ data: { sentenceId: sentence(1).id, confirmed: true } });
   });
 });

@@ -18,6 +18,7 @@ import { useStableCallback } from '@/shared/lib/use-stable-callback';
 import { CardButton } from './card-button';
 import { DetailNotFound } from './detail-states';
 import { studyTextQueryOptions } from './queries';
+import { RemoveCardsDialog } from './remove-cards-dialog';
 import {
   EndPanel,
   KeysHint,
@@ -212,6 +213,7 @@ function Session({
           </div>
         </div>
       </div>
+      <RemoveCardsDialog open={cards.confirming} onConfirm={cards.confirmRemoval} onCancel={cards.cancelRemoval} />
       <SentenceSheet
         open={sheetOpen}
         onOpenChange={setSheetOpen}

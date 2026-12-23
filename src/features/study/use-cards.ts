@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import type { StudyTextResult } from '@/domain/study';
+import { cardEntityKeys } from '@/shared/lib/card-keys';
 import { studyKeys } from './queries';
 import { addAllCards, addCards, removeCards } from './study.server';
 
@@ -13,6 +14,9 @@ export function useCards(textId: string) {
   const sending = useRef(new Set<string>());
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
   const [failures, setFailures] = useState<ReadonlyMap<string, CardsFailure>>(new Map());
+
+  // A frase cujo card já tem resposta e espera a confirmação (spec 2.1a, D3).
+  const [confirming, setConfirming] = useState<string | null>(null);
 
   const forget = (key: string) =>
     setFailures((current) => {
@@ -50,6 +54,7 @@ export function useCards(textId: string) {
       await request();
       forget(key);
       void queryClient.invalidateQueries({ queryKey: studyKeys.text(textId) });
+      void queryClient.invalidateQueries({ queryKey: cardEntityKeys.deck });
     } catch {
       setFailures((current) => new Map(current).set(key, kind));
     } finally {
@@ -57,6 +62,13 @@ export function useCards(textId: string) {
       setPending(new Set(sending.current));
     }
   }
+
+  const remove = (sentenceId: string, confirmed: boolean) =>
+    send(sentenceId, 'remove', async () => {
+      const result = await removeCards({ data: { sentenceId, confirmed } });
+      if (result.status === 'ok') apply([sentenceId], false);
+      else setConfirming(sentenceId);
+    });
 
   return {
     pending,
@@ -67,12 +79,14 @@ export function useCards(textId: string) {
         const result = await addCards({ data: { sentenceId } });
         if (result.status === 'ok') apply([sentenceId], true);
       }),
-    remove: (sentenceId: string) =>
-      send(sentenceId, 'remove', async () => {
-        const result = await removeCards({ data: { sentenceId } });
-        // Com resposta, a frase só sai confirmada (o diálogo é do lote 4b).
-        if (result.status === 'ok') apply([sentenceId], false);
-      }),
+    remove: (sentenceId: string) => remove(sentenceId, false),
+    confirming: confirming !== null,
+    cancelRemoval: () => setConfirming(null),
+    confirmRemoval: () => {
+      if (confirming === null) return;
+      setConfirming(null);
+      void remove(confirming, true);
+    },
     addAll: (variantId: string) =>
       send(variantId, 'add', async () => {
         const result = await addAllCards({ data: { variantId } });
