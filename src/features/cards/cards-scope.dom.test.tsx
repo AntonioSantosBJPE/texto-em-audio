@@ -7,7 +7,6 @@ import { getReviewDeck } from './cards.server';
 import { deckCard, renderCards, renderRoute, reviewDeck } from './cards-test-utils';
 
 vi.mock('./cards.server', () => ({ getReviewDeck: vi.fn(), recordReview: vi.fn() }));
-vi.mock('@/features/settings/pending-saves', () => ({ waitForLeavingSaves: async () => undefined }));
 
 // Um texto com `count` cards novos, cada um numa frase.
 function textWith(number: number, count: number, tags: string[] = []) {
@@ -194,5 +193,19 @@ describe('2.1c C-01: a sessão é a do escopo', () => {
     await act(() => queryClient.invalidateQueries());
     expect(screen.getByRole('heading', { name: /card 1 de 2/ })).toBeTruthy();
     expect(searchOf(router)).toEqual({ tag: 'trabalho' });
+  });
+});
+
+describe('2.1c C-02: leitura que falha', () => {
+  it('não reescreve a URL com o baralho velho', async () => {
+    serve(deckOf(tagged()));
+    const { router, queryClient } = await renderCards();
+    await review('6 cards');
+    vi.mocked(getReviewDeck).mockRejectedValue(new Error('rede fora'));
+    await act(() => queryClient.refetchQueries());
+    expect(await screen.findByText('Não foi possível carregar os cards.')).toBeDefined();
+    // A tag pode existir no servidor (criada noutra aba): sem leitura boa, não se sabe.
+    await act(() => router.navigate({ to: '/cards', search: { tag: 'nova' } } as never));
+    expect(searchOf(router)).toEqual({ tag: 'nova' });
   });
 });

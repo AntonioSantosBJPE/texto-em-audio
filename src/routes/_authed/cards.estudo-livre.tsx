@@ -11,12 +11,7 @@ export const Route = createFileRoute('/_authed/cards/estudo-livre')({
   validateSearch: (raw: Record<string, unknown>) => scopeParams(parseScope({ textos: raw.textos })),
   loaderDeps: ({ search }) => ({ textos: search.textos }),
   loader: async ({ context, deps }) => {
-    const [{ loadFreeDeck }, { waitForLeavingSaves }] = await Promise.all([
-      import('@/features/cards/load-free'),
-      import('@/features/settings/pending-saves'),
-    ]);
-    // Tipo desligado em Ajustes e ainda indo: os cards se leem depois de gravado.
-    await waitForLeavingSaves();
+    const { loadFreeDeck } = await import('@/features/cards/load-free');
     const scope = parseScope(deps);
     await loadFreeDeck(context.queryClient, context.user.id, scope.kind === 'texts' ? scope.numbers : []);
   },

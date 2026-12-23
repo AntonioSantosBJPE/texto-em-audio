@@ -421,6 +421,10 @@ describe('C-04: URL de /ouvir', () => {
     expect(parse({ textos: 7 }).criterion.numbers).toEqual([7]);
   });
 
+  it('2.1c: número de texto repetido conta uma vez, na ordem em que veio', () => {
+    expect(parse({ textos: ' 14 ,1,14, 1' }).criterion.numbers).toEqual([14, 1]);
+  });
+
   it('valor inválido é ignorado', () => {
     const parsed = parse({
       modo: 'outro',

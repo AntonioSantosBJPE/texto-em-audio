@@ -13,7 +13,6 @@ const server = vi.hoisted(() => ({
   getCardStats: vi.fn(),
 }));
 vi.mock('./cards.server', () => server);
-vi.mock('@/features/settings/pending-saves', () => ({ waitForLeavingSaves: async () => undefined }));
 
 const stats: CardStats = { status: 'ok', total: 212, mature: 140, retention: 87, nextDays: [13, 8, 16, 0, 11, 9] };
 const textOf = (number: number): DeckText => ({

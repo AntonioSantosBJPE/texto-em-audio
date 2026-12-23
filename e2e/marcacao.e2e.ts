@@ -38,34 +38,26 @@ async function openMarked(page: Page, title: string) {
 test.describe('C-18: ajuste fino e "Ouvir trecho"', () => {
   test('"Ouvir trecho" toca da marca de início à de fim, com 100 ms de margem, e para', async ({ page }) => {
     await openMarked(page, 'Trecho');
+    // Arquivo lento: o elemento fica "tocando" sem dados, com `currentTime` em 0, antes de o salto poder ser aplicado.
+    await page.route(/\.mp3/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await route.continue();
+    });
     await page.getByRole('button', { name: /Dois\./ }).click();
-    await page.evaluate(() => {
-      const el = (window as unknown as { __audios: HTMLAudioElement[] }).__audios[0];
-      const seen = { min: Number.POSITIVE_INFINITY, max: 0, playing: false, log: [] as number[] };
-      (window as unknown as { __seen: typeof seen }).__seen = seen;
-      const tick = () => {
-        if (el && !el.paused) {
-          seen.playing = true;
-          seen.log.push(el.currentTime);
-          // O primeiro quadro após o play ainda lê 0 (o elemento não aplicou o seek); só vale o que vem depois.
-          if (seen.log.length > 1) seen.min = Math.min(seen.min, el.currentTime);
-          seen.max = Math.max(seen.max, el.currentTime);
-        }
-        requestAnimationFrame(tick);
-      };
-      tick();
-    });
     await page.getByRole('button', { name: 'Ouvir trecho' }).click();
-    await page.waitForFunction(() => {
-      const seen = (window as unknown as { __seen: { playing: boolean } }).__seen;
+    // `played` guarda o que de fato soou; `currentTime` e `paused` mentem enquanto o áudio não chegou.
+    const played = await page.waitForFunction(() => {
       const el = (window as unknown as { __audios: HTMLAudioElement[] }).__audios[0];
-      return seen.playing && el?.paused;
+      if (!el?.paused || el.played.length === 0) return null;
+      return Array.from({ length: el.played.length }, (_, i) => [el.played.start(i), el.played.end(i)]);
     });
-    const seen = await page.evaluate(() => (window as unknown as { __seen: { min: number; max: number } }).__seen);
-    expect(seen.min, 'começa na marca de início (1,5 s)').toBeGreaterThanOrEqual(1.4);
-    expect(seen.min).toBeLessThanOrEqual(1.7);
-    expect(seen.max, 'para até 100 ms depois da marca de fim (3,9 s)').toBeLessThanOrEqual(4.0);
-    expect(seen.max, 'chegou perto do fim').toBeGreaterThanOrEqual(3.7);
+    const ranges = (await played.jsonValue()) as [number, number][];
+    expect(ranges, 'um só pedaço tocado').toHaveLength(1);
+    const [start, end] = ranges[0] as [number, number];
+    expect(start, 'começa na marca de início (1,5 s)').toBeGreaterThanOrEqual(1.4);
+    expect(start).toBeLessThanOrEqual(1.7);
+    expect(end, 'para até 100 ms depois da marca de fim (3,9 s)').toBeLessThanOrEqual(4.0);
+    expect(end, 'chegou perto do fim').toBeGreaterThanOrEqual(3.7);
   });
 
   test('mexer no fim de uma frase move o início da seguinte e só o Salvar grava', async ({ page }) => {

@@ -40,3 +40,8 @@ Verificação: completa ao fim de cada fase, porque mexe em dados, na fila do ap
 - 2.1d na `main` (`da70af3`) e juntada aqui antes do L2.
 - L2-base (migração e gravação) `2731928`, 14:54. L2b (servidor da fila, T01) `8be0876`, 15:02. T02 (Ajustes, em pasta própria) `55b60a9`, 15:03. L3 (tela Cards, T03) `1dbd31b`, 15:13.
 - Verificação da Fase 1: **completa** (dados do usuário, fila do aparelho, limite do dia), 23/12, 15:14.
+- Conformance da Fase 1: nada que bloqueie; cópias de peça vão no L6, o resto na branch de correções.
+- `verifier` da Fase 1, 15:15 a 15:23: **reprovado** em `39a46af`. Limite ou tipo mudado em Ajustes não valia ao tocar logo em Cards (C-03); CI com "Ouvir trecho" (`marcacao`) vermelho, teste antigo que já oscilava. Correções → Sonnet, em pasta própria.
+- T04 `1bfedc3`, 15:19, em pasta própria (Fase 2, adiantada).
+- T05: `23e89bd`, `b1e6130` (cópias da conformance), `6816ad2`, 15:32. T06 (Fase 3, adiantada) → Sonnet, em `feat/2.1c-numeros`.
+- Correções da Fase 1, 15:21 a 15:41: `380c94e` ("Ouvir trecho": defeito do teste), `6969c8a` (Ajustes → outras telas), `17a47e2`, `48a00db`. Reverificação → mesmo `verifier`, só no diff das correções.

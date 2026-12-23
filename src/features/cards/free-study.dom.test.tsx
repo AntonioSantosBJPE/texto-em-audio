@@ -14,7 +14,6 @@ const server = vi.hoisted(() => ({
   recordFreeReview: vi.fn(),
 }));
 vi.mock('./cards.server', () => server);
-vi.mock('@/features/settings/pending-saves', () => ({ waitForLeavingSaves: async () => undefined }));
 
 const textOf = (number: number, free: number): DeckText => ({
   textId: `text-${number}`,

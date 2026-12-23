@@ -14,7 +14,7 @@ import { getFreeReviewQueue } from './free-review-queue';
 // Fila das respostas de card no aparelho (spec 2.1b, D8): a mecânica é a `DeviceQueue`, das escutas e das sessões. A
 // conta não vai no item: cada uma tem a sua chave, e o envio leva a dona da fila.
 export type QueuedReview = Omit<ReviewAnswer, 'userId'> &
-  // `sentenceId` e `next` (o estado agendado) são só do aparelho: a tela desconta a fila do baralho lido (`applyPending`).
+  // `sentenceId` e `next` (o estado agendado) são só do aparelho: a tela desconta a fila do baralho lido (`withPending`).
   PendingReview;
 
 export type SendReview = (answer: ReviewAnswer) => Promise<SendResult>;

@@ -148,3 +148,38 @@ test('sem rede, trocar o escopo e abrir os diálogos funciona, e a sessão falha
   await page.getByRole('button', { name: 'Tentar de novo' }).click();
   await expect(position(page, 1, 2)).toBeVisible();
 });
+
+test('mudar o limite ou um tipo e sair pelo menu já vale em Cards e na sessão (C-03)', async ({ page }) => {
+  await login(page);
+  await textWithCards(page, 'Primeiro', 12, 'música');
+  await keepCards('reading');
+  await setNewCardsPerDay(10);
+  // A gravação dos ajustes demora: a tela de Cards não pode ler antes dela.
+  await page.route('**/_serverFn/**', async (route) => {
+    if (/newCardsPerDay|readingCards/.test(route.request().postData() ?? '')) {
+      await new Promise((resolve) => setTimeout(resolve, 1_000));
+    }
+    await route.continue();
+  });
+  const link = (name: string) => page.getByRole('link', { name, exact: true }).first();
+  const reading = page.getByRole('switch', { name: 'Leitura' });
+
+  await page.goto('/ajustes');
+  await page.getByRole('group', { name: 'Novos por dia' }).getByRole('button', { name: 'Menos' }).click();
+  await link('Cards').click();
+  await expect(review(page, '5 cards')).toBeVisible();
+
+  await link('Ajustes').click();
+  await reading.click();
+  await link('Cards').click();
+  await expect(page.getByText('Nada para revisar agora.')).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Revisar/ })).toHaveCount(0);
+
+  // De volta pelo "voltar" do navegador, sem recarregar.
+  await link('Ajustes').click();
+  await reading.click();
+  await page.goBack();
+  await expect(review(page, '5 cards')).toBeVisible();
+  await review(page, '5 cards').click();
+  await expect(position(page, 1, 5)).toBeVisible();
+});

@@ -24,6 +24,17 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 
 ## Lições
 
+### 2026-12-23 · 2.1c · Teste que simula a própria espera não prova a ordem
+
+- **Aconteceu:** o limite mudado em Ajustes não valia ao tocar logo em Cards. O teste simulava `waitForLeavingSaves` e provava só
+  que a rota a chamava; a gravação ainda nem estava registrada. O verificador achou navegando sem esperar.
+- **Mudar:** critério "vale na hora" entre duas telas tem um teste com as peças reais das duas e a gravação atrasada.
+
+### 2026-12-23 · 2.1c · "Ouvir trecho" vermelho: o relógio do áudio vale 0 antes de o arquivo chegar
+
+- **Aconteceu:** o teste lia `currentTime` logo depois do `play()`, antes do MP3. O app nunca tocou do zero.
+- **Mudar:** teste de áudio mede o que soou (`played`), com o arquivo atrasado de propósito.
+
 ### 2026-12-23 · 2.1c · Peça compartilhada que muda de pedaço derruba o app inteiro
 
 - **Aconteceu:** com o quinto uso, `shared/ui/dialog` passou sozinho para o pedaço `common` e formou um ciclo com `popups`; o
