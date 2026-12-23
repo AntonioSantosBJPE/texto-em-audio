@@ -37,7 +37,7 @@ limites do dia e vejo quanto tenho pela frente.
 | D17 | Tirar card que só teve estudo livre | Sai sem perguntar: não há data de revisão a perder |
 | D18 | Soma por texto ou tag maior que "Todos" | Pode acontecer quando o limite corta: cada número é o que aquele escopo mostra |
 | D19 | Card esperando tradução ou marcação | Conta em "cards" e "maduros", não nos próximos 7 dias |
-| D20 | Barra "hoje" | Todas as revisões vencidas, mesmo acima do limite |
+| D20 | Barra "hoje" | Todas as revisões vencidas, mesmo acima do limite, uma por frase (o irmão segue a regra da fila, D3) |
 | D21 | Limite de novos em 0 | Novos não contam em "ficam para amanhã" nem em "Limite de hoje alcançado" |
 | D22 | Card já tirado | Suas respostas ficam fora do acerto em 30 dias |
 
