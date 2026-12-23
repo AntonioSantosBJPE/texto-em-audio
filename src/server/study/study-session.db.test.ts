@@ -15,6 +15,8 @@ async function createUser(db: TestDb, name: string) {
   return id;
 }
 
+type TextSession = Extract<RecordStudySessionInput, { textId: string }>;
+
 const NOW = new Date('2026-12-14T12:00:00.000Z');
 const at = (secondsAgo: number) => new Date(NOW.getTime() - secondsAgo * 1000);
 
@@ -33,11 +35,7 @@ describe('gravar sessão de estudo (banco)', () => {
     return result.text;
   }
   const rows = () => getDb().select().from(studySession);
-  const input = (
-    textId: string,
-    variantId: string,
-    overrides: Partial<RecordStudySessionInput> = {},
-  ): RecordStudySessionInput => ({
+  const input = (textId: string, variantId: string, overrides: Partial<TextSession> = {}): TextSession => ({
     id: newId(),
     userId: me,
     textId,
@@ -130,6 +128,65 @@ describe('gravar sessão de estudo (banco)', () => {
       await recordStudySession(getDb(), me, input(text.id, variantId, { mode: 'unravel' }), NOW);
       await recordStudySession(getDb(), me, input(text.id, variantId, { mode: 'practice' }), NOW);
       expect((await rows()).map((row) => row.mode).sort()).toEqual(['practice', 'unravel']);
+    });
+  });
+
+  describe('2.1b C-07: a sessão de cards, sem texto', () => {
+    const cards = (
+      overrides: { id?: string; activeSeconds?: number; userId?: string } = {},
+    ): RecordStudySessionInput => ({
+      id: newId(),
+      userId: me,
+      textId: null,
+      variantId: null,
+      mode: 'cards',
+      startedAt: at(120),
+      endedAt: at(60),
+      activeSeconds: 40,
+      ...overrides,
+    });
+
+    it('grava sem texto, sobe o total no reenvio e não baixa', async () => {
+      const item = cards();
+      expect(await recordStudySession(getDb(), me, item, NOW)).toEqual({ status: 'recorded' });
+      await recordStudySession(getDb(), me, { ...item, activeSeconds: 55 }, NOW);
+      await recordStudySession(getDb(), me, { ...item, activeSeconds: 45 }, NOW);
+      expect(await rows()).toMatchObject([
+        { id: item.id, userId: me, textId: null, variantId: null, mode: 'cards', activeSeconds: 55 },
+      ]);
+    });
+
+    it('abaixo de 30 s não cria linha, e outra conta não grava', async () => {
+      await recordStudySession(getDb(), me, cards({ activeSeconds: 29 }), NOW);
+      expect(await recordStudySession(getDb(), me, cards({ userId: other }), NOW)).toEqual({ status: 'wrong_account' });
+      expect(await rows()).toEqual([]);
+    });
+
+    it('o mesmo ID não passa de uma sessão de cards para uma de texto, nem o contrário, nem muda de conta', async () => {
+      const text = await save(me);
+      const variantId = text.variants[0]?.id ?? '';
+      const review = cards();
+      const study = input(text.id, variantId);
+      await recordStudySession(getDb(), me, review, NOW);
+      await recordStudySession(getDb(), me, study, NOW);
+      await recordStudySession(getDb(), me, { ...input(text.id, variantId), id: review.id, activeSeconds: 61 }, NOW);
+      await recordStudySession(getDb(), me, cards({ id: study.id, activeSeconds: 61 }), NOW);
+      await recordStudySession(getDb(), other, cards({ id: review.id, userId: other, activeSeconds: 61 }), NOW);
+      const stored = await rows();
+      expect(stored.map((row) => [row.id, row.userId, row.activeSeconds]).sort()).toEqual(
+        [
+          [review.id, me, 40],
+          [study.id, me, 60],
+        ].sort(),
+      );
+    });
+
+    it('sessão de cards não prende o apagar do texto', async () => {
+      const text = await save(me);
+      await recordStudySession(getDb(), me, cards(), NOW);
+      expect((await listTexts(getDb(), me))[0]?.hasHistory).toBe(false);
+      expect(await deleteText(getDb(), me, text.id)).toEqual({ status: 'ok' });
+      expect(await rows()).toHaveLength(1);
     });
   });
 

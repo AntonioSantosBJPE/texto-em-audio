@@ -37,6 +37,15 @@ describe('C-02: entrada da batida da sessão de estudo', () => {
     expect(recordStudySessionInput.safeParse({ ...base(), extra: 1 }).success).toBe(false);
   });
 
+  it('a sessão de cards vem sem texto e sem variante; as outras, com os dois', () => {
+    const cards = { ...base(), mode: 'cards', textId: null, variantId: null };
+    expect(recordStudySessionInput.safeParse(cards).success).toBe(true);
+    expect(recordStudySessionInput.safeParse({ ...cards, textId: newId() }).success).toBe(false);
+    expect(recordStudySessionInput.safeParse({ ...cards, variantId: newId() }).success).toBe(false);
+    expect(recordStudySessionInput.safeParse({ ...base(), textId: null }).success).toBe(false);
+    expect(recordStudySessionInput.safeParse({ ...cards, activeSeconds: 62 }).success).toBe(false);
+  });
+
   it('recusa ID que não é UUID v7', () => {
     expect(recordStudySessionInput.safeParse({ ...base(), id: crypto.randomUUID() }).success).toBe(false);
   });

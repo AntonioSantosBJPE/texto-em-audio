@@ -13,9 +13,8 @@ export const studySession = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    textId: uuid('text_id')
-      .notNull()
-      .references(() => textTable.id),
+    // Vazio só no modo `cards`: a revisão mistura textos (arquitetura §2).
+    textId: uuid('text_id').references(() => textTable.id),
     variantId: uuid('variant_id').references(() => textVariant.id, { onDelete: 'set null' }),
     mode: text('mode').notNull(),
     // Horários do aparelho: o primeiro e o último instante ativo. `received_at` é o do servidor, da primeira batida.
@@ -27,7 +26,9 @@ export const studySession = pgTable(
   (table) => [
     index('study_session_user_id_started_at_idx').on(table.userId, table.startedAt),
     index('study_session_text_id_idx').on(table.textId),
-    check('study_session_mode_check', sql`${table.mode} in ('unravel', 'practice', 'master', 'playlist')`),
+    check('study_session_mode_check', sql`${table.mode} in ('unravel', 'practice', 'master', 'playlist', 'cards')`),
+    check('study_session_cards_text_check', sql`(${table.mode} = 'cards') = (${table.textId} is null)`),
+    check('study_session_cards_variant_check', sql`${table.mode} <> 'cards' or ${table.variantId} is null`),
     check('study_session_active_seconds_check', sql`${table.activeSeconds} >= 0`),
     check('study_session_ended_after_started_check', sql`${table.endedAt} >= ${table.startedAt}`),
   ],

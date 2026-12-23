@@ -55,17 +55,25 @@ export const recordListenInput = z.strictObject({
 // Batida da sessão de estudo (spec 1.9, D8): o aparelho manda o total, não o incremento, e o servidor guarda o maior. O ID e
 // os horários são do aparelho; `userId`, como na escuta, é a conta que ele acha que está no app. A batida que não fecha as
 // contas (fim antes do início, mais segundos que o intervalo) é erro de entrada: a tela nunca a envia.
+const studySessionFields = {
+  id: z.uuid({ version: 'v7' }),
+  userId: z.uuid(),
+  startedAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
+  endedAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
+  activeSeconds: z.number().int().min(0).max(604_800),
+};
+
 export const recordStudySessionInput = z
-  .strictObject({
-    id: z.uuid({ version: 'v7' }),
-    userId: z.uuid(),
-    textId: z.uuid(),
-    variantId: z.uuid(),
-    mode: z.enum(['unravel', 'practice', 'master', 'playlist']),
-    startedAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
-    endedAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
-    activeSeconds: z.number().int().min(0).max(604_800),
-  })
+  .discriminatedUnion('mode', [
+    z.strictObject({
+      ...studySessionFields,
+      mode: z.enum(['unravel', 'practice', 'master', 'playlist']),
+      textId: z.uuid(),
+      variantId: z.uuid(),
+    }),
+    // A revisão de cards não tem texto nem variante (spec 2.1b, D10).
+    z.strictObject({ ...studySessionFields, mode: z.literal('cards'), textId: z.null(), variantId: z.null() }),
+  ])
   .refine(
     (input) =>
       isConsistentSession({

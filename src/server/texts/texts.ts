@@ -601,7 +601,8 @@ async function textIdsWithOtherEvents(db: Executor, userId: string, textIds: str
       .where(and(eq(studySession.userId, userId), inArray(studySession.textId, textIds)))
       .groupBy(studySession.textId),
   ]);
-  return new Set([...moved, ...studied].map((row) => row.textId));
+  // Sessão sem texto é a da revisão de cards: não prende texto nenhum.
+  return new Set([...moved, ...studied].flatMap((row) => (row.textId === null ? [] : [row.textId])));
 }
 
 // Violação de chave estrangeira (23503): a escuta, a mudança de fase ou a sessão entrou entre a conferência e o apagar. O driver às vezes embrulha o erro.

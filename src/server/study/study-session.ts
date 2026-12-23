@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { LISTEN_FUTURE_TOLERANCE_MS } from '@/domain/listen';
-import { isRecordableSession, type StudySessionMode } from '@/domain/study-clock';
+import { isRecordableSession, type TextSessionMode } from '@/domain/study-clock';
 import { lockUser } from '../texts/lock';
 import type { Executor } from '../texts/texts';
 
@@ -8,13 +8,14 @@ import type { Executor } from '../texts/texts';
 export type RecordStudySessionInput = {
   id: string;
   userId: string;
-  textId: string;
-  variantId: string;
-  mode: StudySessionMode;
   startedAt: Date;
   endedAt: Date;
   activeSeconds: number;
-};
+} & (
+  | { mode: TextSessionMode; textId: string; variantId: string }
+  // A revisão de cards mistura textos: sessão sem texto (spec 2.1b, D10).
+  | { mode: 'cards'; textId: null; variantId: null }
+);
 
 // Os mesmos três da escuta. `recorded`: gravada, subiu o total, repetida ou descartada de propósito (texto de outra conta,
 // apagado, ou abaixo de 30 s sem linha prévia); a fila pode soltá-la. `rejected`: o horário do aparelho está mais de
@@ -35,21 +36,25 @@ export async function recordStudySession(
   if (input.userId !== userId) return { status: 'wrong_account' };
   if (input.endedAt.getTime() > now.getTime() + LISTEN_FUTURE_TOLERANCE_MS) return { status: 'rejected' };
   const mayCreate = isRecordableSession(input.activeSeconds, input.mode);
+  const canWrite = sql`(${mayCreate}::boolean or exists (select 1 from study_session s where s.id = ${input.id}::uuid))`;
+  const times = sql`${input.mode}, ${input.startedAt.toISOString()}::timestamptz, ${input.endedAt.toISOString()}::timestamptz,
+    ${input.activeSeconds}::integer, ${now.toISOString()}::timestamptz`;
+  const row =
+    input.mode === 'cards'
+      ? sql`select ${input.id}::uuid, ${userId}::uuid, null::uuid, null::uuid, ${times} where ${canWrite}`
+      : sql`select ${input.id}::uuid, t.user_id, t.id,
+          (select v.id from text_variant v where v.id = ${input.variantId}::uuid and v.text_id = t.id), ${times}
+        from text t
+        where t.id = ${input.textId}::uuid and t.user_id = ${userId}::uuid and ${canWrite}`;
   await db.transaction(async (tx) => {
     await lockUser(tx, userId);
     await tx.execute(sql`
       insert into study_session (id, user_id, text_id, variant_id, mode, started_at, ended_at, active_seconds, received_at)
-      select ${input.id}::uuid, t.user_id, t.id,
-        (select v.id from text_variant v where v.id = ${input.variantId}::uuid and v.text_id = t.id),
-        ${input.mode}, ${input.startedAt.toISOString()}::timestamptz, ${input.endedAt.toISOString()}::timestamptz,
-        ${input.activeSeconds}::integer, ${now.toISOString()}::timestamptz
-      from text t
-      where t.id = ${input.textId}::uuid and t.user_id = ${userId}::uuid
-        and (${mayCreate}::boolean or exists (select 1 from study_session s where s.id = ${input.id}::uuid))
+      ${row}
       on conflict (id) do update set
         active_seconds = greatest(study_session.active_seconds, excluded.active_seconds),
         ended_at = greatest(study_session.ended_at, excluded.ended_at)
-      where study_session.user_id = excluded.user_id and study_session.text_id = excluded.text_id
+      where study_session.user_id = excluded.user_id and study_session.text_id is not distinct from excluded.text_id
     `);
   });
   return { status: 'recorded' };

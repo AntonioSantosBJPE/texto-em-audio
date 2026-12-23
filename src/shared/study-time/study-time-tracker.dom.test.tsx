@@ -1,6 +1,6 @@
 import { act, cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { StudySessionMode } from '@/domain/study-clock';
+import type { TextSessionMode } from '@/domain/study-clock';
 import { configurePlayer, getPlayer, resetPlayer } from '@/shared/audio/player';
 import { audio, createRig, type Rig, settle, variantId } from '@/shared/audio/player-test-kit';
 import { newId } from '@/shared/lib/id';
@@ -46,7 +46,7 @@ afterEach(() => {
 });
 
 // O mesmo `isPlaying` da playlist: tocando esta faixa e dentro de uma playlist.
-function track(mode: StudySessionMode = 'playlist', variant = VARIANT) {
+function track(mode: TextSessionMode = 'playlist', variant = VARIANT) {
   const tracker = createStudyTimeTracker({
     textId: TEXT,
     variantId: variant,

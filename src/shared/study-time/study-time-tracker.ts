@@ -8,7 +8,7 @@ import {
   isRecordableSession,
   readClock,
   STUDY_SESSION_BEAT_MS,
-  type StudySessionMode,
+  type TextSessionMode,
 } from '@/domain/study-clock';
 import { getPlayer } from '@/shared/audio/player';
 import type { PlayerState } from '@/shared/audio/player-types';
@@ -18,7 +18,7 @@ import { getStudyQueue } from '@/shared/listen/study-queue';
 export type StudyTimeTrackerOptions = {
   textId: string;
   variantId: string;
-  mode: StudySessionMode;
+  mode: TextSessionMode;
   // O áudio conta como "tocando" para esta sessão? Cada dono diz (o Praticar: tocando esta variante; a playlist: tocando e
   // dentro de uma playlist).
   isPlaying: (state: PlayerState) => boolean;
