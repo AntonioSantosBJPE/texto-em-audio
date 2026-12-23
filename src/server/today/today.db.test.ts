@@ -73,6 +73,23 @@ describe('C-01 a C-05: leitura da Hoje (banco)', () => {
   const read = (now = NOW, userId = me) => readToday(getDb(), userId, now);
 
   describe('C-01: minutos do dia no fuso e meta', () => {
+    it('2.1b C-07: a sessão de cards, sem texto, soma no dia', async () => {
+      const text = await createText(me, 'Um');
+      await session(text.id, '2026-12-10T10:00:00Z', 90);
+      await getDb()
+        .insert(studySession)
+        .values({
+          id: newId(),
+          userId: me,
+          textId: null,
+          mode: 'cards',
+          startedAt: new Date('2026-12-10T11:00:00Z'),
+          endedAt: new Date('2026-12-10T11:00:30Z'),
+          activeSeconds: 30,
+        });
+      expect((await read()).minutes).toBe(2);
+    });
+
     it('conta sem nada: zero minutos, meta 20, Recife e nenhum texto', async () => {
       expect(await read()).toEqual({
         status: 'ok',

@@ -33,6 +33,8 @@ export async function resetTexts() {
     await client.query(`delete from listen where user_id = ${owner}`);
     await client.query(`delete from phase_change where user_id = ${owner}`);
     await client.query(`delete from study_session where user_id = ${owner}`);
+    // Texto com resposta de card também não se apaga (FK).
+    await client.query(`delete from card_review where user_id = ${owner}`);
     await client.query(`delete from text where user_id = ${owner}`);
     await client.query(`delete from tag where user_id = ${owner}`);
     await client.query('commit');
@@ -278,4 +280,29 @@ export async function saveElsewhere(title: string, next: string) {
       title,
     ]),
   );
+}
+
+// Deixa só os cards de um tipo, para o teste saber o que a sessão mostra.
+export async function keepCards(kind: 'listening' | 'reading') {
+  await withClient(async (client, owner) => {
+    await client.query(`delete from card where user_id = ${owner} and kind <> $1`, [kind]);
+  });
+}
+
+export async function countCardReviews(): Promise<number> {
+  return withClient(async (client, owner) => {
+    const result = await client.query(`select count(*)::int as total from card_review where user_id = ${owner}`);
+    return result.rows[0].total;
+  });
+}
+
+// Segundos de estudo gravados pela revisão (modo `cards`, sem texto).
+export async function cardStudySeconds(): Promise<number> {
+  return withClient(async (client, owner) => {
+    const result = await client.query(
+      `select coalesce(sum(active_seconds), 0)::int as total from study_session
+       where user_id = ${owner} and mode = 'cards' and text_id is null`,
+    );
+    return result.rows[0].total;
+  });
 }

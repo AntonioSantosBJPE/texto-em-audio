@@ -10,13 +10,15 @@ import {
   sentenceParam,
   variantParam,
 } from '@/domain/study';
+import { useScreenAudio } from '@/shared/audio/use-clip';
 import { FocusFrame } from '@/shared/components/focus/focus-frame';
+import { PlayFailure } from '@/shared/components/play-failure';
 import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { useStableCallback } from '@/shared/lib/use-stable-callback';
 import { CardButton } from './card-button';
 import { DetailNotFound } from './detail-states';
-import { PlayFailure } from './play-failure';
 import { studyTextQueryOptions } from './queries';
+import { RemoveCardsDialog } from './remove-cards-dialog';
 import {
   EndPanel,
   KeysHint,
@@ -30,7 +32,7 @@ import {
 import { SentencePanel } from './unravel-sentence';
 import { useCanonicalSearch } from './use-canonical-search';
 import { useCards } from './use-cards';
-import { useScreenAudio, useSentenceAudio } from './use-sentence-audio';
+import { useSentenceAudio } from './use-sentence-audio';
 import { useStudyTime } from './use-study-time';
 
 type FocusTarget = 'end' | 'listen';
@@ -210,6 +212,7 @@ function Session({
           </div>
         </div>
       </div>
+      <RemoveCardsDialog open={cards.confirming} onConfirm={cards.confirmRemoval} onCancel={cards.cancelRemoval} />
       <SentenceSheet
         open={sheetOpen}
         onOpenChange={setSheetOpen}

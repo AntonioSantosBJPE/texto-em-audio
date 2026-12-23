@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { DetailPage } from '@/features/study/detail-page';
 import { DetailError, DetailSkeleton } from '@/features/study/detail-states';
 import { loadStudyText } from '@/features/study/queries';
-import { detailSearch } from '@/features/study/schemas';
+import { detailSearch } from '@/features/study/search';
 
 export const Route = createFileRoute('/_authed/textos/$textId/')({
   validateSearch: detailSearch,

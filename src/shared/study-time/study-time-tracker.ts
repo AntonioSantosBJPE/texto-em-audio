@@ -8,7 +8,7 @@ import {
   isRecordableSession,
   readClock,
   STUDY_SESSION_BEAT_MS,
-  type StudySessionMode,
+  type TextSessionMode,
 } from '@/domain/study-clock';
 import { getPlayer } from '@/shared/audio/player';
 import type { PlayerState } from '@/shared/audio/player-types';
@@ -16,14 +16,15 @@ import { newId } from '@/shared/lib/id';
 import { getStudyQueue } from '@/shared/listen/study-queue';
 
 export type StudyTimeTrackerOptions = {
-  textId: string;
-  variantId: string;
-  mode: StudySessionMode;
   // O áudio conta como "tocando" para esta sessão? Cada dono diz (o Praticar: tocando esta variante; a playlist: tocando e
-  // dentro de uma playlist).
+  // dentro de uma playlist; a revisão: tocando o trecho do card).
   isPlaying: (state: PlayerState) => boolean;
   now?: () => number;
-};
+} & (
+  | { mode: TextSessionMode; textId: string; variantId: string }
+  // A revisão mistura textos (spec 2.1b, D10): sem texto, e o dono diz de quais variantes o avanço do áudio conta.
+  | { mode: 'cards'; countsPulse: (variantId: string) => boolean }
+);
 
 export type StudyTimeTracker = {
   // Uma interação (toque, tecla, rolagem) sustenta o relógio por até 3 min; no máximo uma por segundo.
@@ -41,13 +42,18 @@ const THROTTLE_MS = 1000;
 
 const INTERACTION_EVENTS = ['pointerdown', 'keydown', 'wheel', 'scroll'] as const;
 
-// O rastreio do tempo de estudo (spec 1.9, arquitetura §5) de uma sessão: uma variante, um modo. Nada aqui conta tique: o
+// O rastreio do tempo de estudo (spec 1.9, arquitetura §5) de uma sessão: uma variante e um modo, ou a revisão de cards. Nada aqui conta tique: o
 // tempo sai do relógio puro (`domain/study-clock`), que só recebe horários e eventos. O rastreador liga os eventos do
 // navegador e do motor de áudio ao relógio e entrega o total pela fila do aparelho (batida de 30 s, esconder a aba, fechar,
 // `dispose`). Quem cria é dono da vida dele: o hook do Desvendar/Praticar/Dominar (um por variante) e o rastreio da playlist
 // (um por faixa).
 export function createStudyTimeTracker(options: StudyTimeTrackerOptions): StudyTimeTracker {
-  const { textId, variantId, mode, isPlaying } = options;
+  const { mode, isPlaying } = options;
+  const session =
+    options.mode === 'cards'
+      ? { mode: options.mode, textId: null, variantId: null }
+      : { mode: options.mode, textId: options.textId, variantId: options.variantId };
+  const countsPulse = options.mode === 'cards' ? options.countsPulse : (id: string) => id === options.variantId;
   const now = options.now ?? (() => Date.now());
   const player = getPlayer();
   const playingNow = () => {
@@ -67,9 +73,7 @@ export function createStudyTimeTracker(options: StudyTimeTrackerOptions): StudyT
     sessionId ??= newId();
     getStudyQueue()?.put({
       id: sessionId,
-      textId,
-      variantId,
-      mode,
+      ...session,
       startedAt: new Date(startedAtMs).toISOString(),
       endedAt: new Date(endedAtMs).toISOString(),
       activeSeconds,
@@ -133,7 +137,7 @@ export function createStudyTimeTracker(options: StudyTimeTrackerOptions): StudyT
   });
   let lastPulse = Number.NEGATIVE_INFINITY;
   const stopPlayed = player?.subscribePlayed((event) => {
-    if (event.variantId !== variantId) return;
+    if (!countsPulse(event.variantId)) return;
     const atMs = now();
     if (atMs - lastPulse < THROTTLE_MS) return;
     lastPulse = atMs;

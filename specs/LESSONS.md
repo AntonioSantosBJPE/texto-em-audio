@@ -24,6 +24,12 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 
 ## Lições
 
+### 2026-12-23 · 2.1b · Sequência de respostas sem rede só foi testada com duas
+
+- **Aconteceu:** o design dizia que a corrente que perde para outro aparelho sai inteira, mas os testes usavam duas
+  respostas. Com três, a última ficava presa na fila e o card não gravava mais nada naquele aparelho.
+- **Mudar:** fila com dependência entre itens se testa com três ou mais, com o começo recusado, e com uma ação nova depois.
+
 ### 2026-12-23 · 2.1a · O Node do seed não aceita tudo o que o typecheck aceita
 
 - **Aconteceu:** um `parameter property` numa classe de erro passou pelo gate e derrubou os seis grupos de e2e no CI: o

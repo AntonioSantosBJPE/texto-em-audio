@@ -7,6 +7,7 @@ import { FROM_LIST_STATE } from '@/shared/lib/history-state';
 import { listensLabel, numberLabel, sentencesLabel } from '@/shared/lib/labels';
 import { PHASE_INFO } from '@/shared/lib/phases';
 import { useListenCount, useStudyQueueState } from '@/shared/listen/use-listen-queue';
+import { useReviewQueueState } from '@/shared/review/review-queue';
 import { Badge } from '@/shared/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu';
 
@@ -109,7 +110,9 @@ export const TextCard = memo(function TextCard({
   const phase = PHASE_INFO[text.phase];
   // O total do servidor mais o que ainda está na fila do aparelho (D6): a escuta recém-feita já aparece.
   const listens = useListenCount(text.id, text.listens);
-  const studying = useStudyQueueState().pendingByText[text.id] ?? 0;
+  // Sessão de estudo ou resposta de card a caminho também trava o "Apagar".
+  const studying =
+    (useStudyQueueState().pendingByText[text.id] ?? 0) + (useReviewQueueState().pendingByText[text.id] ?? 0);
   return (
     <li className="relative grid grid-cols-[30px_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-1.5 rounded-xl border border-border bg-card p-3 transition-colors hover:border-foreground/30 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-ring desk:grid-cols-[34px_minmax(0,1fr)_auto] desk:gap-x-3 desk:rounded-[14px] desk:px-4 desk:py-3.5">
       <span className="pt-[3px] font-mono text-xs font-semibold text-muted-foreground desk:pt-[5px] desk:text-[15px]">

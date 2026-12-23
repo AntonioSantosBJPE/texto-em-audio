@@ -15,6 +15,7 @@ import { chunksLoaded, preloadScreens, watchRouteChunks } from '@/shared/lib/rou
 import { registerSessionCheck } from '@/shared/lib/session-check-request';
 import { readCollapsed } from '@/shared/lib/sidebar-state';
 import { configureListenQueue, getListenQueue } from '@/shared/listen/listen';
+import { useDeviceQueue } from '@/shared/listen/queue-singleton';
 import { configureStudyQueue, getStudyQueue } from '@/shared/listen/study-queue';
 
 // O motor do player não conhece o servidor: a raiz do app diz como buscar as URLs. Antes do primeiro render, porque os hooks
@@ -125,24 +126,22 @@ function SignedInShell({ user, sidebarCollapsed, children }: ShellProps) {
   useEffect(() => {
     getPlayer()?.signIn(user.id);
   }, [user.id]);
-  // A fila de escutas é desta conta; ao abrir o app e a cada 30 s ela reenvia o que ficou para trás (spec 1.7, D6).
+  // Cada fila do aparelho é desta conta: escutas (spec 1.7, D6), sessões de estudo (1.9, D8) e respostas (2.1b, D8).
+  useDeviceQueue(getListenQueue(), user.id);
+  useDeviceQueue(getStudyQueue(), user.id);
+  // A das respostas carrega depois da primeira tela (teto do pacote).
   useEffect(() => {
-    const queue = getListenQueue();
-    queue?.signIn(user.id);
-    const stop = queue?.start();
+    let stop: (() => void) | undefined;
+    let left = false;
+    void import('@/features/cards/review-delivery')
+      .then((delivery) => {
+        if (!left) stop = delivery.startReviewDelivery(user.id);
+      })
+      // Sem o pedaço, as respostas seguem guardadas no aparelho até a próxima abertura.
+      .catch(() => undefined);
     return () => {
+      left = true;
       stop?.();
-      queue?.signOut();
-    };
-  }, [user.id]);
-  // Idem as sessões de estudo (spec 1.9, D8).
-  useEffect(() => {
-    const queue = getStudyQueue();
-    queue?.signIn(user.id);
-    const stop = queue?.start();
-    return () => {
-      stop?.();
-      queue?.signOut();
     };
   }, [user.id]);
   // Depois de hidratar o usuário vem do servidor: sem isto a primeira troca de busca confere a sessão à toa.

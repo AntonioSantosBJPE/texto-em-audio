@@ -9,12 +9,15 @@ import { defineConfig } from 'vite';
 // que o login divide com o app; a lista é frágil a atualização do Base UI, e `scripts/check-bundle-size.ts` acusa.
 const PRIMITIVES =
   /lucide-react[\\/]dist[\\/]esm[\\/](?!icons[\\/])|@base-ui[\\/].*[\\/](createBaseUIEventDetails|reason-parts|useBaseUiId|useValueChanged|useOnMount|useTimeout|useForcedRerendering|useId)\.m?js$/;
+// A revisão (`ts-fsrs`, o agendamento e a fila de respostas) e o teclado das telas de foco ficam fora do pedaço comum, que
+// toda rota baixa (spec 2.1b): a sessão de cards os compartilha, e a tela do Hoje não usa nenhum.
+const NOT_REVIEW = /^(?!.*(?:ts-fsrs|srs-kit|[\\/]review-|use-focus-keys|keys-blocked)).*$/;
 const CLIENT_CHUNKS = {
   includeDependenciesRecursively: false,
   groups: [
     { name: 'base', tags: ['$initial' as const], priority: 4, includeDependenciesRecursively: true },
     { name: 'primitives', test: PRIMITIVES, priority: 3, includeDependenciesRecursively: true },
-    { name: 'common', minShareCount: 5, priority: 2 },
+    { name: 'common', test: NOT_REVIEW, minShareCount: 5, priority: 2 },
     { name: 'icons', test: /lucide-react/, priority: 1 },
   ],
 };

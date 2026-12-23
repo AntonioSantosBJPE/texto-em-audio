@@ -1,6 +1,6 @@
 import { act, cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { StudySessionMode } from '@/domain/study-clock';
+import type { TextSessionMode } from '@/domain/study-clock';
 import { configurePlayer, getPlayer, resetPlayer } from '@/shared/audio/player';
 import { audio, createRig, type Rig, settle, variantId } from '@/shared/audio/player-test-kit';
 import { newId } from '@/shared/lib/id';
@@ -46,7 +46,7 @@ afterEach(() => {
 });
 
 // O mesmo `isPlaying` da playlist: tocando esta faixa e dentro de uma playlist.
-function track(mode: StudySessionMode = 'playlist', variant = VARIANT) {
+function track(mode: TextSessionMode = 'playlist', variant = VARIANT) {
   const tracker = createStudyTimeTracker({
     textId: TEXT,
     variantId: variant,
@@ -170,5 +170,22 @@ describe('C-07: o rastreador com o `isPlaying` da playlist', () => {
     await act(settle);
     expect(rows().map((row) => row.variantId)).toEqual([VARIANT, OTHER]);
     expect(new Set(rows().map((row) => row.id)).size).toBe(2);
+  });
+});
+
+describe('2.1b C-07: a revisão de cards', () => {
+  it('grava uma sessão sem texto, contando o áudio das variantes que o dono aceita', async () => {
+    const tracker = createStudyTimeTracker({
+      mode: 'cards',
+      countsPulse: (id) => id === VARIANT,
+      isPlaying: (state) => state.status === 'playing',
+    });
+    trackers.push(tracker);
+    await startPlaying(false);
+    await playSeconds(40);
+    tracker.deliver();
+    await act(settle);
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toMatchObject({ mode: 'cards', textId: null, variantId: null, activeSeconds: 40 });
   });
 });

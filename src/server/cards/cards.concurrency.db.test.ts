@@ -7,10 +7,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { newId } from '@/shared/lib/id';
 import type { Db } from '../db/client';
 import * as schema from '../db/schema';
-import { card, user } from '../db/schema';
+import { card, cardReview, user } from '../db/schema';
 import { saveText } from '../texts/texts';
 import { asInput, draft } from '../texts/texts.fixtures';
 import { addAllCards, addCards } from './cards';
+import { readReviewDeck, recordReview } from './review';
 
 // Conexões de verdade, em banco próprio desta suíte (como em texts.concurrency.db.test.ts).
 const DB_NAME = `app_test_cards_${randomUUID().replaceAll('-', '')}`;
@@ -72,7 +73,7 @@ describe('cards (pedidos simultâneos)', () => {
       await holder.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [`text-save:${userId}`]);
       for (const [index, call] of calls.entries()) {
         started.push(call());
-        const deadline = Date.now() + 5000;
+        const deadline = Date.now() + 2000;
         // biome-ignore lint/performance/noAwaitInLoops: polling sequencial até a chamada entrar na fila
         while ((await waiting()) <= index && Date.now() < deadline) {
           await new Promise((resolve) => setTimeout(resolve, 20));
@@ -136,5 +137,37 @@ describe('cards (pedidos simultâneos)', () => {
       () => addCards(db, userId, gone),
     ]);
     expect([saved?.status, added?.status, await cardsOf(userId)]).toEqual(['saved', 'not-found', 0]);
+  });
+
+  it('2.1b C-04: duas respostas simultâneas do mesmo card e o mesmo envio repetido contam uma', async () => {
+    const userId = await freshUser();
+    const now = new Date();
+    const input = draft();
+    for (const item of input.variants[0]?.sentences ?? []) item.translation = 'tradução';
+    const saved = await saveText(db, userId, input);
+    if (saved.status !== 'saved') throw new Error('criação falhou');
+    await addCards(db, userId, saved.text.variants[0]?.sentences[0]?.id ?? '');
+    const [shown] = (await readReviewDeck(db, userId, now)).cards;
+    if (!shown) throw new Error('fila vazia');
+    const answer = {
+      id: newId(),
+      userId,
+      cardId: shown.cardId,
+      textId: shown.textId,
+      kind: shown.kind,
+      rating: 3 as const,
+      round: 0,
+      reviewedAt: now.toISOString(),
+      previousReviewAt: null,
+    };
+    const results = await inQueue<{ status: string }>(userId, [
+      () => recordReview(db, userId, answer),
+      () => recordReview(db, userId, answer),
+      () => recordReview(db, userId, { ...answer, id: newId(), rating: 4 }),
+    ]);
+    expect(results.map((result) => result.status)).toEqual(['recorded', 'recorded', 'discarded']);
+    const rows = await db.select().from(cardReview).where(eq(cardReview.userId, userId));
+    const [stored] = await db.select().from(card).where(eq(card.id, shown.cardId));
+    expect([rows.length, stored?.reps]).toEqual([1, 1]);
   });
 });

@@ -1,9 +1,9 @@
 import { Check, Plus } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { RetryButton } from '@/shared/components/retry-button';
+import { RetryNotice } from '@/shared/components/retry-notice';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
-import { RetryNotice } from './retry-notice';
 import type { CardsFailure } from './use-cards';
 
 // O botão dos cards da frase atual. Enviando, fica desligado sem perder o foco.

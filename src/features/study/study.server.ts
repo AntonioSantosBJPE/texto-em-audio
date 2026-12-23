@@ -16,6 +16,7 @@ import {
   changePhaseInput,
   recordListenInput,
   recordStudySessionInput,
+  removeCardsInput,
   studyTextInput,
 } from './schemas';
 
@@ -46,8 +47,8 @@ export const addCards = createServerFn({ method: 'POST' })
 
 export const removeCards = createServerFn({ method: 'POST' })
   .middleware([authed])
-  .validator(cardSentenceInput)
-  .handler(({ context, data }) => removeCardsRecord(db, context.userId, data.sentenceId));
+  .validator(removeCardsInput)
+  .handler(({ context, data }) => removeCardsRecord(db, context.userId, data.sentenceId, data.confirmed));
 
 export const addAllCards = createServerFn({ method: 'POST' })
   .middleware([authed])

@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { PracticePage } from '@/features/study/practice-page';
 import { loadStudyText } from '@/features/study/queries';
-import { practiceSearch } from '@/features/study/schemas';
+import { practiceSearch } from '@/features/study/search';
 import { UnravelError, UnravelSkeleton } from '@/features/study/unravel-states';
 
 export const Route = createFileRoute('/_authed/textos/$textId/praticar')({

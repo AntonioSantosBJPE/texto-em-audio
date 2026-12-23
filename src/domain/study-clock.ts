@@ -134,8 +134,10 @@ export function isConsistentSession(input: { startedAtMs: number; endedAtMs: num
 }
 
 // O domínio chama o terceiro modo `dominate`; a tabela guarda `master` (spec 1.9). `playlist` é da tela Ouvir (spec 1.10).
-export type StudySessionMode = 'unravel' | 'practice' | 'master' | 'playlist';
+// `cards` é a revisão (spec 2.1b): a única sessão sem texto.
+export type TextSessionMode = 'unravel' | 'practice' | 'master' | 'playlist';
+export type StudySessionMode = TextSessionMode | 'cards';
 
-export function studySessionMode(mode: StudyMode): StudySessionMode {
+export function studySessionMode(mode: StudyMode): TextSessionMode {
   return mode === 'dominate' ? 'master' : mode;
 }

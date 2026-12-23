@@ -1,13 +1,13 @@
 import { and, asc, eq } from 'drizzle-orm';
 import { newId } from '@/shared/lib/id';
-import { card, sentence, textTable, textVariant } from '../db/schema';
+import { card, cardReview, sentence, textTable, textVariant } from '../db/schema';
 import { lockUser } from '../texts/lock';
 import type { Executor } from '../texts/texts';
 
 const KINDS = ['listening', 'reading'] as const;
 
 export type AddCardsResult = { status: 'ok' } | { status: 'not-found' };
-export type RemoveCardsResult = { status: 'ok' };
+export type RemoveCardsResult = { status: 'ok' } | { status: 'has_reviews' };
 export type AddAllCardsResult = { status: 'ok'; sentenceIds: string[] } | { status: 'not-found' };
 
 // O que já existe fica como está: repetir (clique duplo, outra aba) não duplica nem dá erro.
@@ -36,11 +36,27 @@ export async function addCards(db: Executor, userId: string, sentenceId: string)
   });
 }
 
-// O que já saiu, o alheio e a frase sumida respondem `ok`, sem dizer se existem.
-export async function removeCards(db: Executor, userId: string, sentenceId: string): Promise<RemoveCardsResult> {
+// O que já saiu, o alheio e a frase sumida respondem `ok`, sem dizer se existem. Card com resposta só sai confirmado
+// (spec 2.1a, D3); as respostas ficam.
+export async function removeCards(
+  db: Executor,
+  userId: string,
+  sentenceId: string,
+  confirmed = false,
+): Promise<RemoveCardsResult> {
   return await db.transaction(async (tx): Promise<RemoveCardsResult> => {
     await lockUser(tx, userId);
-    await tx.delete(card).where(and(eq(card.userId, userId), eq(card.sentenceId, sentenceId)));
+    const mine = and(eq(card.userId, userId), eq(card.sentenceId, sentenceId));
+    if (!confirmed) {
+      const [answered] = await tx
+        .select({ id: cardReview.id })
+        .from(cardReview)
+        .innerJoin(card, eq(card.id, cardReview.cardId))
+        .where(mine)
+        .limit(1);
+      if (answered) return { status: 'has_reviews' };
+    }
+    await tx.delete(card).where(mine);
     return { status: 'ok' };
   });
 }

@@ -16,6 +16,8 @@ import { Route as AuthedAjustesRouteImport } from './routes/_authed/ajustes'
 import { Route as AuthedOuvirRouteImport } from './routes/_authed/ouvir'
 import { Route as AuthedTextosRouteImport } from './routes/_authed/textos'
 import { Route as DevUiRouteImport } from './routes/[_]dev.ui'
+import { Route as AuthedCardsIndexRouteImport } from './routes/_authed/cards.index'
+import { Route as AuthedCardsRevisarRouteImport } from './routes/_authed/cards.revisar'
 import { Route as AuthedTextosIndexRouteImport } from './routes/_authed/textos.index'
 import { Route as AuthedTextosArquivadosRouteImport } from './routes/_authed/textos.arquivados'
 import { Route as AuthedTextosNovoRouteImport } from './routes/_authed/textos.novo'
@@ -59,6 +61,16 @@ const DevUiRoute = DevUiRouteImport.update({
   id: '/_dev/ui',
   path: '/_dev/ui',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthedCardsIndexRoute = AuthedCardsIndexRouteImport.update({
+  id: '/cards/',
+  path: '/cards/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedCardsRevisarRoute = AuthedCardsRevisarRouteImport.update({
+  id: '/cards/revisar',
+  path: '/cards/revisar',
+  getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedTextosIndexRoute = AuthedTextosIndexRouteImport.update({
   id: '/',
@@ -117,9 +129,11 @@ export interface FileRoutesByFullPath {
   '/ouvir': typeof AuthedOuvirRoute
   '/textos': typeof AuthedTextosRouteWithChildren
   '/_dev/ui': typeof DevUiRoute
+  '/cards/revisar': typeof AuthedCardsRevisarRoute
   '/textos/arquivados': typeof AuthedTextosArquivadosRoute
   '/textos/novo': typeof AuthedTextosNovoRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/cards/': typeof AuthedCardsIndexRoute
   '/textos/': typeof AuthedTextosIndexRoute
   '/textos/$textId/desvendar': typeof AuthedTextosTextIdDesvendarRoute
   '/textos/$textId/dominar': typeof AuthedTextosTextIdDominarRoute
@@ -133,9 +147,11 @@ export interface FileRoutesByTo {
   '/ouvir': typeof AuthedOuvirRoute
   '/_dev/ui': typeof DevUiRoute
   '/': typeof AuthedIndexRoute
+  '/cards/revisar': typeof AuthedCardsRevisarRoute
   '/textos/arquivados': typeof AuthedTextosArquivadosRoute
   '/textos/novo': typeof AuthedTextosNovoRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/cards': typeof AuthedCardsIndexRoute
   '/textos': typeof AuthedTextosIndexRoute
   '/textos/$textId/desvendar': typeof AuthedTextosTextIdDesvendarRoute
   '/textos/$textId/dominar': typeof AuthedTextosTextIdDominarRoute
@@ -152,9 +168,11 @@ export interface FileRoutesById {
   '/_authed/textos': typeof AuthedTextosRouteWithChildren
   '/_dev/ui': typeof DevUiRoute
   '/_authed/': typeof AuthedIndexRoute
+  '/_authed/cards/revisar': typeof AuthedCardsRevisarRoute
   '/_authed/textos/arquivados': typeof AuthedTextosArquivadosRoute
   '/_authed/textos/novo': typeof AuthedTextosNovoRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/_authed/cards/': typeof AuthedCardsIndexRoute
   '/_authed/textos/': typeof AuthedTextosIndexRoute
   '/_authed/textos/$textId/desvendar': typeof AuthedTextosTextIdDesvendarRoute
   '/_authed/textos/$textId/dominar': typeof AuthedTextosTextIdDominarRoute
@@ -171,9 +189,11 @@ export interface FileRouteTypes {
     | '/ouvir'
     | '/textos'
     | '/_dev/ui'
+    | '/cards/revisar'
     | '/textos/arquivados'
     | '/textos/novo'
     | '/api/auth/$'
+    | '/cards/'
     | '/textos/'
     | '/textos/$textId/desvendar'
     | '/textos/$textId/dominar'
@@ -187,9 +207,11 @@ export interface FileRouteTypes {
     | '/ouvir'
     | '/_dev/ui'
     | '/'
+    | '/cards/revisar'
     | '/textos/arquivados'
     | '/textos/novo'
     | '/api/auth/$'
+    | '/cards'
     | '/textos'
     | '/textos/$textId/desvendar'
     | '/textos/$textId/dominar'
@@ -205,9 +227,11 @@ export interface FileRouteTypes {
     | '/_authed/textos'
     | '/_dev/ui'
     | '/_authed/'
+    | '/_authed/cards/revisar'
     | '/_authed/textos/arquivados'
     | '/_authed/textos/novo'
     | '/api/auth/$'
+    | '/_authed/cards/'
     | '/_authed/textos/'
     | '/_authed/textos/$textId/desvendar'
     | '/_authed/textos/$textId/dominar'
@@ -273,6 +297,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/_dev/ui'
       preLoaderRoute: typeof DevUiRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authed/cards/': {
+      id: '/_authed/cards/'
+      path: '/cards'
+      fullPath: '/cards/'
+      preLoaderRoute: typeof AuthedCardsIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/cards/revisar': {
+      id: '/_authed/cards/revisar'
+      path: '/cards/revisar'
+      fullPath: '/cards/revisar'
+      preLoaderRoute: typeof AuthedCardsRevisarRouteImport
+      parentRoute: typeof AuthedRoute
     }
     '/_authed/textos/': {
       id: '/_authed/textos/'
@@ -371,6 +409,8 @@ interface AuthedRouteChildren {
   AuthedOuvirRoute: typeof AuthedOuvirRoute
   AuthedTextosRoute: typeof AuthedTextosRouteWithChildren
   AuthedIndexRoute: typeof AuthedIndexRoute
+  AuthedCardsRevisarRoute: typeof AuthedCardsRevisarRoute
+  AuthedCardsIndexRoute: typeof AuthedCardsIndexRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
@@ -378,6 +418,8 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedOuvirRoute: AuthedOuvirRoute,
   AuthedTextosRoute: AuthedTextosRouteWithChildren,
   AuthedIndexRoute: AuthedIndexRoute,
+  AuthedCardsRevisarRoute: AuthedCardsRevisarRoute,
+  AuthedCardsIndexRoute: AuthedCardsIndexRoute,
 }
 
 const AuthedRouteWithChildren =
