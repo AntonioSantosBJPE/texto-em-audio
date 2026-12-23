@@ -8,6 +8,13 @@ import {
   MARK_OFFSET_MAX,
   MARK_OFFSET_MIN,
   MARK_OFFSET_STEP,
+  NEW_CARD_ORDERS,
+  NEW_CARDS_MAX,
+  NEW_CARDS_MIN,
+  NEW_CARDS_STEP,
+  REVIEWS_MAX,
+  REVIEWS_MIN,
+  REVIEWS_STEP,
 } from '@/domain/settings';
 import { TIMEZONE_NAMES } from '@/domain/timezones';
 
@@ -22,6 +29,11 @@ export const settingsPatch = z
     defaultPlaybackRate: z.literal(PLAYBACK_RATES),
     timezone: z.enum(TIMEZONE_NAMES),
     markOffsetMs: z.number().int().min(MARK_OFFSET_MIN).max(MARK_OFFSET_MAX).multipleOf(MARK_OFFSET_STEP),
+    newCardsPerDay: z.number().int().min(NEW_CARDS_MIN).max(NEW_CARDS_MAX).multipleOf(NEW_CARDS_STEP),
+    reviewsPerDay: z.number().int().min(REVIEWS_MIN).max(REVIEWS_MAX).multipleOf(REVIEWS_STEP),
+    newCardOrder: z.enum(NEW_CARD_ORDERS),
+    listeningCards: z.boolean(),
+    readingCards: z.boolean(),
   })
   .partial()
   .refine((patch) => Object.keys(patch).length > 0, { message: 'Patch vazio' });

@@ -33,3 +33,37 @@ describe('C-06: fuso no patch de Ajustes', () => {
     expect(settingsPatch.safeParse({ timezone: name }).success).toBe(false);
   });
 });
+
+describe('2.1c D10: configurações dos cards', () => {
+  const accepts = (patch: unknown) => settingsPatch.safeParse(patch).success;
+
+  it('aceita as pontas das faixas, as duas ordens e os tipos', () => {
+    for (const patch of [
+      { newCardsPerDay: 0 },
+      { newCardsPerDay: 100 },
+      { reviewsPerDay: 25 },
+      { reviewsPerDay: 1000 },
+      { newCardOrder: 'mixed' },
+      { newCardOrder: 'last' },
+      { listeningCards: false },
+      { readingCards: true },
+    ]) {
+      expect(accepts(patch), JSON.stringify(patch)).toBe(true);
+    }
+  });
+
+  it('recusa fora da faixa, fora do passo e tipo errado', () => {
+    for (const patch of [
+      { newCardsPerDay: -5 },
+      { newCardsPerDay: 105 },
+      { newCardsPerDay: 3 },
+      { reviewsPerDay: 0 },
+      { reviewsPerDay: 1025 },
+      { reviewsPerDay: 40 },
+      { newCardOrder: 'first' },
+      { listeningCards: 'false' },
+    ]) {
+      expect(accepts(patch), JSON.stringify(patch)).toBe(false);
+    }
+  });
+});

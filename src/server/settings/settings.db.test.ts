@@ -233,6 +233,82 @@ describe('ajustes (banco)', () => {
     });
   });
 
+  describe('2.1c C-03: configurações dos cards', () => {
+    it('os padrões são 20, 200, misturados e os dois tipos', async () => {
+      await saveSettings(getDb(), me, { dailyGoalMinutes: 25 });
+      expect(await readSettings(getDb(), me)).toMatchObject({
+        newCardsPerDay: 20,
+        reviewsPerDay: 200,
+        newCardOrder: 'mixed',
+        listeningCards: true,
+        readingCards: true,
+      });
+    });
+
+    it('cada campo salva sozinho e mantém os outros', async () => {
+      await saveSettings(getDb(), me, { newCardsPerDay: 0 });
+      await saveSettings(getDb(), me, { reviewsPerDay: 25 });
+      await saveSettings(getDb(), me, { newCardOrder: 'last' });
+      await saveSettings(getDb(), me, { listeningCards: false });
+      const expected = {
+        ...DEFAULT_SETTINGS,
+        newCardsPerDay: 0,
+        reviewsPerDay: 25,
+        newCardOrder: 'last',
+        listeningCards: false,
+      };
+      expect(await readSettings(getDb(), me)).toEqual(expected);
+      await saveSettings(getDb(), me, { dailyGoalMinutes: 30 });
+      expect(await readSettings(getDb(), me)).toEqual({ ...expected, dailyGoalMinutes: 30 });
+    });
+
+    it('D9: o último tipo não desliga; o resto do patch é salvo e a resposta traz o que vale', async () => {
+      await saveSettings(getDb(), me, { listeningCards: false });
+      const expected = { ...DEFAULT_SETTINGS, listeningCards: false, newCardsPerDay: 35 };
+      expect(await saveSettings(getDb(), me, { readingCards: false, newCardsPerDay: 35 })).toEqual({
+        status: 'saved',
+        settings: expected,
+      });
+      expect(await readSettings(getDb(), me)).toEqual(expected);
+    });
+
+    it('D9: os dois desligados no mesmo patch não mudam os tipos', async () => {
+      await saveSettings(getDb(), me, { listeningCards: false, readingCards: false });
+      expect(await readSettings(getDb(), me)).toEqual(DEFAULT_SETTINGS);
+    });
+
+    it('trocar o tipo ligado num só patch vale', async () => {
+      await saveSettings(getDb(), me, { listeningCards: false });
+      await saveSettings(getDb(), me, { listeningCards: true, readingCards: false });
+      expect(await readSettings(getDb(), me)).toMatchObject({ listeningCards: true, readingCards: false });
+    });
+
+    it('o banco recusa limite fora da faixa ou do passo, ordem desconhecida e os dois tipos desligados', async () => {
+      await saveSettings(getDb(), me, { newCardsPerDay: 100, reviewsPerDay: 1000 });
+      const bad: Partial<typeof userSettings.$inferInsert>[] = [
+        { newCardsPerDay: -5 },
+        { newCardsPerDay: 105 },
+        { newCardsPerDay: 12 },
+        { reviewsPerDay: 0 },
+        { reviewsPerDay: 1025 },
+        { reviewsPerDay: 30 },
+        { newCardOrder: 'first' },
+        { listeningCards: false, readingCards: false },
+      ];
+      for (const values of bad) {
+        // biome-ignore lint/performance/noAwaitInLoops: o teste usa uma conexão só, uma tentativa de cada vez
+        await expect(
+          getDb().transaction((tx) => tx.update(userSettings).set(values).where(eq(userSettings.userId, me))),
+        ).rejects.toThrow();
+      }
+      expect(await readSettings(getDb(), me)).toEqual({
+        ...DEFAULT_SETTINGS,
+        newCardsPerDay: 100,
+        reviewsPerDay: 1000,
+      });
+    });
+  });
+
   it('C-04: um usuário não lê nem altera os ajustes de outro', async () => {
     const other = await createUser(getDb(), 'outra');
     await saveSettings(getDb(), other, { defaultTextLanguage: 'it', dailyGoalMinutes: 90 });

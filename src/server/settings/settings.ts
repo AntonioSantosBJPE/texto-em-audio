@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { isPlaybackRate } from '@/domain/practice';
-import { DEFAULT_SETTINGS, isLanguage, languagesConflict, type Settings } from '@/domain/settings';
+import { DEFAULT_SETTINGS, isLanguage, isNewCardOrder, languagesConflict, type Settings } from '@/domain/settings';
 import { isTimezone } from '@/domain/timezones';
 import { newId } from '@/shared/lib/id';
 import type { Db } from '../db/client';
@@ -26,6 +26,7 @@ function toSettings(row: Row): Settings {
   }
   if (!isPlaybackRate(row.defaultPlaybackRate)) throw new Error('Velocidade desconhecida em user_settings');
   if (!isTimezone(row.timezone)) throw new Error('Fuso desconhecido em user_settings');
+  if (!isNewCardOrder(row.newCardOrder)) throw new Error('Ordem dos novos desconhecida em user_settings');
   return {
     defaultTextLanguage: row.defaultTextLanguage,
     defaultTranslationLanguage: row.defaultTranslationLanguage,
@@ -33,6 +34,11 @@ function toSettings(row: Row): Settings {
     markOffsetMs: row.markOffsetMs,
     defaultPlaybackRate: row.defaultPlaybackRate,
     timezone: row.timezone,
+    newCardsPerDay: row.newCardsPerDay,
+    reviewsPerDay: row.reviewsPerDay,
+    newCardOrder: row.newCardOrder,
+    listeningCards: row.listeningCards,
+    readingCards: row.readingCards,
   };
 }
 
@@ -66,7 +72,18 @@ async function writeSettings(db: Executor, userId: string, patch: SettingsPatch)
       markOffsetMs: patch.markOffsetMs ?? before.markOffsetMs,
       defaultPlaybackRate: patch.defaultPlaybackRate ?? before.defaultPlaybackRate,
       timezone: patch.timezone ?? before.timezone,
+      newCardsPerDay: patch.newCardsPerDay ?? before.newCardsPerDay,
+      reviewsPerDay: patch.reviewsPerDay ?? before.reviewsPerDay,
+      newCardOrder: patch.newCardOrder ?? before.newCardOrder,
+      listeningCards: patch.listeningCards ?? before.listeningCards,
+      readingCards: patch.readingCards ?? before.readingCards,
     };
+    // O último tipo ligado não desliga (D9): os tipos ficam como estavam e o resto é salvo. Quem pediu recebe o que vale.
+    // Recusar faria a fila de salvamento repetir o mesmo patch.
+    if (!next.listeningCards && !next.readingCards) {
+      next.listeningCards = before.listeningCards;
+      next.readingCards = before.readingCards;
+    }
     if (languagesConflict(next)) throw new LanguagesConflict();
 
     const [updated] = await tx.update(userSettings).set(next).where(eq(userSettings.userId, userId)).returning();

@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, doublePrecision, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, doublePrecision, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { user } from './auth';
 
 // Sem linha, valem os padrões do domínio; a linha nasce no primeiro salvamento.
@@ -17,6 +17,12 @@ export const userSettings = pgTable(
     defaultPlaybackRate: doublePrecision('default_playback_rate').notNull().default(1),
     // Fuso do dia de estudo (spec 1.9, D9): os quatro do Brasil, por nome IANA.
     timezone: text('timezone').notNull().default('America/Recife'),
+    // Cards (spec 2.1c, D9, D10 e D12).
+    newCardsPerDay: integer('new_cards_per_day').notNull().default(20),
+    reviewsPerDay: integer('reviews_per_day').notNull().default(200),
+    newCardOrder: text('new_card_order').notNull().default('mixed'),
+    listeningCards: boolean('listening_cards').notNull().default(true),
+    readingCards: boolean('reading_cards').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .defaultNow()
@@ -33,6 +39,16 @@ export const userSettings = pgTable(
       sql`${table.timezone} in ('America/Noronha', 'America/Recife', 'America/Manaus', 'America/Rio_Branco')`,
     ),
     check('user_settings_playback_rate_check', sql`${table.defaultPlaybackRate} in (0.5, 0.75, 0.9, 1, 1.25)`),
+    check(
+      'user_settings_new_cards_check',
+      sql`${table.newCardsPerDay} between 0 and 100 and ${table.newCardsPerDay} % 5 = 0`,
+    ),
+    check(
+      'user_settings_reviews_check',
+      sql`${table.reviewsPerDay} between 25 and 1000 and ${table.reviewsPerDay} % 25 = 0`,
+    ),
+    check('user_settings_new_card_order_check', sql`${table.newCardOrder} in ('mixed', 'last')`),
+    check('user_settings_card_types_check', sql`${table.listeningCards} or ${table.readingCards}`),
   ],
 );
 
