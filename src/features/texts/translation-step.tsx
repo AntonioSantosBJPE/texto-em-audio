@@ -3,6 +3,7 @@ import { Wand } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { type Distribution, distributeTranslation } from '@/domain/sentences';
 import { ProgressBar } from '@/shared/components/progress-bar';
+import { plural } from '@/shared/lib/labels';
 import { useStableCallback } from '@/shared/lib/use-stable-callback';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
@@ -13,8 +14,6 @@ import { type TranslationActions, TranslationRow } from './translation-row';
 import type { useTextEditor } from './use-text-editor';
 
 type Editor = ReturnType<typeof useTextEditor>;
-
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 function VariantTabs({
   variants,

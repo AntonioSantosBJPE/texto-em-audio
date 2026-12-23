@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import type { DeckCard, ReviewDeck, ScopedQueue } from '@/domain/review-queue';
 import { type ReviewScope, scopeParams } from '@/domain/review-scope';
 import { LoadFailure } from '@/shared/components/load-failure';
+import { plural } from '@/shared/lib/labels';
 import { preloadScreens } from '@/shared/lib/route-chunks';
 import { cn } from '@/shared/lib/utils';
 import { Button, buttonVariants } from '@/shared/ui/button';
@@ -20,8 +21,6 @@ const WIDE = 'mt-3 min-h-11 w-full';
 type QueueFor = (textIds: readonly string[] | null) => ScopedQueue<DeckCard>;
 const NEW_DOT = 'bg-[var(--phase-desvendar)]';
 const REVIEW_DOT = 'bg-muted-foreground/55';
-
-const plural = (count: number, one: string, many: string) => (count === 1 ? `1 ${one}` : `${count} ${many}`);
 
 // O que o limite cortou no escopo.
 function leftLine({ leftNew, leftReviews }: ScopedQueue<unknown>): string | null {

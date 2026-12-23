@@ -8,6 +8,9 @@ export function totalLabel(durationMs: number): string {
   return seconds < 90 ? `${Math.round(seconds)} s` : `${Math.round(seconds / 60)} min`;
 }
 
+// "1 frase", "2 frases".
+export const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
 export const textsLabel = (count: number) => (count === 1 ? '1 texto' : `${count} textos`);
 
 export function sentencesLabel(count: number): string {
