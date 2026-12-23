@@ -24,6 +24,7 @@ const server = vi.hoisted(() => ({
   removeCards: vi.fn(),
   addAllCards: vi.fn(),
 }));
+vi.mock('@/features/study/cards.server', () => server);
 vi.mock('@/features/study/study.server', () => server);
 const { Route: DetailRoute } = await import('./textos.$textId.index');
 
