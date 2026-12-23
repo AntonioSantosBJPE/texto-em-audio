@@ -21,7 +21,7 @@ Cada frase vira dois cards, Escuta e Leitura, prontos para a revisão da 2.1b.
 |---|---|---|
 | D1 | O que "adicionar" cria | Os dois cards da frase, Escuta e Leitura, de uma vez. Um botão só, como no protótipo |
 | D2 | Frase sem tradução ou sem marcação | Pode ser adicionada. O card fica guardado e só entra na revisão quando tiver o que mostrar: Leitura pede tradução; Escuta pede tradução, áudio e marcação |
-| D3 | Tirar dos cards | Tocar em "Nos cards" tira os dois. Sem resposta dada, sai na hora; com resposta, pergunta antes, porque o agendamento se perde |
+| D3 | Tirar dos cards | Tocar em "Nos cards" tira os dois. Sem resposta dada, sai na hora; com resposta, pergunta antes, porque o agendamento se perde (a pergunta entra na 2.1b, quando passa a haver resposta) |
 | D4 | Mudar a frase no cadastro | Corrigir texto, tradução, nota ou marcação mantém o card e o agendamento. Dividir: a primeira parte fica com o card. Juntar, apagar ou dividir o texto de novo: o card da frase que sumiu sai junto |
 | D5 | Aviso no cadastro | Se o salvamento vai apagar cards, o editor pergunta antes ("4 frases com cards vão sair") |
 | D6 | Histórico das respostas | Fica mesmo quando o card sai: os números de progresso são calculados dos eventos (arquitetura §2) |
@@ -30,7 +30,8 @@ Cada frase vira dois cards, Escuta e Leitura, prontos para a revisão da 2.1b.
 
 ## Decisões
 
-- Tabela `card` por migração: dono, frase, tipo (`listening` ou `reading`) e estado do FSRS; uma linha por frase e tipo.
+- Tabela `card` por migração: dono, frase, tipo (`listening` ou `reading`); uma linha por frase e tipo.
+  O estado do FSRS entra na migração da 2.1b, com a `ts-fsrs` (design §7).
 - `ts-fsrs` entra na 2.1b, que é quem agenda. Aqui o card nasce novo.
 - Adicionar duas vezes (clique duplo, duas abas) dá o mesmo resultado.
 

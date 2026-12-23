@@ -19,4 +19,5 @@ Verificação: completa, porque mexe em dados e no salvamento do cadastro.
 ## Despachos
 
 - T00 → Sonnet, 23/12, 12:14.
+- T00 `6e0117e`: design revisado e aprovado. Lote 1 (T01, T02) → Sonnet, 23/12, 12:17.
 - Verificação completa: mexe em dados e no salvamento do cadastro.

@@ -133,7 +133,7 @@ Ajustar as fixtures de `StudySentence` (`inCards`). E2E das áreas, no fim do lo
 ## 6. Fora do desenho
 
 - Arquivado (D6 da 2.1b) é filtro da fila, na 2.1b; os cards não mudam ao arquivar.
-- O diálogo de apagar texto não cita os cards (fica como está). 2.1b: resposta enfileirada sem rede para um card que o cadastro apagou não tem de onde tirar o texto e é descartada.
+- O diálogo de apagar texto não cita os cards (fica como está). 2.1b: a resposta enfileirada leva `text_id` e tipo; se o card saiu nesse meio tempo, é gravada com `card_id` vazio.
 
 ## 7. Decisões para o dono
 
@@ -147,4 +147,5 @@ Ajustar as fixtures de `StudySentence` (`inCards`). E2E das áreas, no fim do lo
 
 ## Revisão do orquestrador
 
-(pendente)
+23/12/2026: aprovado. Itens 1 e 2 da §7 aceitos: mudam só em qual das duas entregas o trabalho entra, não as regras do dono.
+Item 3 aceito, no tom do protótipo. Ajuste: a resposta sem rede de um card que saiu não é descartada (D6 e C-05 da 2.1b).
