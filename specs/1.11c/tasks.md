@@ -22,6 +22,9 @@ sobre trabalho não commitado. Cópia do repositório nunca leva `node_modules`.
 - [x] **T05b** Carga direta do editor: o que se digita antes de a página hidratar aparece no campo, mas não entra no formulário, e o
   Salvar o apaga. Já acontecia; o editor tardio alargou a janela. Ler o DOM ao montar, como no login.
   · feito quando: o digitado antes da hidratação é salvo · prova: e2e com o código atrasado, e mutação
+- [x] **T07** Correções da verificação: o "voltar" do navegador não repõe valor velho no editor; chaves das frases iguais no
+  servidor e no navegador.
+  · feito quando: os dois casos não reproduzem · prova: e2e que caem sem a correção
 - [ ] **T06** Verificação: `verifier` (Sonnet) e `conformance` (Haiku); percurso no navegador; correções.
   · feito quando: sem achado que bloqueia · prova: relatórios
 

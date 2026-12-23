@@ -1,4 +1,5 @@
 import type { Page, Request } from '@playwright/test';
+import { TRANSLATION_MAX } from '../src/domain/texts';
 import { login } from './support/auth';
 import { countArchived, countTexts, resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
@@ -789,6 +790,28 @@ test.describe('1.11c: o código do editor', () => {
     await leaveThenSaveElsewhere(url, 'Notas do texto', 'nota antes de sair', 'nota da outra aba');
     await leaveThenSaveElsewhere(`${url}?passo=2`, 'Tradução da frase 1', 'um antes de sair', 'um da outra aba');
     await other.close();
+  });
+
+  test('na carga direta do passo 2, os campos das frases são achados: Enter, "Próxima sem tradução" e erro', async ({
+    page,
+  }) => {
+    const id = await createText(page, 'Passo dois');
+    await field(page, 'Texto completo').fill('One. Two. Three.');
+    await page.getByRole('button', { name: 'Dividir em frases' }).click();
+    await save(page);
+    await page.goto(`/textos/${id}/editar?passo=2`);
+
+    await field(page, 'Tradução da frase 1').fill('um');
+    await page.keyboard.press('Enter');
+    await expect(field(page, 'Tradução da frase 2')).toBeFocused();
+
+    await page.getByRole('button', { name: 'Próxima sem tradução' }).click();
+    await expect(field(page, 'Tradução da frase 3')).toBeFocused();
+
+    await field(page, 'Tradução da frase 1').fill('a'.repeat(TRANSLATION_MAX + 1));
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page.getByRole('alert')).toContainText('A tradução passa de');
+    await expect(field(page, 'Tradução da frase 1')).toBeFocused();
   });
 
   test('sumido na carga direta: fica o erro do cadastro, sem laço de recarga', async ({ page, consoleGuard }) => {

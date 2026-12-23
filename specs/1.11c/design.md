@@ -22,7 +22,7 @@ maior número entre as rotas. Builds temporários, desfeitos.
 | **Escolhida: mover + editor + Markdown + agrupamento** | **213,7** | **242,6** | **249,7** | **257,3** | **247,7** | **262,4** | **25** |
 
 - Sem agrupamento os arquivos passam de 30; sem uma das outras três mudanças algum teto estoura. As quatro são necessárias.
-- Na escolhida, sem teto: arquivados 257,9; novo/editar 238,1 + editor tardio 32,7; dominar 259,7; desvendar 247,6;
+- Na escolhida, sem teto: arquivados 257,9; novo/editar 238,1 + editor tardio 62,1 (com as dependências); dominar 259,7; desvendar 247,6;
   ajustes 269,2. Margem menor: Hoje, 2,4 KB.
 - Um grupo único de código comum não cabe no login (254,5); `strictExecutionOrder` soma ~10 KB e estoura os tetos.
 - O Markdown (35,7 KB) só desce quando há nota; o Detalhe medido é o de um texto sem nota.
@@ -114,7 +114,7 @@ O CI já roda `gate:all`. Custo: menos de 0,3 s (o build de ~3 s já existe).
 ### 3.4 Animações (C-05)
 
 `src/styles.css`: `@import "tw-animate-css";` (as classes já estão em `shared/ui`) e
-`@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; } }`.
+`@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none; } }`, fora de `@layer`, o que já vence as utilitárias sem `!important`.
 A versão instalada (1.4.0) não trata movimento reduzido. As outras animações do app já param nesse modo; transições não
 mudam. É CSS puro, sem efeito na CSP. O Base UI espera a animação de saída (`getAnimations`) antes de desmontar; com
 `none` desmonta na hora, e no happy-dom também.

@@ -78,6 +78,10 @@ export const emptyVariant = (label = ''): VariantState => ({
   sentences: [],
 });
 
+// As chaves do que vem carregado saem dos dados, não de `newId()`: o servidor e o navegador montam cada um a sua lista, e
+// os `id` do DOM (os do servidor) precisam bater com as chaves do navegador. O que nasce depois usa `newId()`.
+const FIRST_KEY = 'primeira';
+
 export function valuesFromSource(source: EditorSource): EditorValues {
   if (source.kind === 'new') {
     return {
@@ -88,11 +92,13 @@ export function valuesFromSource(source: EditorSource): EditorValues {
       notes: '',
       tags: [],
       tagDraft: '',
-      variants: [emptyVariant()],
+      variants: [{ ...emptyVariant(), key: FIRST_KEY }],
       sentenceDraft: null,
     };
   }
   const { text } = source;
+  // A revisão entra na chave: carregar a versão de outra aba continua remontando as linhas.
+  const loadedKey = (id: string) => `${id}-r${text.revision}`;
   return {
     sentenceDraft: null,
     title: text.title,
@@ -103,14 +109,14 @@ export function valuesFromSource(source: EditorSource): EditorValues {
     tags: [...text.tags],
     tagDraft: '',
     variants: text.variants.map((variant) => ({
-      key: newId(),
+      key: loadedKey(variant.id),
       id: variant.id,
       label: variant.label,
       fullTranslation: variant.fullTranslation,
       audioFileId: variant.audioFileId,
       mode: variant.sentences.length > 0 ? 'list' : 'text',
       text: '',
-      sentences: variant.sentences.map((item) => ({ key: newId(), ...item })),
+      sentences: variant.sentences.map((item) => ({ key: loadedKey(item.id), ...item })),
     })),
   };
 }
