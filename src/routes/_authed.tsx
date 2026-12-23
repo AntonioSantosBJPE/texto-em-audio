@@ -10,7 +10,7 @@ import { recordStudyListen, recordStudySessionBeat } from '@/features/study/stud
 import { configurePlayer, getPlayer } from '@/shared/audio/player';
 import { AppShell } from '@/shared/components/app-shell/app-shell';
 import { NAV_ITEMS } from '@/shared/components/app-shell/nav-items';
-import { RouteError } from '@/shared/components/load-failure';
+import { AppError, RouteError } from '@/shared/components/load-failure';
 import { forgetUser, readConfirmedUser, rememberUser } from '@/shared/lib/confirmed-user';
 import { chunksLoaded, preloadScreens, watchRouteChunks } from '@/shared/lib/route-chunks';
 import { registerSessionCheck } from '@/shared/lib/session-check-request';
@@ -46,11 +46,18 @@ export const Route = createFileRoute('/_authed')({
     if (known !== null && (sameScreen || chunksLoaded(matches.map((match) => match.routeId)))) {
       // A troca de tela não espera: a conferência roda ao lado e leva ao login ou recarrega se for o caso.
       if (!sameScreen) void confirmSession();
-      return { user: known, sidebarCollapsed: readCollapsed() };
+      return { user: known, sidebarCollapsed: readCollapsed(), sessionFailed: false };
     }
     // Sem usuário confirmado, ou com um pedaço da tela de destino por carregar, a conferência vem antes: com a rede ou o
-    // servidor fora ela falha primeiro e a pessoa vê a falha do app, em vez de o roteador recarregar a página.
-    const user = await getSessionUser();
+    // servidor fora ela falha primeiro e a pessoa vê a falha, em vez de o roteador recarregar a página.
+    let user: Awaited<ReturnType<typeof getSessionUser>>;
+    try {
+      user = await getSessionUser();
+    } catch {
+      // Rede ou servidor (sem sessão não lança). Não se lança: com o `errorComponent` a casca desmontaria, e com ela a
+      // contagem da escuta e a sessão de estudo do que está tocando. O layout mostra a falha no lugar da tela.
+      return { user: known, sidebarCollapsed: readCollapsed(), sessionFailed: true };
+    }
     if (!user) {
       // Sessão vencida (a tela não recarrega): o áudio para, e o ponto guardado fica para a mesma conta voltar a ele.
       getPlayer()?.sessionExpired();
@@ -61,36 +68,29 @@ export const Route = createFileRoute('/_authed')({
     // Outra conta entrou em outra aba: a tela se refaz do zero, para nada da anterior ficar na memória.
     if (known !== null && known.id !== user.id) window.location.reload();
     rememberUser(user);
-    return { user, sidebarCollapsed: readCollapsed() };
+    return { user, sidebarCollapsed: readCollapsed(), sessionFailed: false };
   },
   component: AuthedLayout,
-  errorComponent: AuthedError,
+  errorComponent: AppError,
   // Sem isso, carregar o `errorComponent` adiantado tira o `Suspense` da rota e remonta a tela (`route-chunks.ts`).
   wrapInSuspense: true,
 });
 
 function AuthedLayout() {
-  const { user, sidebarCollapsed } = Route.useRouteContext();
-  return (
-    <SignedInShell user={user} sidebarCollapsed={sidebarCollapsed}>
-      <Outlet />
-    </SignedInShell>
-  );
-}
-
-// Falha ao conferir a sessão (rede ou servidor; sem sessão vai ao login): o erro fica dentro da casca. Sem usuário confirmado
-// nesta aba, só o menu, sem nada da conta. Com um, a casca segue ligada a ela, para o áudio que toca não perder escutas.
-function AuthedError() {
-  const user = readConfirmedUser();
-  const failure = (
+  const { user, sidebarCollapsed, sessionFailed } = Route.useRouteContext();
+  // A margem é para as telas de foco, onde a casca não dá nenhuma.
+  const screen = sessionFailed ? (
     <div className="mx-auto max-w-xl px-4 py-10">
       <RouteError />
     </div>
+  ) : (
+    <Outlet />
   );
-  if (user === null) return <AppShell initialCollapsed={readCollapsed()}>{failure}</AppShell>;
+  // Sem usuário confirmado nesta aba (a conferência falhou já na primeira carga): só o menu, sem nada da conta.
+  if (user === null) return <AppShell initialCollapsed={sidebarCollapsed}>{screen}</AppShell>;
   return (
-    <SignedInShell user={user} sidebarCollapsed={readCollapsed()}>
-      {failure}
+    <SignedInShell user={user} sidebarCollapsed={sidebarCollapsed}>
+      {screen}
     </SignedInShell>
   );
 }

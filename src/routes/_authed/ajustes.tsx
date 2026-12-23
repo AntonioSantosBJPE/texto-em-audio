@@ -26,5 +26,7 @@ async function signOut() {
 
 function AjustesPage() {
   const { user, theme } = Route.useRouteContext();
+  // Só é nulo com a sessão por conferir, e aí a casca mostra a falha no lugar desta tela.
+  if (user === null) return null;
   return <SettingsPage email={user.email} initialTheme={theme} onSignOut={signOut} />;
 }

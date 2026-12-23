@@ -34,3 +34,13 @@ export function RouteError() {
   const router = useRouter();
   return <LoadFailure heading="Não foi possível carregar a página" onRetry={() => void router.invalidate()} />;
 }
+
+// Erro da própria casca (a falha da sessão fica dentro dela, no `_authed`): aparece no lugar do app inteiro. Não importa a
+// casca: este pedaço vai no JavaScript de toda rota.
+export function AppError() {
+  return (
+    <main className="mx-auto max-w-xl px-4 py-10">
+      <RouteError />
+    </main>
+  );
+}
