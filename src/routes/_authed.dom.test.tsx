@@ -6,7 +6,7 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const getCookie = vi.fn<(name: string) => string | undefined>();
@@ -18,6 +18,7 @@ const USER = { id: 'u1', email: 'eu@exemplo.com', name: 'Eu' };
 const { Route: AuthedRoute } = await import('@/routes/_authed');
 const { configureSessionCheck, confirmSession } = await import('@/features/auth/session-check');
 const { forgetUser } = await import('@/shared/lib/confirmed-user');
+const { getListenQueue } = await import('@/shared/listen/listen');
 const { watchRouteChunks } = await import('@/shared/lib/route-chunks');
 
 const reload = vi.fn();
@@ -56,6 +57,12 @@ async function mount(url: string) {
         }),
         createRoute({ getParentRoute: () => authed, path: '/b', component: () => <p>Tela B</p> }),
         createRoute({ getParentRoute: () => authed, path: '/c', component: notLoaded() }),
+        createRoute({
+          getParentRoute: () => authed,
+          path: '/foco',
+          staticData: { focusMode: true },
+          component: () => <p>Foco</p>,
+        }),
       ]),
       createRoute({ getParentRoute: () => root, path: '/login', component: () => <p>Login</p> }),
     ]),
@@ -187,4 +194,48 @@ it('com o pedaço por carregar, a sessão vencida leva ao login com o destino', 
   await go('/c');
   expect(await screen.findByText('Login')).toBeTruthy();
   expect(router.state.location.search).toEqual({ redirect: '/c' });
+});
+
+const failure = () => screen.getByRole('alert').textContent;
+const menus = () => [...screen.queryAllByRole('navigation')].map((nav) => nav.getAttribute('aria-label'));
+const listen = () => getListenQueue()?.enqueue({ textId: crypto.randomUUID(), variantId: crypto.randomUUID() });
+const retry = () => act(async () => fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' })));
+
+it('a primeira carga com a sessão falhando mostra a falha dentro da casca, e "Tentar de novo" recupera', async () => {
+  getSessionUser.mockRejectedValue(new Error('banco fora'));
+  await mount('/a');
+  expect(failure()).toContain('Não foi possível carregar a página');
+  expect(menus()).toEqual(['Menu lateral', 'Barra inferior']);
+  expect(screen.getAllByRole('main')).toHaveLength(1);
+  expect(screen.queryByText('Tela A')).toBeNull();
+  // Ninguém confirmado: a fila de escutas não tem conta.
+  expect(listen()).toBeNull();
+
+  getSessionUser.mockResolvedValue(USER);
+  await retry();
+  expect(await screen.findByText('Tela A')).toBeTruthy();
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('a falha ao ir a uma tela por carregar fica na casca, que segue ligada à conta confirmada', async () => {
+  const { router, go } = await mount('/a');
+  await screen.findByText('Tela A');
+  getSessionUser.mockRejectedValue(new Error('rede caiu'));
+  await go('/c');
+  expect(failure()).toContain('Não foi possível carregar a página');
+  expect(menus()).toEqual(['Menu lateral', 'Barra inferior']);
+  expect(router.state.location.pathname).toBe('/c');
+  // O áudio pode seguir tocando ao lado da falha: a escuta não se perde.
+  expect(listen()).toEqual(expect.any(String));
+
+  getSessionUser.mockResolvedValue(USER);
+  await retry();
+  expect(await screen.findByText('Tela C')).toBeTruthy();
+});
+
+it('numa tela de foco, a falha da sessão segue sem menu', async () => {
+  getSessionUser.mockRejectedValue(new Error('banco fora'));
+  await mount('/foco');
+  expect(failure()).toContain('Não foi possível carregar a página');
+  expect(menus()).toEqual([]);
 });

@@ -34,12 +34,3 @@ export function RouteError() {
   const router = useRouter();
   return <LoadFailure heading="Não foi possível carregar a página" onRetry={() => void router.invalidate()} />;
 }
-
-// Sem rede, a primeira chamada a falhar é a da sessão: o erro aparece no lugar do app inteiro, sem menu nem margens.
-export function AppError() {
-  return (
-    <main className="mx-auto max-w-xl px-4 py-10">
-      <RouteError />
-    </main>
-  );
-}

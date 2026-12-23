@@ -78,6 +78,8 @@ for (const [name, cut] of [
       await cut(page, context);
       await page.getByRole('link', { name: /Sem rede/ }).click();
       await expect(page.getByRole('alert')).toContainText('Não foi possível carregar a página');
+      // A falha é da tela: o menu continua.
+      await expect(menuLink(page, 'Textos')).toBeVisible();
       expect(await isSamePage(page)).toBe(true);
     });
   });

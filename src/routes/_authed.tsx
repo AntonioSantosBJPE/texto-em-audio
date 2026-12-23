@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet, redirect, useLocation, useRouter } from '@tanstack/react-router';
 import { createIsomorphicFn } from '@tanstack/react-start';
 import { getCookie } from '@tanstack/react-start/server';
-import { useEffect } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { getSessionUser } from '@/features/auth/session.server';
 import { configureSessionCheck, confirmSession } from '@/features/auth/session-check';
 import { getPlayableAudios } from '@/features/player/player.server';
@@ -10,7 +10,7 @@ import { recordStudyListen, recordStudySessionBeat } from '@/features/study/stud
 import { configurePlayer, getPlayer } from '@/shared/audio/player';
 import { AppShell } from '@/shared/components/app-shell/app-shell';
 import { NAV_ITEMS } from '@/shared/components/app-shell/nav-items';
-import { AppError } from '@/shared/components/load-failure';
+import { RouteError } from '@/shared/components/load-failure';
 import { forgetUser, readConfirmedUser, rememberUser } from '@/shared/lib/confirmed-user';
 import { chunksLoaded, preloadScreens, watchRouteChunks } from '@/shared/lib/route-chunks';
 import { registerSessionCheck } from '@/shared/lib/session-check-request';
@@ -64,13 +64,45 @@ export const Route = createFileRoute('/_authed')({
     return { user, sidebarCollapsed: readCollapsed() };
   },
   component: AuthedLayout,
-  errorComponent: AppError,
+  errorComponent: AuthedError,
   // Sem isso, carregar o `errorComponent` adiantado tira o `Suspense` da rota e remonta a tela (`route-chunks.ts`).
   wrapInSuspense: true,
 });
 
 function AuthedLayout() {
   const { user, sidebarCollapsed } = Route.useRouteContext();
+  return (
+    <SignedInShell user={user} sidebarCollapsed={sidebarCollapsed}>
+      <Outlet />
+    </SignedInShell>
+  );
+}
+
+// Falha ao conferir a sessão (rede ou servidor; sem sessão vai ao login): o erro fica dentro da casca. Sem usuário confirmado
+// nesta aba, só o menu, sem nada da conta. Com um, a casca segue ligada a ela, para o áudio que toca não perder escutas.
+function AuthedError() {
+  const user = readConfirmedUser();
+  const failure = (
+    <div className="mx-auto max-w-xl px-4 py-10">
+      <RouteError />
+    </div>
+  );
+  if (user === null) return <AppShell initialCollapsed={readCollapsed()}>{failure}</AppShell>;
+  return (
+    <SignedInShell user={user} sidebarCollapsed={readCollapsed()}>
+      {failure}
+    </SignedInShell>
+  );
+}
+
+type ShellProps = {
+  user: NonNullable<ReturnType<typeof readConfirmedUser>>;
+  sidebarCollapsed: boolean;
+  children: ReactNode;
+};
+
+// A casca com a conta: player, filas do aparelho e conferência da sessão.
+function SignedInShell({ user, sidebarCollapsed, children }: ShellProps) {
   const router = useRouter();
   // No ócio, para a troca pelo menu não precisar esperar a conferência da sessão.
   useEffect(() => {
@@ -125,7 +157,7 @@ function AuthedLayout() {
   }, [user]);
   return (
     <AppShell initialCollapsed={sidebarCollapsed}>
-      <Outlet />
+      {children}
       <PlaylistTracking interactive={onListenScreen} />
     </AppShell>
   );
