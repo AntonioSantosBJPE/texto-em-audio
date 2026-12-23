@@ -1,11 +1,10 @@
-import { Link, useRouter } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { formatClock } from '@/domain/repeat';
 import { formatInterval, REVIEW_RATINGS } from '@/domain/review-schedule';
 import { ScreenAudio } from '@/shared/audio/screen-audio';
 import { FocusFrame } from '@/shared/components/focus/focus-frame';
-import { LoadFailure } from '@/shared/components/load-failure';
 import { ProgressBar } from '@/shared/components/progress-bar';
 import { RetryNotice } from '@/shared/components/retry-notice';
 import { useFocusKeys } from '@/shared/lib/use-focus-keys';
@@ -13,6 +12,7 @@ import { cn } from '@/shared/lib/utils';
 import { useReviewQueueState } from '@/shared/review/review-queue';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { Kbd } from '@/shared/ui/kbd';
+import { CardsError } from './cards-states';
 import { ReviewCard } from './review-card';
 import { RATING_LABEL, ReviewEnd } from './review-end';
 import { useReviewDeck } from './use-review-deck';
@@ -133,13 +133,10 @@ export function ReviewPage() {
 }
 
 export function ReviewError() {
-  const router = useRouter();
   return (
     <FocusFrame>
       <LeaveLink />
-      <LoadFailure heading="Não foi possível carregar os cards." onRetry={() => void router.invalidate()}>
-        <h1 className="t-page">Cards</h1>
-      </LoadFailure>
+      <CardsError />
     </FocusFrame>
   );
 }

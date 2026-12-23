@@ -1,26 +1,19 @@
 import { Link } from '@tanstack/react-router';
-import { useRef } from 'react';
 import { NEW_CARDS_PER_DAY, REVIEWS_PER_DAY } from '@/domain/review-queue';
 import { LoadFailure } from '@/shared/components/load-failure';
-import { useCssVar } from '@/shared/lib/use-css-var';
 import { cn } from '@/shared/lib/utils';
 import { buttonVariants } from '@/shared/ui/button';
 import { cardsLabel, nextReviewWhen } from './next-review';
+import { Share } from './share';
 import { useReviewDeck } from './use-review-deck';
 import { WaitingNotice } from './waiting-notice';
 
 const PANEL = 'rounded-[14px] border border-border bg-card p-4 shadow-card desk:p-5';
-const HEADING = 'm-0 font-mono text-[11.5px] font-medium tracking-[0.05em] text-muted-foreground uppercase';
+const HEADING = 'm-0 font-sans text-[15px] font-semibold';
 const SENTENCE = 'm-0 mb-2 font-read text-2xl leading-[1.35]';
 const WIDE = 'mt-3 min-h-11 w-full';
 const NEW_DOT = 'bg-[var(--phase-desvendar)]';
 const REVIEW_DOT = 'bg-muted-foreground/55';
-
-function Share({ count, className }: { count: number; className: string }) {
-  const ref = useRef<HTMLElement>(null);
-  useCssVar(ref, '--share', String(count));
-  return <i ref={ref} className={cn('h-full grow-(--share) basis-0', className)} />;
-}
 
 function Today({ newCount, reviewCount }: { newCount: number; reviewCount: number }) {
   const total = newCount + reviewCount;

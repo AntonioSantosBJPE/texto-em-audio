@@ -1,12 +1,12 @@
 import { Link } from '@tanstack/react-router';
-import { useRef } from 'react';
+import { Clock } from 'lucide-react';
 import { formatClock } from '@/domain/repeat';
 import type { NextReview } from '@/domain/review-queue';
 import { REVIEW_RATINGS, type ReviewRating } from '@/domain/review-schedule';
-import { useCssVar } from '@/shared/lib/use-css-var';
 import { cn } from '@/shared/lib/utils';
 import { buttonVariants } from '@/shared/ui/button';
 import { cardsLabel, nextReviewWhen } from './next-review';
+import { Share } from './share';
 import type { Answer } from './use-review-session';
 
 export const RATING_LABEL: Record<ReviewRating, string> = { 1: 'De novo', 2: 'Difícil', 3: 'Bom', 4: 'Fácil' };
@@ -16,12 +16,6 @@ const RATING_COLOR: Record<ReviewRating, string> = {
   3: 'bg-foreground/55',
   4: 'bg-[var(--phase-dominar)]',
 };
-
-function Share({ count, className }: { count: number; className: string }) {
-  const ref = useRef<HTMLElement>(null);
-  useCssVar(ref, '--share', String(count));
-  return <i ref={ref} className={cn('h-full grow-(--share) basis-0', className)} />;
-}
 
 export function ReviewEnd({
   answers,
@@ -69,11 +63,14 @@ export function ReviewEnd({
           ))}
         </p>
         {next && (
-          <p className="m-0 mt-4 text-[13px] text-muted-foreground">
-            Próxima revisão:{' '}
-            <b>
-              {nextReviewWhen(next)} · {cardsLabel(next.count)}
-            </b>
+          <p className="m-0 mt-4 flex items-center gap-2 border-t border-border pt-3 text-[13.5px] text-muted-foreground">
+            <Clock aria-hidden="true" className="size-4 shrink-0" />
+            <span>
+              Próxima revisão:{' '}
+              <b className="text-foreground">
+                {nextReviewWhen(next)} · {cardsLabel(next.count)}
+              </b>
+            </span>
           </p>
         )}
       </div>

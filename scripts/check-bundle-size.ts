@@ -10,13 +10,18 @@ import { parseSync } from 'oxc-parser';
 export const CEILINGS_KB: Record<string, number> = {
   '/login': 220,
   '/_authed/': 245,
+  '/_authed/cards/': 246,
+  '/_authed/cards/revisar': 263,
   '/_authed/ouvir': 255,
   '/_authed/textos/': 275,
   '/_authed/textos/$textId/': 260,
   '/_authed/textos/$textId/praticar': 280,
 };
 export const MAX_FILES = 30;
+// O agendamento da revisão (`ts-fsrs`) não pode ir para a primeira visita de nenhuma tela fora de `/cards` (spec 2.1b).
+export const ONLY_IN: Marker = { text: 'FSRS-6', routePrefix: '/_authed/cards/' };
 
+export type Marker = { text: string; routePrefix: string };
 export type Route = { preloads?: readonly string[]; children?: readonly string[] | undefined };
 export type Chunk = { code: string; imports: readonly string[] };
 export type Row = { route: string; kb: number; files: number; ceilingKb: number | undefined };
@@ -25,6 +30,7 @@ export type Input = {
   chunks: ReadonlyMap<string, Chunk>;
   ceilingsKb: Record<string, number>;
   maxFiles: number;
+  onlyIn?: Marker;
 };
 
 // Só o que o navegador baixa junto: `import` e `export … from`. O `import()` é o código tardio, que não conta.
@@ -84,11 +90,15 @@ function findCycle(chunks: Input['chunks']): string[] | undefined {
   return undefined;
 }
 
-export function measureBundle({ routes, chunks, ceilingsKb, maxFiles }: Input): { rows: Row[]; failures: string[] } {
+export function measureBundle({ routes, chunks, ceilingsKb, maxFiles, onlyIn }: Input): {
+  rows: Row[];
+  failures: string[];
+} {
   const parents = new Map<string, string>();
   for (const [id, route] of Object.entries(routes)) for (const child of route.children ?? []) parents.set(child, id);
 
   const rows: Row[] = [];
+  const failures: string[] = [];
   for (const [id, route] of Object.entries(routes)) {
     // Rota com filhas é casca: ela entra na conta de cada filha.
     if ((route.children?.length ?? 0) > 0) continue;
@@ -99,10 +109,13 @@ export function measureBundle({ routes, chunks, ceilingsKb, maxFiles }: Input): 
     }
     preloads.push(...(routes.__root__?.preloads ?? []));
     const files = closure(chunks, preloads);
+    if (onlyIn && !id.startsWith(onlyIn.routePrefix)) {
+      const leaked = [...files].some((name) => chunkOf(chunks, name).code.includes(onlyIn.text));
+      if (leaked) failures.push(`${id}: leva "${onlyIn.text}", que só as telas de ${onlyIn.routePrefix} podem levar`);
+    }
     rows.push({ route: id, kb: gzipBytes(chunks, files) / 1000, files: files.size, ceilingKb: ceilingsKb[id] });
   }
 
-  const failures: string[] = [];
   for (const route of Object.keys(ceilingsKb)) {
     if (!rows.some((row) => row.route === route)) failures.push(`${route}: rota com teto não está no build`);
   }
@@ -153,7 +166,13 @@ function lateEditorLine(chunks: Input['chunks'], routes: Record<string, Route>):
 if (import.meta.main) {
   const chunks = readChunks('dist/client');
   const routes = await readRoutes('dist/server');
-  const { rows, failures } = measureBundle({ routes, chunks, ceilingsKb: CEILINGS_KB, maxFiles: MAX_FILES });
+  const { rows, failures } = measureBundle({
+    routes,
+    chunks,
+    ceilingsKb: CEILINGS_KB,
+    maxFiles: MAX_FILES,
+    onlyIn: ONLY_IN,
+  });
   for (const row of rows) {
     const ceiling = row.ceilingKb === undefined ? '-' : String(row.ceilingKb);
     process.stdout.write(

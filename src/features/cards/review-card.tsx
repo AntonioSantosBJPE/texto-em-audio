@@ -1,4 +1,4 @@
-import { Play, Volume2 } from 'lucide-react';
+import { Eye, Headphones, Play, Volume2 } from 'lucide-react';
 import { useEffect } from 'react';
 import type { DeckCard } from '@/domain/review-queue';
 import { useClip } from '@/shared/audio/use-clip';
@@ -53,9 +53,20 @@ export function ReviewCard({ card, turn, revealed }: { card: DeckCard; turn: num
   );
   return (
     <div className="rounded-[14px] border border-border bg-card p-4 shadow-card desk:p-6">
-      <p className="m-0 mb-3 flex items-center gap-2 font-mono text-[11.5px] tracking-[0.05em] text-muted-foreground uppercase">
-        {listening ? 'Escuta' : 'Leitura'}
-        {card.reps === 0 && <span className="rounded-full border border-border px-2 py-0.5">NOVO</span>}
+      <p className="m-0 mb-3 flex items-center justify-between gap-2 font-mono text-[11.5px] tracking-[0.05em] text-muted-foreground uppercase">
+        <span className="flex items-center gap-1.5 font-semibold">
+          {listening ? (
+            <Headphones aria-hidden="true" className="size-4" />
+          ) : (
+            <Eye aria-hidden="true" className="size-4" />
+          )}
+          {listening ? 'Escuta' : 'Leitura'}
+        </span>
+        {card.reps === 0 && (
+          <span className="rounded-[5px] bg-[color-mix(in_oklab,var(--phase-desvendar)_13%,transparent)] px-[7px] py-[3px] text-[10.5px] font-semibold text-[var(--phase-desvendar)]">
+            NOVO
+          </span>
+        )}
       </p>
       {listening ? (
         <div className="grid justify-items-center gap-3 py-3">

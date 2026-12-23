@@ -52,6 +52,15 @@ describe('teto do JavaScript por rota', () => {
     ]);
   });
 
+  it('reprova o marcador no fecho de uma tela que não pode levá-lo, e aceita nas que podem', () => {
+    const chunks = withChunk('/assets/dep.js', chunk('"FSRS-6"'));
+    const onlyIn = { text: 'FSRS-6', routePrefix: '/_authed/cards/' };
+    expect(measure({ chunks, onlyIn }).failures).toEqual([
+      expect.stringMatching(/^\/_authed\/textos\/: leva "FSRS-6"/),
+    ]);
+    expect(measure({ chunks, onlyIn: { ...onlyIn, routePrefix: '/_authed/textos/' } }).failures).toEqual([]);
+  });
+
   it('reprova rota com teto que sumiu do build', () => {
     expect(measure({ ceilingsKb: { '/outra': 10 } }).failures).toEqual(['/outra: rota com teto não está no build']);
   });
