@@ -190,6 +190,8 @@ Cada tipo de estado tem um lugar só.
 
 - Ligado no geral (Hoje, Textos, Ajustes).
 - Telas com áudio também usam SSR: o motor é inerte no servidor.
+- Exceção: Cards e a sessão de revisão carregam no navegador (`ssr: false`), com esqueleto na abertura direta. As respostas
+  dadas sem rede ficam só no aparelho; o servidor não as conhece e mostraria uma contagem errada.
 
 ### Player
 
