@@ -13,10 +13,12 @@ Verificação: completa, porque grava o progresso do usuário e tem fila e corri
   · feito quando: nada se perde sem rede · prova: C-05, C-07
 - [x] **T04** Tela Cards, item no menu e diálogo "Tirar dos cards?" no Desvendar.
   · feito quando: estados do protótipo prontos · prova: C-01, C-10
-- [ ] **T05** Sessão em modo foco, áudio, teclado e fim.
+- [x] **T05** Sessão em modo foco, áudio, teclado e fim.
   · feito quando: percurso completo no navegador · prova: C-03, C-06, C-10
-- [ ] **T06** E2E e capturas.
+- [x] **T06** E2E e capturas.
   · feito quando: verdes e comparadas com o protótipo · prova: C-05, C-06, C-10
+
+Desvios aceitos na T05: `useState` em vez de `useReducer` na sessão; testes com nomes e lugares diferentes dos do design §5.
 
 ## Despachos
 
