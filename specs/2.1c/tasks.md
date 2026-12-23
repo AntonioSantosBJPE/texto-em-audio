@@ -38,3 +38,5 @@ Verificação: completa ao fim de cada fase, porque mexe em dados, na fila do ap
 - Complemento do protótipo, D17 a D22 e registros na arquitetura aprovados pelo dono, 14:50.
 - Banco de teste próprio desta pasta: `app_test_21c`.
 - 2.1d na `main` (`da70af3`) e juntada aqui antes do L2.
+- L2-base (migração e gravação) `2731928`, 14:54. L2b (servidor da fila, T01) `8be0876`, 15:02. T02 (Ajustes, em pasta própria) `55b60a9`, 15:03. L3 (tela Cards, T03) `1dbd31b`, 15:13.
+- Verificação da Fase 1: **completa** (dados do usuário, fila do aparelho, limite do dia), 23/12, 15:14.

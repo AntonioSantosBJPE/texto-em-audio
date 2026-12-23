@@ -24,6 +24,13 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 
 ## Lições
 
+### 2026-12-23 · 2.1c · Peça compartilhada que muda de pedaço derruba o app inteiro
+
+- **Aconteceu:** com o quinto uso, `shared/ui/dialog` passou sozinho para o pedaço `common` e formou um ciclo com `popups`; o
+  app não abria em nenhuma tela. Biome, tipos, unidade, DOM e build ficaram verdes; só o e2e mostrou.
+- **Mudar:** quem usa numa tela nova uma peça de `shared/ui` que está num pedaço nomeado do `vite.config.ts` roda ao menos um e2e
+  sobre o build antes do commit.
+
 ### 2026-12-23 · 2.1d · Pedaços pequenos demais pesavam na primeira carga
 
 - **Aconteceu:** `/_authed/` estava a 0,1 KB do teto. O peso não era código novo: o pedaço comum levava o diálogo e a
