@@ -1,0 +1,70 @@
+import { randomUUID } from 'node:crypto';
+import { eq } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { migrate } from 'drizzle-orm/node-postgres/migrator';
+import { Pool } from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { newId } from '@/shared/lib/id';
+import type { Db } from '../db/client';
+import * as schema from '../db/schema';
+import { card, user } from '../db/schema';
+import { saveText } from '../texts/texts';
+import { draft } from '../texts/texts.fixtures';
+import { addAllCards, addCards } from './cards';
+
+// Conexões de verdade, em banco próprio desta suíte (como em texts.concurrency.db.test.ts).
+const DB_NAME = `app_test_cards_${randomUUID().replaceAll('-', '')}`;
+
+function withDatabase(url: string, database: string) {
+  const parsed = new URL(url);
+  parsed.pathname = `/${database}`;
+  return parsed.toString();
+}
+
+async function asAdmin(statement: string) {
+  const admin = new Pool({ connectionString: withDatabase(process.env.TEST_DATABASE_URL ?? '', 'postgres'), max: 1 });
+  try {
+    await admin.query(statement);
+  } finally {
+    await admin.end();
+  }
+}
+
+describe('cards (pedidos simultâneos)', () => {
+  let pool: Pool;
+  let db: Db;
+
+  beforeAll(async () => {
+    await asAdmin(`create database ${DB_NAME}`);
+    pool = new Pool({ connectionString: withDatabase(process.env.TEST_DATABASE_URL ?? '', DB_NAME), max: 10 });
+    db = drizzle(pool, { schema, casing: 'snake_case' });
+    await migrate(db, { migrationsFolder: 'src/server/db/migrations' });
+  });
+  afterAll(async () => {
+    await pool.end();
+    await asAdmin(`drop database if exists ${DB_NAME}`);
+  });
+
+  it('C-03: duas abas adicionando a mesma frase e todas ao mesmo tempo: ninguém falha e fica um card por tipo', async () => {
+    const rounds = Array.from({ length: 8 }, async () => {
+      const userId = newId();
+      await db.insert(user).values({ id: userId, name: 'corrida', email: `cards-${userId}@exemplo.com` });
+      const saved = await saveText(db, userId, draft());
+      if (saved.status !== 'saved') throw new Error('criação falhou');
+      const variant = saved.text.variants[0];
+      const sentenceId = variant?.sentences[0]?.id ?? '';
+      const results = await Promise.all([
+        addCards(db, userId, sentenceId),
+        addCards(db, userId, sentenceId),
+        addAllCards(db, userId, variant?.id ?? ''),
+      ]);
+      const rows = await db.select().from(card).where(eq(card.userId, userId));
+      return { results, rows };
+    });
+    for (const { results, rows } of await Promise.all(rounds)) {
+      expect(results.map((result) => result.status)).toEqual(['ok', 'ok', 'ok']);
+      expect(rows).toHaveLength(6);
+      expect(new Set(rows.map((row) => `${row.sentenceId}:${row.kind}`)).size).toBe(6);
+    }
+  });
+});

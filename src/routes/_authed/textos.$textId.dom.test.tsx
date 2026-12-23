@@ -33,6 +33,7 @@ function sentence(n: number, overrides: Partial<StudySentence> = {}): StudySente
     note: '',
     startMs: (n - 1) * 2000,
     endMs: n * 2000,
+    inCards: false,
     ...overrides,
   };
 }

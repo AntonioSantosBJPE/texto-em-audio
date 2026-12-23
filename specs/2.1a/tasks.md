@@ -5,7 +5,7 @@ Verificação: completa, porque mexe em dados e no salvamento do cadastro.
 
 - [x] **T00** Design técnico da 2.1a e do contrato de dados da 2.1b (`card`, `card_review`), sem código.
   · feito quando: o orquestrador revisou; decisão de arquitetura levada ao dono · prova: `design.md`
-- [ ] **T01** Tabela `card`, migração e server functions de adicionar, tirar e adicionar todas.
+- [x] **T01** Tabela `card`, migração e server functions de adicionar, tirar e adicionar todas.
   · feito quando: regras de dono e de repetição provadas no banco · prova: C-02, C-03, C-05
 - [ ] **T02** Efeito do salvamento do cadastro e do apagar texto sobre os cards.
   · feito quando: cada operação de D4 e D7 tem teste · prova: C-04, C-06

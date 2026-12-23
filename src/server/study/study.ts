@@ -7,6 +7,7 @@ import { PHASES } from '@/domain/texts';
 import { DEFAULT_TIMEZONE, isTimezone } from '@/domain/timezones';
 import {
   audioFile,
+  card,
   listen,
   phaseChange,
   sentence,
@@ -58,6 +59,22 @@ export async function readStudyText(db: Executor, userId: string, id: string): P
             ),
           )
           .orderBy(asc(sentence.position));
+  const cardRows =
+    sentenceRows.length === 0
+      ? []
+      : await db
+          .selectDistinctOn([card.sentenceId], { sentenceId: card.sentenceId })
+          .from(card)
+          .where(
+            and(
+              eq(card.userId, userId),
+              inArray(
+                card.sentenceId,
+                sentenceRows.map((item) => item.id),
+              ),
+            ),
+          );
+  const inCards = new Set(cardRows.map((item) => item.sentenceId));
   const tagRows = await db
     .select({ name: tag.name })
     .from(textTag)
@@ -122,6 +139,7 @@ export async function readStudyText(db: Executor, userId: string, id: string): P
             note: item.note,
             startMs: item.startMs,
             endMs: item.endMs,
+            inCards: inCards.has(item.id),
           }),
         ),
     };
