@@ -16,7 +16,8 @@ export const recordReview = createServerFn({ method: 'POST' })
   .validator(recordReviewInput)
   .handler(({ context, data }) => recordReviewRecord(db, context.userId, data));
 
-export const getFreeDeck = createServerFn({ method: 'GET' })
+// POST, embora só leia: com centenas de números, o GET leva a lista na URL e o servidor recusa (431).
+export const getFreeDeck = createServerFn({ method: 'POST' })
   .middleware([authed])
   .validator(freeDeckInput)
   .handler(({ context, data }) => readFreeDeck(db, context.userId, data.numbers));

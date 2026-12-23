@@ -79,3 +79,21 @@ for (const width of [390, 1280]) {
     });
   }
 }
+
+// 500 é o teto do escopo (D5). Os números vão na URL da tela, mas não podem ir na da server function: o cabeçalho estoura.
+test('estudo livre com 500 números carrega, também ao recarregar', async ({ page }) => {
+  await login(page);
+  await textWithCards(page);
+  await page.goto('/cards');
+  await panel(page).getByRole('checkbox', { name: /Livre/ }).check();
+  await panel(page).getByRole('link', { name: 'Estudar 3 cards' }).click();
+  await expect(position(page, 1, 3)).toBeVisible();
+  const own = Number(new URL(page.url()).searchParams.get('textos'));
+  // Os outros 499 são de seis dígitos, o pior que uma conta grande mandaria.
+  const numbers = [own, ...Array.from({ length: 499 }, (_, index) => 100_000 + index)];
+  await page.goto(`/cards/estudo-livre?textos=${numbers.join(',')}`);
+  await expect(position(page, 1, 3)).toBeVisible();
+  await page.reload();
+  await expect(position(page, 1, 3)).toBeVisible();
+  expect(new URL(page.url()).searchParams.get('textos')?.split(',')).toHaveLength(500);
+});
