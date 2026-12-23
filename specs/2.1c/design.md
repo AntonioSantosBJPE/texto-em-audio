@@ -142,3 +142,10 @@ fila livre, `again` se Errei (D4). `ReviewCard` recebe o selo (`NOVO`) como nó.
 
 ## Revisão do orquestrador
 
+
+Revisado em 23/12/2026, sem mudança de rumo. O que fica combinado além do texto acima:
+
+- Gate verde em todo commit: o L1 cria as funções novas ao lado de `applyPending` e das constantes; quem troca o uso (L2b, L3) apaga o antigo no mesmo lote.
+- `pool` sem corte é limite aceito, a rever com mais de 3 mil cards novos.
+- As decisões do §7 e os textos que faltam no protótipo foram levados ao dono. O L1 segue as recomendações 2, 4 e 5, que se trocam na função pura; L3, L6 e L7 esperam a resposta.
+- `arquitetura.md` (§2, configurações; §4, exceção de SSR do estudo livre) só muda com o ok do dono.

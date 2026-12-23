@@ -3,7 +3,7 @@
 Spec: [spec.md](spec.md) · Design: `design.md` (T00). Implementador: Sonnet, um commit por tarefa.
 Verificação: completa ao fim de cada fase, porque mexe em dados, na fila do aparelho e no progresso do usuário. Um PR por fase.
 
-- [ ] **T00** Design técnico das três fases, sem código: estudo livre no histórico, configurações, escopo na URL e números.
+- [x] **T00** Design técnico das três fases, sem código: estudo livre no histórico, configurações, escopo na URL e números.
   · feito quando: o orquestrador revisou; decisão de arquitetura levada ao dono · prova: `design.md`
 
 ## Fase 1: limites, tipos e escopo
@@ -33,3 +33,4 @@ Verificação: completa ao fim de cada fase, porque mexe em dados, na fila do ap
 
 - Spec, protótipo e plano aprovados pelo dono em 23/12/2026. T00 → Sonnet, 23/12, 14:39.
 - Pacote: o dono decidiu não trocar o `zod` pelo `zod/mini`; a folga é a da 2.1d.
+- T00 revisada, 23/12, 14:43, `5b9f734`. L1 (domínio, parte da T01) → Sonnet, na sequência.
