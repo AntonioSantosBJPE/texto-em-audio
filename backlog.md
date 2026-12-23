@@ -40,7 +40,8 @@ Estados: ⬜ a fazer · 🟡 em andamento · ✅ feito.
 | 1.11b | Correções antes do deploy: login, limites de entrada, quedas do banco e do storage, player, editor, fase da escuta e sessão na troca de tela | médio | 1.11 | ✅ |
 | 1.11c | Acabamento antes do deploy: menos JavaScript por tela, animações, foco do teclado, mini-player com título longo, limpeza | médio | 1.11b | ✅ |
 | 1.11d | Desempenho na entrega de features: medir onde o tempo vai (contexto, código, testes, espera, retrabalho, CI), propor processo, paralelismo, testes e meta de tempo por porte; o dono aprova antes de mudar o fluxo | médio | 1.11b | ✅ |
-| 1.12 | Deploy: Dockerfile, `/health`, logs com pino, GHCR, Garage e app no Coolify, webhook no merge para `main` | médio | 1.11c + 1.11d + domínio | ⬜ |
+| 1.11e | Esqueleto enquanto o editor de texto carrega; ajustes aprovados nas regras (mutação manual, `shared/ui`) | pequeno | 1.11c | ⬜ |
+| 1.12 | Deploy: Dockerfile, `/health`, logs com pino, GHCR, Garage e app no Coolify, webhook no merge para `main` | médio | 1.11c + 1.11d + 1.11e + domínio | ⬜ |
 
 ## Fase 2: revisão (detalhar quando o MVP estiver perto do fim)
 
