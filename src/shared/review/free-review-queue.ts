@@ -20,7 +20,7 @@ const itemSchema = z.strictObject({
   reviewedAt: z.iso.datetime({ offset: true }),
 });
 
-export type FreeReviewQueueDeps = Omit<
+type FreeReviewQueueDeps = Omit<
   DeviceQueueDeps<QueuedFreeReview>,
   'keyPrefix' | 'itemSchema' | 'send' | 'merge' | 'ageOf' | 'drop'
 > & {

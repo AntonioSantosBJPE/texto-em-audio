@@ -1,30 +1,24 @@
 import { Link } from '@tanstack/react-router';
 import { Info, Shuffle } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { DeckText } from '@/domain/review-queue';
 import { SCOPE_MAX_TEXTS, scopeParams } from '@/domain/review-scope';
-import { numberLabel } from '@/shared/lib/labels';
+import { numberLabel, pluralWord } from '@/shared/lib/labels';
 import { cn } from '@/shared/lib/utils';
 import { Button, buttonVariants } from '@/shared/ui/button';
+import { FirstFew } from './first-few';
 import { cardsLabel } from './next-review';
 import { PickList } from './pick-list';
 
-const SHOWN = 5;
 const LIST = 'estudo-livre';
 const WIDE = 'mt-3 min-h-11 w-full gap-1.5';
 
 // Escolha dos textos do estudo livre (spec 2.1c, D5): os que têm mais cards prontos primeiro, 5 à vista.
 export function FreePanel({ texts, className }: { texts: readonly DeckText[]; className: string }) {
   const [marked, setMarked] = useState<number[]>([]);
-  const [expanded, setExpanded] = useState(false);
   const ready = texts.filter((text) => text.free > 0).sort((a, b) => b.free - a.free || a.number - b.number);
   const chosen = ready.filter((text) => marked.includes(text.number)).slice(0, SCOPE_MAX_TEXTS);
   const total = chosen.reduce((sum, text) => sum + text.free, 0);
-  const firstHidden = ready[SHOWN]?.number;
-  // O botão some: o foco segue para o primeiro texto que apareceu.
-  useEffect(() => {
-    if (expanded) document.getElementById(`${LIST}-${firstHidden}`)?.focus();
-  }, [expanded, firstHidden]);
   return (
     <section className={className} aria-labelledby={`${LIST}-titulo`}>
       <div className="flex items-center justify-between gap-2">
@@ -45,32 +39,31 @@ export function FreePanel({ texts, className }: { texts: readonly DeckText[]; cl
           <p className="m-0 mt-1.5 hidden text-[13px] text-muted-foreground desk:block">
             Revise os cards de textos específicos a qualquer hora, mesmo os que não venceram.
           </p>
-          <PickList
-            legend="Textos do estudo livre"
-            type="checkbox"
-            name={LIST}
-            items={(expanded ? ready : ready.slice(0, SHOWN)).map((text) => ({
-              value: String(text.number),
-              label: `${numberLabel(text.number)} · ${text.title}`,
-              detail: (
-                <>
-                  {text.free}
-                  <span className="sr-only desk:not-sr-only"> {text.free === 1 ? 'card' : 'cards'}</span>
-                </>
-              ),
-              checked: marked.includes(text.number),
-            }))}
-            onChange={(value, checked) =>
-              setMarked((current) =>
-                checked ? [...current, Number(value)] : current.filter((n) => n !== Number(value)),
-              )
-            }
-          />
-          {!expanded && ready.length > SHOWN && (
-            <Button variant="ghost" className="mt-1.5 min-h-11 w-full" onClick={() => setExpanded(true)}>
-              Ver todos os {ready.length} textos
-            </Button>
-          )}
+          <FirstFew items={ready} idOf={(text) => `${LIST}-${text.number}`}>
+            {(visible) => (
+              <PickList
+                legend="Textos do estudo livre"
+                type="checkbox"
+                name={LIST}
+                items={visible.map((text) => ({
+                  value: String(text.number),
+                  label: `${numberLabel(text.number)} · ${text.title}`,
+                  detail: (
+                    <>
+                      {text.free}
+                      <span className="sr-only desk:not-sr-only"> {pluralWord(text.free, 'card', 'cards')}</span>
+                    </>
+                  ),
+                  checked: marked.includes(text.number),
+                }))}
+                onChange={(value, checked) =>
+                  setMarked((current) =>
+                    checked ? [...current, Number(value)] : current.filter((n) => n !== Number(value)),
+                  )
+                }
+              />
+            )}
+          </FirstFew>
           <p className="m-0 mt-3 flex items-start gap-2 rounded-lg bg-muted px-3 py-2.5 text-[13px] leading-[1.45] text-muted-foreground">
             <Info aria-hidden="true" className="mt-px size-4 shrink-0" />
             <span>

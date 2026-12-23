@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ChoiceRow } from '@/shared/components/choice-row';
 
-export type PickOption = { value: string; label: ReactNode; detail: ReactNode; checked: boolean };
+type PickOption = { value: string; label: ReactNode; detail: ReactNode; checked: boolean };
 
 // A lista de marcar dos cards (protótipo, `.pick`): um por linha, com o número à direita.
 export function PickList({

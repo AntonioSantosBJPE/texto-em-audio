@@ -1,26 +1,17 @@
 import { ChevronDown } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { DeckText } from '@/domain/review-queue';
 import type { ReviewScope } from '@/domain/review-scope';
 import { CHIP, CHIP_ON, FOREGROUND_COLOR } from '@/shared/components/filter-chip';
 import { cn } from '@/shared/lib/utils';
 import type { ScopeDialogKind } from './scope-dialog';
 import { type CountFor, tagOptions } from './scope-options';
+import { useLazyModule } from './use-lazy-module';
 
 const TAGS_SHOWN = 5;
 const MORE_ID = 'escopo-mais-tags';
 const TEXTS_ID = 'escopo-textos';
-
-// Os diálogos vêm à parte, já ao montar a tela: sem rede eles abrem do mesmo jeito.
-function useScopeDialog() {
-  const [loaded, setLoaded] = useState<typeof import('./scope-dialog') | null>(null);
-  const load = useCallback(() => {
-    // Falhou: o próximo toque tenta de novo.
-    void import('./scope-dialog').then(setLoaded).catch(() => undefined);
-  }, []);
-  useEffect(load, [load]);
-  return { Dialog: loaded?.ScopeDialog, load };
-}
+const importDialog = () => import('./scope-dialog');
 
 export function ScopeChips({
   texts,
@@ -35,7 +26,9 @@ export function ScopeChips({
 }) {
   const [open, setOpen] = useState<ScopeDialogKind | null>(null);
   const [opener, setOpener] = useState(TEXTS_ID);
-  const { Dialog, load } = useScopeDialog();
+  // Os diálogos vêm à parte, já ao montar a tela: sem rede eles abrem do mesmo jeito.
+  const { module: dialogs, load } = useLazyModule(importDialog);
+  const Dialog = dialogs?.ScopeDialog;
   const tags = tagOptions(texts, queueFor);
   const shown = tags.slice(0, TAGS_SHOWN).map((option) => option.tag);
   // A tag escolhida fora das primeiras toma o lugar de "Mais tags" e segue abrindo a lista.

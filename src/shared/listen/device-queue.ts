@@ -66,11 +66,30 @@ function parse<T>(raw: string | null, itemSchema: z.ZodType<T>): T[] {
   });
 }
 
+// O que o storage recusou (cheio ou bloqueado): o que esta aba mudou ou tirou, aplicado por cima do guardado a cada
+// leitura. Assim o item segue na memória até ser entregue, o entregue não volta e o que outra aba guardou não se perde.
+type Unsaved<T> = { changed: ReadonlyMap<string, T>; gone: ReadonlySet<string> };
+
+function overlay<T extends { id: string }>(stored: T[], unsaved: Unsaved<T> | undefined): T[] {
+  if (!unsaved) return stored;
+  const changed = new Map(unsaved.changed);
+  const kept = stored
+    .filter((item) => !unsaved.gone.has(item.id))
+    .map((item) => {
+      const newer = changed.get(item.id);
+      changed.delete(item.id);
+      return newer ?? item;
+    });
+  return [...kept, ...changed.values()];
+}
+
 export class DeviceQueue<T extends { id: string; textId: string | null }> {
   readonly #deps: DeviceQueueDeps<T>;
   #userId: string | null = null;
-  // Cópia do que está no storage (e a verdade quando o storage não existe).
+  // Cópia do que está no storage mais o que ele recusou (e a verdade quando o storage não existe).
   #items: T[] = [];
+  // Por chave: trocar de conta e voltar não perde o que só estava na memória.
+  readonly #unsaved = new Map<string, Unsaved<T>>();
   #state: DeviceQueueState = EMPTY_DEVICE_QUEUE_STATE;
   #inFlight: Promise<void> | null = null;
   #drainingFor: string | null = null;
@@ -138,6 +157,11 @@ export class DeviceQueue<T extends { id: string; textId: string | null }> {
   async #drain(userId: string): Promise<void> {
     const skipped = new Set<string>();
     try {
+      // Voltou a caber: o que estava só na memória passa ao storage.
+      if (this.#unsaved.has(this.#key())) {
+        this.#items = this.#read();
+        this.#write();
+      }
       for (;;) {
         if (this.#userId !== userId) return;
         this.#items = this.#read();
@@ -260,7 +284,8 @@ export class DeviceQueue<T extends { id: string; textId: string | null }> {
     const { storage } = this.#deps;
     if (!storage || this.#userId === null) return this.#items;
     try {
-      return parse(storage.getItem(this.#key()), this.#deps.itemSchema);
+      const key = this.#key();
+      return overlay(parse(storage.getItem(key), this.#deps.itemSchema), this.#unsaved.get(key));
     } catch {
       return this.#items;
     }
@@ -269,11 +294,31 @@ export class DeviceQueue<T extends { id: string; textId: string | null }> {
   #write(): void {
     const { storage } = this.#deps;
     if (!storage || this.#userId === null) return;
+    const key = this.#key();
+    const raw = JSON.stringify(this.#items);
     try {
-      storage.setItem(this.#key(), JSON.stringify(this.#items));
+      storage.setItem(key, raw);
+      this.#unsaved.delete(key);
     } catch {
-      // Cheio ou bloqueado: a fila segue na memória desta aba.
+      this.#keep(storage, key, raw);
     }
+  }
+
+  // Compara o que se queria guardar com o que ficou guardado, os dois lidos do mesmo jeito.
+  #keep(storage: StorageLike, key: string, raw: string): void {
+    let stored: T[] = [];
+    try {
+      stored = parse(storage.getItem(key), this.#deps.itemSchema);
+    } catch {
+      // Sem leitura, tudo fica na memória.
+    }
+    const wanted = parse(raw, this.#deps.itemSchema);
+    const before = new Map(stored.map((item) => [item.id, JSON.stringify(item)]));
+    const ids = new Set(wanted.map((item) => item.id));
+    this.#unsaved.set(key, {
+      changed: new Map(wanted.filter((item) => before.get(item.id) !== JSON.stringify(item)).map((i) => [i.id, i])),
+      gone: new Set(stored.filter((item) => !ids.has(item.id)).map((item) => item.id)),
+    });
   }
 
   // Só troca o objeto quando algo mudou: o React compara por referência.

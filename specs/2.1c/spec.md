@@ -65,3 +65,15 @@ Em [design.md](design.md), escrito na T00 e revisado antes da T01.
 - **C-08** Uma conta não vê tag, texto, card nem número de outra. Prova: banco.
 - **C-09** Teclado (espaço, 1 e 2, P), foco, axe, 1280 e 390 px, claro e escuro, rede fora. Prova: e2e, percurso e capturas.
 - **C-10** Tetos do pacote sem aumento. Prova: `check-bundle-size`.
+
+## Limites aceitos
+
+- **Estudo livre e escopo:** sair do estudo livre volta Cards a "Todos"; os textos marcados não ficam guardados.
+- **Ajuste por gravar:** a primeira troca de tela espera o envio por até 3 s, uma vez por mudança. Sem a espera, a tela
+  seguinte lia o limite antigo.
+- **Armazenamento do navegador cheio:** a resposta fica na memória da aba e é entregue; fechar ou recarregar a aba, ou
+  sair da conta, antes do envio perde, sem aviso. Avisar pede texto e lugar na tela, decisão do dono.
+- **Conta trocada em outra aba:** a aba antiga para de enviar até ser recarregada, mesmo que a primeira conta volte.
+- **Estudo livre:** até 500 textos por vez.
+- **Barra "hoje":** conta Escuta e Leitura vencidas da mesma frase, mas só uma entra no dia; pode passar do que dá para
+  revisar. O dono decidiu contar uma por frase; muda na 2.1e.

@@ -11,7 +11,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, type Settings } from '@/domain/settings';
-import { getFreeDeck, getReviewDeck } from '@/features/cards/cards.server';
+import { getCardStats, getFreeDeck, getReviewDeck } from '@/features/cards/cards.server';
 import { deckCard, reviewDeck } from '@/features/cards/cards-test-utils';
 import { getSettings, updateSettings } from '@/features/settings/settings.server';
 import { getToday } from '@/features/today/today.server';
@@ -30,6 +30,7 @@ vi.mock('@/features/cards/cards.server', () => ({
   recordReview: vi.fn(),
   getFreeDeck: vi.fn(),
   recordFreeReview: vi.fn(),
+  getCardStats: vi.fn(),
 }));
 vi.mock('@/features/today/today.server', () => ({ getToday: vi.fn() }));
 
@@ -63,6 +64,16 @@ beforeEach(() => {
     .mockImplementation(async () =>
       reviewDeck(cards, { limits: { newPerDay: saved.newCardsPerDay, reviewsPerDay: 200, newOrder: 'mixed' } }),
     );
+  // Os números do servidor acompanham o limite gravado, para dar para ver de qual leitura vieram.
+  vi.mocked(getCardStats)
+    .mockReset()
+    .mockImplementation(async () => ({
+      status: 'ok',
+      total: 100 + saved.newCardsPerDay,
+      mature: 0,
+      retention: null,
+      nextDays: [0, 0, 0, 0, 0, 0],
+    }));
   vi.mocked(getToday).mockReset().mockRejectedValue(new Error('só interessa a ordem'));
 });
 afterEach(cleanup);
@@ -164,3 +175,28 @@ it('2.1c C-04: o estudo livre logo após desligar a Escuta grava antes de ler os
   await going;
   expect(await screen.findByRole('heading', { name: /card 1 de 2$/ })).toBeDefined();
 });
+
+const total = async (value: number) =>
+  expect((await screen.findByText(String(value), {}, { timeout: 2_000 })).closest('li')?.textContent).toBe(
+    `${value} cards`,
+  );
+
+it('2.1c C-07: os números também são lidos depois de a mudança gravar', async () => {
+  const commit = holdSave();
+  const router = await changeLimitInSettings();
+  const going = router.navigate({ to: '/cards' });
+  await waitFor(() => expect(updateSettings).toHaveBeenCalled());
+  expect(getCardStats).not.toHaveBeenCalled();
+  commit();
+  await going;
+  await total(105);
+});
+
+it('2.1c C-07: gravação atrasada relê os números', async () => {
+  const commit = holdSave();
+  const router = await changeLimitInSettings();
+  await router.navigate({ to: '/cards' });
+  await total(110);
+  commit();
+  await total(105);
+}, 15_000);

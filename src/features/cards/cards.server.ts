@@ -1,5 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
 import { authed } from '@/server/auth/middleware';
+import { readCardStats } from '@/server/cards/card-stats';
 import { readFreeDeck, recordFreeReview as recordFreeReviewRecord } from '@/server/cards/free-review';
 import { readReviewDeck, recordReview as recordReviewRecord } from '@/server/cards/review';
 import { db } from '@/server/db/client';
@@ -15,7 +16,8 @@ export const recordReview = createServerFn({ method: 'POST' })
   .validator(recordReviewInput)
   .handler(({ context, data }) => recordReviewRecord(db, context.userId, data));
 
-export const getFreeDeck = createServerFn({ method: 'GET' })
+// POST, embora só leia: com centenas de números, o GET leva a lista na URL e o servidor recusa (431).
+export const getFreeDeck = createServerFn({ method: 'POST' })
   .middleware([authed])
   .validator(freeDeckInput)
   .handler(({ context, data }) => readFreeDeck(db, context.userId, data.numbers));
@@ -24,3 +26,7 @@ export const recordFreeReview = createServerFn({ method: 'POST' })
   .middleware([authed])
   .validator(recordFreeReviewInput)
   .handler(({ context, data }) => recordFreeReviewRecord(db, context.userId, data));
+
+export const getCardStats = createServerFn({ method: 'GET' })
+  .middleware([authed])
+  .handler(({ context }) => readCardStats(db, context.userId));

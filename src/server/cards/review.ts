@@ -12,6 +12,7 @@ import {
   type ReviewFact,
 } from '@/domain/review-queue';
 import { type CardState, type FsrsState, scheduleReview } from '@/domain/review-schedule';
+import type { Settings } from '@/domain/settings';
 import type { Phase } from '@/domain/texts';
 import { dayWindow } from '@/domain/today';
 import { audioFile, card, cardReview, sentence, tag, textTable, textTag, textVariant } from '../db/schema';
@@ -34,6 +35,12 @@ function stateOf(row: typeof card.$inferSelect): CardState {
     lapses: row.lapses,
   };
 }
+
+// Tipo desligado em Ajustes fica fora da revisão, do estudo livre e dos números (spec 2.1c, D8).
+export const isKindEnabled = (
+  item: Pick<DeckCard, 'kind'>,
+  settings: Pick<Settings, 'listeningCards' | 'readingCards'>,
+) => (item.kind === 'listening' ? settings.listeningCards : settings.readingCards);
 
 export async function readCandidates(db: Executor, userId: string): Promise<DeckCard[]> {
   const rows = await db
@@ -121,7 +128,7 @@ export async function readReviewDeck(db: Executor, userId: string, now: Date = n
     newOrder: settings.newCardOrder,
   };
   const all = await readCandidates(db, userId);
-  const enabled = all.filter((item) => (item.kind === 'listening' ? settings.listeningCards : settings.readingCards));
+  const enabled = all.filter((item) => isKindEnabled(item, settings));
   const rows = await db
     .select({
       id: cardReview.id,

@@ -2,7 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 import type { PendingFact } from '@/domain/review-queue';
 import { cardEntityKeys } from '@/shared/lib/card-keys';
 import { getReviewQueue } from '@/shared/review/review-queue';
-import { getFreeDeck, getReviewDeck } from './cards.server';
+import { getCardStats, getFreeDeck, getReviewDeck } from './cards.server';
 
 export const reviewDeckQueryOptions = () =>
   queryOptions({
@@ -30,4 +30,15 @@ export const freeDeckQueryOptions = (numbers: readonly number[]) =>
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: 0,
     refetchOnWindowFocus: false,
+  });
+
+// Os números são relidos a cada entrada, como o baralho; a tela não espera por eles.
+export const cardStatsQueryOptions = () =>
+  queryOptions({
+    queryKey: cardEntityKeys.stats,
+    queryFn: () => getCardStats(),
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: 'always',
   });

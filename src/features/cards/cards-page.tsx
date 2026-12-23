@@ -1,7 +1,8 @@
 import { Link } from '@tanstack/react-router';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type { DeckCard, ReviewDeck, ScopedQueue } from '@/domain/review-queue';
 import { type ReviewScope, scopeParams } from '@/domain/review-scope';
+import { useFocusRescue } from '@/shared/audio/use-focus-rescue';
 import { LoadFailure } from '@/shared/components/load-failure';
 import { plural } from '@/shared/lib/labels';
 import { preloadScreens } from '@/shared/lib/route-chunks';
@@ -9,8 +10,10 @@ import { cn } from '@/shared/lib/utils';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { FreePanel } from './free-panel';
 import { cardsLabel, nextReviewWhen } from './next-review';
+import { NumbersError } from './numbers-error';
 import { ScopeChips } from './scope-chips';
 import { Share } from './share';
+import { useLazyModule } from './use-lazy-module';
 import { useReviewDeck } from './use-review-deck';
 import { useScope } from './use-scope';
 import { WaitingNotice } from './waiting-notice';
@@ -19,6 +22,8 @@ const PANEL = 'rounded-[14px] border border-border bg-card p-4 shadow-card desk:
 const HEADING = 'm-0 font-sans text-[15px] font-semibold';
 const SENTENCE = 'm-0 mb-2 font-read text-2xl leading-[1.35]';
 const WIDE = 'mt-3 min-h-11 w-full';
+const REVIEW_ID = 'revisao-de-hoje';
+const importNumbers = () => import('./numbers-panel');
 type QueueFor = (textIds: readonly string[] | null) => ScopedQueue<DeckCard>;
 const NEW_DOT = 'bg-[var(--phase-desvendar)]';
 const REVIEW_DOT = 'bg-muted-foreground/55';
@@ -127,12 +132,23 @@ function TodayPanel({ deck, queueFor, loaded }: { deck: ReviewDeck; queueFor: Qu
 }
 
 export function CardsPage() {
-  const { queueFor, deck, isRefetchError, refetch } = useReviewDeck();
+  const { queueFor, deck, pool, today, isRefetchError, refetch } = useReviewDeck();
+  const numbers = useLazyModule(importNumbers);
+  const Numbers = numbers.module?.NumbersPanel;
+  const hasCards = deck.totalCards > 0;
+  // O "Tentar de novo" do pedaço some quando ele chega: o foco que era dele vai para a área dos números.
+  const side = useRef<HTMLDivElement>(null);
+  useFocusRescue(
+    side,
+    Numbers ? 'loaded' : null,
+    () => side.current?.querySelector<HTMLElement>('section[aria-label="Números"]') ?? null,
+  );
   // A sessão não está no menu, então o app não a adianta: sem os pedaços dela (o da falha também), abri-la sem rede
   // mostraria a falha geral em vez da dos cards.
   useEffect(() => preloadScreens(['/cards/revisar', '/cards/estudo-livre']), []);
   return (
-    <div className="max-w-[520px]">
+    // Duas colunas só onde as duas cabem ao lado do menu; antes disso, os números vêm embaixo.
+    <div className={cn('max-w-[520px]', hasCards && 'lg:max-w-[920px]')}>
       <h1 className="t-page mb-4 desk:mb-[18px]">Cards</h1>
       <WaitingNotice />
       {isRefetchError && (
@@ -140,22 +156,35 @@ export function CardsPage() {
           <LoadFailure heading="Não foi possível carregar os cards." onRetry={() => void refetch()} />
         </div>
       )}
-      <section className={PANEL} aria-label="Revisão de hoje">
-        {deck.totalCards === 0 ? (
-          <>
-            <p className={SENTENCE}>Você ainda não tem cards.</p>
-            <p className="m-0 text-[13px] text-muted-foreground">
-              Abra um texto e adicione as frases que quer lembrar.
-            </p>
-            <Link to="/textos" className={cn(buttonVariants(), WIDE)}>
-              Ir para Textos
-            </Link>
-          </>
-        ) : (
-          <TodayPanel deck={deck} queueFor={queueFor} loaded={!isRefetchError} />
+      <div className={cn(hasCards && 'grid gap-3.5 lg:grid-cols-2 lg:items-start')}>
+        <div className="min-w-0">
+          <section id={REVIEW_ID} tabIndex={-1} className={PANEL} aria-label="Revisão de hoje">
+            {deck.totalCards === 0 ? (
+              <>
+                <p className={SENTENCE}>Você ainda não tem cards.</p>
+                <p className="m-0 text-[13px] text-muted-foreground">
+                  Abra um texto e adicione as frases que quer lembrar.
+                </p>
+                <Link to="/textos" className={cn(buttonVariants(), WIDE)}>
+                  Ir para Textos
+                </Link>
+              </>
+            ) : (
+              <TodayPanel deck={deck} queueFor={queueFor} loaded={!isRefetchError} />
+            )}
+          </section>
+          {deck.texts.length > 0 && <FreePanel texts={deck.texts} className={cn(PANEL, 'mt-3.5')} />}
+        </div>
+        {hasCards && (
+          <div ref={side} className="grid min-w-0 content-start gap-3.5">
+            {Numbers ? (
+              <Numbers pool={pool} today={today} texts={deck.texts} queueFor={queueFor} reviewId={REVIEW_ID} />
+            ) : (
+              numbers.failed && <NumbersError retrying={numbers.loading} onRetry={numbers.load} />
+            )}
+          </div>
         )}
-      </section>
-      {deck.texts.length > 0 && <FreePanel texts={deck.texts} className={cn(PANEL, 'mt-3.5')} />}
+      </div>
     </div>
   );
 }

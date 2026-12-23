@@ -24,6 +24,18 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 
 ## Lições
 
+### 2026-12-23 · 2.1c · Espera do e2e que casa com o texto de antes
+
+- **Aconteceu:** `toContainText('3 frases')` passava com "0 de 3 frases", antes de os cards existirem. O teste lia o banco
+  vazio e só falhou na quarta rodada do CI.
+- **Mudar:** a espera de preparo usa um texto que só existe depois da ação; provar atrasando o pedido com `page.route`.
+
+### 2026-12-23 · 2.1c · Dados de teste "perfeitos" escondem a regra
+
+- **Aconteceu:** a tela estava certa, mas tirar o filtro de card não pronto, ou trocar a contagem de hoje pela de todos,
+  não derrubava teste: todo card montado estava pronto e os dois valores eram iguais.
+- **Mudar:** cada filtro tem no teste um caso que ele exclui, e contagens diferentes têm valores diferentes.
+
 ### 2026-12-23 · 2.1c · Teste que simula a própria espera não prova a ordem
 
 - **Aconteceu:** o limite mudado em Ajustes não valia ao tocar logo em Cards. O teste simulava `waitForLeavingSaves` e provava só
