@@ -19,7 +19,8 @@ O porquê está em `arquitetura.md` §1 e §4.
   mesma entidade não cria chave própria. Chave de entidade lida por duas features mora em `shared/lib` (raiz da entidade e
   uma visão por formato, como `text-keys.ts`); as features importam dali.
 - Formulários: TanStack Form + Zod, o mesmo esquema do servidor (§4).
-- `shared/ui` é só shadcn gerado pelo CLI: não edite. Peças nossas ficam em `shared/components`.
+- `shared/ui` é só shadcn gerado pelo CLI. Ajuste só quando tokens, CSP, acessibilidade ou SSR pedem, com o motivo num comentário ou no
+  commit; antes, veja se resolve em `shared/components`, onde ficam as peças nossas.
 - Antes de criar componente, hook ou regra, procure se já existe. A segunda cópia vira peça compartilhada na mesma tarefa;
   nunca uma terceira cópia.
 - Cores e espaçamentos pelos tokens do tema, nunca valores soltos (`design/README.md`).
