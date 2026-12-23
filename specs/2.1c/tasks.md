@@ -1,0 +1,34 @@
+# 2.1c: tarefas
+
+Spec: [spec.md](spec.md) · Design: `design.md` (T00). Implementador: Sonnet, um commit por tarefa.
+Verificação: completa ao fim de cada fase, porque mexe em dados, na fila do aparelho e no progresso do usuário. Um PR por fase.
+
+- [ ] **T00** Design técnico das três fases, sem código: estudo livre no histórico, configurações, escopo na URL e números.
+  · feito quando: o orquestrador revisou; decisão de arquitetura levada ao dono · prova: `design.md`
+
+## Fase 1: limites, tipos e escopo
+
+- [ ] **T01** Migração das configurações e a fila do dia obedecendo a limites, ordem, tipos e escopo.
+  · feito quando: o que já foi respondido desconta e o agendamento de tipo desligado fica · prova: C-01, C-03, C-04, C-08
+- [ ] **T02** Seção Cards em Ajustes.
+  · feito quando: salva como os outros ajustes e trava o último tipo ligado · prova: C-03
+- [ ] **T03** Escopo na tela Cards: tags, "Escolher textos" e a nota do que fica para amanhã.
+  · feito quando: recarregar e voltar mantêm o escopo · prova: C-01, C-02, C-09
+
+## Fase 2: estudo livre
+
+- [ ] **T04** Gravar e reenviar respostas de estudo livre sem tocar no agendamento.
+  · feito quando: mutação que mexe na data derruba teste · prova: C-05, C-06, C-08
+- [ ] **T05** Cartão "Estudo livre", sessão com Errei e Acertei e o fim dela.
+  · feito quando: percurso por teclado e sem rede verde · prova: C-05, C-06, C-09
+
+## Fase 3: números
+
+- [ ] **T06** Total, maduros, acerto em 30 dias, próximos 7 dias e cards por texto.
+  · feito quando: números batem com os eventos no fuso do usuário · prova: C-07, C-08
+- [ ] **T07** E2E, capturas e fechamento.
+  · feito quando: verdes e comparadas com o protótipo · prova: C-09, C-10
+
+## Despachos
+
+- Spec, protótipo e plano levados ao dono em 23/12/2026.
