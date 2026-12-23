@@ -2,8 +2,8 @@ import { Check } from 'lucide-react';
 import { useEffect, useId, useRef } from 'react';
 import type { CardsSummary } from '@/domain/cards';
 import { RetryButton } from '@/shared/components/retry-button';
+import { RetryNotice } from '@/shared/components/retry-notice';
 import { Button } from '@/shared/ui/button';
-import { RetryNotice } from './retry-notice';
 
 function summaryText({ total, inCards, waiting }: CardsSummary): string {
   const sentences = total === 1 ? '1 frase' : `${total} frases`;

@@ -10,7 +10,9 @@ import {
   steppedRepeat,
 } from '@/domain/repeat';
 import { resolveVariantIndex, type StudyText, type StudyVariant, variantParam } from '@/domain/study';
+import { ScreenAudio } from '@/shared/audio/screen-audio';
 import { FocusFrame } from '@/shared/components/focus/focus-frame';
+import { PlayFailure } from '@/shared/components/play-failure';
 import { listenSplit, PHASE_INFO } from '@/shared/lib/phases';
 import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { useStableCallback } from '@/shared/lib/use-stable-callback';
@@ -28,9 +30,7 @@ import {
   ThisText,
 } from './dominate-parts';
 import { ListenTopBar, NoAudio, QueueNotice } from './listen-parts';
-import { PlayFailure } from './play-failure';
 import { studyTextQueryOptions } from './queries';
-import { ScreenAudio } from './screen-audio';
 import { useCanonicalSearch } from './use-canonical-search';
 import { useListenSession } from './use-listen-session';
 import { useRefreshStudyOnDelivery } from './use-refresh-study-on-delivery';

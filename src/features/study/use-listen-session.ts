@@ -3,10 +3,10 @@ import { addPlayedSpan, EMPTY_PASS, type ListenPass, passCounts } from '@/domain
 import { type PlaybackRate, steppedRate } from '@/domain/practice';
 import type { StudyVariant } from '@/domain/study';
 import { getPlayer } from '@/shared/audio/player';
+import { BUSY_AFTER_MS } from '@/shared/audio/use-clip';
 import { usePlayerState } from '@/shared/audio/use-player';
 import { useAfter } from '@/shared/lib/use-after';
 import { useStableCallback } from '@/shared/lib/use-stable-callback';
-import { BUSY_AFTER_MS } from './use-sentence-audio';
 
 type PlayFromOptions = { limitMs?: number; onReached?: (positionMs: number) => void };
 
