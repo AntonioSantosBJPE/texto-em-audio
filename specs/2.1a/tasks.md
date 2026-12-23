@@ -11,7 +11,7 @@ Verificação: completa, porque mexe em dados e no salvamento do cadastro.
   · feito quando: cada operação de D4 e D7 tem teste · prova: C-04, C-06
 - [x] **T03** Botão no Desvendar e linha de cards no Detalhe.
   · feito quando: estados do protótipo prontos, inclusive sem rede · prova: C-01, C-02, C-07
-- [ ] **T04** Aviso no cadastro antes de perder cards.
+- [x] **T04** Aviso no cadastro antes de perder cards.
   · feito quando: aparece só quando há card a perder · prova: C-04
 - [ ] **T05** E2E e capturas.
   · feito quando: percurso verde e capturas comparadas com o protótipo · prova: C-01, C-08
