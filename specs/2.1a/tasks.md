@@ -3,7 +3,7 @@
 Spec: [spec.md](spec.md) · Design: [design.md](design.md). Implementador: Sonnet, um commit por tarefa.
 Verificação: completa, porque mexe em dados e no salvamento do cadastro.
 
-- [ ] **T00** Design técnico da 2.1a e do contrato de dados da 2.1b (`card`, `card_review`), sem código.
+- [x] **T00** Design técnico da 2.1a e do contrato de dados da 2.1b (`card`, `card_review`), sem código.
   · feito quando: o orquestrador revisou; decisão de arquitetura levada ao dono · prova: `design.md`
 - [ ] **T01** Tabela `card`, migração e server functions de adicionar, tirar e adicionar todas.
   · feito quando: regras de dono e de repetição provadas no banco · prova: C-02, C-03, C-05
