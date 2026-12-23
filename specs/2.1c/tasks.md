@@ -47,3 +47,5 @@ Verificação: completa ao fim de cada fase, porque mexe em dados, na fila do ap
 - Correções da Fase 1, 15:21 a 15:41: `380c94e` ("Ouvir trecho": defeito do teste), `6969c8a` (Ajustes → outras telas), `17a47e2`, `48a00db`. Reverificação → mesmo `verifier`, só no diff das correções.
 - Reverificação da Fase 1, 15:42 a 15:54: aprovada em `5641b50`, com uma ressalva (envio pendurado de Ajustes atrasa 3 s cada troca de tela), levada à Fase 2. PR 41 na `main` (`bdd0ad8`), 15:55.
 - Junções: `bc981fb` (Fase 2) e `c6ba4a8` (Fase 3). Conformance das Fases 2 e 3 em curso desde 15:53.
+- Ressalva da Fase 1 corrigida em `63f02f7`. `verifier` da Fase 2 (completa) desde 16:02.
+- T06 `10370b3`; conformance da Fase 3 (um item que bloqueava: falta de e2e com a rede fora) corrigida em `6d7166e`, `c4e286f`, `7d048eb`; junção da Fase 2 `8656f3a`.
