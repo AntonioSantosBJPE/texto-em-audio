@@ -21,4 +21,5 @@ Verificação: completa, porque grava o progresso do usuário e tem fila e corri
 ## Despachos
 
 - T00 → Sonnet, 23/12, 12:33. Branch em cima da feat/2.1a-criar-cards, sem esperar o merge.
+- T00 `170294a`: design revisado e aprovado. Lotes 1 e 2a (T01 e migração) → Sonnet, 23/12, 12:38.
 - Verificação completa: grava o progresso do usuário e tem fila e corrida.

@@ -147,4 +147,5 @@ Afetados: `app-shell.dom.test.tsx`, tracker, fila de sessões, `check-bundle-siz
 
 ## Revisão do orquestrador
 
-<pendente>
+23/12/2026: aprovado. O dono autorizou seguir as recomendações do orquestrador; os cinco itens da §7 foram aceitos como recomendados e vão no
+relatório final para ele conferir. Os textos do item 5 entram no protótipo no fechamento.
