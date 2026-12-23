@@ -1,23 +1,39 @@
 import { Link } from '@tanstack/react-router';
 import { useEffect } from 'react';
-import type { ReviewLimits } from '@/domain/review-queue';
+import type { DeckCard, ReviewDeck, ScopedQueue } from '@/domain/review-queue';
+import { type ReviewScope, scopeParams } from '@/domain/review-scope';
 import { LoadFailure } from '@/shared/components/load-failure';
 import { preloadScreens } from '@/shared/lib/route-chunks';
 import { cn } from '@/shared/lib/utils';
-import { buttonVariants } from '@/shared/ui/button';
+import { Button, buttonVariants } from '@/shared/ui/button';
 import { cardsLabel, nextReviewWhen } from './next-review';
+import { ScopeChips } from './scope-chips';
 import { Share } from './share';
 import { useReviewDeck } from './use-review-deck';
+import { useScope } from './use-scope';
 import { WaitingNotice } from './waiting-notice';
 
 const PANEL = 'rounded-[14px] border border-border bg-card p-4 shadow-card desk:p-5';
 const HEADING = 'm-0 font-sans text-[15px] font-semibold';
 const SENTENCE = 'm-0 mb-2 font-read text-2xl leading-[1.35]';
 const WIDE = 'mt-3 min-h-11 w-full';
+type QueueFor = (textIds: readonly string[] | null) => ScopedQueue<DeckCard>;
 const NEW_DOT = 'bg-[var(--phase-desvendar)]';
 const REVIEW_DOT = 'bg-muted-foreground/55';
 
-function Today({ newCount, reviewCount, limits }: { newCount: number; reviewCount: number; limits: ReviewLimits }) {
+const plural = (count: number, one: string, many: string) => (count === 1 ? `1 ${one}` : `${count} ${many}`);
+
+// O que o limite cortou no escopo.
+function leftLine({ leftNew, leftReviews }: ScopedQueue<unknown>): string | null {
+  const parts = [
+    leftNew > 0 ? plural(leftNew, 'novo', 'novos') : null,
+    leftReviews > 0 ? plural(leftReviews, 'revisão', 'revisões') : null,
+  ].filter((part) => part !== null);
+  if (parts.length === 0) return null;
+  return `${parts.join(' e ')} ${leftNew + leftReviews === 1 ? 'fica' : 'ficam'} para amanhã`;
+}
+
+function Count({ newCount, reviewCount }: { newCount: number; reviewCount: number }) {
   const total = newCount + reviewCount;
   return (
     <>
@@ -32,25 +48,86 @@ function Today({ newCount, reviewCount, limits }: { newCount: number; reviewCoun
       <p className="m-0 flex gap-4 text-[13px] text-muted-foreground">
         <span className="flex items-center gap-1.5">
           <i className={cn('size-2 rounded-full', NEW_DOT)} />
-          {newCount === 1 ? '1 novo' : `${newCount} novos`}
+          {plural(newCount, 'novo', 'novos')}
         </span>
         <span className="flex items-center gap-1.5">
           <i className={cn('size-2 rounded-full', REVIEW_DOT)} />
-          {reviewCount === 1 ? '1 revisão' : `${reviewCount} revisões`}
+          {plural(reviewCount, 'revisão', 'revisões')}
         </span>
-      </p>
-      <Link to="/cards/revisar" className={cn(buttonVariants(), WIDE)}>
-        Revisar {cardsLabel(total)}
-      </Link>
-      <p className="m-0 mt-2 text-center text-[12px] text-muted-foreground">
-        até {limits.newPerDay} novos e {limits.reviewsPerDay} revisões por dia
       </p>
     </>
   );
 }
 
+const emptyScope = (scope: ReviewScope) => {
+  if (scope.kind === 'tag') return `Nada para revisar em #${scope.tag}.`;
+  if (scope.kind === 'texts' && scope.numbers.length === 1) return 'Nada para revisar neste texto.';
+  return 'Nada para revisar nos textos escolhidos.';
+};
+
+function TodayPanel({ deck, queueFor, loaded }: { deck: ReviewDeck; queueFor: QueueFor; loaded: boolean }) {
+  const { scope, textIds, setScope } = useScope('/cards', deck.texts, loaded);
+  const all = queueFor(null);
+  const queue = textIds === null ? all : queueFor(textIds);
+  const total = queue.cards.length;
+  const left = queue.leftNew + queue.leftReviews;
+  // Sem nada em "Todos", os avisos falam do dia inteiro; com algo em "Todos", do escopo.
+  const state = total > 0 ? 'due' : all.cards.length > 0 ? 'scope' : 'day';
+  const cut = state === 'day' ? all.leftNew + all.leftReviews : left;
+  const limited = state !== 'due' && cut > 0;
+  const line = state === 'due' ? leftLine(queue) : null;
+  const chips = !(limited && state === 'day');
+  return (
+    <>
+      <h2 className={HEADING}>Revisão de hoje</h2>
+      {state === 'due' && <Count newCount={queue.newCount} reviewCount={queue.reviewCount} />}
+      {limited && (
+        <>
+          <p className={cn(SENTENCE, 'mt-3')}>Limite de hoje alcançado.</p>
+          <p className="m-0 text-[13px] text-muted-foreground">
+            {plural(cut, 'card fica', 'cards ficam')} para amanhã. Você pode mudar o limite em Ajustes.
+          </p>
+        </>
+      )}
+      {!limited && state === 'scope' && <p className={cn(SENTENCE, 'mt-3')}>{emptyScope(scope)}</p>}
+      {!limited && state === 'day' && (
+        <>
+          <p className={cn(SENTENCE, 'mt-3')}>Nada para revisar agora.</p>
+          {deck.next && (
+            <p className="m-0 text-[13px] text-muted-foreground">
+              Próxima revisão: {nextReviewWhen(deck.next)}, {cardsLabel(deck.next.count)}.
+            </p>
+          )}
+        </>
+      )}
+      <div className="flex flex-col">
+        {chips && <ScopeChips texts={deck.texts} queueFor={queueFor} scope={scope} onChange={setScope} />}
+        {state === 'due' && (
+          <Link to="/cards/revisar" search={scopeParams(scope)} className={cn(buttonVariants(), WIDE)}>
+            Revisar {cardsLabel(total)}
+          </Link>
+        )}
+        {limited && (
+          <Link to="/ajustes" className={cn(buttonVariants({ variant: 'outline' }), WIDE)}>
+            Abrir Ajustes
+          </Link>
+        )}
+        {!limited && state === 'scope' && (
+          <Button variant="outline" className={WIDE} onClick={() => setScope({ kind: 'all' })}>
+            Ver todos os {cardsLabel(all.cards.length)}
+          </Button>
+        )}
+        {/* No desktop a linha sobe para junto dos números (protótipo, "Início de Cards"). */}
+        {line && (
+          <p className="m-0 mt-2 text-center text-[12px] text-muted-foreground desk:-order-1 desk:text-left">{line}</p>
+        )}
+      </div>
+    </>
+  );
+}
+
 export function CardsPage() {
-  const { queue, deck, isRefetchError, refetch } = useReviewDeck();
+  const { queueFor, deck, isRefetchError, refetch } = useReviewDeck();
   // A sessão não está no menu, então o app não a adianta: sem os pedaços dela (o da falha também), abri-la sem rede
   // mostraria a falha geral em vez da dos cards.
   useEffect(() => preloadScreens(['/cards/revisar']), []);
@@ -75,21 +152,7 @@ export function CardsPage() {
             </Link>
           </>
         ) : (
-          <>
-            <h2 className={HEADING}>Revisão de hoje</h2>
-            {queue.cards.length > 0 ? (
-              <Today newCount={queue.newCount} reviewCount={queue.reviewCount} limits={deck.limits} />
-            ) : (
-              <>
-                <p className={cn(SENTENCE, 'mt-3')}>Nada para revisar agora.</p>
-                {deck.next && (
-                  <p className="m-0 text-[13px] text-muted-foreground">
-                    Próxima revisão: {nextReviewWhen(deck.next)}, {cardsLabel(deck.next.count)}.
-                  </p>
-                )}
-              </>
-            )}
-          </>
+          <TodayPanel deck={deck} queueFor={queueFor} loaded={!isRefetchError} />
         )}
       </section>
     </div>

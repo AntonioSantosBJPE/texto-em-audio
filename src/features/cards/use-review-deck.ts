@@ -1,6 +1,12 @@
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useRef } from 'react';
-import { buildReviewQueue, type PendingFact, withPending } from '@/domain/review-queue';
+import {
+  buildReviewQueue,
+  type DeckCard,
+  type PendingFact,
+  type ScopedQueue,
+  withPending,
+} from '@/domain/review-queue';
 import { cardEntityKeys } from '@/shared/lib/card-keys';
 import { getReviewQueue, useOnReviewDelivered, useReviewQueueState } from '@/shared/review/review-queue';
 import { reviewDeckQueryOptions } from './queries';
@@ -18,6 +24,9 @@ export function useReviewDeck() {
   for (const item of [...data.pendingAtRead, ...(getReviewQueue()?.items() ?? [])])
     seen.current.items.set(item.id, item);
   const window = { day: data.day, startMs: Date.parse(data.dayStartIso), endMs: Date.parse(data.dayEndIso) };
+  // Todo número da tela sai daqui: o mesmo `pool` e os mesmos `facts`, já com o que este aparelho respondeu.
   const { pool, facts } = withPending(data.pool, data.facts, [...seen.current.items.values()]);
-  return { ...query, deck: data, queue: buildReviewQueue(pool, facts, window, { limits: data.limits }) };
+  const queueFor = (textIds: readonly string[] | null = null): ScopedQueue<DeckCard> =>
+    buildReviewQueue(pool, facts, window, { limits: data.limits, textIds });
+  return { ...query, deck: data, pool, facts, queueFor };
 }

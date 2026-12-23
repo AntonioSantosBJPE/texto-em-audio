@@ -106,7 +106,7 @@ export function pendingAnswer(card: DeckCard): QueuedReview {
 }
 
 // A tela montada pela rota de verdade (loader, esqueleto e falha). O teste precisa de `vi.mock('./cards.server')`.
-export async function renderRoute(path: '/cards' | '/cards/revisar', userId = newId()) {
+export async function renderRoute(path: '/cards' | '/cards/revisar', userId = newId(), search = '') {
   const { Route } =
     path === '/cards' ? await import('@/routes/_authed/cards.index') : await import('@/routes/_authed/cards.revisar');
   const queryClient = new QueryClient();
@@ -115,11 +115,11 @@ export async function renderRoute(path: '/cards' | '/cards/revisar', userId = ne
   const router = createRouter({
     routeTree: root.addChildren([
       screenRoute,
-      ...['/', '/textos', path === '/cards' ? '/cards/revisar' : '/cards'].map((other) =>
+      ...['/', '/textos', '/ajustes', path === '/cards' ? '/cards/revisar' : '/cards'].map((other) =>
         createRoute({ getParentRoute: () => root, path: other, component: () => <p>{other}</p> }),
       ),
     ]),
-    history: createMemoryHistory({ initialEntries: [path] }),
+    history: createMemoryHistory({ initialEntries: [`${path}${search}`] }),
     context: { queryClient, user: { id: userId } },
   } as never);
   await router.load();

@@ -1,8 +1,9 @@
-import { Link } from '@tanstack/react-router';
+import { Link, useSearch } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { formatClock } from '@/domain/repeat';
 import { formatInterval, REVIEW_RATINGS } from '@/domain/review-schedule';
+import { parseScope, scopeParams } from '@/domain/review-scope';
 import { ScreenAudio } from '@/shared/audio/screen-audio';
 import { FocusFrame } from '@/shared/components/focus/focus-frame';
 import { ProgressBar } from '@/shared/components/progress-bar';
@@ -17,11 +18,23 @@ import { ReviewCard } from './review-card';
 import { RATING_LABEL, ReviewEnd } from './review-end';
 import { useReviewDeck } from './use-review-deck';
 import { useReviewSession } from './use-review-session';
+import { useScope } from './use-scope';
 import { WaitingNotice } from './waiting-notice';
 
+// Sair volta ao escopo de onde a sessão veio.
+function useLeaveSearch() {
+  return scopeParams(parseScope(useSearch({ strict: false }) as Record<string, unknown>));
+}
+
 function LeaveLink() {
+  const search = useLeaveSearch();
   return (
-    <Link to="/cards" aria-label="Sair da sessão" className={buttonVariants({ variant: 'ghost', size: 'icon' })}>
+    <Link
+      to="/cards"
+      search={search}
+      aria-label="Sair da sessão"
+      className={buttonVariants({ variant: 'ghost', size: 'icon' })}
+    >
       <ChevronLeft aria-hidden="true" />
     </Link>
   );
@@ -39,9 +52,12 @@ function useElapsed(startedAt: number, running: boolean): number {
 }
 
 function Session() {
-  const { queue, deck } = useReviewDeck();
+  const { queueFor, deck, isRefetchError } = useReviewDeck();
   const { pending } = useReviewQueueState();
-  const [initial] = useState(() => queue.cards);
+  const { textIds } = useScope('/cards/revisar', deck.texts, !isRefetchError);
+  // A sessão é uma foto da entrada: escopo ou limite que mudem depois não a alteram.
+  const [initial] = useState(() => queueFor(textIds).cards);
+  const leave = useLeaveSearch();
   const session = useReviewSession(initial);
   const { card, preview, answers } = session;
   const elapsed = useElapsed(session.startedAt, card !== undefined);
@@ -65,7 +81,7 @@ function Session() {
         >
           Nada para revisar agora.
         </h1>
-        <Link to="/cards" className={cn(buttonVariants(), 'mt-3 min-h-11 w-full')}>
+        <Link to="/cards" search={leave} className={cn(buttonVariants(), 'mt-3 min-h-11 w-full')}>
           Voltar para Cards
         </Link>
       </>

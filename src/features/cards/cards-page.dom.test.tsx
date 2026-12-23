@@ -112,6 +112,6 @@ describe('2.1b C-01: tela Cards', () => {
     expect(vi.mocked(getReviewDeck).mock.calls.length).toBe(reads);
     save.resolve(undefined);
     await rendered;
-    expect(await screen.findByText('até 5 novos e 25 revisões por dia')).toBeDefined();
+    expect(await screen.findByRole('link', { name: 'Revisar 1 card' })).toBeDefined();
   });
 });

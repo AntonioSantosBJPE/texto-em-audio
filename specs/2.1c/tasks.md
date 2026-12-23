@@ -12,7 +12,7 @@ Verificação: completa ao fim de cada fase, porque mexe em dados, na fila do ap
   · feito quando: o que já foi respondido desconta e o agendamento de tipo desligado fica · prova: C-01, C-03, C-04, C-08
 - [ ] **T02** Seção Cards em Ajustes.
   · feito quando: salva como os outros ajustes e trava o último tipo ligado · prova: C-03
-- [ ] **T03** Escopo na tela Cards: tags, "Escolher textos" e a nota do que fica para amanhã.
+- [x] **T03** Escopo na tela Cards: tags, "Escolher textos" e a nota do que fica para amanhã.
   · feito quando: recarregar e voltar mantêm o escopo · prova: C-01, C-02, C-09
 
 ## Fase 2: estudo livre
