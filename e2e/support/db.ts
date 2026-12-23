@@ -327,3 +327,13 @@ export async function setNewCardsPerDay(limit: number) {
     );
   });
 }
+
+// Os cards da conta como já estudados e vencidos, para entrarem como revisão (não como novos).
+export async function makeCardsDue() {
+  await withClient(async (client, owner) => {
+    await client.query(
+      `update card set reps = 1, state = 2, stability = 3, difficulty = 5, scheduled_days = 3,
+       last_review_at = now() - interval '4 days', due_at = now() - interval '1 hour' where user_id = ${owner}`,
+    );
+  });
+}

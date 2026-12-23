@@ -10,6 +10,7 @@ const server = vi.hoisted(() => ({
   getReviewDeck: vi.fn(),
   recordReview: vi.fn(),
   getFreeDeck: vi.fn(),
+  getCardStats: vi.fn(),
   recordFreeReview: vi.fn(),
 }));
 vi.mock('./cards.server', () => server);

@@ -24,7 +24,7 @@ Verificação: completa ao fim de cada fase, porque mexe em dados, na fila do ap
 
 ## Fase 3: números
 
-- [ ] **T06** Total, maduros, acerto em 30 dias, próximos 7 dias e cards por texto.
+- [x] **T06** Total, maduros, acerto em 30 dias, próximos 7 dias e cards por texto.
   · feito quando: números batem com os eventos no fuso do usuário · prova: C-07, C-08
 - [ ] **T07** E2E, capturas e fechamento.
   · feito quando: verdes e comparadas com o protótipo · prova: C-09, C-10
