@@ -3,7 +3,7 @@
 Spec: [spec.md](spec.md) · Design: [design.md](design.md). Implementador: Sonnet, um commit por tarefa.
 Verificação: completa, porque grava o progresso do usuário e tem fila e corrida.
 
-- [ ] **T00** Design técnico: regra do FSRS, contrato da fila de revisão, reenvio e tempo de estudo, sem código.
+- [x] **T00** Design técnico: regra do FSRS, contrato da fila de revisão, reenvio e tempo de estudo, sem código.
   · feito quando: o orquestrador revisou · prova: `design.md`
 - [ ] **T01** Regra pura: agendar, montar a fila de hoje e trazer de volta os errados.
   · feito quando: provada com mutação manual · prova: C-01, C-02, C-03
@@ -20,4 +20,5 @@ Verificação: completa, porque grava o progresso do usuário e tem fila e corri
 
 ## Despachos
 
-- (vazio)
+- T00 → Sonnet, 23/12, 12:33. Branch em cima da feat/2.1a-criar-cards, sem esperar o merge.
+- Verificação completa: grava o progresso do usuário e tem fila e corrida.
