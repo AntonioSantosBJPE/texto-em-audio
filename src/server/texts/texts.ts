@@ -295,8 +295,11 @@ function sameContent(current: TextDocument, input: TextInput): boolean {
 class InvalidTimingError extends Error {}
 
 class CardsAtRiskError extends Error {
-  constructor(readonly sentenceIds: string[]) {
+  readonly sentenceIds: string[];
+
+  constructor(sentenceIds: string[]) {
     super('cards em risco');
+    this.sentenceIds = sentenceIds;
   }
 }
 
