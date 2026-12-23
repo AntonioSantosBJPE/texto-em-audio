@@ -3,6 +3,7 @@ import { TRACK_AUDIO_ELEMENTS } from './support/audio-files';
 import { login } from './support/auth';
 import { axeViolations } from './support/axe';
 import { resetSettings, resetTexts } from './support/db';
+import { E2E_ORIGIN } from './support/env';
 import { expect, test } from './support/fixtures';
 import { addText, enterMarking, mainButton, prepare, waitAudio } from './support/marking';
 
@@ -145,7 +146,7 @@ test.describe('C-22: sem rolagem e com o botão à vista, com título e frase lo
       context,
     }) => {
       test.setTimeout(60_000);
-      await context.addCookies([{ name: 'theme', value: 'light', url: 'http://localhost:45173' }]);
+      await context.addCookies([{ name: 'theme', value: 'light', url: E2E_ORIGIN }]);
       await page.setViewportSize({ width: size.width, height: size.height });
       await page.addInitScript(TRACK_AUDIO_ELEMENTS);
       await login(page);

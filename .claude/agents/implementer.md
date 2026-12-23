@@ -16,8 +16,8 @@ o `tasks.md` e os IDs das tarefas do lote.
 
 ## T00: design técnico
 
-- Nas entregas médias e grandes, a primeira tarefa é escrever `specs/<entrega>/design.md` (modelo em
-  `.claude/skills/deliver/templates/design.md`), sem código: leia o
+- Quando a entrega tem T00 (há decisão de estado, concorrência ou contrato), a primeira tarefa é escrever `specs/<entrega>/design.md` (modelo em
+  `.claude/skills/deliver/templates/design.md`), sem código e em até 150 linhas: leia o
   código das áreas tocadas e diga onde mora cada estado, que peças existentes serão reaproveitadas ou extraídas (com a
   API), o contrato das server functions e o que o desenho garante em duas abas, voltar rápido, sair no meio e rede fora.
 - Prefira estender com opções explícitas a acrescentar flag que muda dois comportamentos. Peça que já existe em duas
@@ -28,6 +28,9 @@ o `tasks.md` e os IDs das tarefas do lote.
 
 - Um commit por tarefa, só com o gate verde (`pnpm gate`; o pre-commit roda gitleaks e o gate).
   Nunca `--no-verify`.
+- E2E: durante a tarefa, só o arquivo do teste que você escreveu ou mudou. As áreas mexidas rodam uma vez, no fim do lote, com
+  `pnpm e2e:lanes <arquivo> <arquivo>`; depois de uma correção, só o que ela toca. A suíte inteira é do CI.
+- Perto de 25 min, feche a tarefa em andamento e devolva o que tem, com o que falta.
 - Commit em Conventional Commits, em português, terminando com a linha `Co-Authored-By` do seu modelo.
 - O `tasks.md` acompanha o andamento: marque a tarefa `[x]` no próprio commit que a conclui, nunca só no fim do lote.
 - Teste novo prova comportamento: pergunte "este teste falharia se o comportamento estivesse errado?".

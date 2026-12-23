@@ -6,7 +6,7 @@ Código e pastas em inglês; interface, URLs, documentos e commits em português
 ## Onde está cada coisa
 
 - `ideia.md` produto · `arquitetura.md` decisões técnicas (o porquê) · `backlog.md` entregas.
-- `specs/<entrega>/spec.md`, `design.md` (médio e grande) e `tasks.md` por entrega; `specs/LESSONS.md` lições.
+- `specs/<entrega>/spec.md`, `design.md` (quando há decisão técnica) e `tasks.md` por entrega; `specs/LESSONS.md` lições.
 - `design/` protótipos HTML (`design/telas`) e `design/README.md` (princípios, navegação).
 - Alias `@/` aponta para `src/`. Testes ficam ao lado do código: `*.test.ts`, `*.dom.test.tsx`, `*.db.test.ts`.
 - Primeiro passo: Node 24 (`.nvmrc`) e `pnpm install` (liga o hook do git).
@@ -18,12 +18,15 @@ Código e pastas em inglês; interface, URLs, documentos e commits em português
 
 - `pnpm dev` · `pnpm build` · `pnpm lint` · `pnpm format` · `pnpm typecheck`
 - `pnpm gate` (Biome, typecheck, testes afetados; 60 s) · `pnpm gate:all` (suíte inteira + build)
+- `pnpm e2e:lanes <arquivo> <arquivo>` e2e das áreas mexidas, em até quatro filas (a suíte inteira é do CI)
 - `pnpm test` · `pnpm test:unit` · `pnpm test:dom` · `pnpm test:db`
 
 ## Fluxo de entrega (arquitetura §7)
 
-Use `/deliver`. Porte pequeno: código + gate. Médio: spec curta, design técnico (T00, `design.md`) + tarefas, dono aprova o plano.
-Grande: spec, design técnico (T00), plano por fases, verificação por fase. Uma branch por entrega.
+Use `/deliver`. Porte pequeno: código + gate. Médio: spec curta + tarefas, dono aprova o plano.
+Grande: spec, plano por fases, verificação por fase. Uma branch por entrega.
+Design técnico (T00, `design.md`) só quando há decisão de estado, concorrência ou contrato. Verificação no tamanho do risco.
+PR em rascunho desde o primeiro lote.
 A entrega termina com push da branch e PR (resumo, critérios e provas); o merge é no GitHub, depois do "sim" do dono.
 Orquestrador (Opus) não lê código; implementador e verificador são Sonnet; Haiku faz conformance.
 Opus no lugar do Sonnet só com autorização do dono.

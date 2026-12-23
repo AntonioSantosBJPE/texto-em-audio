@@ -38,6 +38,7 @@ pnpm dev
 | `pnpm gate:all` | Suíte inteira e build |
 | `pnpm test` | Testes unitários, de DOM e de banco |
 | `pnpm e2e e2e/<arquivo>.e2e.ts` | Um arquivo de ponta a ponta (Playwright); a suíte inteira roda no CI |
+| `pnpm e2e:lanes <arquivo> <arquivo>` | Vários arquivos de ponta a ponta em até quatro filas ao mesmo tempo |
 | `pnpm captures` | Capturas de tela dos protótipos |
 | `pnpm lint` | Biome e verificações do repositório |
 | `pnpm typecheck` | Checagem de tipos |
