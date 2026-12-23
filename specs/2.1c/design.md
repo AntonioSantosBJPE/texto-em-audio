@@ -128,7 +128,7 @@ fila livre, `again` se Errei (D4). `ReviewCard` recebe o selo (`NOVO`) como nó.
 - Fase 2: L4 a: `free-review.ts` e server functions / b: fila livre e envio (T04). L5 `use-card-run` e `card-session`, sem mudança visível. L6 cartão, rota, fim e teto (T05).
 - Fase 3: L7 a: `card-stats` no servidor / b: painel e "por texto" com dados fixos, pelo contrato de §2 (T06). L8 e2e e capturas (T07).
 
-## 7. Decisões para o dono
+## 7. Decisões do dono (todas aprovadas como recomendado)
 
 1. **"Tirar dos cards?" com só estudo livre.** Recomendo tirar sem perguntar: o texto do diálogo fala em datas que esse card não tem. As respostas ficam.
 2. **Soma por texto ou tag maior que o total**, quando o limite corta. Recomendo aceitar (o número é o que aquele escopo mostraria).
@@ -147,5 +147,5 @@ Revisado em 23/12/2026, sem mudança de rumo. O que fica combinado além do text
 
 - Gate verde em todo commit: o L1 cria as funções novas ao lado de `applyPending` e das constantes; quem troca o uso (L2b, L3) apaga o antigo no mesmo lote.
 - `pool` sem corte é limite aceito, a rever com mais de 3 mil cards novos.
-- As decisões do §7 e os textos que faltam no protótipo foram levados ao dono. O L1 segue as recomendações 2, 4 e 5, que se trocam na função pura; L3, L6 e L7 esperam a resposta.
-- `arquitetura.md` (§2, configurações; §4, exceção de SSR do estudo livre) só muda com o ok do dono.
+- O dono aprovou em 23/12/2026 as recomendações do §7 e o complemento do protótipo (seção "Entrega 2.1c"). Vale também: o acerto em 30 dias não inclui respostas de card já tirado.
+- `arquitetura.md` (§2, configurações; §4, exceção de SSR do estudo livre) atualizada com o ok do dono.

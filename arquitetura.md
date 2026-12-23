@@ -85,9 +85,10 @@ i18n, RLS/multi-tenant, prova de plano de consulta, camadas por módulo de API.
 - Better Auth: `user`, `session`, `account`, `verification`.
 - `user_settings`: `user_id`, `default_text_language`, `default_translation_language`,
   `daily_goal_minutes`, `new_cards_per_day`, `reviews_per_day`, `default_playback_rate`,
+  `new_card_order` (novos misturados ou no fim), `listening_cards` e `reading_cards` (tipos ligados; ao menos um),
   `mark_offset_ms` (padrão 150), `timezone` (padrão `America/Recife`).
   As colunas entram na entrega que as usa: idiomas e meta na 1.1, `mark_offset_ms` na 1.5,
-  `default_playback_rate` na 1.7, `timezone` na 1.9, limites de cards na 2.1.
+  `default_playback_rate` na 1.7, `timezone` na 1.9, limites, ordem e tipos de cards na 2.1.
 - `text`: `id`, `user_id`, `number` (sequencial por usuário, dado na criação, não muda),
   `revision` (sobe a cada salvamento; o servidor recusa salvar sobre uma versão mais nova), `title`, `source_url`, `language`, `translation_language`,
   `phase` (`new` | `unraveling` | `practicing` | `mastering` | `done`), `notes` (markdown), `archived_at`.
@@ -190,7 +191,7 @@ Cada tipo de estado tem um lugar só.
 
 - Ligado no geral (Hoje, Textos, Ajustes).
 - Telas com áudio também usam SSR: o motor é inerte no servidor.
-- Exceção: Cards e a sessão de revisão carregam no navegador (`ssr: false`), com esqueleto na abertura direta. As respostas
+- Exceção: Cards, a sessão de revisão e a de estudo livre carregam no navegador (`ssr: false`), com esqueleto na abertura direta. As respostas
   dadas sem rede ficam só no aparelho; o servidor não as conhece e mostraria uma contagem errada.
 
 ### Player

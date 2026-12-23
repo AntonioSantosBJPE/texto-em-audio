@@ -3,7 +3,7 @@
 Porte: grande, três fases · Cumpre: ideia.md §4 (Sessões, Limites) e §6 (Histórico), arquitetura.md §2 (`user_settings`,
 `card_review`), §4 (filtros na URL) e §5 (Tempo de estudo) · Depende: 2.1b e 2.1d · Protótipo: `design/telas/cards.html`
 
-Situação: regras D1 a D16, protótipo (seção "Entrega 2.1c") e plano aprovados pelo dono em 23/12/2026.
+Situação: regras D1 a D22, protótipo (seção "Entrega 2.1c") e plano aprovados pelo dono em 23/12/2026.
 
 ## Objetivo
 
@@ -34,6 +34,12 @@ limites do dia e vejo quanto tenho pela frente.
 | D14 | Maduro | Intervalo de 21 dias ou mais, como no Anki |
 | D15 | Próximos 7 dias | Só cards já agendados; atrasados entram em "hoje". Novos ficam fora, e a nota diz isso |
 | D16 | Cards por texto | Textos com card para hoje, do maior para o menor, 5 à vista e "Ver todos". Tocar num texto põe a revisão no escopo dele |
+| D17 | Tirar card que só teve estudo livre | Sai sem perguntar: não há data de revisão a perder |
+| D18 | Soma por texto ou tag maior que "Todos" | Pode acontecer quando o limite corta: cada número é o que aquele escopo mostra |
+| D19 | Card esperando tradução ou marcação | Conta em "cards" e "maduros", não nos próximos 7 dias |
+| D20 | Barra "hoje" | Todas as revisões vencidas, mesmo acima do limite |
+| D21 | Limite de novos em 0 | Novos não contam em "ficam para amanhã" nem em "Limite de hoje alcançado" |
+| D22 | Card já tirado | Suas respostas ficam fora do acerto em 30 dias |
 
 ## Decisões
 

@@ -34,5 +34,7 @@ Verificação: completa ao fim de cada fase, porque mexe em dados, na fila do ap
 - Spec, protótipo e plano aprovados pelo dono em 23/12/2026. T00 → Sonnet, 23/12, 14:39.
 - Pacote: o dono decidiu não trocar o `zod` pelo `zod/mini`; a folga é a da 2.1d.
 - T00 revisada, 23/12, 14:43, `5b9f734`. L1 (domínio, parte da T01) → Sonnet, na sequência.
-- L1 pronto, 23/12, 14:53, `65f2e93`. Um vermelho único em "testes (afetados)" na primeira tentativa de commit, sem saída guardada; não se repetiu em 5 gates. A partir daqui, a saída do gate vai para arquivo.
+- L1 pronto, 23/12, 14:49, `65f2e93`. Um vermelho único em "testes (afetados)" na primeira tentativa de commit, sem saída guardada; não se repetiu em 5 gates. A partir daqui, a saída do gate vai para arquivo.
+- Complemento do protótipo, D17 a D22 e registros na arquitetura aprovados pelo dono, 14:50.
+- Banco de teste próprio desta pasta: `app_test_21c`.
 - 2.1d na `main` (`da70af3`) e juntada aqui antes do L2.
