@@ -41,11 +41,11 @@ export function ReviewEnd({
           Revisão de hoje concluída
         </p>
         <h1 className="t-page my-2">{cards === 1 ? '1 card revisado' : `${cards} cards revisados`}</h1>
-        <div className="my-4 grid grid-cols-3 gap-2 text-center">
+        <div className="my-4 grid grid-cols-3 gap-2">
           {figures.map(([value, label]) => (
-            <div key={label}>
-              <b className="block font-read text-2xl">{value}</b>
-              <span className="text-[12px] text-muted-foreground">{label}</span>
+            <div key={label} className="rounded-xl border border-border bg-card p-2.5">
+              <b className="block font-read text-[22px] leading-[1.1] font-medium">{value}</b>
+              <span className="font-mono text-[10.5px] font-medium text-muted-foreground">{label}</span>
             </div>
           ))}
         </div>

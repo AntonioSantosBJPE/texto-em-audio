@@ -12,7 +12,7 @@ import { cn } from '@/shared/lib/utils';
 import { useReviewQueueState } from '@/shared/review/review-queue';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { Kbd } from '@/shared/ui/kbd';
-import { CardsError } from './cards-states';
+import { CardsFailure } from './cards-states';
 import { ReviewCard } from './review-card';
 import { RATING_LABEL, ReviewEnd } from './review-end';
 import { useReviewDeck } from './use-review-deck';
@@ -56,7 +56,7 @@ function Session() {
   if (initial.length === 0)
     return (
       <>
-        <h1 className="t-page">Nada para revisar agora.</h1>
+        <h1 className="m-0 font-read text-[22px] leading-[1.35] font-medium">Nada para revisar agora.</h1>
         <Link to="/cards" className={cn(buttonVariants(), 'mt-3 min-h-11 w-full')}>
           Voltar para Cards
         </Link>
@@ -136,7 +136,7 @@ export function ReviewError() {
   return (
     <FocusFrame>
       <LeaveLink />
-      <CardsError />
+      <CardsFailure />
     </FocusFrame>
   );
 }

@@ -46,7 +46,13 @@ export function ReviewCard({ card, turn, revealed }: { card: DeckCard; turn: num
   });
   const phase = PHASE_INFO[card.phase];
   const listenButton = (
-    <Button data-listen variant="outline" className="min-h-11" aria-busy={clip.busy} onClick={listen}>
+    <Button
+      data-listen
+      variant="ghost"
+      className="min-h-11 gap-1.5 px-0 text-[12.5px] text-muted-foreground"
+      aria-busy={clip.busy}
+      onClick={listen}
+    >
       <Volume2 aria-hidden="true" />
       Ouvir
     </Button>
