@@ -11,7 +11,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, type Settings } from '@/domain/settings';
-import { getReviewDeck } from '@/features/cards/cards.server';
+import { getFreeDeck, getReviewDeck } from '@/features/cards/cards.server';
 import { deckCard, reviewDeck } from '@/features/cards/cards-test-utils';
 import { getSettings, updateSettings } from '@/features/settings/settings.server';
 import { getToday } from '@/features/today/today.server';
@@ -25,12 +25,18 @@ vi.mock('@/shared/lib/sidebar-state', () => ({ readCollapsed: () => false }));
 vi.mock('@/features/player/player.server', () => ({ getPlayableAudios: vi.fn() }));
 vi.mock('@/features/study/study.server', () => ({ recordStudyListen: vi.fn(), recordStudySessionBeat: vi.fn() }));
 vi.mock('@/features/settings/settings.server', () => ({ getSettings: vi.fn(), updateSettings: vi.fn() }));
-vi.mock('@/features/cards/cards.server', () => ({ getReviewDeck: vi.fn(), recordReview: vi.fn() }));
+vi.mock('@/features/cards/cards.server', () => ({
+  getReviewDeck: vi.fn(),
+  recordReview: vi.fn(),
+  getFreeDeck: vi.fn(),
+  recordFreeReview: vi.fn(),
+}));
 vi.mock('@/features/today/today.server', () => ({ getToday: vi.fn() }));
 
 const { Route: AuthedRoute } = await import('@/routes/_authed');
 const { Route: SettingsRoute } = await import('@/routes/_authed/ajustes');
 const { Route: CardsRoute } = await import('@/routes/_authed/cards.index');
+const { Route: FreeRoute } = await import('@/routes/_authed/cards.estudo-livre');
 const { Route: TodayRoute } = await import('@/routes/_authed/index');
 
 // O que o servidor tem: 10 novos por dia e 12 cards, todos novos.
@@ -61,7 +67,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-async function changeLimitInSettings() {
+async function openSettings() {
   const queryClient = new QueryClient();
   const root = createRootRoute({ component: Outlet });
   const authed = createRoute({
@@ -77,6 +83,7 @@ async function changeLimitInSettings() {
       authed.addChildren([
         child('/ajustes', SettingsRoute.options),
         child('/cards', CardsRoute.options),
+        child('/cards/estudo-livre', FreeRoute.options),
         child('/', { loader: TodayRoute.options.loader, component: () => <p>Hoje</p>, errorComponent: () => null }),
       ]),
     ]),
@@ -89,7 +96,12 @@ async function changeLimitInSettings() {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  const stepper = await screen.findByRole('group', { name: 'Novos por dia' });
+  await screen.findByRole('group', { name: 'Novos por dia' });
+  return router;
+}
+async function changeLimitInSettings() {
+  const router = await openSettings();
+  const stepper = screen.getByRole('group', { name: 'Novos por dia' });
   await userEvent.click(within(stepper).getByRole('button', { name: 'Menos' }));
   return router;
 }
@@ -133,3 +145,22 @@ it('2.1c C-03: gravação presa abre a tela com o do servidor, que se corrige qu
   commit();
   expect(await reviewLink(5)).toBeDefined();
 }, 15_000);
+
+it('2.1c C-04: o estudo livre logo após desligar a Escuta grava antes de ler os cards', async () => {
+  const held = save();
+  vi.mocked(updateSettings).mockImplementation(() => held.promise);
+  const all = [deckCard(), deckCard(), deckCard({ kind: 'listening' })];
+  vi.mocked(getFreeDeck).mockImplementation(async () => ({
+    status: 'ok',
+    cards: all.filter((card) => saved.listeningCards || card.kind !== 'listening'),
+  }));
+  const router = await openSettings();
+  await userEvent.click(screen.getByRole('switch', { name: 'Escuta' }));
+  const going = router.navigate({ to: '/cards/estudo-livre', search: { textos: 1 } });
+  await waitFor(() => expect(updateSettings).toHaveBeenCalled());
+  expect(getFreeDeck).not.toHaveBeenCalled();
+  saved = { ...saved, listeningCards: false };
+  held.resolve({ status: 'saved', settings: saved });
+  await going;
+  expect(await screen.findByRole('heading', { name: /card 1 de 2$/ })).toBeDefined();
+});

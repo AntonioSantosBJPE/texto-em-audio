@@ -1,8 +1,9 @@
 import { createServerFn } from '@tanstack/react-start';
 import { authed } from '@/server/auth/middleware';
+import { readFreeDeck, recordFreeReview as recordFreeReviewRecord } from '@/server/cards/free-review';
 import { readReviewDeck, recordReview as recordReviewRecord } from '@/server/cards/review';
 import { db } from '@/server/db/client';
-import { recordReviewInput, reviewDeckInput } from './schemas';
+import { freeDeckInput, recordFreeReviewInput, recordReviewInput, reviewDeckInput } from './schemas';
 
 export const getReviewDeck = createServerFn({ method: 'GET' })
   .middleware([authed])
@@ -13,3 +14,13 @@ export const recordReview = createServerFn({ method: 'POST' })
   .middleware([authed])
   .validator(recordReviewInput)
   .handler(({ context, data }) => recordReviewRecord(db, context.userId, data));
+
+export const getFreeDeck = createServerFn({ method: 'GET' })
+  .middleware([authed])
+  .validator(freeDeckInput)
+  .handler(({ context, data }) => readFreeDeck(db, context.userId, data.numbers));
+
+export const recordFreeReview = createServerFn({ method: 'POST' })
+  .middleware([authed])
+  .validator(recordFreeReviewInput)
+  .handler(({ context, data }) => recordFreeReviewRecord(db, context.userId, data));

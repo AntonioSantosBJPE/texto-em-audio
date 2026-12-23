@@ -1,155 +1,94 @@
-import { Link, useSearch } from '@tanstack/react-router';
-import { ChevronLeft } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { formatClock } from '@/domain/repeat';
-import { formatInterval, REVIEW_RATINGS } from '@/domain/review-schedule';
+import { useSearch } from '@tanstack/react-router';
+import { Clock } from 'lucide-react';
+import { useState } from 'react';
+import type { DeckCard, NextReview } from '@/domain/review-queue';
+import { formatInterval, REVIEW_RATINGS, type ReviewRating } from '@/domain/review-schedule';
 import { parseScope, scopeParams } from '@/domain/review-scope';
 import { ScreenAudio } from '@/shared/audio/screen-audio';
 import { FocusFrame } from '@/shared/components/focus/focus-frame';
-import { ProgressBar } from '@/shared/components/progress-bar';
-import { RetryNotice } from '@/shared/components/retry-notice';
-import { useFocusKeys } from '@/shared/lib/use-focus-keys';
-import { cn } from '@/shared/lib/utils';
 import { useReviewQueueState } from '@/shared/review/review-queue';
-import { Button, buttonVariants } from '@/shared/ui/button';
-import { Kbd } from '@/shared/ui/kbd';
-import { CardsFailure } from './cards-states';
-import { ReviewCard } from './review-card';
-import { RATING_LABEL, ReviewEnd } from './review-end';
+import { CardSession, EmptySession, type Grade, SessionError } from './card-session';
+import { cardsLabel, nextReviewWhen } from './next-review';
+import { NewBadge } from './review-card';
+import { ReviewEnd } from './review-end';
+import type { Answer } from './use-card-run';
 import { useReviewDeck } from './use-review-deck';
-import { useReviewSession } from './use-review-session';
+import { type Preview, useReviewSession } from './use-review-session';
 import { useScope } from './use-scope';
-import { WaitingNotice } from './waiting-notice';
 
 // Sair volta ao escopo de onde a sessão veio.
 function useLeaveSearch() {
   return scopeParams(parseScope(useSearch({ strict: false }) as Record<string, unknown>));
 }
 
-function LeaveLink() {
-  const search = useLeaveSearch();
+const RATING_LABEL: Record<ReviewRating, string> = { 1: 'De novo', 2: 'Difícil', 3: 'Bom', 4: 'Fácil' };
+const RATING_COLOR: Record<ReviewRating, string> = {
+  1: 'bg-destructive',
+  2: 'bg-[var(--phase-praticar)]',
+  3: 'bg-foreground/55',
+  4: 'bg-[var(--phase-dominar)]',
+};
+
+const GRADES: readonly Grade<Preview, ReviewRating>[] = REVIEW_RATINGS.map((rating) => ({
+  rating,
+  label: RATING_LABEL[rating],
+  detail: (preview) => <small className="font-mono text-[11px]">{formatInterval(preview[rating])}</small>,
+  tone: rating === 1 ? 'again' : rating === 3 ? 'good' : 'plain',
+}));
+
+function End({ answers, elapsedMs, next }: { answers: Answer[]; elapsedMs: number; next: NextReview | null }) {
   return (
-    <Link
-      to="/cards"
-      search={search}
-      aria-label="Sair da sessão"
-      className={buttonVariants({ variant: 'ghost', size: 'icon' })}
-    >
-      <ChevronLeft aria-hidden="true" />
-    </Link>
+    <ReviewEnd
+      title="Revisão de hoje concluída"
+      answers={answers}
+      elapsedMs={elapsedMs}
+      segments={REVIEW_RATINGS.map((rating) => ({
+        label: RATING_LABEL[rating].toLowerCase(),
+        count: answers.filter((answer) => answer.rating === rating).length,
+        color: RATING_COLOR[rating],
+      }))}
+      note={
+        next && (
+          <>
+            <Clock aria-hidden="true" className="size-4 shrink-0" />
+            <span>
+              Próxima revisão:{' '}
+              <b className="text-foreground">
+                {nextReviewWhen(next)} · {cardsLabel(next.count)}
+              </b>
+            </span>
+          </>
+        )
+      }
+    />
   );
 }
 
-// O relógio da sessão; para quando ela acaba.
-function useElapsed(startedAt: number, running: boolean): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!running) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [running]);
-  return Math.max(0, now - startedAt);
+function Run({ initial, next }: { initial: DeckCard[]; next: NextReview | null }) {
+  const { pending } = useReviewQueueState();
+  const leave = useLeaveSearch();
+  const run = useReviewSession(initial);
+  return (
+    <CardSession
+      run={run}
+      leave={leave}
+      title="Revisão de hoje"
+      badge={(card) => card.reps === 0 && <NewBadge />}
+      grades={GRADES}
+      // Só com as respostas entregues o "próxima revisão" do servidor conta as de agora.
+      end={(elapsedMs) => <End answers={run.answers} elapsedMs={elapsedMs} next={pending === 0 ? next : null} />}
+    />
+  );
 }
 
 function Session() {
   const { queueFor, deck, isRefetchError } = useReviewDeck();
-  const { pending } = useReviewQueueState();
   const { textIds } = useScope('/cards/revisar', deck.texts, !isRefetchError);
   // A sessão é uma foto da entrada: escopo ou limite que mudem depois não a alteram.
   const [initial] = useState(() => queueFor(textIds).cards);
   const leave = useLeaveSearch();
-  const session = useReviewSession(initial);
-  const { card, preview, answers } = session;
-  const elapsed = useElapsed(session.startedAt, card !== undefined);
-  const emptyHeading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => emptyHeading.current?.focus(), []);
-  const reveal = () => void session.reveal();
-  useFocusKeys({
-    Space: reveal,
-    '1': () => session.rate(1),
-    '2': () => session.rate(2),
-    '3': () => session.rate(3),
-    '4': () => session.rate(4),
-  });
-  if (initial.length === 0)
-    return (
-      <>
-        <h1
-          ref={emptyHeading}
-          tabIndex={-1}
-          className="m-0 font-read text-[22px] leading-[1.35] font-medium outline-none"
-        >
-          Nada para revisar agora.
-        </h1>
-        <Link to="/cards" search={leave} className={cn(buttonVariants(), 'mt-3 min-h-11 w-full')}>
-          Voltar para Cards
-        </Link>
-      </>
-    );
-  const done = answers.length;
-  const total = done + session.left;
-  return (
-    <>
-      <div className="mb-4 flex items-center gap-3">
-        <LeaveLink />
-        <ProgressBar value={done} max={total} aria-label="Progresso da sessão" className="flex-1" />
-        <span className="font-mono text-[12px] text-muted-foreground">
-          {Math.min(done + 1, total)}/{total} · {formatClock(elapsed)}
-        </span>
-      </div>
-      <WaitingNotice />
-      {card ? (
-        <>
-          <h1 className="sr-only">Revisão de hoje</h1>
-          <ReviewCard
-            key={session.turn}
-            card={card}
-            turn={session.turn}
-            position={`card ${done + 1} de ${total}`}
-            revealed={preview !== null}
-          />
-          {session.saveFailed && (
-            <RetryNotice role="alert" className="mt-3">
-              <span>Não foi possível guardar a resposta. Escolha a nota de novo.</span>
-            </RetryNotice>
-          )}
-          {preview ? (
-            <div className="mt-3 grid grid-cols-4 gap-2">
-              {REVIEW_RATINGS.map((rating) => (
-                <Button
-                  key={rating}
-                  variant={rating === 3 ? 'default' : 'outline'}
-                  className={cn('h-auto min-h-12 flex-col gap-0.5 px-1 py-2', rating === 1 && 'text-destructive')}
-                  onClick={() => session.rate(rating)}
-                >
-                  <small className="font-mono text-[11px]">{formatInterval(preview[rating])}</small>
-                  {RATING_LABEL[rating]}
-                </Button>
-              ))}
-            </div>
-          ) : (
-            <Button className="mt-3 min-h-11 w-full" onClick={reveal}>
-              Mostrar resposta
-            </Button>
-          )}
-          <p className="mt-3 hidden justify-center gap-4 text-[12px] text-muted-foreground desk:flex">
-            <span>
-              <Kbd>espaço</Kbd> {preview ? '—' : 'revelar'}
-            </span>
-            <span>
-              <Kbd>1–4</Kbd> responder
-            </span>
-            <span>
-              <Kbd>P</Kbd> ouvir de novo
-            </span>
-          </p>
-        </>
-      ) : (
-        // Só com as respostas entregues o "próxima revisão" do servidor conta as de agora.
-        <ReviewEnd answers={answers} elapsedMs={elapsed} next={pending === 0 ? deck.next : null} />
-      )}
-    </>
-  );
+  if (initial.length === 0) return <EmptySession message="Nada para revisar agora." leave={leave} />;
+  return <Run initial={initial} next={deck.next} />;
 }
 
 export function ReviewPage() {
@@ -163,11 +102,5 @@ export function ReviewPage() {
 }
 
 export function ReviewError() {
-  return (
-    <FocusFrame>
-      <LeaveLink />
-      <h1 className="sr-only">Revisão de hoje</h1>
-      <CardsFailure />
-    </FocusFrame>
-  );
+  return <SessionError title="Revisão de hoje" leave={useLeaveSearch()} />;
 }

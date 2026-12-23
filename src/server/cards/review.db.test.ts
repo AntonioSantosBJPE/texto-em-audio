@@ -4,12 +4,12 @@ import { buildReviewQueue, type DeckCard, type ReviewAnswer } from '@/domain/rev
 import { previewReview, type ReviewRating } from '@/domain/review-schedule';
 import { newId } from '@/shared/lib/id';
 import { type QueuedReview, ReviewQueue } from '@/shared/review/review-queue';
-import { audioFile, card, cardReview, sentence, tag, textTag, textVariant, user } from '../db/schema';
+import { card, cardReview } from '../db/schema';
 import { useTestDb } from '../db/test-db';
 import { saveSettings } from '../settings/settings';
-import { archiveText, deleteText, listTexts, saveText } from '../texts/texts';
-import { draft } from '../texts/texts.fixtures';
-import { addAllCards, removeCards } from './cards';
+import { archiveText, deleteText, listTexts } from '../texts/texts';
+import { removeCards } from './cards';
+import { createCardsUser, seedCards, tagText } from './cards.fixtures';
 import { readReviewDeck, recordReview } from './review';
 
 // Meio-dia no Recife (UTC-3), o fuso padrão dos Ajustes.
@@ -20,46 +20,11 @@ describe('2.1b: fila de revisão e respostas (banco)', () => {
   const getDb = useTestDb();
   let me: string;
 
-  async function createUser() {
-    const id = newId();
-    await getDb()
-      .insert(user)
-      .values({ id, name: 'eu', email: `${id}@exemplo.com` });
-    return id;
-  }
+  const createUser = () => createCardsUser(getDb());
   beforeEach(async () => {
     me = await createUser();
   });
-
-  // Três frases nos cards, com tradução; `audio` deixa a Escuta pronta.
-  async function seed(userId: string, { audio = false } = {}) {
-    const input = draft();
-    for (const variant of input.variants) for (const item of variant.sentences) item.translation = 'tradução';
-    const saved = await saveText(getDb(), userId, input);
-    if (saved.status !== 'saved') throw new Error('salvar falhou');
-    const variantId = saved.text.variants[0]?.id ?? '';
-    if (audio) {
-      const audioFileId = newId();
-      await getDb()
-        .insert(audioFile)
-        .values({
-          id: audioFileId,
-          userId,
-          storageKey: `audio/${userId}/${audioFileId}.mp3`,
-          fileName: 'a.mp3',
-          mimeType: 'audio/mpeg',
-          sizeBytes: 1,
-          durationMs: 9000,
-          peaks: [1],
-          status: 'ready',
-        });
-      await getDb().update(textVariant).set({ audioFileId }).where(eq(textVariant.id, variantId));
-      await getDb().update(sentence).set({ startMs: 0, endMs: 1000 }).where(eq(sentence.variantId, variantId));
-    }
-    await addAllCards(getDb(), userId, variantId);
-    return { textId: saved.text.id, sentenceId: saved.text.variants[0]?.sentences[0]?.id ?? '' };
-  }
-
+  const seed = (userId: string, options?: { audio?: boolean }) => seedCards(getDb(), userId, options);
   const deck = (userId = me, now = NOW) => readReviewDeck(getDb(), userId, now);
   // A fila como a tela a corta, sobre o que o servidor leu.
   async function queueOf(userId = me, now = NOW, textIds: string[] | null = null) {
@@ -266,14 +231,7 @@ describe('2.1b: fila de revisão e respostas (banco)', () => {
     expect(await deck()).toMatchObject({ totalCards: 4, pool: [], texts: [] });
   });
 
-  const tagged = async (userId: string, textId: string, names: string[]) => {
-    for (const [position, name] of names.entries()) {
-      const id = newId();
-      // biome-ignore lint/performance/noAwaitInLoops: no teste a conexão é uma só
-      await getDb().insert(tag).values({ id, userId, name });
-      await getDb().insert(textTag).values({ textId, tagId: id, position });
-    }
-  };
+  const tagged = (userId: string, textId: string, names: string[]) => tagText(getDb(), userId, textId, names);
   const columns = () => getDb().select().from(card).orderBy(card.id);
 
   it('2.1c C-01: o escopo corta a fila e a contagem com um limite só para o dia', async () => {

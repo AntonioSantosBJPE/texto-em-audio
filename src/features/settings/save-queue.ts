@@ -29,6 +29,7 @@ export class SaveQueue<P extends object, R> {
   #chase = false;
   #status: SaveStatus = 'idle';
   #savedCount = 0;
+  #revision = 0;
   #state: SaveQueueState<P> = { status: 'idle', unsaved: undefined, savedCount: 0 };
   readonly #listeners = new Set<() => void>();
 
@@ -43,7 +44,11 @@ export class SaveQueue<P extends object, R> {
     return () => this.#listeners.delete(listener);
   };
 
+  // Quantas mudanças já entraram: quem espera a gravação sabe por ele se há algo novo.
+  revision = (): number => this.#revision;
+
   push(patch: P): void {
+    this.#revision += 1;
     this.#pending = merge(this.#pending, patch);
     this.#publish();
     if (this.#timer !== undefined) clearTimeout(this.#timer);

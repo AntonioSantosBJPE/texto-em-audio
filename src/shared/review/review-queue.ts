@@ -9,6 +9,7 @@ import {
   type SendResult,
 } from '../listen/device-queue';
 import { type BrowserQueueDeps, createQueueSingleton } from '../listen/queue-singleton';
+import { getFreeReviewQueue } from './free-review-queue';
 
 // Fila das respostas de card no aparelho (spec 2.1b, D8): a mecânica é a `DeviceQueue`, das escutas e das sessões. A
 // conta não vai no item: cada uma tem a sua chave, e o envio leva a dona da fila.
@@ -103,10 +104,25 @@ export const getReviewQueue = singleton.get;
 const noopSubscribe = () => () => undefined;
 const emptyState = () => EMPTY_DEVICE_QUEUE_STATE;
 
-// Quantas respostas esperam (no total e por texto: resposta a caminho também trava o "Apagar").
-export function useReviewQueueState(): DeviceQueueState {
-  const queue = getReviewQueue();
+type ReadableQueue = Pick<DeviceQueue<QueuedReview>, 'subscribe' | 'getSnapshot'>;
+
+function useQueueState(queue: ReadableQueue | null): DeviceQueueState {
   return useSyncExternalStore(queue?.subscribe ?? noopSubscribe, queue?.getSnapshot ?? emptyState, emptyState);
+}
+
+function sumStates(a: DeviceQueueState, b: DeviceQueueState): DeviceQueueState {
+  if (b.pending === 0) return a;
+  if (a.pending === 0) return b;
+  const pendingByText = { ...a.pendingByText };
+  for (const [textId, count] of Object.entries(b.pendingByText))
+    pendingByText[textId] = (pendingByText[textId] ?? 0) + count;
+  return { pending: a.pending + b.pending, pendingByText, stale: a.stale || b.stale };
+}
+
+// Quantas respostas esperam, da revisão e do estudo livre (no total e por texto: resposta a caminho também trava o
+// "Apagar").
+export function useReviewQueueState(): DeviceQueueState {
+  return sumStates(useQueueState(getReviewQueue()), useQueueState(getFreeReviewQueue()));
 }
 
 // O servidor confirmou uma resposta: o baralho dele mudou, quem o mostra relê.

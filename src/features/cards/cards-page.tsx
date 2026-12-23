@@ -3,9 +3,11 @@ import { useEffect } from 'react';
 import type { DeckCard, ReviewDeck, ScopedQueue } from '@/domain/review-queue';
 import { type ReviewScope, scopeParams } from '@/domain/review-scope';
 import { LoadFailure } from '@/shared/components/load-failure';
+import { plural } from '@/shared/lib/labels';
 import { preloadScreens } from '@/shared/lib/route-chunks';
 import { cn } from '@/shared/lib/utils';
 import { Button, buttonVariants } from '@/shared/ui/button';
+import { FreePanel } from './free-panel';
 import { cardsLabel, nextReviewWhen } from './next-review';
 import { ScopeChips } from './scope-chips';
 import { Share } from './share';
@@ -20,8 +22,6 @@ const WIDE = 'mt-3 min-h-11 w-full';
 type QueueFor = (textIds: readonly string[] | null) => ScopedQueue<DeckCard>;
 const NEW_DOT = 'bg-[var(--phase-desvendar)]';
 const REVIEW_DOT = 'bg-muted-foreground/55';
-
-const plural = (count: number, one: string, many: string) => (count === 1 ? `1 ${one}` : `${count} ${many}`);
 
 // O que o limite cortou no escopo.
 function leftLine({ leftNew, leftReviews }: ScopedQueue<unknown>): string | null {
@@ -130,7 +130,7 @@ export function CardsPage() {
   const { queueFor, deck, isRefetchError, refetch } = useReviewDeck();
   // A sessão não está no menu, então o app não a adianta: sem os pedaços dela (o da falha também), abri-la sem rede
   // mostraria a falha geral em vez da dos cards.
-  useEffect(() => preloadScreens(['/cards/revisar']), []);
+  useEffect(() => preloadScreens(['/cards/revisar', '/cards/estudo-livre']), []);
   return (
     <div className="max-w-[520px]">
       <h1 className="t-page mb-4 desk:mb-[18px]">Cards</h1>
@@ -155,6 +155,7 @@ export function CardsPage() {
           <TodayPanel deck={deck} queueFor={queueFor} loaded={!isRefetchError} />
         )}
       </section>
+      {deck.texts.length > 0 && <FreePanel texts={deck.texts} className={cn(PANEL, 'mt-3.5')} />}
     </div>
   );
 }
