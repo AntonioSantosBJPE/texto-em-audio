@@ -33,7 +33,7 @@ export function asText(value: unknown): string {
 
 // O termo da busca escrito à mão: "true" e "null" o roteador lê como booleano e nulo, mas são texto. Número reescrito
 // pelo leitor ("1e3" vira 1000) fica como chegou.
-function asSearchTerm(value: unknown): string {
+export function asSearchTerm(value: unknown): string {
   if (typeof value === 'boolean' || value === null) return String(value);
   return asText(value);
 }
@@ -44,6 +44,14 @@ export function parseNameList(value: string): string[] {
     .split(',')
     .map((name) => name.trim())
     .filter((name, index, all) => name !== '' && all.indexOf(name) === index);
+}
+
+// Números de texto da URL (`textos=1,14`): o que não for inteiro positivo sai.
+export function parseNumberList(value: string): number[] {
+  // Sem repetidos: `parseNameList` já os tira, e sem zero à esquerda texto diferente é número diferente.
+  return parseNameList(value)
+    .filter((item) => /^[1-9]\d{0,8}$/.test(item))
+    .map(Number);
 }
 
 // Valor inválido é ignorado, sem erro.

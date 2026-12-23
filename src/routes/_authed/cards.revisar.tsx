@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { parseScope, scopeParams } from '@/domain/review-scope';
 import { ReviewError, ReviewPage } from '@/features/cards/review-page';
 import { CardsSkeleton } from '@/shared/components/cards-skeleton';
 
@@ -7,6 +8,8 @@ export const Route = createFileRoute('/_authed/cards/revisar')({
   // A fila de respostas é do aparelho: o loader roda só no navegador, também ao abrir a página direto (o servidor manda o
   // esqueleto).
   ssr: false,
+  // O escopo na URL; valor inválido é ignorado (domain/review-scope).
+  validateSearch: (raw: Record<string, unknown>) => scopeParams(parseScope(raw)),
   // Sem o envio das respostas carregado não há sessão: a falha aparece com "Tentar de novo".
   loader: async ({ context }) => {
     const { loadReviewDeck } = await import('@/features/cards/load-review');

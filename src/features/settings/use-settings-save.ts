@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { Settings } from '@/domain/settings';
-import { trackLeavingSave } from './pending-saves';
+import { registerSaver } from './pending-saves';
 import { settingsQueryOptions } from './queries';
 import { SaveQueue } from './save-queue';
 import { updateSettings } from './settings.server';
@@ -23,7 +23,12 @@ export function useSettingsSave() {
           if (result.status === 'languages-conflict') throw new Error('Texto e tradução não podem ter o mesmo idioma');
           return result.settings;
         },
-        onSaved: (settings) => queryClient.setQueryData(settingsQueryOptions().queryKey, settings),
+        onSaved: (settings) => {
+          const { queryKey } = settingsQueryOptions();
+          queryClient.setQueryData(queryKey, settings);
+          // Quem abriu antes de a gravação entrar (rede lenta) leu o valor anterior: relê.
+          void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== queryKey[0] });
+        },
       }),
   );
   const state = useSyncExternalStore(queue.subscribe, queue.getState, queue.getState);
@@ -42,12 +47,13 @@ export function useSettingsSave() {
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') flush();
     };
+    const leave = registerSaver(queue);
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pagehide', flush);
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pagehide', flush);
-      trackLeavingSave(queue.flush());
+      leave();
     };
   }, [queue]);
 

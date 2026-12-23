@@ -259,7 +259,9 @@ describe('2.1b C-02 e C-07: o instante da resposta e o fim do relógio', () => {
   });
 
   it('foco: na escuta o nome da resposta traz a frase e a tradução', async () => {
-    server.getReviewDeck.mockResolvedValue(reviewDeck([deckCard({ kind: 'listening' })]));
+    server.getReviewDeck.mockResolvedValue(
+      reviewDeck([deckCard({ kind: 'listening', hasAudio: true, startMs: 0, endMs: 1000 })]),
+    );
     await renderRoute('/cards/revisar');
     await reveal();
     await waitFor(() =>

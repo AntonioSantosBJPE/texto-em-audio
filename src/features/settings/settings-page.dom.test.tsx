@@ -22,7 +22,14 @@ type SaveSettingsResult = Awaited<ReturnType<typeof updateSettings>>;
 const read = vi.mocked(getSettings);
 
 // Envio controlado: cada chamada fica aberta até o teste responder.
-type Call = { patch: Partial<Settings>; ok: () => void; fail: () => void; conflict: () => void };
+type Call = {
+  patch: Partial<Settings>;
+  ok: () => void;
+  // Responde `saved` com o que o servidor diz que vale, diferente do pedido.
+  saved: (settings: Settings) => void;
+  fail: () => void;
+  conflict: () => void;
+};
 let calls: Call[];
 let server: Settings;
 
@@ -35,6 +42,10 @@ function stubUpdate() {
           ok: () => {
             server = { ...server, ...(data as Partial<Settings>) };
             resolve({ status: 'saved', settings: server });
+          },
+          saved: (settings) => {
+            server = settings;
+            resolve({ status: 'saved', settings });
           },
           fail: () => reject(new Error('rede')),
           conflict: () => resolve({ status: 'languages-conflict' }),
@@ -450,6 +461,121 @@ describe('C-08: foco depois de "Tentar de novo"', () => {
     await act(async () => calls[0]?.fail());
     await u.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Fuso horário' }));
+  });
+});
+
+const toggle = (name: 'Escuta' | 'Leitura') => screen.getByRole('switch', { name });
+const checked = (name: 'Escuta' | 'Leitura') => toggle(name).getAttribute('aria-checked');
+const LOCKED = 'Pelo menos um tipo precisa ficar ligado.';
+
+describe('seção Cards (2.1c C-03)', () => {
+  it.each([
+    ['Novos por dia', 'Mais', '25', { newCardsPerDay: 25 }],
+    ['Novos por dia', 'Menos', '15', { newCardsPerDay: 15 }],
+    ['Revisões por dia', 'Mais', '225', { reviewsPerDay: 225 }],
+    ['Revisões por dia', 'Menos', '175', { reviewsPerDay: 175 }],
+  ] as const)('%s, %s: mostra %s e envia só esse campo', async (label, button, shown, patch) => {
+    const u = user();
+    renderPage();
+    await u.click(stepper(label, button));
+    expect(within(screen.getByRole('group', { name: label })).getByText(shown)).toBeTruthy();
+    await advance(500);
+    expect(calls.map((call) => call.patch)).toEqual([patch]);
+    await act(async () => calls[0]?.ok());
+    expect(queryClient.getQueryData(settingsQueryOptions().queryKey)).toEqual({ ...DEFAULT_SETTINGS, ...patch });
+  });
+
+  it.each([
+    ['Novos por dia', { newCardsPerDay: 0 }, 'Menos'],
+    ['Novos por dia', { newCardsPerDay: 100 }, 'Mais'],
+    ['Revisões por dia', { reviewsPerDay: 25 }, 'Menos'],
+    ['Revisões por dia', { reviewsPerDay: 1000 }, 'Mais'],
+  ] as const)('%s em %o: o botão %s não passa da faixa', async (label, initial, button) => {
+    const u = user();
+    renderPage({ ...DEFAULT_SETTINGS, ...initial });
+    expect(stepper(label, button).getAttribute('aria-disabled')).toBe('true');
+    expect(stepper(label, button === 'Mais' ? 'Menos' : 'Mais').getAttribute('aria-disabled')).toBe('false');
+    await u.click(stepper(label, button));
+    await advance(500);
+    expect(calls).toEqual([]);
+  });
+
+  it('Novos na sessão começa em Misturados e salva "No fim"; clicar no escolhido não envia', async () => {
+    const u = user();
+    renderPage();
+    const group = () => within(screen.getByRole('group', { name: 'Novos na sessão' }));
+    const button = (name: string) => group().getByRole('button', { name });
+    expect(button('Misturados').getAttribute('aria-pressed')).toBe('true');
+    await u.click(button('Misturados'));
+    await advance(500);
+    expect(calls).toEqual([]);
+    await u.click(button('No fim'));
+    expect(button('No fim').getAttribute('aria-pressed')).toBe('true');
+    await advance(500);
+    expect(calls.map((call) => call.patch)).toEqual([{ newCardOrder: 'last' }]);
+  });
+
+  it.each([
+    ['Escuta', 'Leitura', 'listeningCards'],
+    ['Leitura', 'Escuta', 'readingCards'],
+  ] as const)('desligar %s envia só o campo dele e trava %s, que segue focável', async (off, last, field) => {
+    const u = user();
+    renderPage();
+    expect(screen.queryByText(LOCKED)).toBeNull();
+    await u.click(toggle(off));
+    expect(checked(off)).toBe('false');
+    expect(toggle(last).getAttribute('aria-disabled')).toBe('true');
+    expect(document.getElementById(toggle(last).getAttribute('aria-describedby') ?? '')?.textContent).toBe(LOCKED);
+    expect(toggle(off).getAttribute('aria-disabled')).toBe('false');
+
+    toggle(last).focus();
+    expect(document.activeElement).toBe(toggle(last));
+    await u.keyboard(' ');
+    await u.keyboard('{Enter}');
+    await u.click(toggle(last));
+    expect(checked(last)).toBe('true');
+    await advance(500);
+    expect(calls.map((call) => call.patch)).toEqual([{ [field]: false }]);
+  });
+
+  it('religar o outro tipo destrava, pelo teclado', async () => {
+    const u = user();
+    renderPage({ ...DEFAULT_SETTINGS, listeningCards: false });
+    toggle('Escuta').focus();
+    await u.keyboard(' ');
+    expect(checked('Escuta')).toBe('true');
+    expect(toggle('Leitura').getAttribute('aria-disabled')).toBe('false');
+    expect(screen.queryByText(LOCKED)).toBeNull();
+    await advance(500);
+    expect(calls.map((call) => call.patch)).toEqual([{ listeningCards: true }]);
+  });
+
+  it('outra aba desligou o outro: o servidor devolve o tipo ligado e a tela mostra, travado', async () => {
+    const u = user();
+    renderPage();
+    await u.click(toggle('Escuta'));
+    await advance(500);
+    // O servidor ignora o desligamento e responde com o que vale.
+    await act(async () => calls[0]?.saved({ ...DEFAULT_SETTINGS, readingCards: false }));
+    expect(checked('Escuta')).toBe('true');
+    expect(checked('Leitura')).toBe('false');
+    expect(toggle('Escuta').getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByText(LOCKED)).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('falha ao salvar mantém o valor, avisa, e "Tentar de novo" reenvia com o foco no tipo', async () => {
+    const u = user();
+    const { container } = renderPage();
+    await u.click(toggle('Leitura'));
+    await advance(500);
+    await act(async () => calls[0]?.fail());
+    expect(screen.getByRole('alert').textContent).toContain('Não foi possível salvar');
+    expect(checked('Leitura')).toBe('false');
+    expect(await axe(container)).toEqual([]);
+    await u.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(document.activeElement).toBe(toggle('Leitura'));
+    expect(calls.map((call) => call.patch)).toEqual([{ readingCards: false }, { readingCards: false }]);
   });
 });
 

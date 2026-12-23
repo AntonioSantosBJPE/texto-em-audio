@@ -306,3 +306,14 @@ export async function cardStudySeconds(): Promise<number> {
     return result.rows[0].total;
   });
 }
+
+// Limite de novos por dia da conta do e2e, sem passar pela tela de Ajustes.
+export async function setNewCardsPerDay(limit: number) {
+  await withClient(async (client, owner) => {
+    await client.query(
+      `insert into user_settings (user_id, new_cards_per_day) values (${owner}, $1)
+       on conflict (user_id) do update set new_cards_per_day = $1`,
+      [limit],
+    );
+  });
+}

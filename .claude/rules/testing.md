@@ -49,7 +49,7 @@ O porquê está em `arquitetura.md` §1 (Testes) e §7 (Verificação).
   | Praticar (`src/features/study/practice-*`, `use-practice*`, rota `textos.$textId.praticar`, `src/shared/listen`, `src/domain/listen.ts`, `src/domain/practice.ts`) | `praticar`, `praticar-audio`, `praticar-escuta`, `praticar-falha`, `praticar-fila`, `praticar-200`, `detalhe-praticar`, `ajustes-velocidade`, `desvendar-foco`, `shell`, e todos os de player e de marcação (a sessão é a do motor) |
   | Dominar (`src/features/study/dominate-*`, rota `textos.$textId.dominar`) | `dominar`, `dominar-audio`, `dominar-escondida`, `dominar-fechamento`, `detalhe-caminhos`, `shell`, e todos os de player |
   | Tempo de estudo (sessões, fila, `src/server/study`) | `tempo-estudo`, `dominar-fechamento`, `praticar-fila`, `ajustes-fuso`, `hoje-continuar`, `hoje-revisar` (a Hoje soma as sessões) |
-  | Cards e revisão (`src/features/cards`, `src/server/cards`, `src/shared/review`, `src/domain/cards.ts`, `src/domain/review-*`, rotas `cards`) | `cards`, `cards-revisao`, `revisao-falha`, `desvendar`, `desvendar-foco`, `detalhe-estados`, `tempo-estudo`, `shell` |
+  | Cards e revisão (`src/features/cards`, `src/server/cards`, `src/shared/review`, `src/domain/cards.ts`, `src/domain/review-*`, rotas `cards`) | `cards`, `cards-revisao`, `revisao-escopo`, `revisao-falha`, `desvendar`, `desvendar-foco`, `detalhe-estados`, `tempo-estudo`, `shell` |
   | Cadastro e edição de texto, variantes | `cadastro`, `fluxo`, `traducoes`, `audio` |
   | Ajustes | `ajustes`, `ajustes-velocidade`, `ajustes-fuso` (fuso horário), `fluxo` |
   | Autenticação, `_authed`, `src/server/auth` | `login`, `rede-fora`, `cadastro`, `shell`, `ouvir-escuta` (o rastreio da playlist mora no `_authed`) |

@@ -1,7 +1,7 @@
 // Regra pura da playlist (spec 1.10, design 3.1): quais textos entram, em que ordem e como a URL guarda o critério.
 // Sem relógio e sem `Math.random`: o embaralhar recebe a semente, para a mesma semente dar a mesma ordem.
 import { PLAYABLE_MAX_VARIANTS } from './audio';
-import { asText, PHASE_PARAMS, parseNameList } from './text-list';
+import { asText, PHASE_PARAMS, parseNameList, parseNumberList } from './text-list';
 import { PHASES, type Phase } from './texts';
 
 export type PlayableText = {
@@ -278,10 +278,7 @@ export function parseOuvirSearch(raw: Record<string, unknown>): OuvirSearch {
       ? DEFAULT_PHASES
       : PHASES.filter((phase) => phaseParams.includes(PHASE_PARAMS[phase]));
   const tags = parseNameList(asText(raw.tags)).slice(0, OUVIR_MAX_TAGS);
-  const numbers = parseNameList(asText(raw.textos))
-    .filter((value) => /^[1-9]\d{0,8}$/.test(value))
-    .map(Number)
-    .slice(0, OUVIR_MAX_TEXTS);
+  const numbers = parseNumberList(asText(raw.textos)).slice(0, OUVIR_MAX_TEXTS);
   return {
     criterion: { mode: mode ?? 'phase', phases, tags, numbers },
     shuffle: asText(raw.embaralhar) !== 'nao',

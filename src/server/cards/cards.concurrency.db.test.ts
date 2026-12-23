@@ -147,7 +147,7 @@ describe('cards (pedidos simultâneos)', () => {
     const saved = await saveText(db, userId, input);
     if (saved.status !== 'saved') throw new Error('criação falhou');
     await addCards(db, userId, saved.text.variants[0]?.sentences[0]?.id ?? '');
-    const [shown] = (await readReviewDeck(db, userId, now)).cards;
+    const [shown] = (await readReviewDeck(db, userId, now)).pool;
     if (!shown) throw new Error('fila vazia');
     const answer = {
       id: newId(),

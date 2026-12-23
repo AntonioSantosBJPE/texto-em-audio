@@ -111,6 +111,22 @@ describe('ajustes (gravações simultâneas)', () => {
     });
   });
 
+  it('2.1c D9: duas abas desligando um tipo cada deixam um ligado, e nenhuma falha', async () => {
+    const all = await rounds(
+      (id) =>
+        Promise.allSettled([
+          saveSettings(db, id, { listeningCards: false }),
+          saveSettings(db, id, { readingCards: false }),
+        ]),
+      true,
+    );
+    await eachAccount(all, async ({ id, result }) => {
+      expect(result.map((o) => (o.status === 'fulfilled' ? o.value.status : o.status))).toEqual(['saved', 'saved']);
+      const { listeningCards, readingCards } = await readSettings(db, id);
+      expect([listeningCards, readingCards].filter(Boolean)).toHaveLength(1);
+    });
+  });
+
   it('a mesma mudança de meta em paralelo gera um só registro', async () => {
     const all = await rounds(
       (id) => Promise.all([1, 2, 3, 4].map(() => saveSettings(db, id, { dailyGoalMinutes: 30 }))),

@@ -8,10 +8,39 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { render } from '@testing-library/react';
-import type { DeckCard, ReviewDeck } from '@/domain/review-queue';
+import { buildReviewQueue, type DeckCard, type ReviewDeck } from '@/domain/review-queue';
 import { NEW_CARD_STATE } from '@/domain/review-schedule';
 import { newId } from '@/shared/lib/id';
 import type { QueuedReview } from '@/shared/review/review-queue';
+
+// O dia do baralho dos testes (Recife).
+const DAY = {
+  day: '2026-12-23',
+  startMs: Date.parse('2026-12-23T03:00:00.000Z'),
+  endMs: Date.parse('2026-12-24T03:00:00.000Z'),
+};
+
+// A fila embaralha pelo dia e pelo card. Os IDs saem já na ordem dela, para a sessão seguir a ordem em que o teste criou os
+// cards.
+const orderedIds = buildReviewQueue(
+  Array.from({ length: 200 }, () => ({
+    ...NEW_CARD_STATE,
+    cardId: newId(),
+    sentenceId: newId(),
+    textId: 't',
+    kind: 'reading' as const,
+    createdAt: '2026-12-01T12:00:00.000Z',
+    sentencePosition: 0,
+    archived: false,
+    translation: 'x',
+    hasAudio: false,
+    startMs: null,
+    endMs: null,
+  })),
+  [],
+  DAY,
+  { limits: { newPerDay: 200, reviewsPerDay: 200, newOrder: 'mixed' } },
+).cards.map((card) => card.cardId);
 
 export function deckCard(overrides: Partial<DeckCard> = {}): DeckCard {
   const reps = overrides.reps ?? 0;
@@ -24,7 +53,7 @@ export function deckCard(overrides: Partial<DeckCard> = {}): DeckCard {
     scheduledDays: reps === 0 ? 0 : 3,
     dueAt: reviewed,
     lastReviewAt: reviewed,
-    cardId: newId(),
+    cardId: orderedIds.shift() ?? newId(),
     sentenceId: newId(),
     textId: newId(),
     variantId: newId(),
@@ -45,17 +74,17 @@ export function deckCard(overrides: Partial<DeckCard> = {}): DeckCard {
 }
 
 export function reviewDeck(cards: DeckCard[] = [], overrides: Partial<ReviewDeck> = {}): ReviewDeck {
-  const newCount = cards.filter((card) => card.reps === 0).length;
   return {
     status: 'ok',
-    day: '2026-12-23',
-    dayStartIso: '2026-12-23T03:00:00.000Z',
-    dayEndIso: '2026-12-24T03:00:00.000Z',
+    day: DAY.day,
+    dayStartIso: new Date(DAY.startMs).toISOString(),
+    dayEndIso: new Date(DAY.endMs).toISOString(),
+    limits: { newPerDay: 20, reviewsPerDay: 200, newOrder: 'mixed' },
+    texts: [],
+    pool: cards,
+    facts: [],
     totalCards: cards.length,
     next: null,
-    cards,
-    newCount,
-    reviewCount: cards.length - newCount,
     ...overrides,
   };
 }
@@ -77,7 +106,7 @@ export function pendingAnswer(card: DeckCard): QueuedReview {
 }
 
 // A tela montada pela rota de verdade (loader, esqueleto e falha). O teste precisa de `vi.mock('./cards.server')`.
-export async function renderRoute(path: '/cards' | '/cards/revisar', userId = newId()) {
+export async function renderRoute(path: '/cards' | '/cards/revisar', userId = newId(), search = '') {
   const { Route } =
     path === '/cards' ? await import('@/routes/_authed/cards.index') : await import('@/routes/_authed/cards.revisar');
   const queryClient = new QueryClient();
@@ -86,11 +115,11 @@ export async function renderRoute(path: '/cards' | '/cards/revisar', userId = ne
   const router = createRouter({
     routeTree: root.addChildren([
       screenRoute,
-      ...['/', '/textos', path === '/cards' ? '/cards/revisar' : '/cards'].map((other) =>
+      ...['/', '/textos', '/ajustes', path === '/cards' ? '/cards/revisar' : '/cards'].map((other) =>
         createRoute({ getParentRoute: () => root, path: other, component: () => <p>{other}</p> }),
       ),
     ]),
-    history: createMemoryHistory({ initialEntries: [path] }),
+    history: createMemoryHistory({ initialEntries: [`${path}${search}`] }),
     context: { queryClient, user: { id: userId } },
   } as never);
   await router.load();
