@@ -39,7 +39,7 @@ Estados: ⬜ a fazer · 🟡 em andamento · ✅ feito.
 | 1.11 | Hoje (tela inicial) | médio | 1.10 | ✅ |
 | 1.11b | Correções antes do deploy: login, limites de entrada, quedas do banco e do storage, player, editor, fase da escuta e sessão na troca de tela | médio | 1.11 | ✅ |
 | 1.11c | Acabamento antes do deploy: menos JavaScript por tela, animações, foco do teclado, mini-player com título longo, limpeza | médio | 1.11b | 🟡 |
-| 1.11d | Desempenho na entrega de features: medir onde o tempo vai (contexto, código, testes, espera, retrabalho, CI), propor processo, paralelismo, testes e meta de tempo por porte; o dono aprova antes de mudar o fluxo | médio | 1.11b | 🟡 |
+| 1.11d | Desempenho na entrega de features: medir onde o tempo vai (contexto, código, testes, espera, retrabalho, CI), propor processo, paralelismo, testes e meta de tempo por porte; o dono aprova antes de mudar o fluxo | médio | 1.11b | ✅ |
 | 1.12 | Deploy: Dockerfile, `/health`, logs com pino, GHCR, Garage e app no Coolify, webhook no merge para `main` | médio | 1.11c + 1.11d + domínio | ⬜ |
 
 ## Fase 2: revisão (detalhar quando o MVP estiver perto do fim)
