@@ -20,4 +20,6 @@ Verificação: completa, porque mexe em dados e no salvamento do cadastro.
 
 - T00 → Sonnet, 23/12, 12:14.
 - T00 `6e0117e`: design revisado e aprovado. Lote 1 (T01, T02) → Sonnet, 23/12, 12:17.
+- Lote 1: `e69b4b3` (T01), `711b039` (T02), devolvido às 12:28. Um teste caiu uma vez no gate sob carga alta e não se repetiu; qual, não se sabe.
+- Lote 2 (T03, T04, T05) → Sonnet, 23/12, 12:28.
 - Verificação completa: mexe em dados e no salvamento do cadastro.
