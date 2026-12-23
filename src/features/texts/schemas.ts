@@ -118,6 +118,10 @@ export const saveTextInput = z
       .array(variantInput)
       .min(VARIANTS_MIN, 'O texto precisa de pelo menos uma variante.')
       .max(VARIANTS_MAX, `Use até ${VARIANTS_MAX} variantes.`),
+    cardsAcknowledged: z
+      .array(z.uuid())
+      .max(VARIANTS_MAX * SENTENCES_MAX_PER_VARIANT)
+      .default([]),
   })
   .superRefine((input, ctx) => {
     if (input.language === input.translationLanguage) {

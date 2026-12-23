@@ -17,6 +17,7 @@ import { type AudioRef, audioOfVariantsLeaving, removeAudioFiles } from '../audi
 import type { Db } from '../db/client';
 import {
   audioFile,
+  card,
   listen,
   phaseChange,
   sentence,
@@ -43,6 +44,8 @@ export type SaveTextResult =
   // Tempos que o servidor não aceita (pela metade, fora de ordem, sobrepostos, além do áudio, sem áudio): nada gravado.
   | { status: 'invalid' }
   | { status: 'conflict'; currentRevision: number }
+  // O salvamento apagaria cards que o usuário não aceitou perder: nada gravado. Todas as frases com card que saem.
+  | { status: 'cards-at-risk'; sentenceIds: string[] }
   | { status: 'not-found' };
 
 export type NewTextData = {
@@ -291,6 +294,24 @@ function sameContent(current: TextDocument, input: TextInput): boolean {
 
 class InvalidTimingError extends Error {}
 
+class CardsAtRiskError extends Error {
+  constructor(readonly sentenceIds: string[]) {
+    super('cards em risco');
+  }
+}
+
+// Sob a trava do usuário, a mesma de quem adiciona card: nenhum card entra entre esta conferência e o apagar.
+async function assertNoCardAtRisk(db: Executor, userId: string, leaving: string[], acknowledged: readonly string[]) {
+  if (leaving.length === 0) return;
+  const rows = await db
+    .selectDistinctOn([card.sentenceId], { sentenceId: card.sentenceId })
+    .from(card)
+    .where(and(eq(card.userId, userId), inArray(card.sentenceId, leaving)));
+  const accepted = new Set(acknowledged);
+  if (rows.every((row) => accepted.has(row.sentenceId))) return;
+  throw new CardsAtRiskError(rows.map((row) => row.sentenceId));
+}
+
 type WrittenVariants = { released: AudioRef[]; timingsDiscarded: string[] };
 
 // Os tempos de uma variante são do áudio que ela tem agora. Roda sob a trava do usuário, a mesma de quem confirma um
@@ -313,7 +334,12 @@ function resolveTimings(
   return { sentences: variant.sentences, discarded: false };
 }
 
-async function writeVariantsAndSentences(db: Executor, textId: string, input: TextInput): Promise<WrittenVariants> {
+async function writeVariantsAndSentences(
+  db: Executor,
+  userId: string,
+  textId: string,
+  input: TextInput,
+): Promise<WrittenVariants> {
   const existingVariants = await db
     .select({ id: textVariant.id, audioFileId: textVariant.audioFileId, durationMs: audioFile.durationMs })
     .from(textVariant)
@@ -366,6 +392,9 @@ async function writeVariantsAndSentences(db: Executor, textId: string, input: Te
       });
     });
   });
+
+  const leaving = [...sentenceOwner.keys()].filter((id) => !usedSentences.has(id));
+  await assertNoCardAtRisk(db, userId, leaving, input.cardsAcknowledged ?? []);
 
   const keptVariantIds = variantRows.map((row) => row.id ?? '');
   await db
@@ -501,13 +530,14 @@ export async function saveText(
         row = updated;
       }
 
-      const written = await writeVariantsAndSentences(tx, row.id, input);
+      const written = await writeVariantsAndSentences(tx, userId, row.id, input);
       released = written.released;
       await writeTags(tx, userId, row.id, input.tags);
       return { status: 'saved', text: await loadDocument(tx, row), timingsDiscarded: written.timingsDiscarded };
     })
     .catch((error: unknown): SaveTextResult => {
       if (error instanceof InvalidTimingError) return { status: 'invalid' };
+      if (error instanceof CardsAtRiskError) return { status: 'cards-at-risk', sentenceIds: error.sentenceIds };
       throw error;
     });
   if (storage) await removeAudioFiles(db, storage, released);

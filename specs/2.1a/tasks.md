@@ -7,7 +7,7 @@ Verificação: completa, porque mexe em dados e no salvamento do cadastro.
   · feito quando: o orquestrador revisou; decisão de arquitetura levada ao dono · prova: `design.md`
 - [x] **T01** Tabela `card`, migração e server functions de adicionar, tirar e adicionar todas.
   · feito quando: regras de dono e de repetição provadas no banco · prova: C-02, C-03, C-05
-- [ ] **T02** Efeito do salvamento do cadastro e do apagar texto sobre os cards.
+- [x] **T02** Efeito do salvamento do cadastro e do apagar texto sobre os cards.
   · feito quando: cada operação de D4 e D7 tem teste · prova: C-04, C-06
 - [ ] **T03** Botão no Desvendar e linha de cards no Detalhe.
   · feito quando: estados do protótipo prontos, inclusive sem rede · prova: C-01, C-02, C-07

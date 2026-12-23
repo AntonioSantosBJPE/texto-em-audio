@@ -9,7 +9,7 @@ import type { Db } from '../db/client';
 import * as schema from '../db/schema';
 import { card, user } from '../db/schema';
 import { saveText } from '../texts/texts';
-import { draft } from '../texts/texts.fixtures';
+import { asInput, draft } from '../texts/texts.fixtures';
 import { addAllCards, addCards } from './cards';
 
 // Conexões de verdade, em banco próprio desta suíte (como em texts.concurrency.db.test.ts).
@@ -65,6 +65,28 @@ describe('cards (pedidos simultâneos)', () => {
       expect(results.map((result) => result.status)).toEqual(['ok', 'ok', 'ok']);
       expect(rows).toHaveLength(6);
       expect(new Set(rows.map((row) => `${row.sentenceId}:${row.kind}`)).size).toBe(6);
+    }
+  });
+
+  it('C-04: adicionar junto com um Salvar que apaga a frase: ou o Salvar pergunta, ou o card já não tem frase', async () => {
+    const rounds = Array.from({ length: 12 }, async () => {
+      const userId = newId();
+      await db.insert(user).values({ id: userId, name: 'corrida', email: `cards-${userId}@exemplo.com` });
+      const created = await saveText(db, userId, draft());
+      if (created.status !== 'saved') throw new Error('criação falhou');
+      const input = asInput(created.text);
+      const [variant] = input.variants;
+      const gone = variant?.sentences.shift()?.id ?? '';
+      const [saved, added] = await Promise.all([saveText(db, userId, input), addCards(db, userId, gone)]);
+      const rows = await db.select().from(card).where(eq(card.userId, userId));
+      return { saved: saved.status, added: added.status, cards: rows.length };
+    });
+    // Nunca "salvou e o card sumiu sem aviso" (saved + ok).
+    for (const outcome of await Promise.all(rounds)) {
+      expect([
+        { saved: 'cards-at-risk', added: 'ok', cards: 2 },
+        { saved: 'saved', added: 'not-found', cards: 0 },
+      ]).toContainEqual(outcome);
     }
   });
 });
