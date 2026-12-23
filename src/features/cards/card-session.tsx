@@ -1,16 +1,18 @@
 import { Link } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { formatClock } from '@/domain/repeat';
 import type { DeckCard } from '@/domain/review-queue';
 import type { ReviewRating } from '@/domain/review-schedule';
 import type { ScopeParams } from '@/domain/review-scope';
+import { FocusFrame } from '@/shared/components/focus/focus-frame';
 import { ProgressBar } from '@/shared/components/progress-bar';
 import { RetryNotice } from '@/shared/components/retry-notice';
 import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { cn } from '@/shared/lib/utils';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { Kbd } from '@/shared/ui/kbd';
+import { CardsFailure } from './cards-states';
 import { ReviewCard } from './review-card';
 import type { useCardRun } from './use-card-run';
 import { WaitingNotice } from './waiting-notice';
@@ -23,7 +25,7 @@ export type Grade<R, N extends ReviewRating> = {
   tone: 'again' | 'good' | 'plain';
 };
 
-export function LeaveLink({ search }: { search: ScopeParams }) {
+function LeaveLink({ search }: { search: ScopeParams }) {
   return (
     <Link
       to="/cards"
@@ -33,6 +35,32 @@ export function LeaveLink({ search }: { search: ScopeParams }) {
     >
       <ChevronLeft aria-hidden="true" />
     </Link>
+  );
+}
+
+// Sessão que abre sem card nenhum.
+export function EmptySession({ message, leave }: { message: string; leave: ScopeParams }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
+  return (
+    <>
+      <h1 ref={heading} tabIndex={-1} className="m-0 font-read text-[22px] leading-[1.35] font-medium outline-none">
+        {message}
+      </h1>
+      <Link to="/cards" search={leave} className={cn(buttonVariants(), 'mt-3 min-h-11 w-full')}>
+        Voltar para Cards
+      </Link>
+    </>
+  );
+}
+
+export function SessionError({ title, leave }: { title: string; leave: ScopeParams }) {
+  return (
+    <FocusFrame>
+      <LeaveLink search={leave} />
+      <h1 className="sr-only">{title}</h1>
+      <CardsFailure />
+    </FocusFrame>
   );
 }
 

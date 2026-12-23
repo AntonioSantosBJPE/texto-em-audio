@@ -17,6 +17,7 @@ import { Route as AuthedOuvirRouteImport } from './routes/_authed/ouvir'
 import { Route as AuthedTextosRouteImport } from './routes/_authed/textos'
 import { Route as DevUiRouteImport } from './routes/[_]dev.ui'
 import { Route as AuthedCardsIndexRouteImport } from './routes/_authed/cards.index'
+import { Route as AuthedCardsEstudoLivreRouteImport } from './routes/_authed/cards.estudo-livre'
 import { Route as AuthedCardsRevisarRouteImport } from './routes/_authed/cards.revisar'
 import { Route as AuthedTextosIndexRouteImport } from './routes/_authed/textos.index'
 import { Route as AuthedTextosArquivadosRouteImport } from './routes/_authed/textos.arquivados'
@@ -65,6 +66,11 @@ const DevUiRoute = DevUiRouteImport.update({
 const AuthedCardsIndexRoute = AuthedCardsIndexRouteImport.update({
   id: '/cards/',
   path: '/cards/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedCardsEstudoLivreRoute = AuthedCardsEstudoLivreRouteImport.update({
+  id: '/cards/estudo-livre',
+  path: '/cards/estudo-livre',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedCardsRevisarRoute = AuthedCardsRevisarRouteImport.update({
@@ -129,6 +135,7 @@ export interface FileRoutesByFullPath {
   '/ouvir': typeof AuthedOuvirRoute
   '/textos': typeof AuthedTextosRouteWithChildren
   '/_dev/ui': typeof DevUiRoute
+  '/cards/estudo-livre': typeof AuthedCardsEstudoLivreRoute
   '/cards/revisar': typeof AuthedCardsRevisarRoute
   '/textos/arquivados': typeof AuthedTextosArquivadosRoute
   '/textos/novo': typeof AuthedTextosNovoRoute
@@ -147,6 +154,7 @@ export interface FileRoutesByTo {
   '/ouvir': typeof AuthedOuvirRoute
   '/_dev/ui': typeof DevUiRoute
   '/': typeof AuthedIndexRoute
+  '/cards/estudo-livre': typeof AuthedCardsEstudoLivreRoute
   '/cards/revisar': typeof AuthedCardsRevisarRoute
   '/textos/arquivados': typeof AuthedTextosArquivadosRoute
   '/textos/novo': typeof AuthedTextosNovoRoute
@@ -168,6 +176,7 @@ export interface FileRoutesById {
   '/_authed/textos': typeof AuthedTextosRouteWithChildren
   '/_dev/ui': typeof DevUiRoute
   '/_authed/': typeof AuthedIndexRoute
+  '/_authed/cards/estudo-livre': typeof AuthedCardsEstudoLivreRoute
   '/_authed/cards/revisar': typeof AuthedCardsRevisarRoute
   '/_authed/textos/arquivados': typeof AuthedTextosArquivadosRoute
   '/_authed/textos/novo': typeof AuthedTextosNovoRoute
@@ -189,6 +198,7 @@ export interface FileRouteTypes {
     | '/ouvir'
     | '/textos'
     | '/_dev/ui'
+    | '/cards/estudo-livre'
     | '/cards/revisar'
     | '/textos/arquivados'
     | '/textos/novo'
@@ -207,6 +217,7 @@ export interface FileRouteTypes {
     | '/ouvir'
     | '/_dev/ui'
     | '/'
+    | '/cards/estudo-livre'
     | '/cards/revisar'
     | '/textos/arquivados'
     | '/textos/novo'
@@ -227,6 +238,7 @@ export interface FileRouteTypes {
     | '/_authed/textos'
     | '/_dev/ui'
     | '/_authed/'
+    | '/_authed/cards/estudo-livre'
     | '/_authed/cards/revisar'
     | '/_authed/textos/arquivados'
     | '/_authed/textos/novo'
@@ -303,6 +315,13 @@ declare module '@tanstack/react-router' {
       path: '/cards'
       fullPath: '/cards/'
       preLoaderRoute: typeof AuthedCardsIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/cards/estudo-livre': {
+      id: '/_authed/cards/estudo-livre'
+      path: '/cards/estudo-livre'
+      fullPath: '/cards/estudo-livre'
+      preLoaderRoute: typeof AuthedCardsEstudoLivreRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/cards/revisar': {
@@ -409,6 +428,7 @@ interface AuthedRouteChildren {
   AuthedOuvirRoute: typeof AuthedOuvirRoute
   AuthedTextosRoute: typeof AuthedTextosRouteWithChildren
   AuthedIndexRoute: typeof AuthedIndexRoute
+  AuthedCardsEstudoLivreRoute: typeof AuthedCardsEstudoLivreRoute
   AuthedCardsRevisarRoute: typeof AuthedCardsRevisarRoute
   AuthedCardsIndexRoute: typeof AuthedCardsIndexRoute
 }
@@ -418,6 +438,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedOuvirRoute: AuthedOuvirRoute,
   AuthedTextosRoute: AuthedTextosRouteWithChildren,
   AuthedIndexRoute: AuthedIndexRoute,
+  AuthedCardsEstudoLivreRoute: AuthedCardsEstudoLivreRoute,
   AuthedCardsRevisarRoute: AuthedCardsRevisarRoute,
   AuthedCardsIndexRoute: AuthedCardsIndexRoute,
 }

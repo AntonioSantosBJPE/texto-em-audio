@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { findNextReview } from './review-next';
 import {
   buildReviewQueue,
+  mix,
   type PendingFact,
   type QueueCandidate,
   type ReviewFact,
@@ -370,5 +371,12 @@ describe('2.1c: a virada da meia-noite não perde nem prende card', () => {
     const stored = [card('a', { ...step })];
     expect(build(stored, [fact('a', 3, { reviewedAt: answered })]).cards).toEqual([]);
     expect(ids(build(stored, [fact('a', 3, { reviewedAt: answered })], tomorrow).cards)).toEqual(['a']);
+  });
+});
+
+describe('2.1c D5: ordem do estudo livre', () => {
+  it('embaralha pela sorte recebida, sem perder nem repetir', () => {
+    const draws = [0.9, 0.1, 0.5];
+    expect(mix(['a', 'b', 'c'], () => draws.shift() ?? 0)).toEqual(['b', 'c', 'a']);
   });
 });

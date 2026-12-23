@@ -276,3 +276,11 @@ export type RecordFreeReviewResult = { status: 'recorded' | 'rejected' | 'wrong_
 
 // Os cards prontos dos textos pedidos, vencidos ou não; quem embaralha é a tela (D5).
 export type FreeDeck = { status: 'ok'; cards: DeckCard[] };
+
+// Estudo livre (D5): uma ordem nova a cada entrada.
+export function mix<T>(items: readonly T[], random: () => number = Math.random): T[] {
+  return items
+    .map((item) => ({ item, key: random() }))
+    .sort((a, b) => a.key - b.key)
+    .map(({ item }) => item);
+}

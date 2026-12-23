@@ -106,18 +106,23 @@ export function pendingAnswer(card: DeckCard): QueuedReview {
 }
 
 // A tela montada pela rota de verdade (loader, esqueleto e falha). O teste precisa de `vi.mock('./cards.server')`.
-export async function renderRoute(path: '/cards' | '/cards/revisar', userId = newId(), search = '') {
-  const { Route } =
-    path === '/cards' ? await import('@/routes/_authed/cards.index') : await import('@/routes/_authed/cards.revisar');
+const ROUTES = {
+  '/cards': () => import('@/routes/_authed/cards.index'),
+  '/cards/revisar': () => import('@/routes/_authed/cards.revisar'),
+  '/cards/estudo-livre': () => import('@/routes/_authed/cards.estudo-livre'),
+};
+
+export async function renderRoute(path: keyof typeof ROUTES, userId = newId(), search = '') {
+  const { Route } = await ROUTES[path]();
   const queryClient = new QueryClient();
   const root = createRootRoute({ component: Outlet });
   const screenRoute = createRoute({ ...(Route.options as object), getParentRoute: () => root, path } as never);
   const router = createRouter({
     routeTree: root.addChildren([
       screenRoute,
-      ...['/', '/textos', '/ajustes', path === '/cards' ? '/cards/revisar' : '/cards'].map((other) =>
-        createRoute({ getParentRoute: () => root, path: other, component: () => <p>{other}</p> }),
-      ),
+      ...['/', '/textos', '/ajustes', ...Object.keys(ROUTES)]
+        .filter((other) => other !== path)
+        .map((other) => createRoute({ getParentRoute: () => root, path: other, component: () => <p>{other}</p> })),
     ]),
     history: createMemoryHistory({ initialEntries: [`${path}${search}`] }),
     context: { queryClient, user: { id: userId } },

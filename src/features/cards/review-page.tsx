@@ -1,16 +1,13 @@
-import { Link, useSearch } from '@tanstack/react-router';
+import { useSearch } from '@tanstack/react-router';
 import { Clock } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { DeckCard, NextReview } from '@/domain/review-queue';
 import { formatInterval, REVIEW_RATINGS, type ReviewRating } from '@/domain/review-schedule';
-import { parseScope, type ScopeParams, scopeParams } from '@/domain/review-scope';
+import { parseScope, scopeParams } from '@/domain/review-scope';
 import { ScreenAudio } from '@/shared/audio/screen-audio';
 import { FocusFrame } from '@/shared/components/focus/focus-frame';
-import { cn } from '@/shared/lib/utils';
 import { useReviewQueueState } from '@/shared/review/review-queue';
-import { buttonVariants } from '@/shared/ui/button';
-import { CardSession, type Grade, LeaveLink } from './card-session';
-import { CardsFailure } from './cards-states';
+import { CardSession, EmptySession, type Grade, SessionError } from './card-session';
 import { cardsLabel, nextReviewWhen } from './next-review';
 import { NewBadge } from './review-card';
 import { ReviewEnd } from './review-end';
@@ -67,21 +64,6 @@ function End({ answers, elapsedMs, next }: { answers: Answer[]; elapsedMs: numbe
   );
 }
 
-function Empty({ leave }: { leave: ScopeParams }) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), []);
-  return (
-    <>
-      <h1 ref={heading} tabIndex={-1} className="m-0 font-read text-[22px] leading-[1.35] font-medium outline-none">
-        Nada para revisar agora.
-      </h1>
-      <Link to="/cards" search={leave} className={cn(buttonVariants(), 'mt-3 min-h-11 w-full')}>
-        Voltar para Cards
-      </Link>
-    </>
-  );
-}
-
 function Run({ initial, next }: { initial: DeckCard[]; next: NextReview | null }) {
   const { pending } = useReviewQueueState();
   const leave = useLeaveSearch();
@@ -105,7 +87,7 @@ function Session() {
   // A sessão é uma foto da entrada: escopo ou limite que mudem depois não a alteram.
   const [initial] = useState(() => queueFor(textIds).cards);
   const leave = useLeaveSearch();
-  if (initial.length === 0) return <Empty leave={leave} />;
+  if (initial.length === 0) return <EmptySession message="Nada para revisar agora." leave={leave} />;
   return <Run initial={initial} next={deck.next} />;
 }
 
@@ -120,12 +102,5 @@ export function ReviewPage() {
 }
 
 export function ReviewError() {
-  const leave = useLeaveSearch();
-  return (
-    <FocusFrame>
-      <LeaveLink search={leave} />
-      <h1 className="sr-only">Revisão de hoje</h1>
-      <CardsFailure />
-    </FocusFrame>
-  );
+  return <SessionError title="Revisão de hoje" leave={useLeaveSearch()} />;
 }

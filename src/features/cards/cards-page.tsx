@@ -7,6 +7,7 @@ import { plural } from '@/shared/lib/labels';
 import { preloadScreens } from '@/shared/lib/route-chunks';
 import { cn } from '@/shared/lib/utils';
 import { Button, buttonVariants } from '@/shared/ui/button';
+import { FreePanel } from './free-panel';
 import { cardsLabel, nextReviewWhen } from './next-review';
 import { ScopeChips } from './scope-chips';
 import { Share } from './share';
@@ -129,7 +130,7 @@ export function CardsPage() {
   const { queueFor, deck, isRefetchError, refetch } = useReviewDeck();
   // A sessão não está no menu, então o app não a adianta: sem os pedaços dela (o da falha também), abri-la sem rede
   // mostraria a falha geral em vez da dos cards.
-  useEffect(() => preloadScreens(['/cards/revisar']), []);
+  useEffect(() => preloadScreens(['/cards/revisar', '/cards/estudo-livre']), []);
   return (
     <div className="max-w-[520px]">
       <h1 className="t-page mb-4 desk:mb-[18px]">Cards</h1>
@@ -154,6 +155,7 @@ export function CardsPage() {
           <TodayPanel deck={deck} queueFor={queueFor} loaded={!isRefetchError} />
         )}
       </section>
+      {deck.texts.length > 0 && <FreePanel texts={deck.texts} className={cn(PANEL, 'mt-3.5')} />}
     </div>
   );
 }

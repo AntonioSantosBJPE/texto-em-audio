@@ -289,10 +289,20 @@ export async function keepCards(kind: 'listening' | 'reading') {
   });
 }
 
-export async function countCardReviews(): Promise<number> {
+// `free`: só as respostas do estudo livre (sem rodada).
+export async function countCardReviews({ free = false } = {}): Promise<number> {
   return withClient(async (client, owner) => {
-    const result = await client.query(`select count(*)::int as total from card_review where user_id = ${owner}`);
+    const only = free ? ' and round is null' : '';
+    const result = await client.query(`select count(*)::int as total from card_review where user_id = ${owner}${only}`);
     return result.rows[0].total;
+  });
+}
+
+// Os cards da conta com todas as colunas, para provar que nada neles mudou.
+export async function readCardRows(): Promise<unknown[]> {
+  return withClient(async (client, owner) => {
+    const result = await client.query(`select * from card where user_id = ${owner} order by id`);
+    return result.rows;
   });
 }
 
