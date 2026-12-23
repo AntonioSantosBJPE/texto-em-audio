@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newId } from '@/shared/lib/id';
 import { axeViolations } from '@/shared/lib/test/axe';
-import { getReviewQueue } from '@/shared/review/review-queue';
+import { deferred } from '@/shared/lib/test/deferred';
+import { getReviewQueue, REVIEW_QUEUE_KEY_PREFIX } from '@/shared/review/review-queue';
 import { getReviewDeck, recordReview } from './cards.server';
 import { deckCard, pendingAnswer, renderCards, reviewDeck } from './cards-test-utils';
 
@@ -74,5 +75,27 @@ describe('2.1b C-01: tela Cards', () => {
     vi.mocked(recordReview).mockResolvedValue({ status: 'recorded' });
     await getReviewQueue()?.flush();
     await waitFor(() => expect(vi.mocked(getReviewDeck).mock.calls.length).toBeGreaterThan(reads));
+  });
+
+  it('C-05: a resposta entregue durante a leitura do baralho segue descontada', async () => {
+    const answered = deckCard();
+    const userId = newId();
+    // A resposta ficou de antes, sem rede.
+    window.localStorage.setItem(`${REVIEW_QUEUE_KEY_PREFIX}${userId}`, JSON.stringify([pendingAnswer(answered)]));
+    vi.mocked(recordReview).mockRejectedValue(new Error('rede fora'));
+    const read = deferred<ReturnType<typeof reviewDeck>>();
+    vi.mocked(getReviewDeck)
+      .mockReset()
+      .mockImplementationOnce(() => read.promise)
+      .mockImplementation(() => new Promise(() => undefined));
+    const rendered = renderCards(userId);
+    await waitFor(() => expect(getReviewDeck).toHaveBeenCalled());
+    vi.mocked(recordReview).mockResolvedValue({ status: 'recorded' });
+    await getReviewQueue()?.flush();
+    expect(getReviewQueue()?.items()).toEqual([]);
+    // O servidor leu antes de gravar: o baralho ainda traz o card.
+    read.resolve(reviewDeck([answered, deckCard()]));
+    await rendered;
+    expect(await screen.findByRole('link', { name: 'Revisar 1 card' })).toBeDefined();
   });
 });

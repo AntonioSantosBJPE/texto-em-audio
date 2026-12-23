@@ -178,3 +178,59 @@ describe('Sessão igual ao protótipo', () => {
     expect(screen.getByText(/^1\/1 · \d\d:\d\d$/)).toBeTruthy();
   });
 });
+
+describe('2.1b C-02 e C-07: o instante da resposta e o fim do relógio', () => {
+  const at = (time: string) => vi.setSystemTime(new Date(`2026-12-23T${time}Z`));
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T12:00:00.000Z') });
+    configureStudyQueue(() => Promise.reject(new Error('rede')));
+    getStudyQueue()?.signIn(crypto.randomUUID());
+  });
+  afterEach(() => {
+    resetStudyQueue();
+    vi.useRealTimers();
+  });
+
+  it('o gravado é o instante da revelação, o mesmo dos intervalos nos botões, não o do clique', async () => {
+    await renderRoute('/cards/revisar');
+    await screen.findByText('I am a nurse.');
+    at('12:00:10.000');
+    await reveal();
+    at('12:05:00.000');
+    fireEvent.click(screen.getByRole('button', { name: /Bom/ }));
+    const [item] = getReviewQueue()?.items() ?? [];
+    expect([item?.reviewedAt, item?.next.lastReviewAt]).toEqual([
+      '2026-12-23T12:00:10.000Z',
+      '2026-12-23T12:00:10.000Z',
+    ]);
+  });
+
+  it('na tela de fim o relógio de estudo para', async () => {
+    server.getReviewDeck.mockResolvedValue(reviewDeck([first]));
+    await renderRoute('/cards/revisar');
+    await screen.findByText('I am a nurse.');
+    fireEvent.pointerDown(document);
+    at('12:01:00.000');
+    await reveal();
+    fireEvent.click(screen.getByRole('button', { name: /Fácil/ }));
+    await screen.findByRole('heading', { name: '1 card revisado' });
+    at('12:02:30.000');
+    fireEvent.pointerDown(document);
+    at('12:03:30.000');
+    fireEvent.pointerDown(document);
+    cleanup();
+    expect(getStudyQueue()?.items()).toMatchObject([{ mode: 'cards', activeSeconds: 60 }]);
+  });
+
+  it('sem nada para revisar, o relógio de estudo nem liga', async () => {
+    server.getReviewDeck.mockResolvedValue(reviewDeck([]));
+    await renderRoute('/cards/revisar');
+    await screen.findByRole('heading', { name: 'Nada para revisar agora.' });
+    fireEvent.pointerDown(document);
+    at('12:01:00.000');
+    fireEvent.pointerDown(document);
+    cleanup();
+    expect(getStudyQueue()?.items()).toEqual([]);
+  });
+});

@@ -1,12 +1,14 @@
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NEW_CARD_STATE } from '@/domain/review-schedule';
 import type { TextSummary } from '@/domain/texts';
 import { configurePlayer, getPlayer, resetPlayer } from '@/shared/audio/player';
 import { audio, createRig, settle, variantId } from '@/shared/audio/player-test-kit';
 import { axeViolations } from '@/shared/lib/test/axe';
 import { deferred } from '@/shared/lib/test/deferred';
 import { configureStudyQueue, getStudyQueue, resetStudyQueue } from '@/shared/listen/study-queue';
+import { configureReviewQueue, getReviewQueue } from '@/shared/review/review-queue';
 
 const server = vi.hoisted(() => ({
   saveText: vi.fn(),
@@ -387,6 +389,33 @@ describe('C-12: arquivar, desarquivar e apagar', () => {
       await u.click(item);
       expect(screen.queryByRole('alertdialog')).toBeNull();
       expect(server.deleteText).not.toHaveBeenCalled();
+    });
+
+    it('2.1b: resposta de card ainda na fila do aparelho desliga o "Apagar", com o motivo', async () => {
+      configureReviewQueue(() => Promise.reject(new Error('rede')));
+      getReviewQueue()?.signIn('usuario-1');
+      getReviewQueue()?.put({
+        id: variantId(5),
+        cardId: '0199a000-0000-7000-8000-000000000001',
+        sentenceId: '0199a000-0000-7000-8000-000000000002',
+        textId: b().id,
+        kind: 'reading',
+        rating: 3,
+        round: 0,
+        reviewedAt: '2026-12-16T12:00:00.000Z',
+        previousReviewAt: null,
+        next: { ...NEW_CARD_STATE, state: 1, reps: 1 },
+      });
+      await renderScreens(structuredClone(db));
+      const u = user();
+      await u.click(screen.getByRole('button', { name: 'Ações do texto Na estação' }));
+      const item = await screen.findByRole('menuitem', { name: 'Apagar' });
+      expect(item.getAttribute('aria-disabled')).toBe('true');
+      expect(item.getAttribute('aria-describedby')).toBe(
+        screen.getByText('Tem histórico de estudo. Dá para arquivar.').id,
+      );
+      getReviewQueue()?.signOut();
+      window.localStorage.clear();
     });
 
     it('sem escuta, o "Apagar" segue ligado e sem motivo', async () => {

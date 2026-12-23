@@ -9,8 +9,10 @@ export type Preview = Record<ReviewRating, ScheduledReview>;
 export type Answer = { cardId: string; rating: ReviewRating };
 
 // O tempo da revisão conta como estudo (spec 2.1b, D10).
-function useReviewStudyTime() {
+function useReviewStudyTime(studying: boolean) {
   useEffect(() => {
+    // No fim, ou sem nada para revisar, o relógio para.
+    if (!studying) return;
     const tracker = createStudyTimeTracker({
       mode: 'cards',
       countsPulse: () => true,
@@ -20,7 +22,7 @@ function useReviewStudyTime() {
     return () => {
       tracker.dispose();
     };
-  }, []);
+  }, [studying]);
 }
 
 // Os cards são os da entrada: a releitura do baralho não mexe na sessão aberta. O card que volta vai para o fim.
@@ -36,7 +38,7 @@ export function useReviewSession(initial: DeckCard[]) {
   const shown = useRef<Preview | null>(null);
   const revealing = useRef(false);
   const card = remaining[0];
-  useReviewStudyTime();
+  useReviewStudyTime(card !== undefined);
 
   const reveal = async () => {
     if (!card || revealing.current || shown.current) return;
