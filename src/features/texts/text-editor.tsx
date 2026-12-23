@@ -21,6 +21,7 @@ import { FieldError, FieldLabel, STATUS_DOT, TOUCH } from './form-parts';
 import { MARK_ENTER_ID } from './marking-block';
 import { MarkingScreen } from './marking-screen';
 import { TagsSection } from './tags-section';
+import { EditorTitle } from './text-states';
 import { TranslationStep } from './translation-step';
 import { type UploadGuard, useAudioUploads } from './use-audio-uploads';
 import { type SavedOptions, STATUS_LABELS, useTextEditor } from './use-text-editor';
@@ -320,11 +321,7 @@ export function TextEditor({
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
             {crumb}
-            {current !== 1 ? (
-              <StepTitle editor={editor} />
-            ) : (
-              <h1 className="t-display mt-1 max-desk:text-[28px]">{isNew ? 'Novo texto' : 'Editar texto'}</h1>
-            )}
+            {current !== 1 ? <StepTitle editor={editor} /> : <EditorTitle isNew={isNew} />}
           </div>
           {meta.number !== null && (
             <span className="font-mono text-[11.5px] font-medium text-muted-foreground">
