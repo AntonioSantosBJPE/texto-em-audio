@@ -49,7 +49,7 @@ Estados: ⬜ a fazer · 🟡 em andamento · ✅ feito.
 |---|---|---|
 | 2.1a | Criar cards (Escuta e Leitura): por frase no Desvendar, todas no Detalhe; efeito do cadastro sobre os cards | ✅ |
 | 2.1b | Revisão de cards com FSRS: tela Cards, sessão em modo foco, histórico e tempo de estudo | ✅ |
-| 2.1c | Cards: estudo livre, escopo por tag e texto, limites e tipos em Ajustes, previsão e números | ⬜ |
+| 2.1c | Cards: estudo livre, escopo por tag e texto, limites e tipos em Ajustes, previsão e números | 🟡 |
 | 2.2 | Dicionário: extração, triagem de vocabulário, cores na leitura | ⬜ |
 
 ## Fase 3: evolução (detalhar depois)

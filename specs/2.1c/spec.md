@@ -3,7 +3,7 @@
 Porte: grande, três fases · Cumpre: ideia.md §4 (Sessões, Limites) e §6 (Histórico), arquitetura.md §2 (`user_settings`,
 `card_review`), §4 (filtros na URL) e §5 (Tempo de estudo) · Depende: 2.1b e 2.1d · Protótipo: `design/telas/cards.html`
 
-Situação: aguardando o ok do dono nas regras D1 a D16, no protótipo (seção "Entrega 2.1c") e no plano.
+Situação: regras D1 a D16, protótipo (seção "Entrega 2.1c") e plano aprovados pelo dono em 23/12/2026.
 
 ## Objetivo
 
@@ -16,7 +16,7 @@ limites do dia e vejo quanto tenho pela frente.
 
 ## Dúvidas e recomendações
 
-| # | Dúvida | Recomendação |
+| # | Dúvida | Recomendação (aprovada) |
 |---|---|---|
 | D1 | Escopo da revisão | "Todos", **uma** tag ou **um ou mais** textos; não combina tag com texto. Fica na URL e volta a "Todos" ao abrir Cards pelo menu |
 | D2 | Limite do dia com escopo | O limite é um só, do dia inteiro. Revisar por tag gasta do mesmo limite |

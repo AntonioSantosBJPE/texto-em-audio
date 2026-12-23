@@ -31,4 +31,5 @@ Verificação: completa ao fim de cada fase, porque mexe em dados, na fila do ap
 
 ## Despachos
 
-- Spec, protótipo e plano levados ao dono em 23/12/2026.
+- Spec, protótipo e plano aprovados pelo dono em 23/12/2026. T00 → Sonnet, 23/12, 14:39.
+- Pacote: o dono decidiu não trocar o `zod` pelo `zod/mini`; a folga é a da 2.1d.
