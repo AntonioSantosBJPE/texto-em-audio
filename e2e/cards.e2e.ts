@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { login } from './support/auth';
 import { axeViolations } from './support/axe';
 import { resetSettings, resetTexts } from './support/db';
@@ -30,6 +30,17 @@ const inCards = (page: Page) => page.getByRole('button', { name: 'Nos cards' });
 const row = (page: Page) => page.getByRole('region', { name: 'Cards' });
 const addAll = (page: Page) => page.getByRole('button', { name: 'Adicionar todas' });
 const warning = (page: Page) => page.getByRole('alertdialog', { name: 'Salvar e tirar cards?' });
+
+// Chega ao controle só com Tab: se ele sair da ordem de tabulação, o teste cai.
+async function tabTo(page: Page, target: Locator) {
+  await expect(target).toBeVisible();
+  for (let step = 0; step < 60; step++) {
+    // biome-ignore lint/performance/noAwaitInLoops: uma tecla de cada vez, até o foco chegar
+    await page.keyboard.press('Tab');
+    if (await target.evaluate((node) => node === document.activeElement)) return;
+  }
+  throw new Error('o Tab não chegou ao controle');
+}
 
 test('adicionar no Desvendar, recarregar e continuar; adicionar todas no Detalhe; tirar', async ({ page }) => {
   await login(page);
@@ -127,4 +138,44 @@ test('com a rede toda fora nada muda na tela, e "Tentar de novo" conclui quando 
   await context.setOffline(false);
   await page.getByRole('button', { name: 'Tentar de novo' }).click();
   await expect(row(page)).toContainText('todas as 3 frases');
+});
+
+test('só com o teclado: botão do Desvendar, "Adicionar todas" e o diálogo do cadastro', async ({ page }) => {
+  await login(page);
+  const { id } = await makeText(page, 'Cards no teclado', READY);
+
+  await page.goto(unravelUrl(id));
+  await tabTo(page, add(page));
+  await page.keyboard.press('Enter');
+  await expect(inCards(page)).toBeFocused();
+  await expect(inCards(page)).toHaveAttribute('aria-pressed', 'true');
+
+  await page.goto(detailUrl(id));
+  await tabTo(page, addAll(page));
+  await page.keyboard.press('Enter');
+  await expect(row(page)).toContainText('todas as 3 frases');
+  await expect(row(page)).toBeFocused();
+
+  await page.goto(`/textos/${id}/editar`);
+  await page
+    .getByRole('list', { name: 'Frases' })
+    .getByRole('button', { name: /Frase 2\./ })
+    .click();
+  await page.getByRole('button', { name: 'Apagar', exact: true }).click();
+  const title = page.getByRole('textbox', { name: 'Título' });
+  await title.fill('Título digitado antes do aviso');
+  const save = page.getByRole('button', { name: 'Salvar', exact: true });
+  await tabTo(page, save);
+  await page.keyboard.press('Enter');
+  const back = warning(page).getByRole('button', { name: 'Voltar ao texto' });
+  await expect(back).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(warning(page).getByRole('button', { name: 'Salvar', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(back).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(warning(page)).toHaveCount(0);
+  await expect(save).toBeFocused();
+  await expect(title).toHaveValue('Título digitado antes do aviso');
+  await expect(page.locator('footer [role=status]')).toHaveText('Mudanças não salvas');
 });
