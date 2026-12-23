@@ -5,6 +5,19 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 
 ## Formato
 
+### 2026-12-23 · 2.1a · O Node do seed não aceita tudo o que o typecheck aceita
+
+- **Aconteceu:** um `parameter property` numa classe de erro passou pelo gate e derrubou os seis grupos de e2e no CI: o
+  seed roda TypeScript direto no Node, que só apaga tipos.
+- **Mudar:** em `src/server` e `src/domain`, nada de `parameter property`, `enum` ou `namespace`. Se repetir, o
+  `erasableSyntaxOnly` do TypeScript pega isso no gate.
+
+### 2026-12-23 · 2.1a · `node_modules` ligado por symlink quebrou a pasta de trabalho
+
+- **Aconteceu:** para medir o pacote de um commit antigo, uma cópia do repositório usou o `node_modules` da branch por
+  symlink; o build de lá reinstalou por cima e a branch ficou sem as ferramentas quando a cópia saiu.
+- **Mudar:** worktree temporário faz a própria instalação (`pnpm install --frozen-lockfile`).
+
 ### AAAA-MM-DD · <entrega> · <título curto>
 
 - **Aconteceu:** <fato, sem culpa>

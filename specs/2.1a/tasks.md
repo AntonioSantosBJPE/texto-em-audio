@@ -23,3 +23,19 @@ Verificação: completa, porque mexe em dados e no salvamento do cadastro.
 - Lote 1: `e69b4b3` (T01), `711b039` (T02), devolvido às 12:28. Um teste caiu uma vez no gate sob carga alta e não se repetiu; qual, não se sabe.
 - Lote 2 (T03, T04, T05) → Sonnet, 23/12, 12:28.
 - Verificação completa: mexe em dados e no salvamento do cadastro.
+- Lote 2: `34e54b5` (T03), `3ac5d39` (T04), `f990493` (T05), devolvido às 12:54.
+- `conformance` (Haiku): 4 itens. Três corrigidos aqui; a casca de aviso repetida foi para a 2.1b, que já a move para `shared`.
+- `verifier` em `f990493`: aprovado, um item a corrigir (foco perdido ao trocar de frase com o botão dos cards focado).
+- Correções: `a248cb8` (junta a `main`), `c90be93` (corridas em ordem forçada), `7d35060`, `170fc8e` (teclado), `85ec81d` (foco),
+  devolvidas às 13:07. Reverificação só do diff.
+- "Ouvir trecho" de `marcacao` falha às vezes na máquina local também na base da branch e passa no CI: não é desta entrega.
+
+## Tempo
+
+| Etapa | Duração |
+|---|---|
+| Design (T00) e revisão | 3 min |
+| Lote 1 | 11 min |
+| Lote 2 | 26 min |
+| Conferência e verificação | 9 min |
+| Correções | 9 min |
