@@ -2,7 +2,8 @@
 
 Porte: médio · Toca: `arquitetura.md` §7 (só com o ok do dono), `.claude/skills/deliver`, `.claude/agents`, e2e e CI
 
-Situação: diagnóstico pronto em 23/12/2026; **propostas aguardam o dono**. Nada do fluxo mudou ainda.
+Situação: em 23/12/2026 o dono aprovou P1, P2, P3, P4 e P6, com a mudança na `arquitetura.md` §7. A P5 fica para depois. A P7 entra só em
+observação: o tempo é registrado, e o dono decide as metas com os dados.
 
 ## Objetivo
 
@@ -55,7 +56,7 @@ CPU média de 49%, pico de 73%. Uma rodada só: a estabilidade ainda precisa ser
   É a de maior risco (conflito, mais CPU): entra por último e só se as outras não bastarem.
 - **P6. CI mais curto.** Regravar as durações: grupos de cerca de 305 s. Com seis grupos, cerca de 205 s, ou uns 5 min no total.
 - **P7. Meta de tempo**, do início ao PR verde: pequeno 20 min, médio 75 min, grande 2 h por fase. Agente com 25 min devolve o que tem.
-  Em 1,5 vez a meta, o orquestrador para e avisa o dono com a causa e as opções.
+  Em 1,5 vez a referência, o orquestrador avisa o dono com a causa e as opções, e segue. **Em observação.**
 
 Referência para a P7 (início da T00 ou do mapeamento ao merge): 1.9 em 1h14, 1.11 em 1h45, 1.10 em 2h06, 1.11b em 2h55 sem a pausa.
 
@@ -63,7 +64,7 @@ Referência para a P7 (início da T00 ou do mapeamento ao merge): 1.9 em 1h14, 1
 
 Gate verde em todo commit, CI verde e "sim" do dono para o merge, tela aprovada no protótipo, modelos de cada papel, gitleaks.
 
-## Critérios (se aprovado)
+## Critérios
 
 - **C-01** Quatro filas verdes em três rodadas seguidas da mesma lista, sem falha nova. Prova: logs e tempo.
 - **C-02** CI do PR em até 5,5 min com seis grupos. Prova: rodada do PR.

@@ -11,14 +11,15 @@ confia no que lê e no que roda. O orquestrador manda a spec, o `design.md`, o `
 
 ## O que conferir
 
-1. Cada critério da spec: rode a prova indicada e anote o resultado real. Prova que não pode rodar
-   é achado.
+1. Cada critério da spec: confira a prova e anote o resultado real. E2E que já passou no CI do mesmo commit não se repete: leia o teste
+   e cite a rodada. Rode na máquina o que o CI não cobre ou o que você duvida (`pnpm e2e:lanes`). Prova que não pode rodar é achado.
 2. Pergunta central para cada teste novo: "este teste falharia se o comportamento estivesse errado?"
-3. Mutação manual nos testes centrais: quebre o comportamento de propósito (inverta uma condição,
+3. Mutação manual nos testes centrais, até 5, começando pelo maior risco: quebre o comportamento de propósito (inverta uma condição,
    troque um valor) e rode o teste; ele tem de falhar. Desfaça sempre com `git checkout -- <arquivo>`
    e termine com `git status` limpo.
 4. Regras da área em `.claude/rules/` e a seção da `arquitetura.md` que a spec cita.
-5. Gate: `pnpm gate:all` verde no fim.
+5. Gate: `verificar` verde no CI do mesmo commit; sem CI, `pnpm gate:all`.
+6. Reverificação: só o diff da correção e o que ela pode quebrar.
 
 ## Limites
 

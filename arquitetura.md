@@ -56,7 +56,7 @@ src/
 - Unitário (`*.test.ts`): `domain`.
 - DOM (`*.dom.test.tsx`, happy-dom): componentes e telas, com axe nas telas principais.
 - Banco (`*.db.test.ts`): Postgres real, cada teste numa transação desfeita no fim.
-- E2E (Playwright) fora do gate rápido: a suíte inteira roda no CI, em quatro grupos; na entrega, só os
+- E2E (Playwright) fora do gate rápido: a suíte inteira roda no CI, em seis grupos; na entrega, só os
   arquivos afetados.
 
 ### Fora (inspirado no task-door, não se aplica aqui)
@@ -292,7 +292,8 @@ Cada tipo de estado tem um lugar só.
 - **Orquestrador (Opus):** conversa com o dono, escreve spec e plano, despacha e confere.
   Não lê código nem arquivos grandes: lê specs, planos e relatórios.
 - **Implementador (Sonnet):** código e testes, um commit por tarefa, gate verde em cada commit.
-- **Verificador (Sonnet, contexto novo):** no fim de cada fase, sem ter escrito o código.
+- **Verificador (Sonnet, contexto novo):** no fim de cada fase, sem ter escrito o código, quando a mudança mexe em sessão, dados,
+  corrida, texto digitado, progresso ou servidor. Mudança visual, de limpeza ou de documentação fica com a conformance e o CI.
   Pergunta central: "este teste falharia se o comportamento estivesse errado?"
 - **Haiku:** `/conformance` sobre o diff, comparação de capturas com o protótipo,
   exploração e tarefas pequenas com instrução fechada.
@@ -309,17 +310,20 @@ Cada tipo de estado tem um lugar só.
 | Grande | várias telas ou tabelas | spec, plano por fases, verificação por fase | regras e plano |
 
 - Tela muda primeiro no protótipo (`design/telas`) e volta para aprovação antes do código.
-- Médio e grande têm o design técnico em `specs/<entrega>/design.md` (onde mora o estado, peças reaproveitadas ou extraídas e a API delas,
+- Médio e grande com decisão de estado, concorrência ou contrato têm o design técnico em `specs/<entrega>/design.md` (onde mora o estado, peças reaproveitadas ou extraídas e a API delas,
   contrato das server functions, cenários de concorrência), escrito pelo implementador na T00 e revisado antes da T01;
   é o guia das tarefas. Decisão de arquitetura que aparecer ali vai ao dono.
 
 ### Git
 
-- Uma branch por entrega e PR para `main`; o CI roda `gate:all` e o e2e.
+- Uma branch por entrega e PR para `main`, em rascunho desde o primeiro lote; o CI roda `gate:all` e o e2e.
 - Merge só com o "sim" do dono. Conventional Commits em português.
 
 ### Verificação
 
+- Cada e2e roda uma vez por etapa: na máquina, os das áreas mexidas no fim do lote, em até quatro filas isoladas; a suíte inteira, no
+  CI do PR. O verificador não repete o que passou no mesmo commit. Toda correção é reverificada, só no diff dela.
+- O tempo por etapa fica no `tasks.md` de cada entrega; as metas por porte estão em observação (1.11d).
 - No fechamento: capturas pelo Playwright (1280/390 px, claro/escuro) comparadas
   com o protótipo.
 - Sem meta de cobertura em %. Teste de mutação (Stryker) em `src/domain` no fechamento de cada fase.
@@ -351,7 +355,7 @@ Cada tipo de estado tem um lugar só.
 
 ### CI (GitHub Actions)
 
-- Em cada PR: `gate:all`, e2e em quatro grupos (Postgres e Garage em cada um), gitleaks, `pnpm audit`.
+- Em cada PR: `gate:all`, e2e em seis grupos (Postgres e Garage em cada um), gitleaks, `pnpm audit`.
 - No merge para `main`: as mesmas checagens, imagem no GHCR (tag do commit + `latest`)
   e webhook do Coolify.
 - Repositório público no GitHub.
