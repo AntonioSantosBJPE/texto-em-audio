@@ -3,7 +3,7 @@ import { textAudiosQueryOptions } from '@/features/texts/audio-queries';
 import { editorPiece } from '@/features/texts/editor-code';
 import { textQueryOptions } from '@/features/texts/queries';
 import { editorSearch } from '@/features/texts/schemas';
-import { TextEditorRouteError } from '@/features/texts/text-states';
+import { EditTextSkeleton, TextEditorRouteError } from '@/features/texts/text-states';
 
 export const Route = createFileRoute('/_authed/textos/$textId/editar')({
   // ?passo=2 abre o passo das traduções, ?passo=3 o do áudio; qualquer outro valor abre o passo 1.
@@ -23,7 +23,7 @@ export const Route = createFileRoute('/_authed/textos/$textId/editar')({
   // O editor chega depois (`editor-code.ts`). Sem divisão pelo roteador: o erro fica no pedaço inicial.
   component: editorPiece,
   codeSplitGroupings: [],
+  // Cobre o loader e o código do editor; com ele a rota também mantém o `Suspense` (`route-chunks.ts`).
+  pendingComponent: EditTextSkeleton,
   errorComponent: TextEditorRouteError,
-  // Sem isso, carregar o `errorComponent` adiantado tira o `Suspense` da rota e remonta a tela (`route-chunks.ts`).
-  wrapInSuspense: true,
 });
