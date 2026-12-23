@@ -2,8 +2,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import type { StudyTextResult } from '@/domain/study';
 import { cardEntityKeys } from '@/shared/lib/card-keys';
+import { addAllCards, addCards, removeCards } from './cards.server';
 import { studyKeys } from './queries';
-import { addAllCards, addCards, removeCards } from './study.server';
 
 export type CardsFailure = 'add' | 'remove';
 
