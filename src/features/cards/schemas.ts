@@ -13,3 +13,10 @@ export const recordReviewInput = z.strictObject({
   reviewedAt: z.iso.datetime(),
   previousReviewAt: z.iso.datetime().nullable(),
 });
+
+// Os textos marcados no estudo livre, por número (spec 2.1c, D5).
+export const freeDeckInput = z.strictObject({ numbers: z.array(z.int().min(1).max(2_147_483_647)).min(1).max(500) });
+
+export const recordFreeReviewInput = recordReviewInput
+  .omit({ round: true, previousReviewAt: true })
+  .extend({ rating: z.literal([1, 3]) });

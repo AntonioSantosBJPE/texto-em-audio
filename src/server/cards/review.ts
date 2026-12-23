@@ -35,7 +35,7 @@ function stateOf(row: typeof card.$inferSelect): CardState {
   };
 }
 
-async function readCandidates(db: Executor, userId: string): Promise<DeckCard[]> {
+export async function readCandidates(db: Executor, userId: string): Promise<DeckCard[]> {
   const rows = await db
     .select({
       card,
@@ -159,16 +159,26 @@ export async function readReviewDeck(db: Executor, userId: string, now: Date = n
   };
 }
 
-// Uma resposta (design 2.1b §2). Sob a trava do usuário, a mesma do apagar e do tirar card: a rodada lida é a gravada.
-export async function recordReview(
+type Received = Pick<ReviewAnswer, 'id' | 'userId' | 'cardId' | 'textId' | 'kind' | 'reviewedAt'> & {
+  rating: ReviewAnswer['rating'];
+  // Vazio no estudo livre.
+  round: number | null;
+};
+type FoundCard = { card: typeof card.$inferSelect; textId: string };
+type Refused = { status: 'recorded' | 'discarded' | 'rejected' | 'wrong_account' };
+
+// O que vale para toda resposta, da revisão e do estudo livre: conta, horário, ID repetido e card que saiu. Sob a trava
+// do usuário, a mesma do apagar e do tirar card; `apply` grava a resposta de um card que existe.
+export async function receiveAnswer<R>(
   db: Executor,
   userId: string,
-  input: ReviewAnswer,
-  now: Date = new Date(),
-): Promise<RecordReviewResult> {
+  input: Received,
+  now: Date,
+  apply: (tx: Executor, found: FoundCard) => Promise<R>,
+): Promise<R | Refused> {
   if (input.userId !== userId) return { status: 'wrong_account' };
   if (Date.parse(input.reviewedAt) > now.getTime() + LISTEN_FUTURE_TOLERANCE_MS) return { status: 'rejected' };
-  return await db.transaction(async (tx): Promise<RecordReviewResult> => {
+  return await db.transaction(async (tx): Promise<R | Refused> => {
     await lockUser(tx, userId);
     const [known] = await tx
       .select({ id: cardReview.id })
@@ -181,30 +191,40 @@ export async function recordReview(
       .innerJoin(sentence, eq(sentence.id, card.sentenceId))
       .innerJoin(textVariant, eq(textVariant.id, sentence.variantId))
       .where(and(eq(card.id, input.cardId), eq(card.userId, userId)));
-    const answer = { id: input.id, userId, rating: input.rating, round: input.round };
-    if (!found) {
-      // O card saiu depois de respondido: a resposta fica no texto, se ele ainda é do usuário.
-      const [owned] = await tx
-        .select({ id: textTable.id })
-        .from(textTable)
-        .where(and(eq(textTable.id, input.textId), eq(textTable.userId, userId)));
-      if (owned) {
-        const kept = await tx
-          .insert(cardReview)
-          .values({
-            ...answer,
-            cardId: null,
-            textId: owned.id,
-            kind: input.kind,
-            reviewedAt: new Date(input.reviewedAt),
-          })
-          .onConflictDoNothing()
-          .returning({ id: cardReview.id });
-        // O ID já é de outra conta: não foi gravada, e não adianta reenviar.
-        if (kept.length === 0) return { status: 'discarded' };
-      }
-      return { status: 'recorded' };
-    }
+    if (found) return await apply(tx, found);
+    // O card saiu depois de respondido: a resposta fica no texto, se ele ainda é do usuário.
+    const [owned] = await tx
+      .select({ id: textTable.id })
+      .from(textTable)
+      .where(and(eq(textTable.id, input.textId), eq(textTable.userId, userId)));
+    if (!owned) return { status: 'recorded' };
+    const kept = await tx
+      .insert(cardReview)
+      .values({
+        id: input.id,
+        userId,
+        cardId: null,
+        textId: owned.id,
+        kind: input.kind,
+        rating: input.rating,
+        round: input.round,
+        reviewedAt: new Date(input.reviewedAt),
+      })
+      .onConflictDoNothing()
+      .returning({ id: cardReview.id });
+    // O ID já é de outra conta: não foi gravada, e não adianta reenviar.
+    return { status: kept.length === 0 ? 'discarded' : 'recorded' };
+  });
+}
+
+// Uma resposta da revisão (design 2.1b §2): a rodada lida sob a trava é a gravada.
+export async function recordReview(
+  db: Executor,
+  userId: string,
+  input: ReviewAnswer,
+  now: Date = new Date(),
+): Promise<RecordReviewResult> {
+  return await receiveAnswer<RecordReviewResult>(db, userId, input, now, async (tx, found) => {
     const current = found.card;
     // D9: outra resposta desta rodada chegou antes; ou a anterior desta corrente perdeu, e a tela mostrou outro estado.
     if (input.round < current.reps) return { status: 'discarded' };
@@ -219,7 +239,16 @@ export async function recordReview(
     );
     const inserted = await tx
       .insert(cardReview)
-      .values({ ...answer, cardId: current.id, textId: found.textId, kind: current.kind, reviewedAt: new Date(at) })
+      .values({
+        id: input.id,
+        userId,
+        rating: input.rating,
+        round: input.round,
+        cardId: current.id,
+        textId: found.textId,
+        kind: current.kind,
+        reviewedAt: new Date(at),
+      })
       .onConflictDoNothing()
       .returning({ id: cardReview.id });
     // Sem inserir, o ID é de outra conta (o desta já foi visto acima).

@@ -265,3 +265,14 @@ export type ReviewAnswer = {
 // esta e as que nasceram dela. `ahead`: falta a resposta anterior. `rejected`: o horário do aparelho está adiantado.
 // `wrong_account`: é de outra conta.
 export type RecordReviewResult = { status: 'recorded' | 'discarded' | 'ahead' | 'rejected' | 'wrong_account' };
+
+// Estudo livre (spec 2.1c, D4): só Errei (1) e Acertei (3).
+export type FreeRating = Extract<ReviewRating, 1 | 3>;
+
+// Uma resposta do estudo livre como sai do aparelho: sem rodada, porque não agenda nada (D6).
+export type FreeReviewAnswer = Omit<ReviewAnswer, 'rating' | 'round' | 'previousReviewAt'> & { rating: FreeRating };
+
+export type RecordFreeReviewResult = { status: 'recorded' | 'rejected' | 'wrong_account' };
+
+// Os cards prontos dos textos pedidos, vencidos ou não; quem embaralha é a tela (D5).
+export type FreeDeck = { status: 'ok'; cards: DeckCard[] };

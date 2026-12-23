@@ -17,7 +17,7 @@ Verificação: completa ao fim de cada fase, porque mexe em dados, na fila do ap
 
 ## Fase 2: estudo livre
 
-- [ ] **T04** Gravar e reenviar respostas de estudo livre sem tocar no agendamento.
+- [x] **T04** Gravar e reenviar respostas de estudo livre sem tocar no agendamento.
   · feito quando: mutação que mexe na data derruba teste · prova: C-05, C-06, C-08
 - [ ] **T05** Cartão "Estudo livre", sessão com Errei e Acertei e o fim dela.
   · feito quando: percurso por teclado e sem rede verde · prova: C-05, C-06, C-09
