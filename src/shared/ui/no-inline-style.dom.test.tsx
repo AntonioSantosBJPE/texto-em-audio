@@ -22,6 +22,7 @@ import { Input } from '@/shared/ui/input';
 import { Kbd, KbdGroup } from '@/shared/ui/kbd';
 import { Label } from '@/shared/ui/label';
 import { Separator } from '@/shared/ui/separator';
+import { Switch } from '@/shared/ui/switch';
 import { Textarea } from '@/shared/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shared/ui/tooltip';
@@ -77,6 +78,7 @@ const RENDERED: Record<string, ReactElement> = {
   ),
   'label.tsx': <Label htmlFor="campo">Campo</Label>,
   'separator.tsx': <Separator />,
+  'switch.tsx': <Switch aria-label="Escuta" checked onCheckedChange={() => undefined} />,
   'textarea.tsx': <Textarea defaultValue="texto" />,
   'toggle-group.tsx': (
     <ToggleGroup defaultValue={['1']} aria-label="Velocidade">

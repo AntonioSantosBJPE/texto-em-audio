@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { login } from './support/auth';
+import { axeViolations } from './support/axe';
 import { resetSettings } from './support/db';
 import { expect, test } from './support/fixtures';
 
@@ -204,4 +205,65 @@ test('C-11: título com 40 px no desktop e 32 px no celular, como no protótipo'
   await expect.poll(size).toBe('40px');
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(size).toBe('32px');
+});
+
+const typeSwitch = (page: Page, name: 'Escuta' | 'Leitura') => page.getByRole('switch', { name });
+const saved = (page: Page) => expect(page.getByRole('status')).toHaveText(/Alterações salvas/);
+
+test('2.1c C-03: limites, ordem e tipos salvos continuam depois de recarregar', async ({ page }) => {
+  await open(page);
+  const fresh = page.getByRole('group', { name: 'Novos por dia' });
+  const reviews = page.getByRole('group', { name: 'Revisões por dia' });
+  await fresh.getByRole('button', { name: 'Mais' }).click();
+  await reviews.getByRole('button', { name: 'Menos' }).click();
+  await page.getByRole('button', { name: 'No fim' }).click();
+  await typeSwitch(page, 'Leitura').click();
+  await saved(page);
+
+  await page.reload();
+  await expect(fresh).toContainText('25');
+  await expect(reviews).toContainText('175');
+  await expect(page.getByRole('button', { name: 'No fim' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(typeSwitch(page, 'Leitura')).toHaveAttribute('aria-checked', 'false');
+  await expect(typeSwitch(page, 'Escuta')).toHaveAttribute('aria-checked', 'true');
+});
+
+test('2.1c D9: pelo teclado, o último tipo ligado recebe o foco, diz o motivo e não desliga', async ({ page }) => {
+  await open(page);
+  const listening = typeSwitch(page, 'Escuta');
+  const reading = typeSwitch(page, 'Leitura');
+  await listening.focus();
+  await page.keyboard.press('Space');
+  await expect(listening).toHaveAttribute('aria-checked', 'false');
+  await page.keyboard.press('Tab');
+  await expect(reading).toBeFocused();
+  await expect(reading).toHaveAttribute('aria-disabled', 'true');
+  await expect(reading).toHaveAccessibleDescription('Pelo menos um tipo precisa ficar ligado.');
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Enter');
+  await expect(reading).toHaveAttribute('aria-checked', 'true');
+  await saved(page);
+
+  await page.reload();
+  await expect(listening).toHaveAttribute('aria-checked', 'false');
+  await expect(reading).toHaveAttribute('aria-checked', 'true');
+  expect(await axeViolations(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Escuro' }).click();
+  await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+  // O aviso de "salvo" aparece com o tema; o axe mede a tela em repouso, depois que ele some.
+  await expect(page.getByRole('status')).toHaveText('', { timeout: 5000 });
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test('2.1c D9: duas abas desligando um tipo cada uma, a segunda vê o seu voltar ligado', async ({ page, context }) => {
+  await open(page);
+  const outra = await context.newPage();
+  await outra.goto('/ajustes');
+  await typeSwitch(outra, 'Leitura').click();
+  await saved(outra);
+
+  await typeSwitch(page, 'Escuta').click();
+  await expect(typeSwitch(page, 'Leitura')).toHaveAttribute('aria-checked', 'false');
+  await expect(typeSwitch(page, 'Escuta')).toHaveAttribute('aria-checked', 'true');
+  await expect(typeSwitch(page, 'Escuta')).toHaveAttribute('aria-disabled', 'true');
 });

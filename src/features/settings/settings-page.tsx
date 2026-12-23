@@ -2,18 +2,39 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { LogOut } from 'lucide-react';
 import { useState } from 'react';
 import { formatRate, PLAYBACK_RATES } from '@/domain/practice';
-import { GOAL_MAX, GOAL_MIN, GOAL_STEP, MARK_OFFSET_MAX, MARK_OFFSET_MIN, MARK_OFFSET_STEP } from '@/domain/settings';
+import {
+  GOAL_MAX,
+  GOAL_MIN,
+  GOAL_STEP,
+  isNewCardOrder,
+  MARK_OFFSET_MAX,
+  MARK_OFFSET_MIN,
+  MARK_OFFSET_STEP,
+  NEW_CARDS_MAX,
+  NEW_CARDS_MIN,
+  NEW_CARDS_STEP,
+  REVIEWS_MAX,
+  REVIEWS_MIN,
+  REVIEWS_STEP,
+} from '@/domain/settings';
 import { LanguageSelect } from '@/shared/components/language-select';
 import { NumberStepper } from '@/shared/components/number-stepper';
 import { RetryButton } from '@/shared/components/retry-button';
 import { TimezoneSelect } from '@/shared/components/timezone-select';
 import { setTheme, type Theme } from '@/shared/lib/theme';
 import { Button } from '@/shared/ui/button';
+import { Switch } from '@/shared/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group';
 import { settingsQueryOptions } from './queries';
 import { SavedNotice } from './saved-notice';
 import { RowHint, RowTitle, SettingsRow, SettingsSection } from './settings-layout';
 import { useSettingsSave } from './use-settings-save';
+
+const NEW_CARD_ORDER_LABELS = { mixed: 'Misturados', last: 'No fim' } as const;
+const CARD_TYPES = [
+  { setting: 'listeningCards', other: 'readingCards', title: 'Escuta', hint: 'Áudio → entender → revelar.' },
+  { setting: 'readingCards', other: 'listeningCards', title: 'Leitura', hint: 'Frase → revelar tradução.' },
+] as const;
 
 const THEME_OPTIONS: { value: Theme; label: string }[] = [
   { value: 'system', label: 'Sistema' },
@@ -189,6 +210,97 @@ export function SettingsPage({ email, initialTheme, onSignOut }: SettingsPagePro
             <RowTitle>Fuso horário</RowTitle>
             <RowHint>Em que dia conta o seu estudo.</RowHint>
           </SettingsRow>
+        </SettingsSection>
+
+        <SettingsSection title="Cards">
+          <SettingsRow
+            setting="newCardsPerDay"
+            beside
+            control={
+              <NumberStepper
+                label="Novos por dia"
+                value={settings.newCardsPerDay}
+                min={NEW_CARDS_MIN}
+                max={NEW_CARDS_MAX}
+                step={NEW_CARDS_STEP}
+                onChange={(newCardsPerDay) => save.change({ newCardsPerDay })}
+              />
+            }
+          >
+            <RowTitle>Novos por dia</RowTitle>
+            <RowHint always>Quantos cards novos entram na revisão.</RowHint>
+          </SettingsRow>
+          <SettingsRow
+            setting="reviewsPerDay"
+            beside
+            control={
+              <NumberStepper
+                label="Revisões por dia"
+                value={settings.reviewsPerDay}
+                min={REVIEWS_MIN}
+                max={REVIEWS_MAX}
+                step={REVIEWS_STEP}
+                onChange={(reviewsPerDay) => save.change({ reviewsPerDay })}
+              />
+            }
+          >
+            <RowTitle>Revisões por dia</RowTitle>
+            <RowHint always>Teto de revisões vencidas.</RowHint>
+          </SettingsRow>
+          <SettingsRow
+            setting="newCardOrder"
+            control={
+              // No celular o controle vai para baixo do texto, como no protótipo.
+              <div className="w-full desk:w-auto">
+                <ToggleGroup
+                  aria-label="Novos na sessão"
+                  value={[settings.newCardOrder]}
+                  onValueChange={([next]) => {
+                    if (isNewCardOrder(next)) save.change({ newCardOrder: next });
+                  }}
+                  className="[&>*]:max-desk:min-h-11"
+                >
+                  {Object.entries(NEW_CARD_ORDER_LABELS).map(([order, label]) => (
+                    <ToggleGroupItem key={order} value={order}>
+                      {label}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+              </div>
+            }
+          >
+            <RowTitle>Novos na sessão</RowTitle>
+            <RowHint always>Quando os novos aparecem.</RowHint>
+          </SettingsRow>
+        </SettingsSection>
+
+        <SettingsSection title="Tipos de card">
+          {CARD_TYPES.map(({ setting, other, title, hint }) => {
+            // O último tipo ligado fica travado, com o motivo no lugar do apoio (D9).
+            const locked = settings[setting] && !settings[other];
+            return (
+              <SettingsRow
+                key={setting}
+                setting={setting}
+                beside
+                control={
+                  <Switch
+                    aria-label={title}
+                    aria-describedby={`${setting}-hint`}
+                    aria-disabled={locked}
+                    checked={settings[setting]}
+                    // Só o tipo tocado: o outro pode estar desatualizado nesta aba.
+                    onCheckedChange={(checked) => save.change({ [setting]: checked })}
+                  />
+                }
+              >
+                <RowTitle>{title}</RowTitle>
+                <RowHint id={`${setting}-hint`} always>
+                  {locked ? 'Pelo menos um tipo precisa ficar ligado.' : hint}
+                </RowHint>
+              </SettingsRow>
+            );
+          })}
         </SettingsSection>
 
         <SettingsSection title="Aparência">
