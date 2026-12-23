@@ -82,7 +82,7 @@ sendo entregue. Cada fila drena sozinha, então um tipo não trava nem descarta 
 fila livre, `again` se Errei (D4). `ReviewCard` recebe o selo (`NOVO`) como nó. Nada de `mode="free"` dentro das peças. Livre embaralha na entrada; recarregar embaralha de novo.
 
 **Reuso:** `filter-chip`, `NumberStepper`, `SettingsSection/Row`, `ui/checkbox`, `ui/dialog`, `Share`. Novo `ui/switch` pelo CLI do shadcn. `ReviewEnd` ganha título, barra e nota final por propriedade.
-**Ajustes → Cards:** a rota `/cards` espera `waitForLeavingSaves()` antes de ler o baralho (salvamento que saiu junto com a tela).
+**Ajustes → qualquer tela:** a fila de Ajustes fica registrada enquanto a tela existe; o `beforeLoad` de `_authed` a faz enviar e espera até 3 s antes de ler. O que entrar depois invalida as leituras.
 **Números** e "por texto": `stats` em `useSuspenseQuery` com `Suspense` e fronteira de erro próprios; o loader da rota não espera. "Por texto" vem do baralho, não de `stats`.
 
 **Pacote** (tetos não sobem; medir a cada lote; a 2.1d baixa ~6 KB):
