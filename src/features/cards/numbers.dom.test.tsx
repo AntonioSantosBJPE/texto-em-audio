@@ -21,7 +21,8 @@ const textOf = (number: number): DeckText => ({
   title: `Texto ${number}`,
   phase: 'practicing',
   tags: [],
-  free: number,
+  // Diferente do que há para hoje: "por texto" não é a contagem do estudo livre.
+  free: number * 10,
 });
 // O texto `n` tem `n` cards para hoje, todos já agendados.
 const textsUpTo = (last: number) => Array.from({ length: last }, (_, at) => textOf(at + 1));
@@ -92,6 +93,17 @@ describe('2.1c C-07: números na tela Cards', () => {
     getReviewQueue()?.put(pendingAnswer(second));
     await waitFor(async () => expect((await bars())[0]).toBe('hoje: 2 cards'));
     expect(screen.getByRole('link', { name: 'Revisar 2 cards' })).toBeTruthy();
+  });
+
+  it('resposta entregue relê os números sem recarregar a página', async () => {
+    const [, second] = serve();
+    if (!second) throw new Error('sem card');
+    await renderCards(newId());
+    expect(await screen.findByText('212')).toBeTruthy();
+    server.getCardStats.mockResolvedValue({ ...stats, total: 213 });
+    server.recordReview.mockResolvedValue({ status: 'recorded' });
+    getReviewQueue()?.put(pendingAnswer(second));
+    expect(await screen.findByText('213')).toBeTruthy();
   });
 
   it('por texto: do maior ao menor, 5 à vista, "Ver todos" foca o sexto e tocar aplica o escopo', async () => {

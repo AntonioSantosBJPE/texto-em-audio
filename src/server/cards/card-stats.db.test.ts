@@ -1,7 +1,7 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { newId } from '@/shared/lib/id';
-import { card, cardReview } from '../db/schema';
+import { card, cardReview, sentence } from '../db/schema';
 import { useTestDb } from '../db/test-db';
 import { saveSettings } from '../settings/settings';
 import { archiveText } from '../texts/texts';
@@ -23,11 +23,11 @@ describe('2.1c: números dos cards (banco)', () => {
   const seed = (userId = me) => seedCards(getDb(), userId, { audio: true });
   const stats = (userId = me) => readCardStats(getDb(), userId, NOW);
   const cards = (userId = me) => getDb().select().from(card).where(eq(card.userId, userId)).orderBy(card.id);
-  const schedule = (id: string, dueAt: string, scheduledDays = 1) =>
+  const schedule = (id: string | string[], dueAt: string, scheduledDays = 1) =>
     getDb()
       .update(card)
       .set({ reps: 1, state: 2, dueAt: new Date(dueAt), scheduledDays, lastReviewAt: NOW, stability: 1, difficulty: 5 })
-      .where(eq(card.id, id));
+      .where(inArray(card.id, [id].flat()));
 
   async function answer(cardId: string, rating: number, at: string, round: number | null = 1, userId = me) {
     const [found] = await getDb()
@@ -102,6 +102,33 @@ describe('2.1c: números dos cards (banco)', () => {
     await schedule(d, '2027-01-17T02:59:00.000Z');
     await schedule(e, '2027-01-17T03:00:00.000Z');
     expect((await stats()).nextDays).toEqual([2, 0, 0, 0, 0, 1]);
+  });
+
+  it('C-07: card agendado sem o que mostrar conta no total e fica fora dos próximos dias', async () => {
+    await six();
+    const marked = await cards();
+    await seedCards(getDb(), me);
+    const silent = (await cards()).filter((item) => !marked.some((other) => other.id === item.id));
+    const [first] = marked;
+    const untranslated = marked.filter((item) => item.sentenceId === first?.sentenceId);
+    const unmarked = marked.filter((item) => item.sentenceId !== first?.sentenceId).slice(0, 2);
+    const at = '2027-01-11T12:00:00.000Z';
+    const hidden = [...untranslated, ...unmarked, ...silent.filter((other) => other.kind === 'listening')];
+    await schedule(
+      hidden.map((item) => item.id),
+      at,
+    );
+    await getDb()
+      .update(sentence)
+      .set({ translation: '' })
+      .where(eq(sentence.id, first?.sentenceId ?? ''));
+    await getDb()
+      .update(sentence)
+      .set({ startMs: null, endMs: null })
+      .where(eq(sentence.id, unmarked[0]?.sentenceId ?? ''));
+    // Só a Leitura da frase sem marcação tem o que mostrar: a sem tradução, a Escuta sem marcação e a sem áudio, não.
+    expect(unmarked.map((item) => item.kind).sort()).toEqual(['listening', 'reading']);
+    expect(await stats()).toMatchObject({ total: 12, nextDays: [1, 0, 0, 0, 0, 0] });
   });
 
   it('C-07: tipo desligado, arquivado e card tirado ficam fora de tudo', async () => {
