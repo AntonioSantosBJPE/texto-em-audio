@@ -751,6 +751,46 @@ test.describe('1.11c: o código do editor', () => {
     await expect(field(page, 'Tradução da frase 2')).toHaveValue('dois');
   });
 
+  // Sem bfcache (o padrão do Playwright) e com HTML novo, o "voltar" do navegador repunha nos campos o que eles tinham.
+  test('voltar por carga completa mostra o que o servidor tem agora, não o que o navegador guardou', async ({
+    page,
+  }) => {
+    const id = await createText(page, 'Restaurado');
+    await field(page, 'Notas do texto').fill('nota v1');
+    await field(page, 'Texto completo').fill('One. Two.');
+    await page.getByRole('button', { name: 'Dividir em frases' }).click();
+    await save(page);
+    const other = await openSecondTab(page, id);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Network.enable');
+    await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+    const leaveThenSaveElsewhere = async (url: string, name: string, before: string, after: string) => {
+      await page.goto(url);
+      await field(page, name).fill(before);
+      await save(page);
+      await page.goto(url);
+      await page.evaluate(() => window.location.assign('/ajustes'));
+      await page.waitForURL('**/ajustes');
+      await other.goto(url);
+      await other.waitForFunction(() =>
+        Object.keys(document.querySelector('[name]') ?? {}).some((key) => key.startsWith('__reactFiber')),
+      );
+      await field(other, name).fill(after);
+      await save(other);
+      await page.goBack();
+      await page.waitForFunction(() =>
+        Object.keys(document.querySelector('[name]') ?? {}).some((key) => key.startsWith('__reactFiber')),
+      );
+      await expect(field(page, name)).toHaveValue(after);
+      await expect(page.getByRole('status')).toHaveText('Salvo');
+    };
+
+    const url = `/textos/${id}/editar`;
+    await leaveThenSaveElsewhere(url, 'Notas do texto', 'nota antes de sair', 'nota da outra aba');
+    await leaveThenSaveElsewhere(`${url}?passo=2`, 'Tradução da frase 1', 'um antes de sair', 'um da outra aba');
+    await other.close();
+  });
+
   test('sumido na carga direta: fica o erro do cadastro, sem laço de recarga', async ({ page, consoleGuard }) => {
     consoleGuard.allow(/Failed to load resource|ERR_FAILED|dynamically imported module/);
     // O servidor mandou o editor pronto e o navegador não consegue desenhá-lo: o React troca pelo erro da rota e registra a

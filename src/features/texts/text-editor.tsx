@@ -347,6 +347,7 @@ export function TextEditor({
                   <Input
                     id="text-title"
                     name="title"
+                    autoComplete="off"
                     className={cn('max-desk:h-11', errors.title !== undefined && 'border-destructive')}
                     value={field.state.value}
                     aria-invalid={errors.title !== undefined}
@@ -369,6 +370,7 @@ export function TextEditor({
                   <Input
                     id="text-source"
                     name="sourceUrl"
+                    autoComplete="off"
                     className={cn('max-desk:h-11', errors.sourceUrl !== undefined && 'border-destructive')}
                     placeholder="https://…"
                     value={field.state.value}
@@ -461,6 +463,7 @@ export function TextEditor({
                 <Textarea
                   id="text-notes"
                   name="notes"
+                  autoComplete="off"
                   className="min-h-[110px] font-sans text-sm leading-[1.55]"
                   placeholder="Foco do texto, explicações, o que observar…"
                   value={field.state.value}

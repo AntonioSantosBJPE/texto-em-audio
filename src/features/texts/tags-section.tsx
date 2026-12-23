@@ -57,6 +57,7 @@ export function TagsSection({ editor, userTags }: { editor: Editor; userTags: re
         <Input
           id="text-tag"
           name="tagDraft"
+          autoComplete="off"
           className={cn('min-w-0 flex-1 max-desk:h-11', problem !== undefined && 'border-destructive')}
           placeholder="ex.: iniciante"
           maxLength={TAG_MAX_LENGTH}

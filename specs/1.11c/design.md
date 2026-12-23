@@ -198,6 +198,8 @@ T02: falha e hidratação do Markdown do jeito da §3.1, e o `failsInPlace` com 
   é no desenho da hidratação, porque o React devolve ao `<textarea>` o texto do servidor. Fica de fora o que se digitar, num
   `<textarea>` que já tinha texto, entre esse desenho e o fim da hidratação. O seletor de idioma não é nativo e nasce
   desligado até hidratar.
+- Os campos de texto do editor têm `autocomplete="off"`: no "voltar" por carga completa o navegador repunha o que eles
+  tinham, e a leitura acima adotava o valor velho como digitado. O login não muda (gerenciador de senhas).
 - A medida é da primeira visita e não conta o código tardio. Desvendar, Dominar, arquivados, edição e Ajustes não têm teto.
 
 ## 7. Decisões para o dono

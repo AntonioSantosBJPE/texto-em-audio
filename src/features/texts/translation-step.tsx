@@ -178,6 +178,7 @@ function FullTranslation({ variant, error, lang, onChange, onDistribute, notice 
         <Textarea
           id="full-translation"
           name="fullTranslation"
+          autoComplete="off"
           lang={lang}
           aria-label="Tradução completa"
           placeholder="Cole ou escreva a tradução do texto inteiro…"
