@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { deferred } from '../src/shared/lib/test/deferred';
 import { login } from './support/auth';
 import { keepCards, makeCardsDue, resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
@@ -85,4 +86,45 @@ test('números que não carregam não param a revisão, e tentar de novo os traz
   await page.unroute('**/_serverFn/**');
   await page.getByRole('button', { name: 'Tentar de novo' }).click();
   await expect(kpi(page, 'maduros')).toBeVisible();
+});
+
+test('com a rede fora os números avisam, o resto da tela segue, e tentar de novo os traz', async ({
+  page,
+  context,
+  consoleGuard,
+}) => {
+  consoleGuard.allow(/Failed to load resource|net::ERR|Failed to fetch|\/_serverFn\//);
+  await login(page);
+  await dueCards(page);
+  // Segura a leitura dos números até a rede cair: com eles já na tela, a falha de uma releitura mantém os de antes.
+  const held = deferred<void>();
+  const asked = deferred<void>();
+  await page.route('**/_serverFn/**', async (route) => {
+    const response = await route.fetch();
+    if (!(await response.text()).includes('nextDays')) return route.fulfill({ response });
+    asked.resolve();
+    await held.promise;
+    return route.abort('internetdisconnected');
+  });
+  await page.goto('/cards');
+  await asked.promise;
+  await context.setOffline(true);
+  held.resolve();
+  const notice = page.getByText('Não foi possível carregar os números.');
+  await expect(notice).toBeVisible();
+  // Sem a interceptação, quem derruba a nova tentativa é a rede fora de verdade.
+  await page.unroute('**/_serverFn/**');
+  const failed = page.waitForEvent('requestfailed');
+  await page.getByRole('button', { name: 'Tentar de novo' }).click();
+  await failed;
+  await expect(notice).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Revisar 3 cards' })).toBeVisible();
+  const free = page.getByRole('region', { name: 'Estudo livre' });
+  await free.getByRole('checkbox', { name: /Números/ }).check();
+  await expect(free.getByRole('link', { name: 'Estudar 3 cards' })).toBeVisible();
+  await checkAxeAndScroll(page, 'números sem rede');
+  await context.setOffline(false);
+  await page.getByRole('button', { name: 'Tentar de novo' }).click();
+  await expect(kpi(page, 'maduros')).toBeVisible();
+  await expect(notice).toHaveCount(0);
 });
