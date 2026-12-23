@@ -12,7 +12,6 @@ function summaryText({ total, inCards, waiting }: CardsSummary): string {
   return total === 1 ? 'a única frase' : `todas as ${sentences}`;
 }
 
-// A linha "Cards" do Detalhe, da variante aberta.
 export function CardsRow({
   summary,
   busy,

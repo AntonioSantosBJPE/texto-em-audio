@@ -59,7 +59,6 @@ export function SentencePanel({
   revealed: boolean;
   onToggleReveal: () => void;
   onReveal: () => void;
-  // O botão dos cards da frase.
   cards: ReactNode;
 }) {
   const whyId = useId();
