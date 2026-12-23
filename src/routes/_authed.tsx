@@ -1,6 +1,4 @@
 import { createFileRoute, Outlet, redirect, useLocation, useRouter } from '@tanstack/react-router';
-import { createIsomorphicFn } from '@tanstack/react-start';
-import { getCookie } from '@tanstack/react-start/server';
 import { type ReactNode, useEffect } from 'react';
 import { getSessionUser } from '@/features/auth/session.server';
 import { configureSessionCheck, confirmSession } from '@/features/auth/session-check';
@@ -9,12 +7,13 @@ import { PlaylistTracking } from '@/features/playlist/playlist-tracking';
 import { recordStudyListen, recordStudySessionBeat } from '@/features/study/study.server';
 import { configurePlayer, getPlayer } from '@/shared/audio/player';
 import { AppShell } from '@/shared/components/app-shell/app-shell';
+import { AuthedError } from '@/shared/components/app-shell/authed-error';
 import { NAV_ITEMS } from '@/shared/components/app-shell/nav-items';
-import { AppError, RouteError } from '@/shared/components/load-failure';
+import { RouteError } from '@/shared/components/load-failure';
 import { forgetUser, readConfirmedUser, rememberUser } from '@/shared/lib/confirmed-user';
 import { chunksLoaded, preloadScreens, watchRouteChunks } from '@/shared/lib/route-chunks';
 import { registerSessionCheck } from '@/shared/lib/session-check-request';
-import { parseSidebar, readSidebarCookie } from '@/shared/lib/sidebar';
+import { readCollapsed } from '@/shared/lib/sidebar-state';
 import { configureListenQueue, getListenQueue } from '@/shared/listen/listen';
 import { configureStudyQueue, getStudyQueue } from '@/shared/listen/study-queue';
 
@@ -30,11 +29,6 @@ configureStudyQueue((item, userId) =>
     fetch: (input, init) => fetch(input, { ...init, keepalive: true }),
   }),
 );
-
-// Preferência de interface, não dado do usuário: leitura direta do cookie, sem server function.
-const readCollapsed = createIsomorphicFn()
-  .server(() => parseSidebar(getCookie('sidebar')) === 'collapsed')
-  .client(() => readSidebarCookie(document.cookie) === 'collapsed');
 
 export const Route = createFileRoute('/_authed')({
   beforeLoad: async ({ location, matches }) => {
@@ -53,9 +47,11 @@ export const Route = createFileRoute('/_authed')({
     let user: Awaited<ReturnType<typeof getSessionUser>>;
     try {
       user = await getSessionUser();
-    } catch {
-      // Rede ou servidor (sem sessão não lança). Não se lança: com o `errorComponent` a casca desmontaria, e com ela a
-      // contagem da escuta e a sessão de estudo do que está tocando. O layout mostra a falha no lugar da tela.
+    } catch (error) {
+      // Rede ou servidor (sem sessão não lança). Sem usuário confirmado (todo o SSR cai aqui), lança: nenhum loader de tela
+      // roda, nada da conta vai ao HTML nem ao cache, e `AuthedError` mostra a falha. Com usuário confirmado não se lança: a
+      // casca desmontaria, e com ela a contagem da escuta e a sessão de estudo do que toca; o layout mostra a falha.
+      if (known === null) throw error;
       return { user: known, sidebarCollapsed: readCollapsed(), sessionFailed: true };
     }
     if (!user) {
@@ -71,7 +67,7 @@ export const Route = createFileRoute('/_authed')({
     return { user, sidebarCollapsed: readCollapsed(), sessionFailed: false };
   },
   component: AuthedLayout,
-  errorComponent: AppError,
+  errorComponent: AuthedError,
   // Sem isso, carregar o `errorComponent` adiantado tira o `Suspense` da rota e remonta a tela (`route-chunks.ts`).
   wrapInSuspense: true,
 });
@@ -86,8 +82,6 @@ function AuthedLayout() {
   ) : (
     <Outlet />
   );
-  // Sem usuário confirmado nesta aba (a conferência falhou já na primeira carga): só o menu, sem nada da conta.
-  if (user === null) return <AppShell initialCollapsed={sidebarCollapsed}>{screen}</AppShell>;
   return (
     <SignedInShell user={user} sidebarCollapsed={sidebarCollapsed}>
       {screen}

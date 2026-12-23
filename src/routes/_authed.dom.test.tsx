@@ -1,3 +1,4 @@
+import { QueryClient } from '@tanstack/react-query';
 import {
   createMemoryHistory,
   createRootRoute,
@@ -26,6 +27,10 @@ const { configureListenQueue, getListenQueue, resetListenQueue } = await import(
 const { configureStudyQueue, resetStudyQueue } = await import('@/shared/listen/study-queue');
 const { watchRouteChunks } = await import('@/shared/lib/route-chunks');
 
+// O loader de uma tela: como as server functions, traz os dados da conta da sessão de quando é chamado.
+let account = 'A';
+const loadData = vi.fn(async () => `dados da conta ${account}`);
+
 const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
 
 beforeEach(async () => {
@@ -33,6 +38,8 @@ beforeEach(async () => {
   await confirmSession();
   forgetUser();
   reload.mockReset();
+  account = 'A';
+  loadData.mockClear();
   getSessionUser.mockReset();
   getSessionUser.mockResolvedValue(USER);
 });
@@ -47,6 +54,7 @@ const notLoaded = () => Object.assign(() => <p>Tela C</p>, { preload: () => Prom
 
 // A casca de verdade (a rota `_authed`, com o layout dela) e telas dentro, no roteador de verdade.
 async function mount(url: string) {
+  const queryClient = new QueryClient();
   const root = createRootRoute({ component: Outlet });
   const authed = createRoute({
     ...(AuthedRoute.options as object),
@@ -64,6 +72,12 @@ async function mount(url: string) {
           component: () => <p>Tela A</p>,
         }),
         createRoute({ getParentRoute: () => authed, path: '/b', component: () => <p>Tela B</p> }),
+        createRoute({
+          getParentRoute: () => authed,
+          path: '/dados',
+          loader: () => queryClient.ensureQueryData({ queryKey: ['dados'], queryFn: loadData }),
+          component: () => <p>{queryClient.getQueryData<string>(['dados'])}</p>,
+        }),
         createRoute({ getParentRoute: () => authed, path: '/c', component: notLoaded() }),
         createRoute({
           getParentRoute: () => authed,
@@ -83,7 +97,7 @@ async function mount(url: string) {
     act(async () => {
       await router.navigate({ to, search } as never);
     });
-  return { router, go };
+  return { router, go, queryClient };
 }
 
 it('a entrada confere a sessão uma vez; trocar só a busca na mesma tela não volta ao servidor', async () => {
@@ -232,6 +246,25 @@ it('a falha ao ir a uma tela por carregar fica na casca, que segue ligada à con
   getSessionUser.mockResolvedValue(USER);
   await retry();
   expect(await screen.findByText('Tela C')).toBeTruthy();
+});
+
+it('com a conferência falhando na primeira carga, o loader da tela não roda e nada da conta aparece', async () => {
+  getSessionUser.mockRejectedValue(new Error('só a sessão'));
+  const { queryClient } = await mount('/dados');
+  expect(failure()).toContain('Não foi possível carregar a página');
+  expect(loadData).not.toHaveBeenCalled();
+  expect(queryClient.getQueryCache().getAll()).toEqual([]);
+  expect(document.body.textContent).not.toContain('dados da conta');
+});
+
+it('outra conta depois da falha na primeira carga: "Tentar de novo" só traz dados dela', async () => {
+  getSessionUser.mockRejectedValue(new Error('só a sessão'));
+  await mount('/dados');
+  account = 'B';
+  getSessionUser.mockResolvedValue({ id: 'u2', email: 'outra@exemplo.com', name: 'Outra' });
+  await retry();
+  expect(await screen.findByText('dados da conta B')).toBeTruthy();
+  expect(document.body.textContent).not.toContain('conta A');
 });
 
 it('numa tela de foco, a falha da sessão segue sem menu', async () => {
