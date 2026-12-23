@@ -69,8 +69,9 @@ export function useCards(textId: string) {
       }),
     remove: (sentenceId: string) =>
       send(sentenceId, 'remove', async () => {
-        await removeCards({ data: { sentenceId } });
-        apply([sentenceId], false);
+        const result = await removeCards({ data: { sentenceId } });
+        // Com resposta, a frase só sai confirmada (o diálogo é do lote 4b).
+        if (result.status === 'ok') apply([sentenceId], false);
       }),
     addAll: (variantId: string) =>
       send(variantId, 'add', async () => {

@@ -18,6 +18,7 @@ import type { Db } from '../db/client';
 import {
   audioFile,
   card,
+  cardReview,
   listen,
   phaseChange,
   sentence,
@@ -569,7 +570,7 @@ export const unarchiveText = (db: Executor, userId: string, id: string) => setAr
 
 export type DeleteTextResult = { status: 'ok' } | { status: 'has_history' };
 
-// Texto com escuta, mudança de fase ou sessão de estudo não se apaga (D14, D19, D12 da 1.9).
+// Texto com escuta, mudança de fase, sessão de estudo ou resposta de card não se apaga (D14, D19, D12 da 1.9; 2.1b).
 async function textHasEvents(db: Executor, textId: string): Promise<boolean> {
   const [heard] = await db.select({ id: listen.id }).from(listen).where(eq(listen.textId, textId)).limit(1);
   if (heard) return true;
@@ -584,12 +585,18 @@ async function textHasEvents(db: Executor, textId: string): Promise<boolean> {
     .from(studySession)
     .where(eq(studySession.textId, textId))
     .limit(1);
-  return studied !== undefined;
+  if (studied) return true;
+  const [answered] = await db
+    .select({ id: cardReview.id })
+    .from(cardReview)
+    .where(eq(cardReview.textId, textId))
+    .limit(1);
+  return answered !== undefined;
 }
 
-// Dos textos dados, os que têm mudança de fase ou sessão de estudo (a escuta a lista traz à parte, com a contagem).
+// Dos textos dados, os que têm mudança de fase, sessão de estudo ou resposta de card (a escuta a lista traz à parte, com a contagem).
 async function textIdsWithOtherEvents(db: Executor, userId: string, textIds: string[]): Promise<Set<string>> {
-  const [moved, studied] = await Promise.all([
+  const [moved, studied, answered] = await Promise.all([
     db
       .select({ textId: phaseChange.textId })
       .from(phaseChange)
@@ -600,9 +607,14 @@ async function textIdsWithOtherEvents(db: Executor, userId: string, textIds: str
       .from(studySession)
       .where(and(eq(studySession.userId, userId), inArray(studySession.textId, textIds)))
       .groupBy(studySession.textId),
+    db
+      .select({ textId: cardReview.textId })
+      .from(cardReview)
+      .where(and(eq(cardReview.userId, userId), inArray(cardReview.textId, textIds)))
+      .groupBy(cardReview.textId),
   ]);
   // Sessão sem texto é a da revisão de cards: não prende texto nenhum.
-  return new Set([...moved, ...studied].flatMap((row) => (row.textId === null ? [] : [row.textId])));
+  return new Set([...moved, ...studied, ...answered].flatMap((row) => (row.textId === null ? [] : [row.textId])));
 }
 
 // Violação de chave estrangeira (23503): a escuta, a mudança de fase ou a sessão entrou entre a conferência e o apagar. O driver às vezes embrulha o erro.
@@ -614,8 +626,8 @@ function isForeignKeyViolation(error: unknown): boolean {
 
 // Remove o texto (variantes, frases e vínculos de tag saem em cascata) e as tags que ficaram sem texto. Mesma trava
 // do salvamento: um salvamento simultâneo termina antes ou depois, nunca no meio. Apagar o que já não existe é
-// sucesso, igual a apagar texto de outro usuário (nada revela se existe). Texto com escuta, mudança de fase ou sessão de estudo não se apaga (D14, D19): a
-// conferência é feita na mesma transação do apagar, e o banco recusa também (as chaves de `listen.text_id`, `phase_change.text_id` e `study_session.text_id` não cascateiam),
+// sucesso, igual a apagar texto de outro usuário (nada revela se existe). Texto com escuta, mudança de fase sessão de estudo ou resposta de card não se apaga (D14, D19): a
+// conferência é feita na mesma transação do apagar, e o banco recusa também (as chaves de `listen.text_id`, `phase_change.text_id` `study_session.text_id` e `card_review.text_id` não cascateiam),
 // o que cobre o evento que chega entre as duas instruções. Nada é apagado nesse caso.
 export async function deleteText(
   db: Executor,

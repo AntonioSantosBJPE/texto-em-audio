@@ -1,7 +1,8 @@
 // A fila de revisão do dia (spec 2.1b, D1 a D6). Pura e sem `ts-fsrs`: o servidor monta, a tela desconta o que ainda está
 // na fila do aparelho. Sem relógio: quem chama passa a janela do dia no fuso (`dayWindow`).
 import { type CardContent, type CardKind, isCardReady } from './cards';
-import type { CardState, FsrsState } from './review-schedule';
+import type { CardState, FsrsState, ReviewRating } from './review-schedule';
+import type { Phase } from './texts';
 import type { Timezone } from './timezones';
 import { type DayWindow, dayWindow } from './today';
 
@@ -197,3 +198,42 @@ export function applyPending<T extends QueueCandidate>(
   back.sort((a, b) => Date.parse(a.lastReviewAt ?? a.createdAt) - Date.parse(b.lastReviewAt ?? b.createdAt));
   return count([...kept, ...back]);
 }
+
+// O card como a tela o mostra: o candidato, o agendamento inteiro e o que ele traz da frase e do texto.
+export type DeckCard = QueueCandidate &
+  CardState & {
+    textId: string;
+    textNumber: number;
+    textTitle: string;
+    phase: Phase;
+    variantId: string;
+    original: string;
+  };
+
+export type ReviewDeck = ReviewQueue<DeckCard> & {
+  status: 'ok';
+  // A janela do dia no fuso do usuário: `applyPending` a usa no aparelho.
+  day: string;
+  dayStartIso: string;
+  dayEndIso: string;
+  totalCards: number;
+  next: NextReview | null;
+};
+
+// Uma resposta como sai do aparelho. `userId` é a conta dona da fila; `round` e `previousReviewAt` são o `reps` e o
+// `lastReviewAt` do card quando foi mostrado.
+export type ReviewAnswer = {
+  id: string;
+  userId: string;
+  cardId: string;
+  textId: string;
+  kind: CardKind;
+  rating: ReviewRating;
+  round: number;
+  reviewedAt: string;
+  previousReviewAt: string | null;
+};
+
+// `recorded`: gravada, repetida ou descartada de propósito; a fila pode soltá-la. `rejected`: o horário do aparelho está
+// adiantado, ou falta a resposta anterior; a fila guarda e tenta de novo. `wrong_account`: é de outra conta.
+export type RecordReviewResult = { status: 'recorded' } | { status: 'rejected' } | { status: 'wrong_account' };

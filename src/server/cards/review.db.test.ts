@@ -1,0 +1,194 @@
+import { eq } from 'drizzle-orm';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { DeckCard, ReviewAnswer } from '@/domain/review-queue';
+import { previewReview, type ReviewRating } from '@/domain/review-schedule';
+import { newId } from '@/shared/lib/id';
+import { audioFile, card, cardReview, sentence, textVariant, user } from '../db/schema';
+import { useTestDb } from '../db/test-db';
+import { saveSettings } from '../settings/settings';
+import { archiveText, deleteText, listTexts, saveText } from '../texts/texts';
+import { draft } from '../texts/texts.fixtures';
+import { addAllCards, removeCards } from './cards';
+import { readReviewDeck, recordReview } from './review';
+
+// Meio-dia no Recife (UTC-3), o fuso padrão dos Ajustes.
+const NOW = new Date('2027-01-10T15:00:00.000Z');
+const later = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
+
+describe('2.1b: fila de revisão e respostas (banco)', () => {
+  const getDb = useTestDb();
+  let me: string;
+
+  async function createUser() {
+    const id = newId();
+    await getDb()
+      .insert(user)
+      .values({ id, name: 'eu', email: `${id}@exemplo.com` });
+    return id;
+  }
+  beforeEach(async () => {
+    me = await createUser();
+  });
+
+  // Três frases nos cards, com tradução; `audio` deixa a Escuta pronta.
+  async function seed(userId: string, { audio = false } = {}) {
+    const input = draft();
+    for (const variant of input.variants) for (const item of variant.sentences) item.translation = 'tradução';
+    const saved = await saveText(getDb(), userId, input);
+    if (saved.status !== 'saved') throw new Error('salvar falhou');
+    const variantId = saved.text.variants[0]?.id ?? '';
+    if (audio) {
+      const audioFileId = newId();
+      await getDb()
+        .insert(audioFile)
+        .values({
+          id: audioFileId,
+          userId,
+          storageKey: `audio/${userId}/${audioFileId}.mp3`,
+          fileName: 'a.mp3',
+          mimeType: 'audio/mpeg',
+          sizeBytes: 1,
+          durationMs: 9000,
+          peaks: [1],
+          status: 'ready',
+        });
+      await getDb().update(textVariant).set({ audioFileId }).where(eq(textVariant.id, variantId));
+      await getDb().update(sentence).set({ startMs: 0, endMs: 1000 }).where(eq(sentence.variantId, variantId));
+    }
+    await addAllCards(getDb(), userId, variantId);
+    return { textId: saved.text.id, sentenceId: saved.text.variants[0]?.sentences[0]?.id ?? '' };
+  }
+
+  const deck = (userId = me, now = NOW) => readReviewDeck(getDb(), userId, now);
+  async function firstCard(): Promise<DeckCard> {
+    const [first] = (await deck()).cards;
+    if (!first) throw new Error('fila vazia');
+    return first;
+  }
+  const answerOf = (shown: DeckCard, rating: ReviewRating = 3, at = NOW, userId = me): ReviewAnswer => ({
+    id: newId(),
+    userId,
+    cardId: shown.cardId,
+    textId: shown.textId,
+    kind: shown.kind,
+    rating,
+    round: shown.reps,
+    reviewedAt: at.toISOString(),
+    previousReviewAt: shown.lastReviewAt,
+  });
+  const send = (answer: ReviewAnswer, userId = me, now = NOW) => recordReview(getDb(), userId, answer, now);
+  const stored = () => getDb().select().from(cardReview);
+  const storedCard = async (id: string) => (await getDb().select().from(card).where(eq(card.id, id)))[0];
+
+  it('C-02: o gravado é o que a prévia do card mostrado calculou, também na segunda resposta', async () => {
+    await seed(me);
+    const answerAs = async (shown: DeckCard, rating: ReviewRating, at: Date): Promise<DeckCard> => {
+      const preview = (await previewReview(shown, at.toISOString()))[rating];
+      expect(await send(answerOf(shown, rating, at), me, at)).toEqual({ status: 'recorded' });
+      const row = await storedCard(shown.cardId);
+      expect(row?.dueAt?.toISOString()).toBe(preview.next.dueAt);
+      const { reps, state, stability } = preview.next;
+      expect(row).toMatchObject({ reps, state, stability });
+      return { ...shown, ...preview.next };
+    };
+    const once = await answerAs(await firstCard(), 3, NOW);
+    await answerAs(once, 4, later(11));
+    expect((await stored()).map((row) => [row.rating, row.round])).toEqual([
+      [3, 0],
+      [4, 1],
+    ]);
+  });
+
+  it('C-04: reenvio, outra resposta da mesma rodada e corrente que perdeu não agendam de novo', async () => {
+    await seed(me);
+    const shown = await firstCard();
+    const answer = answerOf(shown);
+    await send(answer);
+    const scheduled = await storedCard(shown.cardId);
+    expect(await send(answer)).toEqual({ status: 'recorded' });
+    expect(await send(answerOf(shown, 4))).toEqual({ status: 'recorded' });
+    // A segunda resposta de quem viu outro primeiro estado (a outra aba perdeu a rodada 0).
+    const lost = { ...answerOf(shown, 4, later(20)), round: 1, previousReviewAt: later(1).toISOString() };
+    expect(await send(lost, me, later(20))).toEqual({ status: 'recorded' });
+    expect(await stored()).toHaveLength(1);
+    expect(await storedCard(shown.cardId)).toEqual(scheduled);
+  });
+
+  it('rodada adiantada e relógio adiantado são recusados; dentro de 5 min vale', async () => {
+    await seed(me);
+    const shown = await firstCard();
+    expect(await send({ ...answerOf(shown), round: 1 })).toEqual({ status: 'rejected' });
+    expect(await send(answerOf(shown, 3, later(6)))).toEqual({ status: 'rejected' });
+    expect(await stored()).toEqual([]);
+    expect(await send(answerOf(shown, 3, later(4)))).toEqual({ status: 'recorded' });
+    expect(await stored()).toHaveLength(1);
+  });
+
+  it('C-09: outra conta não vê, não responde e não tira os meus cards', async () => {
+    const { sentenceId } = await seed(me);
+    const other = await createUser();
+    const shown = await firstCard();
+    expect(await deck(other)).toMatchObject({ totalCards: 0, cards: [] });
+    expect(await send(answerOf(shown), other)).toEqual({ status: 'wrong_account' });
+    expect(await send(answerOf(shown, 3, NOW, other), other)).toEqual({ status: 'recorded' });
+    expect(await removeCards(getDb(), other, sentenceId, true)).toEqual({ status: 'ok' });
+    expect(await stored()).toEqual([]);
+    expect(await storedCard(shown.cardId)).toMatchObject({ reps: 0 });
+  });
+
+  it('D3: respondido um tipo, o outro da frase espera até o dia seguinte', async () => {
+    await seed(me, { audio: true });
+    const before = await deck();
+    expect(before).toMatchObject({ totalCards: 6, newCount: 3 });
+    const shown = before.cards[0];
+    if (!shown) throw new Error('fila vazia');
+    await send(answerOf(shown, 4));
+    const today = await deck();
+    expect(today.cards.map((item) => item.sentenceId)).not.toContain(shown.sentenceId);
+    expect(today.newCount).toBe(2);
+    const tomorrow = await deck(me, later(24 * 60));
+    expect(tomorrow.cards.filter((item) => item.sentenceId === shown.sentenceId).map((item) => item.kind)).toEqual([
+      shown.kind === 'listening' ? 'reading' : 'listening',
+    ]);
+  });
+
+  it('D1 e D2: o limite de novos conta o dia do fuso do usuário', async () => {
+    const { textId } = await seed(me);
+    // 20 novos gastos às 23:30 de 09/01 no Recife, que já é dia 10 em UTC.
+    const lastNight = new Date('2027-01-10T02:30:00.000Z');
+    await getDb()
+      .insert(cardReview)
+      .values(
+        Array.from({ length: 20 }, () => ({
+          id: newId(),
+          userId: me,
+          cardId: null,
+          textId,
+          kind: 'reading',
+          rating: 3,
+          round: 0,
+          reviewedAt: lastNight,
+        })),
+      );
+    expect((await deck()).newCount).toBe(3);
+    await saveSettings(getDb(), me, { timezone: 'America/Noronha' });
+    expect((await deck()).newCount).toBe(0);
+  });
+
+  it('D6 e C-08: texto arquivado sai da fila; com resposta, não se apaga, e o card só sai confirmado', async () => {
+    const { textId, sentenceId } = await seed(me);
+    const shown = (await deck()).cards.find((item) => item.sentenceId === sentenceId);
+    if (!shown) throw new Error('sem a frase');
+    await send(answerOf(shown));
+    expect((await listTexts(getDb(), me))[0]).toMatchObject({ hasHistory: true });
+    expect(await deleteText(getDb(), me, textId)).toEqual({ status: 'has_history' });
+    expect(await removeCards(getDb(), me, sentenceId)).toEqual({ status: 'has_reviews' });
+    expect(await removeCards(getDb(), me, sentenceId, true)).toEqual({ status: 'ok' });
+    expect(await stored()).toMatchObject([{ cardId: null, textId }]);
+    // Resposta que chega depois do card sair fica no texto, sem card.
+    expect(await send(answerOf(shown, 1, later(1)))).toEqual({ status: 'recorded' });
+    expect(await stored()).toHaveLength(2);
+    await archiveText(getDb(), me, textId);
+    expect(await deck()).toMatchObject({ totalCards: 4, cards: [] });
+  });
+});

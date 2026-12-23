@@ -7,10 +7,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { newId } from '@/shared/lib/id';
 import type { Db } from '../db/client';
 import * as schema from '../db/schema';
-import { card, user } from '../db/schema';
+import { card, cardReview, user } from '../db/schema';
 import { saveText } from '../texts/texts';
 import { asInput, draft } from '../texts/texts.fixtures';
 import { addAllCards, addCards } from './cards';
+import { readReviewDeck, recordReview } from './review';
 
 // Conexões de verdade, em banco próprio desta suíte (como em texts.concurrency.db.test.ts).
 const DB_NAME = `app_test_cards_${randomUUID().replaceAll('-', '')}`;
@@ -87,6 +88,47 @@ describe('cards (pedidos simultâneos)', () => {
         { saved: 'cards-at-risk', added: 'ok', cards: 2 },
         { saved: 'saved', added: 'not-found', cards: 0 },
       ]).toContainEqual(outcome);
+    }
+  });
+
+  it('2.1b C-04: duas respostas simultâneas do mesmo card e o mesmo envio repetido contam uma', async () => {
+    const now = new Date();
+    const rounds = Array.from({ length: 12 }, async () => {
+      const userId = newId();
+      await db.insert(user).values({ id: userId, name: 'corrida', email: `review-${userId}@exemplo.com` });
+      const input = draft();
+      for (const item of input.variants[0]?.sentences ?? []) item.translation = 'tradução';
+      const saved = await saveText(db, userId, input);
+      if (saved.status !== 'saved') throw new Error('criação falhou');
+      await addCards(db, userId, saved.text.variants[0]?.sentences[0]?.id ?? '');
+      const [shown] = (await readReviewDeck(db, userId, now)).cards;
+      if (!shown) throw new Error('fila vazia');
+      const answer = {
+        id: newId(),
+        userId,
+        cardId: shown.cardId,
+        textId: shown.textId,
+        kind: shown.kind,
+        rating: 3 as const,
+        round: 0,
+        reviewedAt: now.toISOString(),
+        previousReviewAt: null,
+      };
+      const results = await Promise.all([
+        recordReview(db, userId, answer),
+        recordReview(db, userId, answer),
+        recordReview(db, userId, { ...answer, id: newId(), rating: 4 }),
+      ]);
+      const rows = await db.select().from(cardReview).where(eq(cardReview.userId, userId));
+      const [stored] = await db.select().from(card).where(eq(card.id, shown.cardId));
+      return { results, rows: rows.length, reps: stored?.reps };
+    });
+    for (const outcome of await Promise.all(rounds)) {
+      expect(outcome).toEqual({
+        results: [{ status: 'recorded' }, { status: 'recorded' }, { status: 'recorded' }],
+        rows: 1,
+        reps: 1,
+      });
     }
   });
 });

@@ -7,7 +7,7 @@ Verificação: completa, porque grava o progresso do usuário e tem fila e corri
   · feito quando: o orquestrador revisou · prova: `design.md`
 - [x] **T01** Regra pura: agendar, montar a fila de hoje e trazer de volta os errados.
   · feito quando: provada com mutação manual · prova: C-01, C-02, C-03
-- [ ] **T02** `card_review`, migração estado do FSRS em `card` e server functions de ler a fila e responder; tirar card com resposta pede confirmação.
+- [x] **T02** `card_review`, migração estado do FSRS em `card` e server functions de ler a fila e responder; tirar card com resposta pede confirmação.
   · feito quando: repetição e dono provados no banco · prova: C-01, C-02, C-04, C-08, C-09
 - [ ] **T03** Respostas pela fila do aparelho e tempo de estudo em modo `cards`.
   · feito quando: nada se perde sem rede · prova: C-05, C-07

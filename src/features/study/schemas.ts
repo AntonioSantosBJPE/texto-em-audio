@@ -8,6 +8,7 @@ import { PHASES } from '@/domain/texts';
 export const studyTextInput = z.strictObject({ id: z.string().max(100).catch('') });
 
 export const cardSentenceInput = z.strictObject({ sentenceId: z.uuid() });
+export const removeCardsInput = z.strictObject({ sentenceId: z.uuid(), confirmed: z.boolean().default(false) });
 export const cardVariantInput = z.strictObject({ variantId: z.uuid() });
 
 // `?variante=<id>`: qualquer outro valor (vazio, comprido demais, de outro tipo) é ignorado e abre a primeira variante.
