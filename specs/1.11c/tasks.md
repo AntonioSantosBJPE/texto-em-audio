@@ -25,14 +25,14 @@ sobre trabalho não commitado. Cópia do repositório nunca leva `node_modules`.
 - [x] **T07** Correções da verificação: o "voltar" do navegador não repõe valor velho no editor; chaves das frases iguais no
   servidor e no navegador.
   · feito quando: os dois casos não reproduzem · prova: e2e que caem sem a correção
-- [ ] **T06** Verificação: `verifier` (Sonnet) e `conformance` (Haiku); percurso no navegador; correções.
+- [x] **T06** Verificação: `verifier` (Sonnet) e `conformance` (Haiku); percurso no navegador; correções.
   · feito quando: sem achado que bloqueia · prova: relatórios
 
 ## Checagens
 
 | Critério | Prova | Estado |
 |---|---|---|
-| C-01 a C-10 | ver spec | pendente |
+| C-01 a C-10 | spec, CI verde em `e471a8e`, verificação e reverificação | ok; C-03 com o limite do esqueleto na spec |
 
 ## Despachos
 
@@ -62,5 +62,10 @@ sobre trabalho não commitado. Cópia do repositório nunca leva `node_modules`.
 | Lote 3 (T05b, T05) | 23/12, 09:51 | 14 |
 | Verificação completa e conformance, juntas | 23/12, 10:05 | 10 |
 | Correções (T07) | 23/12 | 5 |
-| Reverificação do diff | 23/12 | |
+| Reverificação do diff | 23/12, 10:22 | 6 |
 | CI, em paralelo com o trabalho | 23/12 | cerca de 5 por rodada |
+| **Retomada até o CI verde e a reverificação** | 23/12, 09:36 a 10:29 | **cerca de 53** |
+| **Total com o dia 22/12** | | **cerca de 96** |
+
+Medida do fluxo da 1.11d (C-04): a 1.11b, também média, levou cerca de 175 min. Na 1.11b, verificação, correção e segunda verificação somaram
+93 min; aqui, 21. As entregas não são iguais, então é indício, não prova.
