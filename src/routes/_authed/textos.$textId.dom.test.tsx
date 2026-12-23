@@ -17,7 +17,13 @@ import { axeViolations } from '@/shared/lib/test/axe';
 import { deferred } from '@/shared/lib/test/deferred';
 import { configureListenQueue, getListenQueue, resetListenQueue } from '@/shared/listen/listen';
 
-const server = vi.hoisted(() => ({ getStudyText: vi.fn(), changeStudyPhase: vi.fn() }));
+const server = vi.hoisted(() => ({
+  getStudyText: vi.fn(),
+  changeStudyPhase: vi.fn(),
+  addCards: vi.fn(),
+  removeCards: vi.fn(),
+  addAllCards: vi.fn(),
+}));
 vi.mock('@/features/study/study.server', () => server);
 const { Route: DetailRoute } = await import('./textos.$textId.index');
 
@@ -33,6 +39,7 @@ function sentence(n: number, overrides: Partial<StudySentence> = {}): StudySente
     note: '',
     startMs: (n - 1) * 2000,
     endMs: n * 2000,
+    inCards: false,
     ...overrides,
   };
 }
@@ -322,11 +329,12 @@ describe('C-04: cada estado do protótipo', () => {
     expect(screen.getByText('Falta o áudio.')).toBeTruthy();
     expect(href('Enviar áudio')).toBe(`${base}/editar?passo=3`);
     expect(screen.getByRole('button', { name: 'Começar a desvendar' })).toBeTruthy();
-    // Os botões são só o "Começar" e os dois modos desligados: nenhuma frase é botão.
+    // Os botões são só o "Começar", os dois modos desligados e o dos cards: nenhuma frase é botão.
     expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
       'Começar a desvendar',
       'Praticar',
       'Dominar',
+      'Adicionar todas',
     ]);
     expect(screen.getByText('–')).toBeTruthy();
   });
@@ -344,8 +352,8 @@ describe('C-04: cada estado do protótipo', () => {
     expect(screen.getByText('Falta marcar 2 de 3 frases.')).toBeTruthy();
     expect(search(href('Marcar frases'))).toEqual({ passo: '3', modo: 'marcar' });
     expect(screen.getByRole('button', { name: 'Começar a desvendar' })).toBeTruthy();
-    // "Praticar" e "Dominar" são links nesta variante (tem áudio); só o "Começar" e a frase marcada são botões.
-    expect(screen.getAllByRole('button')).toHaveLength(2);
+    // "Praticar" e "Dominar" são links nesta variante (tem áudio); só o "Começar", a frase marcada e o "Adicionar todas" são botões.
+    expect(screen.getAllByRole('button')).toHaveLength(3);
     expect(screen.getAllByText('sem tempo')).toHaveLength(2);
   });
 
@@ -1087,5 +1095,53 @@ describe('C-05, C-07 e C-08: mudar de fase pelo painel', () => {
     await renderAt(base);
     await openPanel();
     expect(await axeViolations(document.body)).toEqual([]);
+  });
+});
+
+describe('2.1a: linha "Cards" do Detalhe', () => {
+  const row = () => screen.getByRole('region', { name: 'Cards' });
+  const addAll = () => screen.getByRole('button', { name: 'Adicionar todas' });
+  const three = (flags: boolean[], overrides: Partial<StudySentence> = {}) =>
+    study({
+      variants: [variant(1, { sentences: flags.map((inCards, i) => sentence(i + 1, { inCards, ...overrides })) })],
+    });
+  // Com chaves: o retorno de um beforeEach vira limpeza, e o mock voltaria a ser chamado depois do teste.
+  beforeEach(() => {
+    server.addAllCards.mockReset();
+  });
+
+  it('C-02: mostra quantas estão nos cards e "Adicionar todas" completa a variante aberta', async () => {
+    const user = userEvent.setup();
+    server.addAllCards.mockResolvedValue({
+      status: 'ok',
+      sentenceIds: [1, 2, 3].map((n) => sentence(n).id),
+    });
+    server.getStudyText.mockResolvedValue({ status: 'found', text: three([true, false, false]) });
+    await renderAt(base);
+    expect(row().textContent).toContain('1 de 3 frases');
+    server.getStudyText.mockResolvedValue({ status: 'found', text: three([true, true, true]) });
+    await user.click(addAll());
+    expect(server.addAllCards).toHaveBeenCalledWith({ data: { variantId: variantId(1) } });
+    await waitFor(() => expect(row().textContent).toContain('todas as 3 frases'));
+    expect(screen.queryByRole('button', { name: 'Adicionar todas' })).toBeNull();
+    expect(document.activeElement).toBe(row());
+  });
+
+  it('C-02: com frases incompletas, diz quantas esperam', async () => {
+    server.getStudyText.mockResolvedValue({ status: 'found', text: three([true, true, true], { translation: '' }) });
+    await renderAt(base);
+    expect(row().textContent).toContain('3 frases · 3 esperam tradução ou marcação');
+  });
+
+  it('C-07: sem rede a contagem não muda e o aviso permite tentar de novo', async () => {
+    const user = userEvent.setup();
+    server.addAllCards.mockRejectedValue(new Error('rede'));
+    server.getStudyText.mockResolvedValue({ status: 'found', text: three([false, false, false]) });
+    await renderAt(base);
+    await user.click(addAll());
+    expect(await screen.findByText('Não foi possível adicionar.')).toBeTruthy();
+    expect(row().textContent).toContain('0 de 3 frases');
+    await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(server.addAllCards).toHaveBeenCalledTimes(2);
   });
 });

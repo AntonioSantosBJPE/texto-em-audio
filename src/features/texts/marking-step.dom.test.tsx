@@ -827,6 +827,23 @@ describe('Salvar marcações (tudo marcado)', () => {
     },
   );
 
+  it('2.1a, C-04: com card a perder o aviso aparece sobre a marcação; confirmado, grava e sai do modo', async () => {
+    const user = await openFull(false);
+    await user.click(main());
+    await waitFor(() => expect(saves).toHaveLength(1));
+    const atRisk = [newId()];
+    await act(async () => saves[0]?.reply({ status: 'cards-at-risk', sentenceIds: atRisk }));
+    const box = await screen.findByRole('alertdialog', { name: 'Salvar e tirar cards?' });
+    expect(box.closest('[hidden]')).toBeNull();
+    await user.click(within(box).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(saves).toHaveLength(2));
+    const pending = saves[1];
+    if (pending === undefined) throw new Error('sem envio');
+    expect(pending.input.cardsAcknowledged).toEqual(atRisk);
+    await act(async () => pending.reply({ status: 'saved', text: echoSaved(pending.input), timingsDiscarded: [] }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Voltar ao passo 3' })).toBeNull());
+  });
+
   it('gravou: sai do modo e volta ao passo 3', async () => {
     const user = await openFull(false);
     await user.click(main());

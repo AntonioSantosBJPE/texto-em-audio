@@ -38,6 +38,8 @@ export type TextInput = {
   notes: string;
   tags: string[];
   variants: VariantDraft[];
+  // Frases cujos cards o usuário aceitou perder neste Salvar (spec 2.1a, D5); o servidor não apaga card fora daqui.
+  cardsAcknowledged?: string[];
 };
 
 // Tradução da frase: uma linha só (quebra, com os espaços em volta, vira um espaço); só espaços é vazio.

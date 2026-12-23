@@ -52,12 +52,14 @@ export function SentencePanel({
   revealed,
   onToggleReveal,
   onReveal,
+  cards,
 }: {
   sentence: SentenceView;
   listen: ListenView;
   revealed: boolean;
   onToggleReveal: () => void;
   onReveal: () => void;
+  cards: ReactNode;
 }) {
   const whyId = useId();
   const hasTranslation = sentence.translation.trim() !== '';
@@ -118,6 +120,7 @@ export function SentencePanel({
       ) : (
         <p className={WHY}>Esta frase ainda não tem tradução.</p>
       )}
+      {cards}
       {hasNote && (
         <section className="mt-3.5 rounded-r-lg border-l-[3px] border-phase-desvendar bg-[color-mix(in_oklab,var(--phase-desvendar)_8%,transparent)] px-3 py-2.5">
           <h2 className="mb-0.5 font-mono text-[11px] font-semibold tracking-[0.07em] text-[color-mix(in_oklab,var(--phase-desvendar)_70%,var(--foreground))] uppercase">

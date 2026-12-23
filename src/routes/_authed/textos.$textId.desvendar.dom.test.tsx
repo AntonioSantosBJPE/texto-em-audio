@@ -17,7 +17,12 @@ import { axeViolations } from '@/shared/lib/test/axe';
 import { configureStudyQueue, getStudyQueue, resetStudyQueue } from '@/shared/listen/study-queue';
 import type { QueuedStudySession } from '@/shared/listen/study-session-queue';
 
-const server = vi.hoisted(() => ({ getStudyText: vi.fn() }));
+const server = vi.hoisted(() => ({
+  getStudyText: vi.fn(),
+  addCards: vi.fn(),
+  removeCards: vi.fn(),
+  addAllCards: vi.fn(),
+}));
 vi.mock('@/features/study/study.server', () => server);
 const { Route: UnravelRoute } = await import('./textos.$textId.desvendar');
 
@@ -34,6 +39,7 @@ function sentence(n: number, overrides: Partial<StudySentence> = {}): StudySente
     note: '',
     startMs: (n - 1) * 2000,
     endMs: n * 2000,
+    inCards: false,
     ...overrides,
   };
 }
@@ -156,7 +162,7 @@ describe('C-11: passar pelas frases, terminar e ver de novo', () => {
     expect(screen.queryByText(/chegou ao fim/)).toBeNull();
     // A fase do texto não muda nem é pedida de novo: a tela só lê.
     expect(server.getStudyText).toHaveBeenCalledTimes(1);
-    expect(Object.keys(server)).toEqual(['getStudyText']);
+    for (const write of [server.addCards, server.removeCards, server.addAllCards]) expect(write).not.toHaveBeenCalled();
   });
 
   it('o fim de um texto com uma frase só fala no singular', async () => {
@@ -1060,5 +1066,120 @@ describe('C-02: tempo de estudo na tela', () => {
       mode: 'unravel',
       activeSeconds: 35,
     });
+  });
+});
+
+describe('2.1a: botão dos cards', () => {
+  const add = () => screen.getByRole('button', { name: 'Adicionar aos cards' });
+  const inCards = () => screen.getByRole('button', { name: 'Nos cards' });
+  beforeEach(() => {
+    server.addCards.mockReset();
+    server.removeCards.mockReset();
+  });
+
+  it('C-01: adicionar e tirar mandam a intenção e o botão só muda com a resposta; o clique duplo manda uma vez', async () => {
+    const user = userEvent.setup();
+    let answer!: (value: { status: 'ok' }) => void;
+    server.addCards.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    server.removeCards.mockResolvedValue({ status: 'ok' });
+    await open();
+    const button = add();
+    await user.click(button);
+    await user.click(button);
+    expect(server.addCards).toHaveBeenCalledTimes(1);
+    expect(server.addCards).toHaveBeenCalledWith({ data: { sentenceId: sentence(1).id } });
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+    expect(button.getAttribute('aria-busy')).toBe('true');
+    // A releitura depois da resposta traz a frase nos cards.
+    server.getStudyText.mockResolvedValue(
+      found(study({ variants: [variant(1, { sentences: [sentence(1, { inCards: true }), sentence(2)] })] })),
+    );
+    await act(async () => answer({ status: 'ok' }));
+    await waitFor(() => expect(inCards().getAttribute('aria-pressed')).toBe('true'));
+    server.getStudyText.mockResolvedValue(found(study()));
+    await user.click(inCards());
+    expect(server.removeCards).toHaveBeenCalledWith({ data: { sentenceId: sentence(1).id } });
+    await waitFor(() => expect(add().getAttribute('aria-pressed')).toBe('false'));
+  });
+
+  it('C-07: sem rede o botão continua como estava, avisa, e "Tentar de novo" conclui; o aviso é da frase', async () => {
+    const user = userEvent.setup();
+    server.addCards.mockRejectedValueOnce(new Error('rede')).mockResolvedValue({ status: 'ok' });
+    const { container } = await open();
+    await user.click(add());
+    expect(await screen.findByText('Não foi possível adicionar.')).toBeTruthy();
+    expect(add().getAttribute('aria-pressed')).toBe('false');
+    expect(await axeViolations(container)).toEqual([]);
+    await user.click(next());
+    await waitFor(() => expect(screen.queryByText('Não foi possível adicionar.')).toBeNull());
+    await user.click(previous());
+    server.getStudyText.mockResolvedValue(
+      found(study({ variants: [variant(1, { sentences: [sentence(1, { inCards: true }), sentence(2)] })] })),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Tentar de novo' }));
+    await waitFor(() => expect(inCards()).toBeTruthy());
+    expect(screen.queryByText('Não foi possível adicionar.')).toBeNull();
+  });
+
+  it('C-07: falha ao tirar mantém "Nos cards" e diz que não tirou', async () => {
+    const user = userEvent.setup();
+    server.removeCards.mockRejectedValue(new Error('rede'));
+    await open(study({ variants: [variant(1, { sentences: [sentence(1, { inCards: true })] })] }));
+    await user.click(inCards());
+    expect(await screen.findByText('Não foi possível tirar.')).toBeTruthy();
+    expect(inCards().getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('trocar de frase pela seta mantém o foco no botão, e a resposta atrasada vale para a frase dela', async () => {
+    const user = userEvent.setup();
+    let answer!: (value: { status: 'ok' }) => void;
+    server.addCards.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await open();
+    await user.click(add());
+    await user.keyboard('{ArrowRight}');
+    await screen.findByText('Original 2', { selector: 'p' });
+    expect(document.activeElement).toBe(add());
+    expect(add().getAttribute('aria-busy')).toBeNull();
+    server.getStudyText.mockResolvedValue(
+      found(study({ variants: [variant(1, { sentences: [sentence(1, { inCards: true }), sentence(2)] })] })),
+    );
+    await act(async () => answer({ status: 'ok' }));
+    await act(settle);
+    expect(add().getAttribute('aria-pressed')).toBe('false');
+    await user.keyboard('{ArrowLeft}');
+    await screen.findByText('Original 1', { selector: 'p' });
+    expect(document.activeElement).toBe(inCards());
+  });
+
+  it('a falha que chega depois da troca fica na frase dela; com o foco no "Tentar de novo", a troca o leva ao botão', async () => {
+    const user = userEvent.setup();
+    let fail!: (error: Error) => void;
+    server.addCards.mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)));
+    await open();
+    await user.click(add());
+    await user.keyboard('{ArrowRight}');
+    await screen.findByText('Original 2', { selector: 'p' });
+    await act(async () => fail(new Error('rede')));
+    expect(screen.queryByText('Não foi possível adicionar.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Tentar de novo' })).toBeNull();
+    await user.keyboard('{ArrowLeft}');
+    const retry = await screen.findByRole('button', { name: 'Tentar de novo' });
+    act(() => retry.focus());
+    await user.keyboard('{ArrowRight}');
+    await screen.findByText('Original 2', { selector: 'p' });
+    await waitFor(() => expect(document.activeElement).toBe(add()));
+    expect(server.addCards).toHaveBeenCalledTimes(1);
+  });
+
+  it('a falha de outra frase não puxa o foco de quem nunca esteve no aviso', async () => {
+    const user = userEvent.setup();
+    server.addCards.mockRejectedValue(new Error('rede'));
+    await open();
+    await user.click(add());
+    await screen.findByText('Não foi possível adicionar.');
+    act(() => (document.activeElement as HTMLElement).blur());
+    await user.keyboard('{ArrowRight}');
+    await screen.findByText('Original 2', { selector: 'p' });
+    expect(document.activeElement).toBe(document.body);
   });
 });

@@ -102,6 +102,7 @@ i18n, RLS/multi-tenant, prova de plano de consulta, camadas por módulo de API.
 ### Eventos (uma tabela por tipo)
 
 - `study_session`: `id`, `user_id`, `text_id`, `variant_id`, `mode`, `started_at`, `ended_at`, `active_seconds`, `received_at`.
+  `text_id` só fica vazio no modo `cards` (2.1b), porque a revisão mistura textos.
 - `listen`: `id`, `user_id`, `text_id`, `variant_id`, `phase`, `source` (`study` | `playlist`), `listened_at`, `received_at`.
 - `phase_change`: `id`, `user_id`, `text_id`, `from_phase`, `to_phase`, `self_assessment` (60 | 80 | 95; vazio só
   na passagem de `new` para `unraveling`, que não tem o que avaliar), `changed_at`, `received_at`.
@@ -226,6 +227,7 @@ Cada tipo de estado tem um lugar só.
 
 - Uma sessão por **(texto, modo) contínuo**. Trocar de texto ou de modo, ou ficar 30 min
   parado, abre outra. Na playlist, cada faixa é uma sessão do texto que está tocando (modo `playlist`).
+  A revisão de cards é uma sessão só, sem texto (modo `cards`).
 - **Batida a cada 30 s** com o **total** de segundos ativos; o servidor guarda o maior valor.
   Ao esconder ou fechar a aba, um último envio que sobrevive ao fechamento (`fetch` com `keepalive`,
   pela server function de sempre; o `sendBeacon` exigiria rota fora do `authed`). O que não chegar fica na fila do aparelho.

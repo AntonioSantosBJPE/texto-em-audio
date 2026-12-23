@@ -82,6 +82,7 @@ export type StudySentence = {
   note: string;
   startMs: number | null;
   endMs: number | null;
+  inCards: boolean;
 };
 
 export type StudyVariant = {

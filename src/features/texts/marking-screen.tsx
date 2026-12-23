@@ -30,8 +30,8 @@ export type MarkingScreenProps = {
   saveDisabled: boolean;
   // Os avisos do documento (apagado, conflito, tempos descartados): a tela de marcar também os mostra.
   banners: ReactNode;
-  // Grava como o Salvar do rodapé: devolve se gravou.
-  onSave: () => Promise<boolean>;
+  // Grava como o Salvar do rodapé: devolve se gravou. `then` roda quando gravar, mesmo que só depois do aviso de cards.
+  onSave: (then?: () => void) => Promise<boolean>;
   onExit: () => void;
 };
 
@@ -100,11 +100,7 @@ export function MarkingScreen(props: MarkingScreenProps) {
   const title = useStore(editor.form.store, (state) => state.values.title);
   const [asking, setAsking] = useState(false);
   const durationMs = audio.durationMs;
-  const saveAndLeave = async () => {
-    const ok = await onSave();
-    if (ok) onExit();
-    return ok;
-  };
+  const saveAndLeave = () => onSave(onExit);
   const session = useMarkingSession({ editor, variantKey, variantId, durationMs, offsetMs, onSave: saveAndLeave });
   // Espaço faz o mesmo que o botão principal; Z desfaz.
   useFocusKeys({ Space: session.main, z: session.undo });

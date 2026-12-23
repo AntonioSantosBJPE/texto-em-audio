@@ -99,6 +99,13 @@
       "when": 1797436417621,
       "tag": "0013_friendly_raider",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798039108725,
+      "tag": "0014_condemned_warlock",
+      "breakpoints": true
     }
   ]
 }
