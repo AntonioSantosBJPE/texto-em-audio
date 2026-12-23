@@ -80,9 +80,7 @@ Adiado na 1.2 para começar simples. Sem ordem nem porte; cada item vira entrega
 
 ## Defeitos conhecidos
 
-- Falha da sessão na primeira carga, ou na primeira ida a uma tela fora do menu, com o servidor fora mostra "Não foi possível carregar a página"
-  sem o menu lateral nem a barra inferior; a falha deveria ficar dentro da casca. Visto no percurso da 1.11 (17/12/2026),
-  anterior a ela. Nas telas do menu foi resolvido na 1.11b.
+- Nenhum aberto.
 
 ## Pendências de fora
 
