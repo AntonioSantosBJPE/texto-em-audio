@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
+import { cn } from '@/shared/lib/utils';
 
 // Tamanho por classe, nunca por `style=`: o atributo vindo do HTML do servidor é barrado pela CSP (`style-src 'self'`).
 export function SkeletonBlock({ size }: { size: string }) {
-  return <i className={`mb-2.5 block rounded-lg bg-muted ${size}`} />;
+  return <i className={cn('mb-2.5 block rounded-lg bg-muted', size)} />;
 }
 
 // Enquanto o dado não chega: o formato da tela, nunca uma página vazia.

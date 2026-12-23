@@ -1,9 +1,9 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
-import { ChevronLeft } from 'lucide-react';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { TextDocument } from '@/domain/texts';
 import { editTextId, resolvedPath } from '@/shared/components/app-shell/nav-items';
+import { BackToTexts } from '@/shared/components/back-to-texts';
 import { newId } from '@/shared/lib/id';
 import type { EditorSource, Step } from './editor-model';
 import { LeaveGuard } from './leave-guard';
@@ -12,18 +12,6 @@ import { editorSearch } from './schemas';
 import { TextEditor } from './text-editor';
 import type { UploadGuard } from './use-audio-uploads';
 import type { SavedOptions } from './use-text-editor';
-
-function Crumb() {
-  return (
-    <Link
-      to="/textos"
-      className="-ml-1 flex w-fit items-center gap-1 rounded-md px-1 text-[13px] font-semibold text-muted-foreground hover:text-foreground max-desk:min-h-11"
-    >
-      <ChevronLeft aria-hidden className="size-4" />
-      Textos
-    </Link>
-  );
-}
 
 function NotFound() {
   return (
@@ -190,7 +178,7 @@ export function TextEditorPage() {
         key={session.id}
         source={source}
         userTags={data.userTags}
-        crumb={<Crumb />}
+        crumb={<BackToTexts />}
         onSaved={afterSave}
         onFinish={finish}
         step={step}
