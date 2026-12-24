@@ -191,7 +191,10 @@ function Session({
               {ended ? '' : <span lang={text.language}>{sentence.original}</span>}
             </p>
             {ended ? (
-              <EndPanel total={total} textId={text.id} variante={variante} onAgain={again} headingRef={endHeading} />
+              <>
+                <EndPanel total={total} textId={text.id} variante={variante} onAgain={again} headingRef={endHeading} />
+                <ReadingWordsFailure reading={reading} className="mt-3" />
+              </>
             ) : (
               <>
                 <SentencePanel
@@ -234,12 +237,13 @@ function Session({
                     className={cn('mt-4 mb-3 desk:hidden', !reading.ready && 'invisible')}
                   />
                 )}
+                {/* A falha chega com a frase já na tela. Antes dos botões no celular, onde eles ficam presos ao pé e não se movem;
+                    no computador eles seguem a frase, e o aviso vai para depois de tudo. */}
+                <ReadingWordsFailure reading={reading} className="mt-3 desk:order-last" />
                 <StepButtons isFirst={index === 0} isLast={index === total - 1} onPrevious={previous} onNext={next} />
                 <KeysHint />
               </>
             )}
-            {/* No pé: a falha chega com a frase já na tela, e acima dela a empurraria. */}
-            <ReadingWordsFailure reading={reading} className="mt-3" />
           </div>
         </div>
       </div>
