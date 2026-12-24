@@ -190,10 +190,32 @@ describe('o que tocou, medido pelo elemento de áudio', () => {
     play(el, 0.25);
     const before = played.length;
     el.currentTime = 36;
+    el.ended = true;
     el.emit('ended');
     expect(played.length).toBe(before + 1);
     expect(played.at(-1)).toEqual({ startMs: 35_750, endMs: 36_000 });
     expect(seen).toEqual([played.length]);
+  });
+
+  it('um `ended` atrasado, com o pulo já feito, não encerra a passada nem para o áudio', async () => {
+    const { engine, el, played } = await listening();
+    const reached = vi.fn();
+    engine.playFrom(35_500, { onReached: reached });
+    el.startPlayback();
+    // O fim chegou e os eventos ainda estão na fila quando o usuário pula.
+    el.currentTime = 36;
+    el.ended = true;
+    el.paused = true;
+    engine.playFrom(2000, { onReached: reached });
+    el.emit('pause');
+    el.emit('ended');
+    // O `play()` foi pedido de novo.
+    expect(el.paused).toBe(false);
+    el.startPlayback();
+    expect(reached).not.toHaveBeenCalled();
+    expect(engine.getSnapshot()).toMatchObject({ status: 'playing', ended: false });
+    expect(engine.getPositionMs()).toBe(2000);
+    expect(played.every((range) => range.endMs <= 36_000 && range.startMs >= 0)).toBe(true);
   });
 
   it('o laço soma só o que tocou dentro da frase', async () => {

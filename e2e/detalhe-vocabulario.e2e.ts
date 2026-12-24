@@ -64,6 +64,8 @@ for (const { name, body, status, card, link } of CASES) {
       await page.goto(detailUrl(id), { waitUntil: 'commit' });
       // Com o arquivo do bloco ainda preso: o que veio do servidor já é o definitivo.
       await ready();
+      // Fonte que chega depois mudaria a altura sozinha.
+      await page.evaluate(() => document.fonts.ready);
       const before = await below(page);
       const arrived = card ? page.waitForResponse(CHUNK) : undefined;
       release();
