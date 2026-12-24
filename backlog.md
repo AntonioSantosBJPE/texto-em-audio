@@ -51,7 +51,7 @@ Estados: ⬜ a fazer · 🟡 em andamento · ✅ feito.
 | 2.1b | Revisão de cards com FSRS: tela Cards, sessão em modo foco, histórico e tempo de estudo | ✅ |
 | 2.1d | Espaço no pacote das telas logadas (`/_authed/` em 244,9 de 245 KB), antes da 2.1c; regras de cópia do projeto e de e2e dos cards | ✅ |
 | 2.1c | Cards: estudo livre, escopo por tag e texto, limites e tipos em Ajustes, previsão e números | ✅ |
-| 2.2 | Dicionário: extração, triagem de vocabulário, cores na leitura | ⬜ |
+| 2.2 | Dicionário: extração, triagem de vocabulário, cores na leitura | 🟡 |
 
 ## Fase 3: evolução (detalhar depois)
 
