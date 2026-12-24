@@ -1,7 +1,7 @@
+import { RetryButton } from '@/shared/components/retry-button';
 import { RetryNotice } from '@/shared/components/retry-notice';
 import { useLazyModule } from '@/shared/lib/use-lazy-module';
 import { useIsPhone } from '@/shared/lib/use-phone';
-import { Button } from '@/shared/ui/button';
 import { marksOf } from './reading-words';
 import type { useReadingWords } from './use-reading-words';
 import { pickedWord, WordText } from './word-text';
@@ -31,9 +31,7 @@ export function ReadingWordPanel({
     return failed ? (
       <RetryNotice role="alert" className="fixed inset-x-3 bottom-24 z-50 mx-auto max-w-md bg-card">
         <span>Não foi possível abrir o quadro da palavra.</span>
-        <Button type="button" variant="outline" size="sm" onClick={load}>
-          Tentar de novo
-        </Button>
+        <RetryButton type="button" onClick={load} />
       </RetryNotice>
     ) : null;
   }
@@ -85,9 +83,7 @@ export function ReadingWordsFailure({ reading, className }: { reading: ReadingWo
   return (
     <RetryNotice role="alert" className={className}>
       <span>Não foi possível carregar as cores das palavras.</span>
-      <Button type="button" variant="outline" size="sm" onClick={reading.retry}>
-        Tentar de novo
-      </Button>
+      <RetryButton type="button" onClick={reading.retry} />
     </RetryNotice>
   );
 }
