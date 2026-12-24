@@ -23,7 +23,7 @@ const server = vi.hoisted(() => ({
   applyWordOp: vi.fn(),
 }));
 vi.mock('@/shared/words/words.server', () => server);
-// O pedaço do diálogo "Agrupar" que não chega: o resto da tela usa o carregamento de verdade.
+// Os pedaços dos diálogos que não chegam: o resto da tela usa o carregamento de verdade.
 const chunk = vi.hoisted(() => ({ broken: false, load: vi.fn() }));
 vi.mock('@/shared/lib/use-lazy-module', async (original) => {
   const real = await original<typeof import('@/shared/lib/use-lazy-module')>();
@@ -338,6 +338,21 @@ describe('triagem (C-05)', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     await user.keyboard('g');
     expect(screen.getByRole('alert').textContent).toContain('Não foi possível abrir');
+    chunk.load.mockClear();
+    await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(chunk.load).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['ver quais', 'ver quais'],
+    ['marcar restantes', 'Marcar restantes como conhecidas'],
+  ])('a janela de "%s" que não baixa avisa, com "Tentar de novo"', async (_, name) => {
+    serve([item('nurse'), item('thin')], [word('nurse', { status: 'known' }), word('thin')]);
+    chunk.broken = true;
+    const { user } = await open();
+    expect(screen.queryByRole('alert')).toBeNull();
+    await user.click(screen.getByRole('button', { name }));
+    expect(screen.getByRole('alert').textContent).toContain('Não foi possível abrir a janela.');
     chunk.load.mockClear();
     await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     expect(chunk.load).toHaveBeenCalledOnce();

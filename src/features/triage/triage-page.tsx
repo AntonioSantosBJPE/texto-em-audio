@@ -18,13 +18,14 @@ import { useLiveWords, useWordActions } from '@/shared/words/use-words';
 import { startWordDelivery } from '@/shared/words/word-delivery';
 import { WordNotices } from '@/shared/words/word-notices';
 import { keepShown, move, nextUndecided, type Pending, pendingItems, sessionEntries, tally } from './session';
-import { KnownWordsDialog, RemainingDialog } from './triage-dialogs';
 import { Header, TextNotFound } from './triage-frame';
 import { TriageSkeleton } from './triage-states';
 import { WordCard } from './word-card';
 import { WordList } from './word-list';
 
 const importGroupDialog = () => import('@/shared/words/group-dialog');
+// As duas janelas só abrem a pedido: fora da primeira carga, com o diálogo do Base UI que elas trazem.
+const importDialogs = () => import('./triage-dialogs');
 
 const linkClass =
   'cursor-pointer text-[13.5px] font-semibold text-foreground underline underline-offset-4 max-desk:min-h-11';
@@ -64,6 +65,7 @@ function Triage({ textId, triage, textWords }: { textId: string; triage: TriageD
   const at = index < entries.length ? index : nextUndecided(entries, -1);
   const [dialog, setDialog] = useState<'group' | 'known' | 'remaining' | null>(null);
   const { module: groupModule, failed: groupFailed, load: loadGroup } = useLazyModule(importGroupDialog);
+  const { module: dialogs, failed: dialogsFailed, load: loadDialogs } = useLazyModule(importDialogs);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const doneRef = useRef<HTMLHeadingElement>(null);
   const groupRef = useRef<HTMLButtonElement>(null);
@@ -158,6 +160,12 @@ function Triage({ textId, triage, textWords }: { textId: string; triage: TriageD
         <RetryNotice role="alert" className="mt-3 mb-0">
           <span>Não foi possível abrir o “Agrupar”.</span>
           <RetryButton className="max-desk:h-11" onClick={loadGroup} />
+        </RetryNotice>
+      )}
+      {(dialog === 'known' || dialog === 'remaining') && dialogsFailed && dialogs === null && (
+        <RetryNotice role="alert" className="mt-3 mb-0">
+          <span>Não foi possível abrir a janela.</span>
+          <RetryButton className="max-desk:h-11" onClick={loadDialogs} />
         </RetryNotice>
       )}
       {empty ? (
@@ -264,13 +272,17 @@ function Triage({ textId, triage, textWords }: { textId: string; triage: TriageD
           </div>
         </div>
       )}
-      <KnownWordsDialog open={dialog === 'known'} words={known} onClose={() => setDialog(null)} />
-      <RemainingDialog
-        open={dialog === 'remaining'}
-        count={undecided.length}
-        onClose={() => setDialog(null)}
-        onConfirm={markRemaining}
-      />
+      {dialogs !== null && (
+        <>
+          <dialogs.KnownWordsDialog open={dialog === 'known'} words={known} onClose={() => setDialog(null)} />
+          <dialogs.RemainingDialog
+            open={dialog === 'remaining'}
+            count={undecided.length}
+            onClose={() => setDialog(null)}
+            onConfirm={markRemaining}
+          />
+        </>
+      )}
       {GroupDialog !== undefined && entry !== undefined && item !== undefined && (
         <GroupDialog
           key={entry.term}
