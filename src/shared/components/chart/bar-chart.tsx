@@ -151,7 +151,7 @@ export function BarChart({
           </svg>
         )}
       </ChartFrame>
-      {/* Fora do desenho, para o rótulo nunca cobrir uma barra. */}
+      {/* Fora do desenho, para o rótulo nunca cobrir uma barra. Sem meta, a folga é a do último rótulo de baixo. */}
       {current !== undefined ? (
         <svg aria-hidden="true" className={cn('ml-1.5 w-11 overflow-visible', height)}>
           <text x="0" y={`${y(current)}%`} dy="-1" className={cn(AXIS_TEXT, 'fill-foreground font-semibold')}>
@@ -162,7 +162,7 @@ export function BarChart({
           </text>
         </svg>
       ) : (
-        <span />
+        <span className="w-3.5" />
       )}
       <div className="col-start-2">
         <AxisX labels={columns} position={(index) => (index + 0.5) / count} />
