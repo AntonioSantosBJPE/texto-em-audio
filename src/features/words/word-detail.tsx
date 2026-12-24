@@ -75,7 +75,11 @@ export function WordDetailPage({ term: typed }: { term: string }) {
         <p role="alert" className="max-w-full text-sm [overflow-wrap:anywhere]">
           A palavra “{term}” não está no dicionário.{lost.current === term && ' A sua escolha não foi salva.'}
         </p>
-        <Link to="/palavras" className={cn(buttonVariants({ variant: 'outline' }), 'max-words:hidden')}>
+        <Link
+          to="/palavras"
+          search={(previous) => wordSearchParams(parseWordSearch(previous))}
+          className={cn(buttonVariants({ variant: 'outline' }), 'max-words:hidden')}
+        >
           Voltar à lista
         </Link>
       </div>

@@ -186,4 +186,12 @@ describe('detalhe da palavra', () => {
     expect(screen.getByRole('alert').textContent).toBe('A palavra “zzz” não está no dicionário.');
     expect(server.getWordDetail).not.toHaveBeenCalled();
   });
+
+  it('"Voltar à lista" mantém o idioma, a busca e os filtros', async () => {
+    await renderWords('/palavras/zzz?idioma=es&q=ga&status=novas');
+    const href = screen.getByRole('link', { name: 'Voltar à lista' }).getAttribute('href') ?? '';
+    const back = new URL(href, 'http://app.test');
+    expect(back.pathname).toBe('/palavras');
+    expect(Object.fromEntries(back.searchParams)).toEqual({ idioma: 'es', q: 'ga', status: 'novas' });
+  });
 });
