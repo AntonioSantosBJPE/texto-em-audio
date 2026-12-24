@@ -116,6 +116,24 @@ describe('escolhas de palavra (banco)', () => {
     expect(stored?.source).toBe('words');
   });
 
+  it('escolhas com o mesmo horário ficam na ordem em que foram gravadas, mesmo na mesma transação', async () => {
+    await save(textOf(['Dog.']));
+    const at = new Date().toISOString();
+    await run(opOf({ kind: 'status', terms: ['dog'], status: 'known' }, { at }));
+    // Relógio atrasado: o horário é segurado no da escolha anterior.
+    const late = new Date(Date.parse(at) - 60_000).toISOString();
+    await run(opOf({ kind: 'status', terms: ['dog'], status: 'learning' }, { at: late }));
+
+    const rows = await getDb()
+      .select()
+      .from(wordStatusChange)
+      .where(eq(wordStatusChange.userId, me))
+      .orderBy(asc(wordStatusChange.changedAt), asc(wordStatusChange.receivedAt));
+    expect(rows.map((row) => row.toStatus)).toEqual(['known', 'learning']);
+    expect(rows[1]?.changedAt).toEqual(rows[0]?.changedAt);
+    expect(rows[1]?.receivedAt.getTime()).toBeGreaterThan(rows[0]?.receivedAt.getTime() ?? Infinity);
+  });
+
   it('agrupar leva a forma ao status da base; o status de uma vale para o grupo; separar mantém o espelhado', async () => {
     await save(textOf(['Go went gone.']));
     await status(['go'], 'known');

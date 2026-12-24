@@ -5,6 +5,7 @@ import { localDay } from '@/domain/timezones';
 import { readSettings } from '../settings/settings';
 import type { Executor } from '../texts/texts';
 import { mergeDays, readGoalHistory, readListenDays, readStudyDays } from './days';
+import { readCards, readTopTexts, readWords } from './knowledge';
 import { readHasActivity, readPhaseCounts, readProgressTags } from './time';
 
 export async function readProgress(
@@ -13,25 +14,28 @@ export async function readProgress(
   input: ProgressInput = {},
   now: Date = new Date(),
 ): Promise<ProgressData> {
-  const { timezone } = await readSettings(db, userId);
+  const settings = await readSettings(db, userId);
+  const { timezone } = settings;
+  const today = localDay(now.toISOString(), timezone);
   const tags = await readProgressTags(db, userId);
   // Tag que não existe (mais) é o Geral (D15).
   const tag = tags.find((item) => item.name === input.tag)?.name ?? null;
   const goal = await readGoalHistory(db, userId, timezone);
   const study = await readStudyDays(db, userId, timezone, tag);
   const listens = await readListenDays(db, userId, timezone, tag);
+  const scope = { timezone, today, tag };
+  const { days: answers, ...cards } = await readCards(db, userId, settings, scope);
   return {
     status: 'ok',
-    today: localDay(now.toISOString(), timezone),
+    today,
     tag,
     tags,
     hasActivity: await readHasActivity(db, userId),
     goal,
-    days: mergeDays(study, listens),
-    // Palavras, cards e mais ouvidos são da fase 2 (T04).
-    top: { '7d': [], '30d': [], '90d': [], tudo: [] },
-    words: { now: 0, percent: null, series: [] },
+    days: mergeDays(study, listens, answers),
+    top: await readTopTexts(db, userId, scope),
+    words: await readWords(db, userId, scope),
     texts: await readPhaseCounts(db, userId, tag),
-    cards: { total: 0, mature: 0 },
+    cards,
   };
 }

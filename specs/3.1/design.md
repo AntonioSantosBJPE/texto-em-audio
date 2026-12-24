@@ -159,3 +159,10 @@ Furos da spec, com o que o desenho assume (quem decide pode trocar):
   cartão "dias com estudo" não estica.
 - T03: o aviso de falha no computador fica no canto, com 380 px (o protótipo o estica pela área do conteúdo, que muda com o
   menu recolhido).
+
+### Leitura (T04)
+- **Cards (§2.1 e §2.3):** contados direto no SQL, pela mesma regra, sem `readCandidates`; com 16.000 cards a leitura deles caiu de até 418 ms para cerca de
+  70 ms. A paridade com `readCardStats` é testada.
+- **Mais ouvidos (§2.1):** `readTopTexts` mora em `knowledge.ts`, não em `time.ts`. `MATURE_DAYS` é exportado de `server/cards/card-stats.ts`.
+- **C-10, leitura inteira (§2.5):** 3 usuários com o volume da spec, máquina em uso: 167 a 268 ms no Geral e 167 a 226 ms com tag, da primeira à sexta
+  chamada, com 4.000 e com 16.000 cards; JSON de até 154 KB antes da compressão.

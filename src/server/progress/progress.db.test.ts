@@ -2,10 +2,11 @@ import { eq, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Phase } from '@/domain/texts';
 import { newId } from '@/shared/lib/id';
-import { tagText } from '../cards/cards.fixtures';
-import { audioFile, cardReview, listen, studySession, textTable, textVariant, user } from '../db/schema';
+import { seedCards, tagText } from '../cards/cards.fixtures';
+import { audioFile, card, cardReview, listen, studySession, textTable, textVariant, user } from '../db/schema';
 import { type TestDb, useTestDb } from '../db/test-db';
 import { saveSettings } from '../settings/settings';
+import { recordWordOp } from '../words/apply';
 import { readProgress } from './progress';
 
 // 9h de 10/03 em Recife (UTC-3).
@@ -183,6 +184,90 @@ describe('C-02 e C-07: leitura do Progresso (banco)', () => {
     expect(result.texts).toEqual({ new: 0, unraveling: 0, practicing: 0, mastering: 0, done: 1 });
     expect(await days('nao-existe')).toEqual([['2027-03-09', 1560, 2, 12000]]);
     expect((await read('nao-existe')).tag).toBeNull();
+  });
+
+  it('o dia só com resposta de card existe, no geral e com a tag do texto', async () => {
+    const tagged = await createText();
+    await tagText(getDb(), me, tagged.id, ['viagem']);
+    await session(tagged.id, '2027-03-08T12:00:00Z', 60);
+    await getDb()
+      .insert(cardReview)
+      .values({ id: newId(), userId: me, textId: tagged.id, kind: 'reading', rating: 3, round: 1, reviewedAt: NOW });
+    const answered = { day: '2027-03-10', seconds: 0, listens: 0, audioMs: 0, answers: 1, firsts: 0, correct: 0 };
+    for (const tag of [undefined, 'viagem']) {
+      // biome-ignore lint/performance/noAwaitInLoops: no teste a conexão é uma só
+      const result = await read(tag);
+      expect(result.days.map((row) => row.day)).toEqual(['2027-03-08', '2027-03-10']);
+      expect(result.days[1]).toEqual(answered);
+      expect(result.hasActivity).toBe(true);
+    }
+  });
+
+  it('a leitura inteira junta estudo, escutas, respostas, palavras, cards e mais ouvidos, no geral e com tag', async () => {
+    const tagged = await seedCards(getDb(), me, { audio: true });
+    const plain = await seedCards(getDb(), me);
+    await tagText(getDb(), me, tagged.textId, ['viagem']);
+    await session(tagged.textId, '2027-03-09T12:00:00Z', 60);
+    await session(plain.textId, '2027-03-09T12:00:00Z', 30);
+    await heard(tagged.textId, null, '2027-03-09T12:00:00Z');
+    await heard(plain.textId, null, '2027-01-01T12:00:00Z');
+    await heard(plain.textId, null, '2027-01-01T13:00:00Z');
+    const [first] = await getDb().select().from(card).where(eq(card.userId, me)).orderBy(card.id).limit(1);
+    await getDb().insert(cardReview).values({
+      id: newId(),
+      userId: me,
+      cardId: first?.id,
+      textId: tagged.textId,
+      kind: 'reading',
+      rating: 3,
+      round: 1,
+      reviewedAt: NOW,
+    });
+    // As duas sementes têm as mesmas frases: `one`, `two` e `three`.
+    const op = {
+      kind: 'status' as const,
+      terms: ['one'],
+      status: 'known' as const,
+      id: newId(),
+      at: '2027-03-08T12:00:00.000Z',
+      source: 'words' as const,
+      language: 'en' as const,
+      userId: me,
+    };
+    expect((await recordWordOp(getDb(), me, op, NOW)).status).toBe('applied');
+
+    const general = await read();
+    expect(general.days).toEqual([
+      { day: '2027-01-01', seconds: 0, listens: 2, audioMs: 0, answers: 0, firsts: 0, correct: 0 },
+      { day: '2027-03-09', seconds: 90, listens: 1, audioMs: 9000, answers: 0, firsts: 0, correct: 0 },
+      { day: '2027-03-10', seconds: 0, listens: 0, audioMs: 0, answers: 1, firsts: 1, correct: 1 },
+    ]);
+    const words = {
+      now: 1,
+      percent: 33,
+      series: [
+        { day: '2027-03-08', known: 1 },
+        { day: '2027-03-09', known: 1 },
+        { day: '2027-03-10', known: 1 },
+      ],
+    };
+    expect(general.words).toEqual(words);
+    expect(general.cards).toEqual({ total: 12, mature: 0 });
+    const ids = (period: keyof typeof general.top) => general.top[period].map((row) => [row.textId, row.listens]);
+    expect(ids('7d')).toEqual([[tagged.textId, 1]]);
+    expect(ids('tudo')).toEqual([
+      [plain.textId, 2],
+      [tagged.textId, 1],
+    ]);
+
+    const withTag = await read('viagem');
+    expect(withTag.days.map((row) => [row.day, row.seconds, row.listens, row.answers])).toEqual([
+      ['2027-03-09', 60, 1, 0],
+      ['2027-03-10', 0, 0, 1],
+    ]);
+    expect(withTag.words).toEqual(words);
+    expect(withTag.cards).toEqual({ total: 6, mature: 0 });
+    expect(withTag.top.tudo.map((row) => row.textId)).toEqual([tagged.textId]);
   });
 
   it('com tag sem estudo, a conta continua tendo atividade (D19)', async () => {

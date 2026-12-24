@@ -7,7 +7,7 @@ import { readSettings } from '../settings/settings';
 import type { Executor } from '../texts/texts';
 import { isKindEnabled, readCandidates } from './review';
 
-const MATURE_DAYS = 21;
+export const MATURE_DAYS = 21;
 const RETENTION_DAYS = 30;
 const DAYS_AHEAD = 6;
 
