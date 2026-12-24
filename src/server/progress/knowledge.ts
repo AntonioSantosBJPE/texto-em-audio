@@ -9,7 +9,7 @@ import type { Settings } from '@/domain/settings';
 import type { Timezone } from '@/domain/timezones';
 import { countVocabulary, type VocabularyEntry } from '@/domain/words/count';
 import { MATURE_DAYS } from '../cards/card-stats';
-import { isKindEnabled, readCandidates } from '../cards/review';
+import { isKindEnabled } from '../cards/review';
 import { listen, tag, textTable, textTag, word, wordOccurrence, wordStatusChange } from '../db/schema';
 import type { Executor } from '../texts/texts';
 
@@ -90,29 +90,33 @@ export async function readCards(
   { timezone, today, tag: name }: Scope,
 ): Promise<ProgressData['cards'] & { days: CardDay[] }> {
   const inTag = name === null ? sql`true` : sql`text_id in ${taggedTexts(userId, name)}`;
-  const tagged =
-    name === null
-      ? null
-      : new Set(
-          (await db.execute<{ text_id: string }>(sql`select * from ${taggedTexts(userId, name)} as t`)).rows.map(
-            (row) => row.text_id,
-          ),
-        );
-  const cards = (await readCandidates(db, userId)).filter(
-    (item) => !item.archived && isKindEnabled(item, settings) && tagged?.has(item.textId) !== false,
-  );
+  const kinds = (['listening', 'reading'] as const).filter((kind) => isKindEnabled({ kind }, settings));
+  // Os cards que contam, a regra da tela Cards. Só as colunas da conta: com milhares deles, trazer o baralho inteiro
+  // (`readCandidates`) custava seis vezes mais.
+  const counted = sql`
+    select c.id, c.scheduled_days, t.id as text_id from card c
+    inner join sentence s on s.id = c.sentence_id
+    inner join text_variant v on v.id = s.variant_id
+    inner join text t on t.id = v.text_id and t.user_id = ${userId}
+    where c.user_id = ${userId} and t.archived_at is null and c.kind = any(${sql.param(kinds)}::text[])
+  `;
+  const totals = await db.execute<ProgressData['cards']>(sql`
+    select count(*)::int as total, (count(*) filter (where scheduled_days >= ${MATURE_DAYS}))::int as mature
+    from (${counted}) as counted
+    where ${inTag}
+  `);
   // O relógio adiantado, na virada, entra em hoje, como nos números da 2.1c.
   const { rows } = await db.execute<CardDay>(sql`
-    with mine as (
+    with counted as (${counted}), mine as (
       select card_id, round, rating, reviewed_at,
         least((reviewed_at at time zone ${timezone})::date, ${today}::date) as day
       from card_review
       where user_id = ${userId} and round is not null and ${inTag}
     ), ranked as (
-      select day, rating, round,
-        coalesce(card_id = any(${sql.param(cards.map((item) => item.cardId))}::uuid[]), false) as counted,
+      select day, rating, round, counted.id is not null as counted,
         row_number() over (partition by card_id, day order by reviewed_at, round) as n
       from mine
+      left join counted on counted.id = mine.card_id
     )
     select to_char(day, 'YYYY-MM-DD') as day, count(*)::int as answers,
       (count(*) filter (where counted and n = 1 and round <> 0))::int as firsts,
@@ -121,7 +125,7 @@ export async function readCards(
     group by ranked.day
     order by ranked.day
   `);
-  return { total: cards.length, mature: cards.filter((item) => item.scheduledDays >= MATURE_DAYS).length, days: rows };
+  return { total: totals.rows[0]?.total ?? 0, mature: totals.rows[0]?.mature ?? 0, days: rows };
 }
 
 // D14: os mais ouvidos de cada período, arquivados também.
