@@ -111,7 +111,7 @@ test('"Ver no dicionário", no quadro da leitura, abre a palavra', async ({ page
     .click();
   await page.getByRole('dialog').getByRole('link', { name: 'Ver no dicionário' }).click();
   await expect(page).toHaveURL((url) => url.pathname === '/palavras/uncle' && url.searchParams.get('idioma') === 'en');
-  await expect(heading(page, 'uncle')).toBeVisible();
+  await expect(heading(page, 'uncle')).toBeFocused();
   await page.goBack();
   await expect(page).toHaveURL((url) => url.pathname.endsWith('/desvendar'));
 });
@@ -197,4 +197,95 @@ test('agrupar, separar e trocar de base continuam certos depois da releitura do 
   await expect(row(page, 'is')).toHaveAttribute('aria-current', 'page');
   await expect(row(page, 'uncle')).toContainText('+1 forma');
   await expect(row(page, 'am')).toHaveCount(0);
+});
+
+// Termos curtos, e o bastante para a lista passar da altura da janela.
+const MANY =
+  'ant bee cat dog elk fox gnu hen ibis jay kite lark mole newt owl pig quail rat seal toad urchin vole wasp yak';
+
+// O que passa da própria caixa: termo cortado, controle fora da coluna, coluna por cima da outra.
+const layoutProblems = (page: Page) =>
+  page.evaluate(() => {
+    const problems: string[] = [];
+    const list = document.getElementById('word-list') as HTMLElement;
+    const pane = list.nextElementSibling as HTMLElement;
+    for (const box of [list, pane]) {
+      if (box.offsetParent === null) continue;
+      const { left, right } = box.getBoundingClientRect();
+      for (const node of box.querySelectorAll<HTMLElement>('a, button, input, textarea, p, mark')) {
+        const rect = node.getBoundingClientRect();
+        if (rect.width <= 1 || node.closest('.sr-only')) continue;
+        // O "‹ Palavras" recua 4 px para alinhar o desenho do ícone.
+        if (rect.left < left - 4.5 || rect.right > right + 1)
+          problems.push(`fora: ${node.textContent || node.tagName}`);
+      }
+    }
+    for (const term of list.querySelectorAll<HTMLElement>('[id^="word-row-"] > span:first-child')) {
+      if (term.offsetParent !== null && term.scrollWidth > term.clientWidth)
+        problems.push(`cortado: ${term.textContent}`);
+    }
+    if (list.offsetParent !== null && pane.offsetParent !== null) {
+      if (list.getBoundingClientRect().right > pane.getBoundingClientRect().left) problems.push('colunas sobrepostas');
+      if (list.getBoundingClientRect().width < 299.5)
+        problems.push(`lista com ${list.getBoundingClientRect().width} px`);
+    }
+    const root = document.documentElement;
+    if (root.scrollWidth > root.clientWidth) problems.push('rolagem horizontal');
+    return problems;
+  });
+
+test('duas colunas só onde a lista cabe: nada é cortado nem se sobrepõe de 621 a 1280 px', async ({ page }) => {
+  await seed(page);
+  // Uma largura por vez, na mesma página.
+  // biome-ignore-start lint/performance/noAwaitInLoops: os passos são em sequência
+  for (const width of [621, 700, 768, 820, 900, 999, 1000, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const columns = width >= 1000;
+    await page.goto('/palavras');
+    await expect(row(page, 'uncle')).toBeVisible();
+    expect(await layoutProblems(page), `${width} px, lista`).toEqual([]);
+    await row(page, 'uncle').click();
+    await expect(page.getByRole('button', { name: 'Ouvir' }).first()).toBeVisible();
+    expect(await layoutProblems(page), `${width} px, palavra`).toEqual([]);
+    await expect(list(page)).toBeVisible({ visible: columns });
+    const back = page.getByRole('main').getByRole('link', { name: 'Palavras', exact: true });
+    await expect(back).toBeVisible({ visible: !columns });
+    if (columns) continue;
+    await expect(page.getByRole('heading', { level: 1, name: 'uncle' })).toBeFocused();
+    await back.click();
+    await expect(row(page, 'uncle')).toBeFocused();
+  }
+  // biome-ignore-end lint/performance/noAwaitInLoops: os passos são em sequência
+});
+
+test('trocar de palavra não leva a tela ao topo, e a marcada fica à vista', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await login(page);
+  await createText(page, 'Bichos', { body: `${MANY}.` });
+  await page.goto('/palavras');
+  await row(page, 'vole').scrollIntoViewIfNeeded();
+  const scroll = () => page.evaluate(() => window.scrollY);
+  const before = await scroll();
+  expect(before).toBeGreaterThan(200);
+  await row(page, 'vole').click();
+  await expect(heading(page, 'vole')).toBeInViewport();
+  expect(await scroll()).toBe(before);
+  await page.keyboard.press('ArrowUp');
+  await expect(heading(page, 'urchin')).toBeInViewport();
+  await expect(row(page, 'urchin')).toBeInViewport();
+  expect(await scroll()).toBeGreaterThan(200);
+});
+
+test('endereço com idioma ou termo inválido abre a tela', async ({ page }) => {
+  await seed(page);
+  for (const url of ['/palavras?idioma=zz', '/palavras?idioma=EN']) {
+    // biome-ignore lint/performance/noAwaitInLoops: os passos são em sequência
+    const response = await page.goto(url);
+    expect(response?.status(), url).toBe(200);
+    await expect(row(page, 'uncle')).toBeVisible();
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/palavras/${'a'.repeat(300)}`);
+  await expect(page.getByRole('alert')).toContainText('não está no dicionário');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
