@@ -45,11 +45,13 @@ export type SeedText = {
   tags?: string[];
   archived?: boolean;
 };
-// Sem `text`, é a sessão de revisão de cards. `daysAgo` 0 é hoje.
+// Sem `text`, é a sessão de revisão de cards. `daysAgo` 0 é hoje. A palavra é marcada uma vez, no dia dito; com `text`, ela
+// aparece nele (é o que a põe na tag).
 export type SeedHistory = {
   texts?: SeedText[];
   sessions?: { daysAgo: number; minutes: number; text?: string }[];
   listens?: { daysAgo: number; text: string; count?: number }[];
+  words?: { term: string; status: 'learning' | 'known' | 'ignored'; daysAgo: number; text?: string }[];
   goal?: number;
   goalChanges?: { daysAgo: number; from: number; to: number }[];
 };
@@ -79,10 +81,11 @@ export async function seedHistory(history: SeedHistory, now = new Date()): Promi
       [userId, timezone, history.goal ?? 20],
     );
 
-    const texts = new Map<string, { id: string; variantId: string; phase: string }>();
+    const texts = new Map<string, { id: string; variantId: string; sentenceId: string; phase: string }>();
     for (const [index, spec] of (history.texts ?? []).entries()) {
       const id = randomUUID();
       const variantId = randomUUID();
+      const sentenceId = randomUUID();
       const phase = spec.phase ?? 'new';
       // biome-ignore lint/performance/noAwaitInLoops: um cliente só: as consultas vão uma de cada vez
       await client.query(
@@ -92,7 +95,7 @@ export async function seedHistory(history: SeedHistory, now = new Date()): Promi
       );
       await client.query('insert into text_variant (id, text_id, position) values ($1, $2, 0)', [variantId, id]);
       await client.query(`insert into sentence (id, variant_id, position, original) values ($1, $2, 0, 'One.')`, [
-        randomUUID(),
+        sentenceId,
         variantId,
       ]);
       for (const [position, name] of (spec.tags ?? []).entries()) {
@@ -107,7 +110,7 @@ export async function seedHistory(history: SeedHistory, now = new Date()): Promi
           [id, userId, name, position],
         );
       }
-      texts.set(spec.title, { id, variantId, phase });
+      texts.set(spec.title, { id, variantId, sentenceId, phase });
     }
     const textNamed = (title: string) => {
       const found = texts.get(title);
@@ -144,6 +147,30 @@ export async function seedHistory(history: SeedHistory, now = new Date()): Promi
          from generate_series(1, $7) g`,
         [userId, text.id, text.variantId, text.phase, clock(listen.daysAgo), timezone, listen.count ?? 1],
       );
+    }
+
+    // A palavra e o evento juntos, como a gravação do app: a curva sai dos eventos e o número de hoje, da palavra.
+    for (const spec of history.words ?? []) {
+      const id = randomUUID();
+      // biome-ignore lint/performance/noAwaitInLoops: um cliente só: as consultas vão uma de cada vez
+      await client.query(`insert into word (id, user_id, language, term, status) values ($1, $2, 'en', $3, $4)`, [
+        id,
+        userId,
+        spec.term,
+        spec.status,
+      ]);
+      await client.query(
+        `insert into word_status_change (id, user_id, word_id, kind, from_status, to_status, source, changed_at)
+         values ($1, $2, $3, 'status', 'new', $4, 'words', $5::timestamp at time zone $6)`,
+        [randomUUID(), userId, id, spec.status, clock(spec.daysAgo), timezone],
+      );
+      if (spec.text !== undefined) {
+        const text = textNamed(spec.text);
+        await client.query(
+          'insert into word_occurrence (sentence_id, word_id, user_id, text_id, times) values ($1, $2, $3, $4, 1)',
+          [text.sentenceId, id, userId, text.id],
+        );
+      }
     }
 
     for (const change of history.goalChanges ?? []) {

@@ -148,3 +148,10 @@ Furos da spec, com o que o desenho assume (quem decide pode trocar):
 6. **D16 com tag:** a ofensiva some, mas os "dias com estudo" ficam. Assumido.
 ## Revisão do orquestrador
 24/12/2026: aprovado por delegação do dono. As seis decisões do §7 valem como assumidas e já estão na spec. Nenhuma migração. Desvios da T01 e T02 aceitos (§2.1 e §3).
+
+Desvios da T04, aceitos:
+- **Cards (§2.1 e §2.3):** contados direto no SQL, pela mesma regra, sem `readCandidates`; com 16.000 cards a leitura deles caiu de até 418 ms para cerca de
+  70 ms. A paridade com `readCardStats` é testada.
+- **Mais ouvidos (§2.1):** `readTopTexts` mora em `knowledge.ts`, não em `time.ts`. `MATURE_DAYS` é exportado de `server/cards/card-stats.ts`.
+- **C-10, leitura inteira (§2.5):** 3 usuários com o volume da spec, máquina em uso: 167 a 268 ms no Geral e 167 a 226 ms com tag, da primeira à sexta
+  chamada, com 4.000 e com 16.000 cards; JSON de até 154 KB antes da compressão.
