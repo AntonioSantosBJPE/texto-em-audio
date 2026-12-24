@@ -1,22 +1,25 @@
 import { Link, useRouter } from '@tanstack/react-router';
-import { SlidersHorizontal } from 'lucide-react';
+import { ChartColumn, SlidersHorizontal } from 'lucide-react';
 import { LoadFailure } from '@/shared/components/load-failure';
 import { SkeletonBlock, SkeletonStatus } from '@/shared/components/skeleton';
 import { cn } from '@/shared/lib/utils';
 import { buttonVariants } from '@/shared/ui/button';
 
-// No celular os Ajustes não estão na barra de baixo: abrem daqui, no topo da Hoje.
+// No celular o Progresso e os Ajustes não estão na barra de baixo: abrem daqui, no topo da Hoje.
+const ICON_LINK = cn(buttonVariants({ variant: 'ghost' }), 'size-11 p-0');
+
 export function TodayTitle({ className }: { className?: string | undefined }) {
   return (
     <div className={cn('flex items-center justify-between gap-3', className)}>
       <h1 className="t-page">Hoje</h1>
-      <Link
-        to="/ajustes"
-        aria-label="Ajustes"
-        className={cn(buttonVariants({ variant: 'ghost' }), 'size-11 p-0 desk:hidden')}
-      >
-        <SlidersHorizontal aria-hidden className="size-5" />
-      </Link>
+      <div className="flex desk:hidden">
+        <Link to="/progresso" aria-label="Progresso" className={ICON_LINK}>
+          <ChartColumn aria-hidden className="size-5" />
+        </Link>
+        <Link to="/ajustes" aria-label="Ajustes" className={ICON_LINK}>
+          <SlidersHorizontal aria-hidden className="size-5" />
+        </Link>
+      </div>
     </div>
   );
 }

@@ -15,6 +15,7 @@ import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
 import { Route as AuthedAjustesRouteImport } from './routes/_authed/ajustes'
 import { Route as AuthedOuvirRouteImport } from './routes/_authed/ouvir'
 import { Route as AuthedPalavrasRouteImport } from './routes/_authed/palavras'
+import { Route as AuthedProgressoRouteImport } from './routes/_authed/progresso'
 import { Route as AuthedTextosRouteImport } from './routes/_authed/textos'
 import { Route as DevUiRouteImport } from './routes/[_]dev.ui'
 import { Route as AuthedCardsIndexRouteImport } from './routes/_authed/cards.index'
@@ -60,6 +61,11 @@ const AuthedOuvirRoute = AuthedOuvirRouteImport.update({
 const AuthedPalavrasRoute = AuthedPalavrasRouteImport.update({
   id: '/palavras',
   path: '/palavras',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedProgressoRoute = AuthedProgressoRouteImport.update({
+  id: '/progresso',
+  path: '/progresso',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedTextosRoute = AuthedTextosRouteImport.update({
@@ -159,6 +165,7 @@ export interface FileRoutesByFullPath {
   '/ajustes': typeof AuthedAjustesRoute
   '/ouvir': typeof AuthedOuvirRoute
   '/palavras': typeof AuthedPalavrasRouteWithChildren
+  '/progresso': typeof AuthedProgressoRoute
   '/textos': typeof AuthedTextosRouteWithChildren
   '/_dev/ui': typeof DevUiRoute
   '/cards/estudo-livre': typeof AuthedCardsEstudoLivreRoute
@@ -181,6 +188,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/ajustes': typeof AuthedAjustesRoute
   '/ouvir': typeof AuthedOuvirRoute
+  '/progresso': typeof AuthedProgressoRoute
   '/_dev/ui': typeof DevUiRoute
   '/': typeof AuthedIndexRoute
   '/cards/estudo-livre': typeof AuthedCardsEstudoLivreRoute
@@ -206,6 +214,7 @@ export interface FileRoutesById {
   '/_authed/ajustes': typeof AuthedAjustesRoute
   '/_authed/ouvir': typeof AuthedOuvirRoute
   '/_authed/palavras': typeof AuthedPalavrasRouteWithChildren
+  '/_authed/progresso': typeof AuthedProgressoRoute
   '/_authed/textos': typeof AuthedTextosRouteWithChildren
   '/_dev/ui': typeof DevUiRoute
   '/_authed/': typeof AuthedIndexRoute
@@ -233,6 +242,7 @@ export interface FileRouteTypes {
     | '/ajustes'
     | '/ouvir'
     | '/palavras'
+    | '/progresso'
     | '/textos'
     | '/_dev/ui'
     | '/cards/estudo-livre'
@@ -255,6 +265,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/ajustes'
     | '/ouvir'
+    | '/progresso'
     | '/_dev/ui'
     | '/'
     | '/cards/estudo-livre'
@@ -279,6 +290,7 @@ export interface FileRouteTypes {
     | '/_authed/ajustes'
     | '/_authed/ouvir'
     | '/_authed/palavras'
+    | '/_authed/progresso'
     | '/_authed/textos'
     | '/_dev/ui'
     | '/_authed/'
@@ -348,6 +360,13 @@ declare module '@tanstack/react-router' {
       path: '/palavras'
       fullPath: '/palavras'
       preLoaderRoute: typeof AuthedPalavrasRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/progresso': {
+      id: '/_authed/progresso'
+      path: '/progresso'
+      fullPath: '/progresso'
+      preLoaderRoute: typeof AuthedProgressoRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/textos': {
@@ -518,6 +537,7 @@ interface AuthedRouteChildren {
   AuthedAjustesRoute: typeof AuthedAjustesRoute
   AuthedOuvirRoute: typeof AuthedOuvirRoute
   AuthedPalavrasRoute: typeof AuthedPalavrasRouteWithChildren
+  AuthedProgressoRoute: typeof AuthedProgressoRoute
   AuthedTextosRoute: typeof AuthedTextosRouteWithChildren
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedCardsEstudoLivreRoute: typeof AuthedCardsEstudoLivreRoute
@@ -529,6 +549,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedAjustesRoute: AuthedAjustesRoute,
   AuthedOuvirRoute: AuthedOuvirRoute,
   AuthedPalavrasRoute: AuthedPalavrasRouteWithChildren,
+  AuthedProgressoRoute: AuthedProgressoRoute,
   AuthedTextosRoute: AuthedTextosRouteWithChildren,
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedCardsEstudoLivreRoute: AuthedCardsEstudoLivreRoute,
