@@ -143,7 +143,7 @@ function StudyDetail({ text, variante }: { text: StudyText; variante: string | u
     } else if (outcome.status === 'conflict') {
       show({ kind: 'info', message: 'A fase mudou em outra aba.' });
     } else {
-      show({ kind: 'bad', message: 'Não foi possível mudar a fase. Confira a conexão.', retry: () => void start() });
+      show({ kind: 'bad', message: 'Não foi possível mudar a fase. Confira a conexão.', retry: () => start() });
     }
   }
 

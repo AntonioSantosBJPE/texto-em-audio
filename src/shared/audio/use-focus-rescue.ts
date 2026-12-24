@@ -34,7 +34,8 @@ export function useFocusRescue(
     if (trigger === null) return;
     const active = document.activeElement;
     const gone = last.current !== null && !last.current.isConnected;
-    if (gone && (active === null || active === document.body)) target(trigger)?.focus();
+    // Antes do `focus()`: o novo foco se registra de novo e a troca seguinte também o resgata.
     last.current = null;
+    if (gone && (active === null || active === document.body)) target(trigger)?.focus();
   }, [trigger]);
 }

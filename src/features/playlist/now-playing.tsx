@@ -2,6 +2,7 @@ import { Headphones, Pause, Play, Repeat, Shuffle, SkipBack, SkipForward } from 
 import { type ReactNode, useRef } from 'react';
 import { canGoNext, type PlayableText } from '@/domain/playlist';
 import { panelKey, useRegisterCard } from '@/shared/audio/card-presence';
+import { useFocusRescue } from '@/shared/audio/use-focus-rescue';
 import { usePlayer, usePlayerPosition, usePlayerState } from '@/shared/audio/use-player';
 import { PHASE_COLOR } from '@/shared/components/filter-chip';
 import { RetryButton } from '@/shared/components/retry-button';
@@ -94,6 +95,13 @@ export function TrackBody({ idle, idleNext, byVariant, size, titleRef, ...contro
     ? state.queue.slice(state.index + 1).reduce((sum, id) => sum + (byVariant.get(id)?.durationMs ?? 0), 0)
     : 0;
   const big = size === 'full';
+  // Tocar e "Tentar de novo" se revezam no mesmo lugar: o foco que estava num passa ao outro.
+  const transport = useRef<HTMLDivElement>(null);
+  useFocusRescue(
+    transport,
+    failed ? 'failed' : 'ready',
+    () => transport.current?.querySelector<HTMLElement>('[data-retry="track"], [data-player-toggle]') ?? null,
+  );
 
   return (
     <div className={cn('grid gap-0', text === undefined ? '[--c:var(--muted-foreground)]' : PHASE_COLOR[text.phase])}>
@@ -128,7 +136,7 @@ export function TrackBody({ idle, idleNext, byVariant, size, titleRef, ...contro
         <span>{formatDuration(durationMs)}</span>
       </div>
 
-      <div className="mt-3.5 flex items-center justify-between">
+      <div ref={transport} className="mt-3.5 flex items-center justify-between">
         <Button
           variant="ghost"
           size="icon"
@@ -153,7 +161,7 @@ export function TrackBody({ idle, idleNext, byVariant, size, titleRef, ...contro
           <SkipBack aria-hidden className="fill-current" />
         </Button>
         {failed ? (
-          <RetryButton className="max-desk:min-h-11" onClick={() => player?.retry()} />
+          <RetryButton className="max-desk:min-h-11" data-retry="track" onClick={() => player?.retry()} />
         ) : (
           <button
             type="button"

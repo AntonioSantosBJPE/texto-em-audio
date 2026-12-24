@@ -284,7 +284,7 @@ export function TextList() {
       </div>
 
       {searchFailed ? (
-        <LoadFailure heading="Não foi possível buscar" onRetry={() => void search.refetch()} />
+        <LoadFailure heading="Não foi possível buscar" onRetry={() => search.refetch()} />
       ) : shown.length === 0 && !dim ? (
         <div className="grid gap-2">
           <EmptyPanel

@@ -494,6 +494,27 @@ describe('T08: Tocando', () => {
     expect(within(panel()).getByRole('button', { name: /Tentar de novo/ })).toBeTruthy();
   });
 
+  it('2.1f: o foco vai de "Tentar de novo" ao botão de tocar e volta se falhar outra vez', async () => {
+    const { rig, begin, panel, user } = await start();
+    await begin();
+    const fail = async () => {
+      await act(async () => rig.element.fail());
+      await act(settle);
+      await act(async () => rig.element.fail());
+    };
+    await fail();
+    within(panel())
+      .getByRole('button', { name: /Tentar de novo/ })
+      .focus();
+    await user.keyboard('{Enter}');
+    await act(settle);
+    const toggle = panel().querySelector('[data-player-toggle]');
+    expect(toggle).not.toBeNull();
+    expect(document.activeElement).toBe(toggle);
+    await fail();
+    expect(document.activeElement).toBe(within(panel()).getByRole('button', { name: /Tentar de novo/ }));
+  });
+
   it('celular: "Tocar" abre a vista cheia (foco no título, mini-player escondido); "Minimizar" volta ao botão', async () => {
     const { user, begin } = await start('/ouvir?embaralhar=nao', true);
     await begin();

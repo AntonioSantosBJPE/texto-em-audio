@@ -25,7 +25,7 @@ export function TextListSkeleton() {
   );
 }
 
-export function TextListError({ onRetry }: { onRetry: () => void }) {
+export function TextListError({ onRetry }: { onRetry: () => unknown }) {
   return (
     <LoadFailure heading="Não foi possível carregar os textos" onRetry={onRetry}>
       <h1 className="t-page">Textos</h1>
@@ -34,16 +34,16 @@ export function TextListError({ onRetry }: { onRetry: () => void }) {
 }
 
 // Falha ao abrir o cadastro (novo ou editar): mesma tela de "Não carregou" da lista.
-export function TextEditorLoadError({ onRetry }: { onRetry: () => void }) {
+export function TextEditorLoadError({ onRetry }: { onRetry: () => unknown }) {
   return <LoadFailure heading="Não foi possível carregar o texto" onRetry={onRetry} />;
 }
 
 export function TextEditorRouteError() {
   const router = useRouter();
-  return <TextEditorLoadError onRetry={() => void router.invalidate()} />;
+  return <TextEditorLoadError onRetry={() => router.invalidate()} />;
 }
 
-export function ArchivedListError({ onRetry }: { onRetry: () => void }) {
+export function ArchivedListError({ onRetry }: { onRetry: () => unknown }) {
   return (
     <LoadFailure heading="Não foi possível carregar os textos" onRetry={onRetry}>
       <h1 className="t-page">Arquivados</h1>
