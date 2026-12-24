@@ -68,6 +68,26 @@ for (const width of [390, 1280]) {
   }
 }
 
+test('Escuta e Leitura vencidas da mesma frase: a barra "hoje" é o "Revisar"', async ({ page }) => {
+  await login(page);
+  // Com áudio e marcação as duas ficam prontas: são 6 cards vencidos, um por frase entra no dia.
+  const { id } = await makeText(page, 'Números', {
+    sentences: 3,
+    audio: true,
+    timings: [
+      [0, 300],
+      [300, 600],
+      [600, 900],
+    ],
+  });
+  await page.goto(detailUrl(id));
+  await addAllCards(page, 3);
+  await makeCardsDue();
+  await page.goto('/cards');
+  await expect(page.getByRole('link', { name: 'Revisar 3 cards' })).toBeVisible();
+  await expect(days(page).first()).toContainText('hoje: 3 cards');
+});
+
 test('números que não carregam não param a revisão, e tentar de novo os traz', async ({ page, consoleGuard }) => {
   consoleGuard.allow(/Failed to load resource|net::ERR|Failed to fetch|\/_serverFn\//);
   await login(page);
