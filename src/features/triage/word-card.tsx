@@ -53,6 +53,7 @@ export function WordCard({
   item,
   term,
   status,
+  baseTerm,
   meaning,
   position,
   total,
@@ -68,6 +69,7 @@ export function WordCard({
   // A palavra mostrada; difere da do item quando a base tomou o lugar da forma.
   term: string;
   status: WordStatus;
+  baseTerm: string | null;
   meaning: string;
   position: number;
   total: number;
@@ -100,6 +102,7 @@ export function WordCard({
       </h2>
       <p className="font-mono text-xs text-muted-foreground">
         {item.times} {item.times === 1 ? 'vez' : 'vezes'} neste texto
+        {baseTerm !== null && ` · forma de “${baseTerm}”`}
       </p>
       <Sentence item={item} />
       {suggest && item.suggestIgnore && (
