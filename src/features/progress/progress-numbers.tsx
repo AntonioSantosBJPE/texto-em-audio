@@ -1,7 +1,8 @@
 import type { ProgressData } from '@/domain/progress/contract';
 import type { ProgressSummary } from '@/domain/progress/summary';
 import { StatusBar } from '@/shared/components/status-bar';
-import { countTexts, dayWithYear, formatAudio, formatStudy } from './format';
+import { cn } from '@/shared/lib/utils';
+import { countTexts, dayWithYear, formatAudio, studyTime } from './format';
 
 // A faixa da tag (D15): o que dela já foi concluído e conhecido.
 export function TagBand({ data, summary }: { data: ProgressData; summary: ProgressSummary }) {
@@ -36,7 +37,7 @@ export function ProgressNumbers({ summary }: { summary: ProgressSummary }) {
   const { totals, words } = summary;
   const audio = formatAudio(totals.audioMs);
   const tiles = [
-    ['Tempo de estudo', formatStudy(totals.minutes), `média ${totals.averageMinutes} min/dia`],
+    ['Tempo de estudo', studyTime(totals.seconds), `média ${totals.averageMinutes} min/dia`],
     ['Escutas', String(totals.listens), 'áudio completo'],
     // A unidade "h" sai menor que o número.
     ['Horas de áudio', audio, 'das escutas', audio.endsWith('h') ? 'h' : undefined],
@@ -53,7 +54,13 @@ export function ProgressNumbers({ summary }: { summary: ProgressSummary }) {
           <span className="block font-mono text-[10px] leading-[1.3] font-semibold tracking-[0.02em] text-muted-foreground uppercase desk:text-[11px] desk:tracking-[0.06em]">
             {label}
           </span>
-          <b className="mt-1.5 mb-0.5 block font-read text-[25px] leading-[1.1] font-medium tracking-tight whitespace-nowrap desk:mt-2 desk:mb-1 desk:text-3xl">
+          <b
+            className={cn(
+              'mt-1.5 mb-0.5 block font-read text-[25px] leading-[1.1] font-medium tracking-tight desk:mt-2 desk:mb-1 desk:text-3xl',
+              // "menos de 1min" não cabe no cartão estreito em tamanho cheio.
+              value.length > 8 ? 'text-xl desk:text-2xl' : 'whitespace-nowrap',
+            )}
+          >
             {unit === 'h' ? value.slice(0, -1) : value}
             {unit === 'h' && (
               <small className="ml-0.5 font-mono text-sm font-medium tracking-normal text-muted-foreground">h</small>

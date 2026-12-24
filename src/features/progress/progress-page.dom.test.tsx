@@ -16,7 +16,15 @@ import { axeViolations } from '@/shared/lib/test/axe';
 const getProgress = vi.hoisted(() => vi.fn());
 vi.mock('./progress.server', () => ({ getProgress }));
 
-const delivered = vi.hoisted(() => ({ study: () => {}, listen: () => {}, review: () => {} }));
+const delivered = vi.hoisted(() => ({ study: () => {}, listen: () => {}, review: () => {}, word: () => {} }));
+vi.mock('@/shared/words/word-queue', () => ({
+  getWordQueue: () => ({
+    onSettled: (run: () => void) => {
+      delivered.word = run;
+      return () => {};
+    },
+  }),
+}));
 vi.mock('@/shared/listen/use-listen-queue', () => ({
   useOnStudySessionDelivered: (run: () => void) => {
     delivered.study = run;
@@ -213,9 +221,9 @@ describe('Progresso', () => {
     expect(panel('Tempo de estudo').querySelector('[data-goal]')).toBeNull();
   });
 
-  it('relê quando uma sessão, uma escuta ou uma resposta chega ao servidor', async () => {
+  it('relê quando uma sessão, uma escuta, uma resposta ou uma palavra chega ao servidor', async () => {
     await renderProgress();
-    for (const kind of ['study', 'listen', 'review'] as const) {
+    for (const kind of ['study', 'listen', 'review', 'word'] as const) {
       getProgress.mockClear();
       delivered[kind]();
       // biome-ignore lint/performance/noAwaitInLoops: uma entrega de cada vez
@@ -392,6 +400,20 @@ describe('Progresso', () => {
     expect((await block('Cards')).textContent).toContain('Nenhuma resposta ainda.');
     expect((await block('Textos mais ouvidos')).textContent).toContain('Nenhum áudio ouvido neste período.');
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('estudo de menos de um minuto não sai como "0min"; sem estudo nenhum, sai', async () => {
+    getProgress.mockResolvedValue(progressData({ days: [day(0, 45)] }));
+    await renderProgress();
+    expect(tile('Tempo de estudo').textContent).toContain('menos de 1min');
+    for (const name of ['Tempo de estudo', 'Dias estudados']) {
+      expect(within(panel(name)).getByRole('table').textContent).toContain('menos de 1min');
+    }
+    cleanup();
+    getProgress.mockResolvedValue(progressData({ days: [] }));
+    await renderProgress();
+    expect(tile('Tempo de estudo').textContent).toContain('0min');
+    expect(tile('Tempo de estudo').textContent).not.toContain('menos de');
   });
 
   it('os textos por fase mostram a contagem e a parte de cada uma', async () => {

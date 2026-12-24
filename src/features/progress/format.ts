@@ -1,4 +1,5 @@
 import type { Grouping } from '@/domain/progress/search';
+import { minutesFromSeconds } from '@/domain/today';
 
 // Dias chegam como "AAAA-MM-DD", já no fuso de Ajustes: aqui só se escreve, sem converter.
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -54,6 +55,10 @@ export function formatStudy(minutes: number): string {
   if (hours === 0) return `${rest}min`;
   return rest === 0 ? `${hours}h` : `${hours}h${String(rest).padStart(2, '0')}`;
 }
+
+// Tempo de estudo a partir dos segundos: menos de um minuto conta como estudo, e não pode sair como "0min".
+export const studyTime = (seconds: number) =>
+  seconds > 0 && seconds < 60 ? 'menos de 1min' : formatStudy(minutesFromSeconds(seconds));
 
 // D5: horas; abaixo de uma hora, minutos.
 export function formatAudio(ms: number): string {

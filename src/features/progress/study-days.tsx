@@ -1,7 +1,6 @@
 import type { HeatDay, ProgressSummary } from '@/domain/progress/summary';
-import { minutesFromSeconds } from '@/domain/today';
 import { cn } from '@/shared/lib/utils';
-import { dayLong, dayOfMonth, formatStudy, monthName } from './format';
+import { dayLong, dayOfMonth, formatStudy, monthName, studyTime } from './format';
 import { HeatMap } from './heat-map';
 import { ASIDE_TEXT, Panel } from './panel';
 
@@ -18,7 +17,7 @@ function monthLabels(days: readonly HeatDay[]): string[] {
 
 function tipText({ seconds, met, goalMinutes }: HeatDay, tagged: boolean): string {
   if (seconds <= 0) return 'sem estudo';
-  const study = formatStudy(minutesFromSeconds(seconds));
+  const study = studyTime(seconds);
   if (tagged) return study;
   return `${study} · ${met ? 'meta batida' : `meta ${formatStudy(goalMinutes)}`}`;
 }

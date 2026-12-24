@@ -1,10 +1,9 @@
 import type { ChosenGrouping, Grouping } from '@/domain/progress/search';
 import type { ProgressSummary, TimeColumn } from '@/domain/progress/summary';
-import { minutesFromSeconds } from '@/domain/today';
 import { BarChart, type BarColumn } from '@/shared/components/chart/bar-chart';
 import { cn } from '@/shared/lib/utils';
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group';
-import { columnLabel, columnTitle, formatStudy } from './format';
+import { columnLabel, columnTitle, formatStudy, studyTime } from './format';
 import { ASIDE_TEXT, Missing, Panel } from './panel';
 
 const TIME_STEPS = [10, 15, 30, 60, 120, 300, 600, 1200, 3000] as const;
@@ -13,7 +12,7 @@ const GROUPING_ITEM =
   'relative after:absolute after:inset-x-0 after:-inset-y-[3px] desk:after:hidden py-1 text-[11.5px] max-desk:min-h-[38px]';
 
 function column(item: TimeColumn, grouping: Grouping): BarColumn {
-  const study = item.seconds > 0 ? formatStudy(minutesFromSeconds(item.seconds)) : 'sem estudo';
+  const study = item.seconds > 0 ? studyTime(item.seconds) : 'sem estudo';
   const goal =
     item.goalMinutes === null ? '' : item.met ? ' · meta batida' : ` · meta ${formatStudy(item.goalMinutes)}`;
   return {
