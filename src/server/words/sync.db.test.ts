@@ -7,6 +7,7 @@ import { type TestDb, useTestDb } from '../db/test-db';
 import { deleteText, saveText } from '../texts/texts';
 import { asInput, draft } from '../texts/texts.fixtures';
 import { backfillWords } from './backfill';
+import { linkedWordIds, readSentenceSources } from './sync';
 
 async function createUser(db: TestDb, name: string) {
   const id = newId();
@@ -71,6 +72,15 @@ describe('palavras do texto (banco)', () => {
     if (!row) throw new Error(`sem a palavra ${term}`);
     return row.id;
   }
+
+  it('as frases e as palavras de um texto só se leem pela conta dona', async () => {
+    const other = await createUser(getDb(), 'outra');
+    const { id } = await save(textOf(['The dog.']));
+    expect(await readSentenceSources(getDb(), me, id)).toHaveLength(1);
+    expect(await linkedWordIds(getDb(), me, id)).toHaveLength(2);
+    expect(await readSentenceSources(getDb(), other, id)).toEqual([]);
+    expect(await linkedWordIds(getDb(), other, id)).toEqual([]);
+  });
 
   it('grava as palavras ao salvar, com as repetições e uma vez as frases iguais', async () => {
     await save(

@@ -15,8 +15,8 @@ async function backfillText(db: Executor, userId: string, textId: string): Promi
       .where(and(eq(textTable.id, textId), isNull(textTable.wordsSyncedAt)));
     if (!row) return false;
     if (!isLanguage(row.language)) throw new Error('Idioma desconhecido em text');
-    const sources = await readSentenceSources(tx, textId);
-    await syncTextWords(tx, userId, textId, row.language, sources, await linkedWordIds(tx, textId));
+    const sources = await readSentenceSources(tx, userId, textId);
+    await syncTextWords(tx, userId, textId, row.language, sources, await linkedWordIds(tx, userId, textId));
     // A carga não é edição do texto: `updated_at` e `revision` ficam como estavam.
     await tx
       .update(textTable)
