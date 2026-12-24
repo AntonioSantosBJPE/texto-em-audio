@@ -91,6 +91,8 @@ export class DeviceQueue<T extends { id: string; textId: string | null }> {
   // Por chave: trocar de conta e voltar não perde o que só estava na memória.
   readonly #unsaved = new Map<string, Unsaved<T>>();
   #state: DeviceQueueState = EMPTY_DEVICE_QUEUE_STATE;
+  // Os IDs do último aviso: outra aba pode trocar um item por outro sem mudar as contagens.
+  #publishedIds = '';
   #inFlight: Promise<void> | null = null;
   #drainingFor: string | null = null;
   // A sessão é de outra conta: não adianta enviar. Só uma conta nova no app (`signIn` com outro ID) libera.
@@ -321,7 +323,8 @@ export class DeviceQueue<T extends { id: string; textId: string | null }> {
     });
   }
 
-  // Só troca o objeto quando algo mudou: o React compara por referência.
+  // Só troca o objeto quando uma contagem mudou: o React compara por referência. Quem lê os itens (`items`) também é
+  // avisado quando só o conjunto deles muda; para quem lê o estado, esse aviso não muda nada.
   #publish(): void {
     const pendingByText: Record<string, number> = {};
     let oldest = Number.POSITIVE_INFINITY;
@@ -337,8 +340,10 @@ export class DeviceQueue<T extends { id: string; textId: string | null }> {
       previous.stale === stale &&
       Object.keys(pendingByText).length === Object.keys(previous.pendingByText).length &&
       Object.entries(pendingByText).every(([key, value]) => previous.pendingByText[key] === value);
-    if (same) return;
-    this.#state = { pending: this.#items.length, pendingByText, stale };
+    const ids = this.#items.map((item) => item.id).join(' ');
+    if (same && ids === this.#publishedIds) return;
+    this.#publishedIds = ids;
+    if (!same) this.#state = { pending: this.#items.length, pendingByText, stale };
     for (const callback of this.#subscribers) callback();
   }
 }
