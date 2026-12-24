@@ -1,6 +1,6 @@
 // O que a tela Progresso tira das palavras, dos cards e das escutas por texto (3.1, D11 a D14 e D17). Calculado dos
 // eventos; nada é guardado.
-import { and, asc, count, eq, max, type SQL, sql } from 'drizzle-orm';
+import { and, asc, count, eq, max, sql } from 'drizzle-orm';
 import type { DayStats, Period, ProgressData, TopText } from '@/domain/progress/contract';
 import { periodStart } from '@/domain/progress/days';
 import { rankTopTexts, type TopCandidate } from '@/domain/progress/top';
@@ -10,20 +10,14 @@ import type { Timezone } from '@/domain/timezones';
 import { countVocabulary, type VocabularyEntry } from '@/domain/words/count';
 import { MATURE_DAYS } from '../cards/card-stats';
 import { isKindEnabled } from '../cards/review';
-import { listen, tag, textTable, textTag, word, wordOccurrence, wordStatusChange } from '../db/schema';
+import { listen, textTable, word, wordOccurrence, wordStatusChange } from '../db/schema';
 import type { Executor } from '../texts/texts';
+import { localDaySql, taggedTexts } from './days';
 
 // `tag`: a que existe e está aplicada; `null` é o Geral.
 type Scope = { timezone: Timezone; today: string; tag: string | null };
 
-// Os textos que têm a tag hoje (D15).
-const taggedTexts = (userId: string, name: string) => sql`(
-  select ${textTag.textId} from ${textTag} inner join ${tag} on ${tag.id} = ${textTag.tagId}
-  where ${tag.userId} = ${userId} and ${tag.name} = ${name}
-)`;
-
-const dayOf = (column: SQL, timezone: Timezone) =>
-  sql<string>`to_char((${column} at time zone ${timezone})::date, 'YYYY-MM-DD')`;
+const dayOf = (column: unknown, timezone: Timezone) => sql<string>`${localDaySql(column, timezone)}`;
 
 async function readWordEvents(db: Executor, userId: string, timezone: Timezone): Promise<WordEvent[]> {
   return db
@@ -32,7 +26,7 @@ async function readWordEvents(db: Executor, userId: string, timezone: Timezone):
       kind: sql<WordEvent['kind']>`${wordStatusChange.kind}`,
       to: sql<WordEvent['to']>`${wordStatusChange.toStatus}`,
       baseWordId: wordStatusChange.baseWordId,
-      day: dayOf(sql`${wordStatusChange.changedAt}`, timezone),
+      day: dayOf(wordStatusChange.changedAt, timezone),
     })
     .from(wordStatusChange)
     .where(eq(wordStatusChange.userId, userId))
@@ -134,7 +128,7 @@ export async function readTopTexts(
   userId: string,
   { timezone, today, tag: name }: Scope,
 ): Promise<Record<Period, TopText[]>> {
-  const day = dayOf(sql`${listen.listenedAt}`, timezone);
+  const day = dayOf(listen.listenedAt, timezone);
   const since = (period: Period) => {
     const start = periodStart(today, period);
     return start === null ? count() : sql<number>`(count(*) filter (where ${day} >= ${start}))::int`;
