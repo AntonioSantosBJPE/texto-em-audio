@@ -159,3 +159,42 @@ test('C-10: axe e rolagem na lista, sem resultado, no detalhe, no agrupar e no v
   await expect(page.getByText('forma de bob')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Agrupar com…' })).toBeFocused();
 });
+
+test('agrupar, separar e trocar de base continuam certos depois da releitura do servidor', async ({ page }) => {
+  await seed(page);
+  const group = async (base: string) => {
+    await page.getByRole('button', { name: 'Agrupar com…' }).click();
+    await page.getByRole('textbox', { name: 'Buscar ou digitar a palavra base' }).fill(base);
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  };
+
+  await row(page, 'am').click();
+  await group('is');
+  // As frases da base só mudam quando o servidor responde de novo.
+  await expect(row(page, 'is')).toContainText('2 frases');
+  await expect(row(page, 'am')).toHaveCount(0);
+  await expect(row(page, 'is')).toHaveAttribute('aria-current', 'true');
+  await expect(heading(page, 'am')).toBeVisible();
+  await expect(page.getByText('forma de is')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Agrupar com…' })).toBeFocused();
+
+  // A base entra em outra e leva a forma junto.
+  await page.goto('/palavras/is');
+  await group('uncle');
+  await expect(row(page, 'uncle')).toContainText('3 frases');
+  await expect(row(page, 'uncle')).toContainText('+2 formas');
+  await expect(row(page, 'is')).toHaveCount(0);
+  await expect(row(page, 'uncle')).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByText('forma de uncle')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Separar is' }).click();
+  await expect(row(page, 'is')).toHaveAttribute('aria-current', 'page');
+  await expect(row(page, 'uncle')).toContainText('+1 forma');
+  await expect(page.getByText('salvo', { exact: true })).toBeVisible();
+
+  await page.reload();
+  await expect(row(page, 'is')).toHaveAttribute('aria-current', 'page');
+  await expect(row(page, 'uncle')).toContainText('+1 forma');
+  await expect(row(page, 'am')).toHaveCount(0);
+});
