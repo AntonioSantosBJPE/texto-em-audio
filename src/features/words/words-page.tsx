@@ -52,7 +52,7 @@ export function WordsPage({ userId, children }: { userId: string; children: Reac
   }
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] desk:grid-cols-[minmax(0,390px)_minmax(0,1fr)] desk:items-start desk:gap-8">
+    <div className="grid grid-cols-[minmax(0,1fr)] desk:grid-cols-[minmax(0,min(390px,42%))_minmax(0,1fr)] desk:items-start desk:gap-8">
       <section
         aria-label="Lista de palavras"
         className={cn(

@@ -146,7 +146,7 @@ function Detail({
   const sentences = found?.sentences ?? word.sentences;
 
   return (
-    <article className="min-w-0">
+    <article className="@container min-w-0">
       <BackToWords />
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -186,7 +186,7 @@ function Detail({
         </p>
       </div>
 
-      <StatusChoice value={word.status} onChange={setStatus} className="mt-3.5 desk:grid-cols-4" />
+      <StatusChoice value={word.status} onChange={setStatus} className="mt-3.5 @min-[460px]:grid-cols-4" />
       <p className="mt-2 text-[13px] text-muted-foreground max-desk:hidden">
         <Kbd>1</Kbd> <Kbd>2</Kbd> <Kbd>3</Kbd> <Kbd>4</Kbd> mudam o status · <Kbd>↑</Kbd> <Kbd>↓</Kbd> mudam de palavra
       </p>
@@ -227,7 +227,7 @@ function Detail({
 
       <WordSentences language={language} term={term} terms={terms} />
 
-      <div className="mt-2 grid gap-x-7 desk:grid-cols-2 desk:items-start">
+      <div className="mt-2 grid gap-x-7 @min-[460px]:grid-cols-2 @min-[460px]:items-start">
         <div>
           <section>
             <SectionLabel>Formas</SectionLabel>
