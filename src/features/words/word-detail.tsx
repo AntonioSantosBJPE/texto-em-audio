@@ -76,6 +76,7 @@ export function WordDetailPage({ term }: { term: string }) {
     return (
       <div className="grid justify-items-start gap-2.5">
         <BackToWords />
+        <h1 className="sr-only desk:hidden">{term}</h1>
         <p role="alert" className="text-sm">
           A palavra “{term}” não está no dicionário.
         </p>
@@ -131,6 +132,8 @@ function Detail({
   const groupButton = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const phone = useIsPhone();
+  // No celular a lista, que tem o título da tela, some: o da palavra é o da página.
+  const Heading = phone ? 'h1' : 'h2';
   // No celular a lista some ao abrir a palavra: o foco vai para o título. No computador fica na lista.
   useEffect(() => {
     if (phone) heading.current?.focus();
@@ -146,14 +149,14 @@ function Detail({
       <BackToWords />
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2
+          <Heading
             ref={heading}
             tabIndex={-1}
             lang={language}
             className="font-read text-[40px] leading-tight font-medium break-words outline-none"
           >
             {term}
-          </h2>
+          </Heading>
           <p className="font-mono text-xs text-muted-foreground">
             {LANGUAGE_LABELS[language].toLocaleLowerCase('pt-BR')} · {count(texts, 'texto', 'textos')} ·{' '}
             {count(sentences, 'frase', 'frases')}
