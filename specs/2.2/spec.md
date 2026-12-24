@@ -91,3 +91,7 @@ Aceitos pelo orquestrador em 24/12/2026.
   garante um nível só, por usuário e idioma. Textos reais têm bem menos frases.
 - **Reenvio de escolha sem efeito.** Escolha que não muda nada não deixa histórico, e o reenvio dela não é reconhecido: se outro
   aparelho mudar o mesmo status nesse intervalo, o reenvio passa por cima. Vale o mesmo para significado e anotação, sem histórico.
+- **Escolha pendente de palavra que sai do texto.** Se a edição tira a palavra (D4) antes de a escolha ser entregue, ela se
+  perde.
+- **Relógio do aparelho adiantado.** Com mais de 5 min à frente, o servidor recusa a escolha; a fila a guarda e tenta de
+  novo até o horário dela passar.
