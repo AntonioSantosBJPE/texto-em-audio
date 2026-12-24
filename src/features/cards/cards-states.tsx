@@ -5,7 +5,7 @@ import { LoadFailure } from '@/shared/components/load-failure';
 export function CardsFailure({ children }: { children?: ReactNode }) {
   const router = useRouter();
   return (
-    <LoadFailure heading="Não foi possível carregar os cards." onRetry={() => void router.invalidate()}>
+    <LoadFailure heading="Não foi possível carregar os cards." onRetry={() => router.invalidate()}>
       {children}
     </LoadFailure>
   );

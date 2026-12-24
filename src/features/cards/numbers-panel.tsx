@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useRef } from 'react';
 import type { CardStats } from '@/domain/card-stats';
-import { type DeckCard, type DeckText, scheduledToday } from '@/domain/review-queue';
+import { type DeckCard, type DeckText, type ReviewFact, scheduledToday } from '@/domain/review-queue';
 import { scopeParams } from '@/domain/review-scope';
 import type { DayWindow } from '@/domain/today';
 import { useFocusRescue } from '@/shared/audio/use-focus-rescue';
@@ -136,12 +136,14 @@ function ByText({ texts, queueFor, reviewId }: { texts: readonly DeckText[]; que
 
 export function NumbersPanel({
   pool,
+  facts,
   today,
   texts,
   queueFor,
   reviewId,
 }: {
   pool: readonly DeckCard[];
+  facts: readonly ReviewFact[];
   today: DayWindow;
   texts: readonly DeckText[];
   queueFor: CountFor;
@@ -158,7 +160,7 @@ export function NumbersPanel({
           <>
             <Kpis stats={stats.data} />
             {/* "Hoje" sai do baralho: não discorda da contagem da revisão com resposta ainda no aparelho. */}
-            <Forecast day={today.day} counts={[scheduledToday(pool, today), ...stats.data.nextDays]} />
+            <Forecast day={today.day} counts={[scheduledToday(pool, facts, today), ...stats.data.nextDays]} />
           </>
         ) : stats.errorUpdateCount > 0 ? (
           // `isError` volta a falso enquanto tenta de novo: a falha fica na tela até os números chegarem.

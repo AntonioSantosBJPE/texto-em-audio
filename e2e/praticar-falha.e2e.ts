@@ -40,6 +40,14 @@ test.describe('C-12: o áudio do Praticar falhando e demorando', () => {
     await page.keyboard.press('r');
     expect((await audioState(page)).paused).toBe(true);
 
+    // Falhando outra vez, o foco fica no botão de tocar, nunca no body.
+    await alert.getByRole('button', { name: 'Tentar de novo' }).focus();
+    const failedAgain = page.waitForEvent('requestfailed');
+    await page.keyboard.press('Enter');
+    await failedAgain;
+    await expect(alert).toContainText('Não foi possível tocar.');
+    await expect(playBtn(page)).toBeFocused();
+
     await page.unroute('**/_serverFn/**');
     await alert.getByRole('button', { name: 'Tentar de novo' }).click();
     await expect(playBtn(page)).toHaveAccessibleName('Pausar');

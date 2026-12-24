@@ -21,7 +21,7 @@ export function OuvirSkeleton() {
 export function OuvirError() {
   const router = useRouter();
   return (
-    <LoadFailure heading="Não foi possível carregar os textos" onRetry={() => void router.invalidate()}>
+    <LoadFailure heading="Não foi possível carregar os textos" onRetry={() => router.invalidate()}>
       <h1 className="t-page">Ouvir</h1>
     </LoadFailure>
   );
