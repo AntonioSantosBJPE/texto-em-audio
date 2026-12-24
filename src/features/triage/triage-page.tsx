@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { WordStatus } from '@/domain/words/count';
 import { applyWordOps, type Word, type WordOp } from '@/domain/words/ops';
 import type { TriageResult } from '@/domain/words/triage';
@@ -20,6 +20,7 @@ import { WordNotices } from '@/shared/words/word-notices';
 import { move, nextUndecided, pendingItems, sessionEntries, tally } from './session';
 import { KnownWordsDialog, RemainingDialog } from './triage-dialogs';
 import { Header, TextNotFound } from './triage-frame';
+import { TriageSkeleton } from './triage-states';
 import { WordCard } from './word-card';
 import { WordList } from './word-list';
 
@@ -31,31 +32,26 @@ const linkClass =
 export function TriagePage({ textId, userId }: { textId: string; userId: string }) {
   const { data: triage } = useSuspenseQuery(triageQueryOptions(textId));
   const { data: textWords } = useSuspenseQuery(textWordsQueryOptions(textId));
+  // A sessão fixa a lista e a posição ao começar, então só começa com a fila aberta: ao recarregar, o que ainda não foi
+  // entregue já conta. Antes de pintar, para a navegação pelo app não mostrar o esqueleto.
+  const [ready, setReady] = useState(false);
+  useLayoutEffect(() => {
+    startWordDelivery(userId);
+    setReady(true);
+  }, [userId]);
   if (triage.status === 'not-found' || textWords.status === 'not-found') return <TextNotFound />;
-  return <Triage key={textId} textId={textId} userId={userId} triage={triage} textWords={textWords} />;
+  if (!ready) return <TriageSkeleton />;
+  return <Triage key={textId} textId={textId} triage={triage} textWords={textWords} />;
 }
 
 type TriageData = Extract<TriageResult, { status: 'found' }>;
 type TextWordsData = { words: (Word & { inText: boolean })[]; mark: number };
 
-function Triage({
-  textId,
-  userId,
-  triage,
-  textWords,
-}: {
-  textId: string;
-  userId: string;
-  triage: TriageData;
-  textWords: TextWordsData;
-}) {
+function Triage({ textId, triage, textWords }: { textId: string; triage: TriageData; textWords: TextWordsData }) {
   const navigate = useNavigate();
   const { language } = triage;
   // Os itens são os da entrada: depois de agrupar, a releitura troca a forma pela base, e a sessão perderia o lugar.
   const [items] = useState(() => triage.items);
-  useEffect(() => {
-    startWordDelivery(userId);
-  }, [userId]);
   const words = useLiveWords({ mark: textWords.mark, language, words: textWords.words });
   const actions = useWordActions(language, 'triage');
   // A lista é a da entrada: o que se decide continua nela, com o estado vivo.

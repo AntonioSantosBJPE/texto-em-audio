@@ -82,6 +82,33 @@ test('a forma agrupada nesta visita continua na lista, decidida e com a base', a
   await expect(page.getByText('2 sem decisão')).toBeVisible();
 });
 
+test('recarregar com escolha ainda não entregue abre na próxima sem decisão, sem piscar a decidida', async ({
+  page,
+  consoleGuard,
+}) => {
+  consoleGuard.allow(/Failed to load resource/);
+  await login(page);
+  await newTextToTriage(page, 'Recarregar antes de entregar');
+  // Só a gravação cai: a escolha fica guardada no aparelho.
+  await page.route('**/_serverFn/**', (route) =>
+    route.request().method() === 'POST' ? route.abort('connectionfailed') : route.continue(),
+  );
+  await press(page, 'k', 'visit');
+  // Anota toda palavra que o cartão chegar a mostrar, desde o HTML do servidor.
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    Object.assign(window, { __terms: seen });
+    new MutationObserver(() => {
+      const text = document.querySelector('h2')?.textContent;
+      if (text && seen.at(-1) !== text) seen.push(text);
+    }).observe(document, { childList: true, subtree: true, characterData: true });
+  });
+  await page.reload();
+  await expect(term(page)).toHaveText('visit');
+  await expect(page.getByText('6 sem decisão')).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __terms: string[] }).__terms)).toEqual(['visit']);
+});
+
 test('a triagem inteira pelo teclado, do fim do cadastro ao detalhe', async ({ page }) => {
   await login(page);
   const id = await newTextToTriage(page, 'Triagem pelo teclado');

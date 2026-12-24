@@ -36,7 +36,7 @@ vi.mock('@/shared/lib/use-lazy-module', async (original) => {
 });
 const { Route: VocabularyRoute } = await import('./textos.$textId.vocabulario');
 const { startWordDelivery } = await import('@/shared/words/word-delivery');
-const { getWordQueue, resetWordQueue } = await import('@/shared/words/word-queue');
+const { getWordQueue, resetWordQueue, WORD_QUEUE_KEY_PREFIX } = await import('@/shared/words/word-queue');
 
 const TEXT_ID = '019f0000-0000-7000-8000-00000000aaaa';
 const ME = '019f0000-0000-7000-8000-00000000cccc';
@@ -250,6 +250,23 @@ describe('a palavra exibida não muda sozinha', () => {
     await open();
     expect(listed()).toEqual(['besem decisão']);
     expect(screen.queryByText(/já no seu dicionário/)).toBeNull();
+  });
+});
+
+describe('entrar com escolha ainda não entregue (recarregar)', () => {
+  // Como depois de recarregar: a escolha está guardada no aparelho e a fila ainda não foi aberta.
+  const stored = (op: Record<string, unknown>) => {
+    const id = newId();
+    const full = { id, at: new Date().toISOString(), source: 'triage', language: 'en', ...op };
+    localStorage.setItem(`${WORD_QUEUE_KEY_PREFIX}${ME}`, JSON.stringify([{ id, textId: null, op: full }]));
+  };
+
+  it('abre na próxima sem decisão, sem a palavra já decidida na lista', async () => {
+    simple();
+    stored({ kind: 'status', terms: ['wales'], status: 'known' });
+    await open();
+    expect(term()).toBe('nurse');
+    expect(listed()).toEqual(['nursesem decisão', 'thinsem decisão']);
   });
 });
 
