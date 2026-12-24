@@ -10,6 +10,34 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 - **Aconteceu:** <fato, sem culpa>
 - **Mudar:** <o que fazer diferente; se repetir, regra ou script>
 
+### 2026-12-24 · 2.2 · Medida boa com texto pequeno escondeu a lentidão
+
+- **Aconteceu:** o e2e de cores usava frases curtas. Com 500 frases de 12 palavras, o pulo de frase ficou quase três vezes mais
+  lento que na `main`, e só o verificador viu.
+- **Mudar:** medir com o tamanho máximo previsto e frases de tamanho real, contra a `main`, já no lote que cria a peça.
+
+### 2026-12-24 · 2.2 · Frentes em paralelo só se provam juntas
+
+- **Aconteceu:** cada pasta media o próprio pacote e testava a própria tela. Juntas, os tamanhos mudaram, um import sumiu num
+  merge sem conflito e um teste do quadro da palavra caiu por causa de um link criado na outra frente.
+- **Mudar:** juntar as frentes cedo e rodar `gate:all`, tamanho e e2e na junção, não só em cada pasta.
+
+### 2026-12-24 · 2.2 · Duas rodadas de e2e ao mesmo tempo derrubam uma à outra
+
+- **Aconteceu:** `e2e:lanes` usa bancos e portas fixos. Duas pastas rodando juntas deram 10 e 14 falhas falsas, e a repetição
+  custou mais que a espera.
+- **Mudar:** um Playwright por vez na máquina, conferido com `pgrep -af playwright` antes de começar.
+
+### 2026-12-24 · 2.2 · Envio pendurado escondia a releitura
+
+- **Aconteceu:** no teste, a gravação nunca respondia, então a releitura que vem depois dela não rodava e o defeito não aparecia.
+- **Mudar:** em fila otimista, testar também o envio que termina, com a releitura chegando depois.
+
+### 2026-12-24 · 2.2 · Conformidade comparou com a seção errada do protótipo
+
+- **Aconteceu:** o arquivo do protótipo tem seções de entregas antigas, e dois achados "altos" eram falsos.
+- **Mudar:** o despacho diz o `id` da seção da entrega.
+
 ### 2026-12-16 · 1.10 · Componente do Base UI com `style` inline quebrou no SSR e só o e2e viu
 
 - **Aconteceu:** o `Checkbox` do Base UI escreve `style` inline no HTML do servidor e a CSP (`style-src 'self'`) o bloqueia. O

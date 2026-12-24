@@ -95,3 +95,10 @@ Aceitos pelo orquestrador em 24/12/2026.
   perde.
 - **Relógio do aparelho adiantado.** Com mais de 5 min à frente, o servidor recusa a escolha; a fila a guarda e tenta de
   novo até o horário dela passar.
+- **Texto enorme com as cores ligadas** (C-11). Com 500 frases e 6.000 palavras num parágrafo só, pular de frase leva cerca de
+  120 ms (46 sem as cores na versão anterior) e abrir, cerca de 1,1 s (0,3). O pulo é o recálculo do esmaecimento das frases lidas;
+  a abertura, o layout de um elemento por palavra. Sem as cores nada muda. Alternativas (esmaecer pela CSS Custom Highlight API ou
+  tirar o esmaecimento) ficam para quando um texto real incomodar.
+- **Escolha ainda no aparelho e o bloco do Detalhe.** Ela só entra na conta quando o arquivo do bloco chega. Se zerar as novas, o
+  atalho some e o que está abaixo sobe uma vez.
+- **Karaokê com cores em frase de várias linhas.** O contorno da frase atual sai por linha, não em volta do bloco.
