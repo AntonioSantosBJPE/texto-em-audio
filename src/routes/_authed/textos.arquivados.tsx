@@ -13,5 +13,5 @@ export const Route = createFileRoute('/_authed/textos/arquivados')({
 
 function ArchivedError() {
   const router = useRouter();
-  return <ArchivedListError onRetry={() => void router.invalidate()} />;
+  return <ArchivedListError onRetry={() => router.invalidate()} />;
 }

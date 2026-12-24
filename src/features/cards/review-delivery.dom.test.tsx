@@ -4,6 +4,8 @@ import { NEW_CARD_STATE } from '@/domain/review-schedule';
 import { newId } from '@/shared/lib/id';
 import { FREE_REVIEW_QUEUE_KEY_PREFIX, getFreeReviewQueue } from '@/shared/review/free-review-queue';
 import { getReviewQueue, REVIEW_QUEUE_KEY_PREFIX, useReviewQueueState } from '@/shared/review/review-queue';
+import { getWordQueue, WORD_QUEUE_KEY_PREFIX } from '@/shared/words/word-queue';
+import { applyWordOp } from '@/shared/words/words.server';
 import { recordFreeReview, recordReview } from './cards.server';
 import { startReviewDelivery } from './review-delivery';
 
@@ -11,6 +13,8 @@ vi.mock('./cards.server', () => ({
   recordReview: vi.fn(async () => ({ status: 'recorded' })),
   recordFreeReview: vi.fn(async () => ({ status: 'recorded' })),
 }));
+
+vi.mock('@/shared/words/words.server', () => ({ applyWordOp: vi.fn(async () => ({ status: 'applied' })) }));
 
 const NOW = '2026-12-23T12:00:00.000Z';
 
@@ -77,5 +81,26 @@ describe('2.1b C-05: o envio das respostas carregado depois', () => {
     stop();
     expect(recordFreeReview).toHaveBeenLastCalledWith({ data: { ...item, userId: me } });
     expect(window.localStorage.getItem(`${FREE_REVIEW_QUEUE_KEY_PREFIX}${me}`)).toBe('[]');
+  });
+
+  it('2.2: a escolha de palavra presa no aparelho sai sem abrir a Triagem nem as Palavras', async () => {
+    const me = newId();
+    const op = {
+      id: newId(),
+      at: NOW,
+      source: 'reading',
+      language: 'en',
+      kind: 'status',
+      terms: ['dog'],
+      status: 'known',
+    };
+    window.localStorage.setItem(`${WORD_QUEUE_KEY_PREFIX}${me}`, JSON.stringify([{ id: op.id, textId: null, op }]));
+
+    const stop = startReviewDelivery(me);
+    await getWordQueue()?.flush();
+    stop();
+
+    expect(applyWordOp).toHaveBeenCalledExactlyOnceWith({ data: { ...op, userId: me } });
+    expect(window.localStorage.getItem(`${WORD_QUEUE_KEY_PREFIX}${me}`)).toBe('[]');
   });
 });

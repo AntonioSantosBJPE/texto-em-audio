@@ -377,6 +377,10 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .saved{display:flex;align-items:center;gap:6px;font:500 12px var(--font-code);color:var(--phase-dominar)}
 .saved svg.i{width:14px;height:14px}
 .saved[hidden]{display:none}
+/* Só o texto e só no claro: a cor da fase dá 4,3:1; misturada com a tinta, 4,9:1. */
+.saved span{color:color-mix(in oklab,var(--phase-dominar) 90%,var(--foreground))}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .saved span{color:var(--phase-dominar)}}
+:root[data-theme="dark"] .saved span{color:var(--phase-dominar)}
 .savefail{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:500 13px var(--font-ui);color:var(--destructive)}
 .aj .savefail{justify-content:space-between;border:1px solid color-mix(in oklab,var(--destructive) 40%,var(--border));border-radius:var(--radius);padding:8px 8px 8px 14px;background:var(--card)}
 .stepper-n button:disabled{color:var(--muted-foreground);opacity:.45;cursor:not-allowed}
@@ -593,7 +597,7 @@ button.sel{color:var(--foreground);cursor:pointer}
     <a class="on" title="Ajustes"><svg class="i"><use href="#i-sliders"/></svg><span class="lbl">Ajustes</span></a>
   </nav>
   <div class="dmain">
-    <div class="ph"><div><h1>Ajustes</h1></div><span class="saved" role="status" hidden><svg class="i"><use href="#i-check"/></svg>Alterações salvas</span></div>
+    <div class="ph"><div><h1>Ajustes</h1></div><span class="saved" role="status" hidden><svg class="i"><use href="#i-check"/></svg><span>Alterações salvas</span></span></div>
     <div class="aj aj-open">
       <div class="card aj-sec">
         <h2>Estudo</h2>
@@ -620,7 +624,7 @@ button.sel{color:var(--foreground);cursor:pointer}
   <div class="ds phone">
     <div class="sbar"><span>9:41</span><span>●●●</span></div>
     <div class="scroll m-aj">
-      <div class="mh"><h1>Ajustes</h1><span class="saved" role="status" hidden><svg class="i"><use href="#i-check"/></svg>Salvo</span></div>
+      <div class="mh"><h1>Ajustes</h1><span class="saved" role="status" hidden><svg class="i"><use href="#i-check"/></svg><span>Salvo</span></span></div>
       <div class="aj aj-open">
         <div class="card aj-sec">
           <h2>Estudo</h2>
@@ -651,8 +655,8 @@ button.sel{color:var(--foreground);cursor:pointer}
 <div class="group-t" id="ajustes-estados" style="margin-top:26px">Ajustes · estados</div>
 <div class="stage">
   <div class="shot"><span class="cap">Salvo · some em 3 s</span><div class="ds" style="width:360px;padding:18px;display:grid;gap:16px;background:var(--background);border-radius:14px">
-    <div class="row between"><b style="font:600 13px var(--font-ui)">Desktop</b><span class="saved"><svg class="i"><use href="#i-check"/></svg>Alterações salvas</span></div>
-    <div class="row between"><b style="font:600 13px var(--font-ui)">Celular</b><span class="saved"><svg class="i"><use href="#i-check"/></svg>Salvo</span></div>
+    <div class="row between"><b style="font:600 13px var(--font-ui)">Desktop</b><span class="saved"><svg class="i"><use href="#i-check"/></svg><span>Alterações salvas</span></span></div>
+    <div class="row between"><b style="font:600 13px var(--font-ui)">Celular</b><span class="saved"><svg class="i"><use href="#i-check"/></svg><span>Salvo</span></span></div>
   </div></div>
   <div class="shot"><span class="cap">Falhou · no topo da lista, fica até salvar</span><div class="ds" style="width:360px;padding:18px;background:var(--background);border-radius:14px">
     <div class="aj"><div class="savefail" role="alert">Não foi possível salvar<button class="btn btn-outline btn-sm">Tentar de novo</button></div>
@@ -727,7 +731,7 @@ button.sel{color:var(--foreground);cursor:pointer}
   <div class="ds phone">
     <div class="sbar"><span>9:41</span><span>●●●</span></div>
     <div class="scroll m-aj">
-      <div class="mh"><h1>Ajustes</h1><span class="saved" role="status" hidden><svg class="i"><use href="#i-check"/></svg>Salvo</span></div>
+      <div class="mh"><h1>Ajustes</h1><span class="saved" role="status" hidden><svg class="i"><use href="#i-check"/></svg><span>Salvo</span></span></div>
       <div class="aj aj-open"><div class="card aj-sec">
         <h2>Estudo</h2>
         <div class="aj-row"><div class="l"><b>Meta diária</b></div><span class="stepper-n" data-static><button aria-label="Menos"><svg class="i"><use href="#i-minus"/></svg></button><b>20 min</b><button aria-label="Mais"><svg class="i"><use href="#i-plus"/></svg></button></span></div>
@@ -791,7 +795,7 @@ button.sel{color:var(--foreground);cursor:pointer}
   <div class="ds phone">
     <div class="sbar"><span>9:41</span><span>●●●</span></div>
     <div class="scroll m-aj">
-      <div class="mh"><h1>Ajustes</h1><span class="saved" role="status" hidden><svg class="i"><use href="#i-check"/></svg>Salvo</span></div>
+      <div class="mh"><h1>Ajustes</h1><span class="saved" role="status" hidden><svg class="i"><use href="#i-check"/></svg><span>Salvo</span></span></div>
       <div class="aj aj-open"><div class="card aj-sec">
         <h2>Estudo</h2>
         <div class="aj-row"><div class="l"><b>Meta diária</b></div><span class="stepper-n" data-static><button aria-label="Menos"><svg class="i"><use href="#i-minus"/></svg></button><b>20 min</b><button aria-label="Mais"><svg class="i"><use href="#i-plus"/></svg></button></span></div>

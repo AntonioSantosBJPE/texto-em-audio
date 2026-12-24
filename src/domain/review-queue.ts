@@ -162,9 +162,19 @@ export function buildReviewQueue<T extends QueueCandidate>(
   };
 }
 
-// A barra "hoje" dos próximos 7 dias: todo card agendado que vence até o fim do dia, sem o limite (D15).
-export function scheduledToday(candidates: readonly QueueCandidate[], window: DayWindow): number {
-  return candidates.filter((card) => card.reps > 0 && isEligible(card, window)).length;
+// A barra "hoje" dos próximos 7 dias: o agendado que vence até o fim do dia, um por frase como na fila (D3), sem o
+// limite (D20).
+export function scheduledToday(
+  candidates: readonly QueueCandidate[],
+  reviews: readonly ReviewFact[],
+  window: DayWindow,
+): number {
+  const today = reviews.filter((fact) => within(fact.reviewedAt, window));
+  const eligible = oneKindPerSentence(
+    candidates.filter((card) => isEligible(card, window)),
+    today,
+  );
+  return eligible.filter((card) => card.reps > 0).length;
 }
 
 function count<T extends { reps: number }>(cards: T[]): ReviewQueue<T> {

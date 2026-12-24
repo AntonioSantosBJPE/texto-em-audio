@@ -34,7 +34,7 @@ export function TodayPage() {
         {formatTodayHeading(data.nowIso, data.timezone)}
       </p>
       <h1 className="t-page mt-1 mb-4 desk:mb-[18px]">Hoje</h1>
-      {isRefetchError && <StaleNotice retrying={isFetching} onRetry={() => void refetch()} />}
+      {isRefetchError && <StaleNotice retrying={isFetching} onRetry={() => refetch()} />}
       <GoalCard minutes={data.minutes} goalMinutes={data.goalMinutes} />
       {data.hasTexts ? (
         // Celular: destaque, outros e revisão em fila. Computador: Continuar e Revisar à esquerda, Outros à direita.
