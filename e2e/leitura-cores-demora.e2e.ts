@@ -24,7 +24,8 @@ test.afterEach(async () => {
   await resetSettings();
 });
 
-// Onde está cada trecho na tela, com ou sem as cores (que trocam os elementos, não o desenho); e o topo dos botões de passo.
+// Onde está cada trecho na tela, com ou sem as cores (que trocam os elementos, não o desenho); e o topo do botão de passo (Desvendar)
+// ou de tocar (Praticar).
 const places = (page: Page, parts: string[]) =>
   page.evaluate((wanted) => {
     const found = wanted.map((part) => {
@@ -41,7 +42,8 @@ const places = (page: Page, parts: string[]) =>
       return [part, null, null];
     });
     const next = [...document.querySelectorAll('button')].find((button) => button.textContent?.includes('Próxima'));
-    return next === undefined ? found : [...found, ['Próxima', 0, Math.round(next.getBoundingClientRect().y)]];
+    const control = next ?? document.querySelector('[data-play]');
+    return control === null ? found : [...found, ['controle', 0, Math.round(control.getBoundingClientRect().y)]];
   }, parts);
 
 async function makeStudyText(page: Page) {
@@ -93,14 +95,26 @@ for (const { name, url, parts } of SCREENS) {
       await page.setViewportSize({ width, height });
       const release = await lockWords();
       try {
-        // Com o texto vindo do servidor, o que o navegador ainda pede são as palavras.
-        await page.route('**/_serverFn/**', (route) => route.abort());
+        // Com o texto vindo do servidor, a leitura que o navegador ainda faz é a das palavras (GET). Só ela cai: o pedido do
+        // áudio (POST) derrubado junto traria o aviso dele, acima do texto e em outro momento. E só cai depois da medida: a
+        // falha é imediata, e sem segurar o pedido o "antes" já podia ser o "depois".
+        let fail = () => {};
+        const held = new Promise<void>((resolve) => {
+          fail = resolve;
+        });
+        await page.route('**/_serverFn/**', async (route) => {
+          if (route.request().method() !== 'GET') return route.continue();
+          await held;
+          await route.abort();
+        });
         await page.goto(url(id));
         await page.evaluate(() => document.fonts.ready);
+        const notice = page.getByRole('alert').filter({ hasText: 'cores das palavras' });
+        await expect(page.locator('[data-play], [data-listen]').first()).toBeEnabled();
+        await expect(notice).toHaveCount(0);
         const before = await places(page, [...parts]);
-        await expect(page.getByRole('alert').filter({ hasText: 'cores das palavras' })).toBeVisible({
-          timeout: 15_000,
-        });
+        fail();
+        await expect(notice).toBeVisible();
         expect(await places(page, [...parts]), `${width} px`).toEqual(before);
       } finally {
         await page.unroute('**/_serverFn/**');
