@@ -14,6 +14,7 @@ import { FocusFrame } from '@/shared/components/focus/focus-frame';
 import { PlayFailure } from '@/shared/components/play-failure';
 import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { useStableCallback } from '@/shared/lib/use-stable-callback';
+import { cn } from '@/shared/lib/utils';
 import { getListenQueue } from '@/shared/listen/listen';
 import { useListenCount } from '@/shared/listen/use-listen-queue';
 import { WordNotices } from '@/shared/words/word-notices';
@@ -125,14 +126,14 @@ function Session({
         language={text.language}
         variantLabel={variant.label}
         count={count}
-        action={reading.ready ? <WordColorsToggle on={colorsOn} onChange={setColorsOn} /> : undefined}
+        action={
+          reading.failed ? undefined : (
+            <WordColorsToggle on={colorsOn} onChange={setColorsOn} pending={!reading.ready} />
+          )
+        }
       />
       <QueueNotice textId={text.id} />
       <PartialNotice sentences={sentences} textId={text.id} variante={variante} />
-      <ReadingWordsFailure
-        reading={reading}
-        className="mx-5 mt-2.5 mb-0 desk:mx-auto desk:w-[calc(100%-48px)] desk:max-w-[62ch]"
-      />
       {reading.pick === null && <WordNotices />}
       {(practice.failed || practice.missing) && (
         <PlayFailure
@@ -148,8 +149,10 @@ function Session({
         loopIndex={practice.loopIndex}
         onPick={pick}
         scroller={scroller}
+        // O desenho das frases com cores vale desde a abertura (sem marcas até as palavras chegarem, ou se falharem): trocar o
+        // desenho depois faria o texto quebrar em outros lugares.
         colors={
-          colored
+          colorsOn
             ? {
                 tokens: reading.tokens,
                 words: reading.byTerm,
@@ -159,7 +162,17 @@ function Session({
               }
             : undefined
         }
-        legend={colored ? <WordLegend count={reading.count} className={CARD} /> : undefined}
+        // Guardada desde a abertura: a coluna dela não pode surgir com as cores e empurrar o texto.
+        legend={
+          colorsOn ? (
+            <WordLegend count={reading.count} className={cn(CARD, !reading.ready && 'invisible')} />
+          ) : undefined
+        }
+      />
+      {/* Depois do texto: a falha chega com a tela já lida, e acima dele o empurraria. */}
+      <ReadingWordsFailure
+        reading={reading}
+        className="mx-5 mt-0 mb-2.5 desk:mx-auto desk:w-[calc(100%-48px)] desk:max-w-[62ch]"
       />
       {colored && <ReadingWordPanel reading={reading} listenBlocked={listenBlocked} onListen={pick} />}
       <Dock

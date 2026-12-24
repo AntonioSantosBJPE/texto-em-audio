@@ -5,13 +5,16 @@ import { animationsSettled, axeViolations } from './support/axe';
 import { resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
 import { audioState, expectReady, playBtn, practiceUrl, sentenceBtn } from './support/practice';
-import { checkAxeAndScroll, makeText, patchSentences, uploadAudio } from './support/study';
+import { checkAxeAndScroll, patchSentences, uploadAudio } from './support/study';
 import { createText } from './support/texts';
 import { TRACK_SOUND, unravelUrl } from './support/unravel';
 
 const FRASES = 500;
 // 500 frases de 16 ms cobrindo os primeiros 8 s do áudio de exemplo (8,3 s).
 const TIMINGS: [number, number][] = Array.from({ length: FRASES }, (_, index) => [index * 16, index * 16 + 16]);
+// Frases do tamanho das de um texto real: 12 palavras cada, 6.000 no parágrafo.
+const PALAVRAS = 12;
+const LONGO = Array.from({ length: FRASES }, (_, index) => `I am to be at it so we do go on up ${index + 1}.`);
 const BODY =
   'I am Oliver Grant. I am a man and I am 31 years old. I am British. I am from Wales, so I am Welsh. I am a nurse.';
 
@@ -209,11 +212,30 @@ async function measure(page: Page) {
   };
 }
 
+// Salvar 6.000 palavras passa dos prazos padrão do `createText`.
+async function makeLongText(page: Page, title: string) {
+  await page.goto('/textos/novo');
+  await page.getByRole('textbox', { name: 'Título' }).fill(title);
+  await page.getByRole('textbox', { name: 'Texto completo' }).fill(LONGO.join(' '));
+  await page.getByRole('button', { name: 'Dividir em frases' }).click();
+  await page.getByRole('button', { name: 'Salvar' }).click({ timeout: 60_000 });
+  await expect(page).toHaveURL(/\/editar$/, { timeout: 90_000 });
+  await expect(page.getByRole('status')).toHaveText('Salvo', { timeout: 90_000 });
+  const id = /textos\/([0-9a-f-]{36})/.exec(page.url())?.[1] ?? '';
+  await uploadAudio(page, id);
+  await patchSentences(
+    title,
+    0,
+    TIMINGS.map((timing) => ({ timing, translation: 'Tradução.' })),
+  );
+  return id;
+}
+
 test('C-11: com 500 frases, o karaokê com cores não engasga e as palavras não se redesenham', async ({ page }) => {
   test.setTimeout(240_000);
   await page.addInitScript(TRACK_SOUND);
   await login(page);
-  const { id } = await makeText(page, 'Quinhentas frases', { sentences: FRASES, audio: true, timings: TIMINGS });
+  const id = await makeLongText(page, 'Quinhentas frases');
 
   const results: Record<string, Awaited<ReturnType<typeof measure>>> = {};
   for (const colors of ['off', 'on'] as const) {
@@ -221,18 +243,20 @@ test('C-11: com 500 frases, o karaokê com cores não engasga e as palavras não
     await page.context().addCookies([{ name: 'word-colors', value: colors, url: new URL(page.url()).origin }]);
     await page.goto(practiceUrl(id));
     await expectReady(page);
-    await expect(page.locator('[data-word]')).toHaveCount(colors === 'on' ? FRASES : 0);
+    await expect(page.locator('[data-word]')).toHaveCount(colors === 'on' ? FRASES * PALAVRAS : 0);
     // Marca os nós das palavras: os mesmos têm de estar lá depois de o karaokê passar por elas.
     await page.evaluate(() => {
       for (const node of document.querySelectorAll('[data-word]')) (node as HTMLElement).dataset.mesmo = '';
     });
     results[colors] = await measure(page);
-    await expect(page.locator('[data-word][data-mesmo]')).toHaveCount(colors === 'on' ? FRASES : 0);
+    await expect(page.locator('[data-word][data-mesmo]')).toHaveCount(colors === 'on' ? FRASES * PALAVRAS : 0);
   }
   test.info().annotations.push({ type: '500 frases', description: JSON.stringify(results) });
   // A fila verde não mostra a saída: a medida vai junto das capturas, quando pedidas.
   const dir = process.env.CAPTURAS;
   if (dir !== undefined) writeFileSync(`${dir}/medida-500-frases.json`, JSON.stringify(results));
-  expect(results.on?.p95Ms, 'p95 do pulo com cores').toBeLessThan(200);
-  expect(results.on?.maiorTarefaMs, 'maior tarefa longa com cores').toBeLessThan(250);
+  // Folga para a máquina do CI: na local, com cores, a mediana fica perto de 90 ms, o p95 de 160 e a maior tarefa de 90.
+  expect(results.on?.medianaMs, 'mediana do pulo com cores').toBeLessThan(220);
+  expect(results.on?.p95Ms, 'p95 do pulo com cores').toBeLessThan(350);
+  expect(results.on?.maiorTarefaMs, 'maior tarefa longa com cores').toBeLessThan(300);
 });

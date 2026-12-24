@@ -21,9 +21,18 @@ export function useWordColors(): [boolean, (on: boolean) => void] {
 const LABEL = 'Cores das palavras';
 
 // No computador, interruptor com o nome; no celular, um botão de ícone.
-export function WordColorsToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+// `pending`: as palavras ainda não chegaram; o controle guarda o lugar, para nada se mover quando chegarem.
+export function WordColorsToggle({
+  on,
+  onChange,
+  pending = false,
+}: {
+  on: boolean;
+  onChange: (on: boolean) => void;
+  pending?: boolean;
+}) {
   return (
-    <>
+    <span className={cn('contents', pending && 'invisible')}>
       <span className="flex items-center gap-2.5 text-[13px] font-semibold whitespace-nowrap max-desk:hidden">
         <Switch checked={on} onCheckedChange={onChange} aria-label={LABEL} />
         <span aria-hidden>{LABEL}</span>
@@ -39,7 +48,7 @@ export function WordColorsToggle({ on, onChange }: { on: boolean; onChange: (on:
       >
         <Palette aria-hidden />
       </Button>
-    </>
+    </span>
   );
 }
 

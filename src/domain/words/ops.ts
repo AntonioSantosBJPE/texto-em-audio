@@ -1,5 +1,5 @@
 import type { Language } from '../settings';
-import type { VocabularyEntry, WordStatus } from './count';
+import type { WordStatus } from './count';
 
 export const MEANING_MAX = 200;
 export const NOTE_MAX = 2000;
@@ -84,11 +84,4 @@ export function applyWordOps<T extends Word>(words: readonly T[], ops: readonly 
   const byTerm = new Map(words.map((word) => [word.term, word]));
   for (const op of ops) apply(byTerm, op);
   return [...byTerm.values()];
-}
-
-// As palavras do texto como `countVocabulary` as quer: o grupo é a base, e a base que não está no texto não conta por si.
-export function vocabularyOf(words: readonly (Word & { inText: boolean })[]): VocabularyEntry[] {
-  return words
-    .filter((word) => word.inText)
-    .map((word) => ({ group: word.baseTerm ?? word.term, status: word.status }));
 }

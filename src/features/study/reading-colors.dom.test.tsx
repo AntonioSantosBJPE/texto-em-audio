@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { StudySentence } from '@/domain/study';
 import type { Word } from '@/domain/words/ops';
 import { readWordColorsCookie, WORD_MARK } from '@/shared/lib/word-colors';
-import { Reading, type ReadingColors } from './practice-parts';
+import { Reading, type ReadingColors, SentenceTrack } from './practice-parts';
 import { tokensOf, wordsByTerm } from './reading-words';
 import { useWordColors, WordColorsToggle } from './word-colors-controls';
 import { WordPanel, type WordPanelProps } from './word-panel';
@@ -199,6 +199,43 @@ describe('quadro da palavra', () => {
     return { ...view, anchor, onClose, given };
   }
 
+  // A ponta é o último focável que houver: o link do dicionário quando o quadro o tem, o último botão quando não.
+  it.each([
+    ['com o link do dicionário', true],
+    ['sem o link', false],
+  ])('popover %s: o Tab só fecha nas pontas, nas duas direções', async (_name, linked) => {
+    const overrides = {
+      onGroup: vi.fn(),
+      dictionary: linked ? <a href="#dicionario">Ver no dicionário</a> : undefined,
+    };
+    const name = linked ? 'Ver no dicionário' : /Agrupar com/;
+    const role = linked ? 'link' : 'button';
+
+    const forward = await open(false, overrides);
+    const last = screen.getByRole(role, { name });
+    if (linked) {
+      screen.getByRole('button', { name: /Agrupar com/ }).focus();
+      await userEvent.tab();
+      expect(document.activeElement).toBe(last);
+      expect(forward.onClose).not.toHaveBeenCalled();
+    }
+    last.focus();
+    await userEvent.tab();
+    expect(forward.onClose).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(forward.anchor);
+    forward.unmount();
+    forward.anchor.remove();
+
+    const back = await open(false, overrides);
+    screen.getByRole(role, { name }).focus();
+    await userEvent.tab({ shift: true });
+    expect(back.onClose).not.toHaveBeenCalled();
+    screen.getByRole('dialog').focus();
+    await userEvent.tab({ shift: true });
+    expect(back.onClose).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(back.anchor);
+  });
+
   it.each([
     ['popover', false],
     ['gaveta', true],
@@ -230,5 +267,60 @@ describe('quadro da palavra', () => {
     expect(screen.getByRole('dialog').textContent).toContain('Esta frase ainda não tem tempo.');
     first.anchor.remove();
     second.anchor.remove();
+  });
+});
+
+describe('troca de frase num texto longo', () => {
+  // Cada frase lida diz que a sua linha (ou o seu segmento) foi redesenhada.
+  function watched(count: number) {
+    const drawn = new Set<number>();
+    const sentences = Array.from({ length: count }, (_, index) => {
+      const value = sentence(index + 1, `The cat ran ${index}.`);
+      return Object.defineProperty(value, 'original', {
+        get() {
+          drawn.add(index);
+          return `The cat ran ${index}.`;
+        },
+      });
+    });
+    return { drawn, sentences };
+  }
+
+  it.each([
+    ['com cores', true],
+    ['sem cores', false],
+  ])('só redesenha a frase que sai e a que entra, %s', (_, colored) => {
+    const { drawn, sentences } = watched(6);
+    const tokens = tokensOf(sentences, 'en');
+    const words = wordsByTerm(WORDS);
+    const onPick = vi.fn();
+    const node = (lit: number) => (
+      <Reading
+        sentences={sentences}
+        language="en"
+        litIndex={lit}
+        loopIndex={null}
+        onPick={onPick}
+        scroller={{ current: null }}
+        // Objeto novo a cada desenho, como na tela.
+        colors={colored ? { tokens, words, shownIndex: lit, open: null, onWord: vi.fn() } : undefined}
+      />
+    );
+    const view = render(node(1));
+    drawn.clear();
+    view.rerender(node(2));
+    expect([...drawn].sort()).toEqual([1, 2]);
+  });
+
+  it('a barra de baixo também', () => {
+    const { drawn, sentences } = watched(6);
+    const onPick = vi.fn();
+    const node = (lit: number) => (
+      <SentenceTrack sentences={sentences} litIndex={lit} loopIndex={null} onPick={onPick} />
+    );
+    const view = render(node(1));
+    drawn.clear();
+    view.rerender(node(2));
+    expect([...drawn].sort()).toEqual([1, 2]);
   });
 });

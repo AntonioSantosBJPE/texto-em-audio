@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { Pause, Play, Repeat, SkipBack, SkipForward } from 'lucide-react';
-import { type ReactNode, type RefObject, useEffect, useRef } from 'react';
+import { memo, type ReactNode, type RefObject, useEffect, useRef } from 'react';
 import { isTimed, type PlaybackRate, paragraphsOf, untimedCount } from '@/domain/practice';
 import type { StudySentence } from '@/domain/study';
 import type { ExtractedWord } from '@/domain/words/extract';
@@ -14,7 +14,7 @@ import { Button } from '@/shared/ui/button';
 import { Kbd } from '@/shared/ui/kbd';
 import { SpeedMenu } from './listen-parts';
 import { marksOf } from './reading-words';
-import { pickedWord, type WordPick, WordText } from './word-text';
+import { pickedWord, type WordPick, WordText, type WordTextProps } from './word-text';
 
 // A frase que toca vai enchendo, pelo CSSOM e nunca por `style=` (a CSP barra o atributo vindo do HTML do servidor).
 function KaraokeFill({
@@ -83,6 +83,95 @@ const COLORED_SENTENCE =
 const PLAY_SENTENCE =
   'sr-only focus-visible:not-sr-only focus-visible:mr-1 focus-visible:inline-flex focus-visible:size-6 focus-visible:items-center focus-visible:justify-center focus-visible:rounded-full focus-visible:bg-foreground focus-visible:text-background focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring';
 
+type LineProps = {
+  sentence: StudySentence;
+  index: number;
+  lit: boolean;
+  past: boolean;
+  loop: boolean;
+};
+
+// Uma frase por componente memoizado, só com props que mudam com ela: na troca de frase só a que sai e a que entra
+// redesenham (e, num pulo, as que passam a ser lidas ou deixam de ser).
+const PlainLine = memo(function PlainLine({
+  sentence,
+  index,
+  lit,
+  past,
+  loop,
+  onPick,
+}: LineProps & { onPick: (index: number) => void }) {
+  if (!isTimed(sentence)) {
+    return <span className="text-muted-foreground [overflow-wrap:anywhere]">{sentence.original} </span>;
+  }
+  return (
+    <span>
+      <button
+        type="button"
+        data-sentence={index}
+        data-loop={loop ? '' : undefined}
+        aria-current={lit ? 'true' : undefined}
+        onClick={() => onPick(index)}
+        className={cn(
+          SENTENCE,
+          past && PAST,
+          lit && 'bg-highlight-soft bg-[length:calc(var(--p,0)*100%)_100%]',
+          loop && LOOP,
+        )}
+      >
+        {sentence.original}
+      </button>{' '}
+    </span>
+  );
+});
+
+const ColoredLine = memo(function ColoredLine({
+  sentence,
+  index,
+  lit,
+  past,
+  loop,
+  tokens,
+  marks,
+  tabbable,
+  openAt,
+}: LineProps & Omit<WordTextProps, 'text'>) {
+  const words = <WordText text={sentence.original} tokens={tokens} marks={marks} tabbable={tabbable} openAt={openAt} />;
+  if (!isTimed(sentence)) {
+    return (
+      <span data-line={index} className="text-muted-foreground [overflow-wrap:anywhere]">
+        {words}{' '}
+      </span>
+    );
+  }
+  return (
+    <span data-line={index}>
+      <span
+        data-sentence={index}
+        data-loop={loop ? '' : undefined}
+        className={cn(
+          COLORED_SENTENCE,
+          past && PAST,
+          lit && 'bg-[length:calc(var(--p,0)*100%)_100%] outline-2 outline-offset-1 outline-foreground outline-solid',
+          loop && LOOP,
+        )}
+      >
+        <button
+          type="button"
+          aria-label={sentence.original}
+          aria-current={lit ? 'true' : undefined}
+          className={PLAY_SENTENCE}
+        >
+          <Play aria-hidden className="size-3 fill-current" />
+        </button>
+        {words}
+      </span>{' '}
+    </span>
+  );
+});
+
+const NO_TOKENS: readonly ExtractedWord[] = [];
+
 // O texto inteiro em parágrafos. Frase com tempo é botão; sem tempo, texto comum e apagado (D11).
 export function Reading({ sentences, language, litIndex, loopIndex, onPick, scroller, colors, legend }: ReadingProps) {
   const paragraphs = paragraphsOf(sentences);
@@ -115,76 +204,24 @@ export function Reading({ sentences, language, litIndex, loopIndex, onPick, scro
         <p key={indexes[0]} className="mb-[0.75em]">
           {indexes.map((index) => {
             const sentence = sentences[index] as StudySentence;
-            const lit = litIndex === index;
-            if (colors !== undefined) {
-              const tokens = colors.tokens[index] ?? [];
-              const words = (
-                <WordText
-                  text={sentence.original}
-                  tokens={tokens}
-                  marks={marksOf(tokens, colors.words)}
-                  tabbable={colors.shownIndex === index}
-                  openAt={colors.open?.sentence === index ? colors.open.at : null}
-                />
-              );
-              if (!isTimed(sentence)) {
-                return (
-                  <span key={sentence.id} data-line={index} className="text-muted-foreground [overflow-wrap:anywhere]">
-                    {words}{' '}
-                  </span>
-                );
-              }
-              return (
-                <span key={sentence.id} data-line={index}>
-                  <span
-                    data-sentence={index}
-                    data-loop={loopIndex === index ? '' : undefined}
-                    className={cn(
-                      COLORED_SENTENCE,
-                      litIndex !== null && index < litIndex && PAST,
-                      lit &&
-                        'bg-[length:calc(var(--p,0)*100%)_100%] outline-2 outline-offset-1 outline-foreground outline-solid',
-                      loopIndex === index && LOOP,
-                    )}
-                  >
-                    <button
-                      type="button"
-                      aria-label={sentence.original}
-                      aria-current={lit ? 'true' : undefined}
-                      className={PLAY_SENTENCE}
-                    >
-                      <Play aria-hidden className="size-3 fill-current" />
-                    </button>
-                    {words}
-                  </span>{' '}
-                </span>
-              );
-            }
-            if (!isTimed(sentence)) {
-              return (
-                <span key={sentence.id} className="text-muted-foreground [overflow-wrap:anywhere]">
-                  {sentence.original}{' '}
-                </span>
-              );
-            }
+            const line = {
+              sentence,
+              index,
+              lit: litIndex === index,
+              past: litIndex !== null && index < litIndex,
+              loop: loopIndex === index,
+            };
+            if (colors === undefined) return <PlainLine key={sentence.id} {...line} onPick={onPick} />;
+            const tokens = colors.tokens[index] ?? NO_TOKENS;
             return (
-              <span key={sentence.id}>
-                <button
-                  type="button"
-                  data-sentence={index}
-                  data-loop={loopIndex === index ? '' : undefined}
-                  aria-current={lit ? 'true' : undefined}
-                  onClick={() => onPick(index)}
-                  className={cn(
-                    SENTENCE,
-                    litIndex !== null && index < litIndex && PAST,
-                    lit && 'bg-highlight-soft bg-[length:calc(var(--p,0)*100%)_100%]',
-                    loopIndex === index && LOOP,
-                  )}
-                >
-                  {sentence.original}
-                </button>{' '}
-              </span>
+              <ColoredLine
+                key={sentence.id}
+                {...line}
+                tokens={tokens}
+                marks={marksOf(tokens, colors.words)}
+                tabbable={colors.shownIndex === index}
+                openAt={colors.open?.sentence === index ? colors.open.at : null}
+              />
             );
           })}
         </p>
@@ -213,7 +250,7 @@ export function Reading({ sentences, language, litIndex, loopIndex, onPick, scro
 
 const SEGMENT = 'flex h-11 min-w-0 shrink grow-[var(--d,1)] basis-0 items-center desk:h-[30px]';
 
-function Segment({
+const Segment = memo(function Segment({
   sentence,
   index,
   state,
@@ -262,7 +299,7 @@ function Segment({
       {bar}
     </button>
   );
-}
+});
 
 // A trilha do protótipo: um segmento por frase, largura pela duração, progresso na atual. Também pula.
 export function SentenceTrack({

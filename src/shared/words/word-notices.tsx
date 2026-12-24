@@ -2,20 +2,22 @@ import { useEffect, useRef } from 'react';
 import { useWordFailures } from './use-words';
 import { getWordQueue } from './word-queue';
 
+// Quantos avisos de recusa estão na tela: um pode dar lugar a outro (o do quadro ao da página) sem a pessoa ter saído.
+let onScreen = 0;
+
 // Escolha recusada de vez (D28): a tela já voltou ao que o servidor tem; aqui ela diz. O aviso sai na próxima escolha
 // ou quando a pessoa sai da tela que o mostrou.
 export function WordNotices() {
   const { failures } = useWordFailures();
   const shown = useRef(false);
   shown.current ||= failures.length > 0;
-  const mounted = useRef(false);
   useEffect(() => {
-    mounted.current = true;
+    onScreen += 1;
     return () => {
-      mounted.current = false;
+      onScreen -= 1;
       // Depois do passo atual: o StrictMode desmonta e monta de novo sem a pessoa ter saído.
       queueMicrotask(() => {
-        if (!mounted.current && shown.current) getWordQueue()?.dismissFailures();
+        if (onScreen === 0 && shown.current) getWordQueue()?.dismissFailures();
       });
     };
   }, []);

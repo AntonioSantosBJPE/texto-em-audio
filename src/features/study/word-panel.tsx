@@ -1,6 +1,6 @@
 import { Popover } from '@base-ui/react/popover';
 import { Merge, Volume2 } from 'lucide-react';
-import { type ReactNode, type RefObject, useId, useRef } from 'react';
+import { type KeyboardEvent, type ReactNode, type RefObject, useId, useRef } from 'react';
 import type { WordStatus } from '@/domain/words/count';
 import { MEANING_MAX, type Word } from '@/domain/words/ops';
 import { Button } from '@/shared/ui/button';
@@ -90,6 +90,22 @@ function Heading({ word }: { word: Word }) {
   );
 }
 
+const STOPS = 'input:not([disabled]), textarea:not([disabled]), button:not([disabled]), a[href]';
+
+// O popover não é modal: o Tab sairia dele para a página com ele aberto, e os atalhos ficariam mudos. Na ponta, ele
+// fecha e o foco volta à palavra.
+function leaveOnTab(event: KeyboardEvent<HTMLElement>, anchor: HTMLElement, onClose: () => void) {
+  if (event.key !== 'Tab') return;
+  const stops = [...event.currentTarget.querySelectorAll<HTMLElement>(STOPS)];
+  const out = event.shiftKey
+    ? event.target === stops[0] || event.target === event.currentTarget
+    : event.target === stops.at(-1);
+  if (!out) return;
+  event.preventDefault();
+  anchor.focus();
+  onClose();
+}
+
 // O quadro da palavra: popover ancorado nela no computador, gaveta no celular. Esc fecha e devolve o foco à palavra
 // (D22). Não é modal no computador: clicar fora fecha e o clique segue (tocar a frase, abrir outra palavra).
 export function WordPanel({
@@ -137,6 +153,7 @@ export function WordPanel({
             // Sem abrir o teclado nem roubar a primeira tecla: o foco fica no quadro, o Tab entra no significado.
             initialFocus={popup}
             finalFocus={last}
+            onKeyDown={(event) => leaveOnTab(event, anchor, onClose)}
             className="max-h-[var(--available-height)] w-[340px] overflow-y-auto rounded-2xl border border-border bg-card p-4 font-sans text-card-foreground shadow-card outline-none"
           >
             <Card

@@ -17,6 +17,7 @@ import { FocusFrame } from '@/shared/components/focus/focus-frame';
 import { PlayFailure } from '@/shared/components/play-failure';
 import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { useStableCallback } from '@/shared/lib/use-stable-callback';
+import { cn } from '@/shared/lib/utils';
 import { WordNotices } from '@/shared/words/word-notices';
 import { DetailNotFound } from './detail-states';
 import { studyTextQueryOptions } from './queries';
@@ -166,7 +167,11 @@ function Session({
         language={text.language}
         variantLabel={variant.label}
         counter={ended ? null : { current: position, total, onOpen: () => setSheetOpen(true) }}
-        action={reading.ready ? <WordColorsToggle on={colorsOn} onChange={setColorsOn} /> : undefined}
+        action={
+          reading.failed ? undefined : (
+            <WordColorsToggle on={colorsOn} onChange={setColorsOn} pending={!reading.ready} />
+          )
+        }
       />
       <ThinProgress percent={(position / total) * 100} className="mx-4 mt-0.5 desk:hidden" />
       <div className="grid flex-1 desk:grid-cols-[320px_minmax(0,1fr)]">
@@ -179,7 +184,6 @@ function Session({
         />
         <div className="flex min-w-0 flex-col px-5 pt-1.5 desk:items-center desk:px-14 desk:pt-10 desk:pb-10">
           <div className="flex w-full max-w-[640px] flex-1 flex-col">
-            <ReadingWordsFailure reading={reading} className="mt-3" />
             {reading.pick === null && <WordNotices />}
             {/* Frase nova anunciada: a região viva está sempre montada, só o conteúdo muda. */}
             <p role="status" className="sr-only">
@@ -224,11 +228,18 @@ function Session({
                     />
                   }
                 />
-                {colored && <WordLegend count={reading.count} className="mt-4 mb-3 desk:hidden" />}
+                {colorsOn && (
+                  <WordLegend
+                    count={reading.count}
+                    className={cn('mt-4 mb-3 desk:hidden', !reading.ready && 'invisible')}
+                  />
+                )}
                 <StepButtons isFirst={index === 0} isLast={index === total - 1} onPrevious={previous} onNext={next} />
                 <KeysHint />
               </>
             )}
+            {/* No pé: a falha chega com a frase já na tela, e acima dela a empurraria. */}
+            <ReadingWordsFailure reading={reading} className="mt-3" />
           </div>
         </div>
       </div>
