@@ -6,3 +6,4 @@ export * from './phase-change';
 export * from './settings';
 export * from './study-session';
 export * from './texts';
+export * from './word';
