@@ -1,4 +1,5 @@
 import type { WordStatus } from '@/domain/words/count';
+import { plural } from '@/shared/lib/labels';
 import type { WordOrder } from './search';
 
 export const STATUS_LABELS: Record<WordStatus, string> = {
@@ -14,8 +15,6 @@ export const ORDER_LABELS: Record<WordOrder, string> = {
   alphabetical: 'A–Z',
 };
 
-export const count = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`;
-
 // "20 textos · 214 frases"
 export const reach = (word: { texts: number; sentences: number }) =>
-  `${count(word.texts, 'texto', 'textos')} · ${count(word.sentences, 'frase', 'frases')}`;
+  `${plural(word.texts, 'texto', 'textos')} · ${plural(word.sentences, 'frase', 'frases')}`;

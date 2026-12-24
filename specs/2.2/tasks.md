@@ -18,10 +18,10 @@ quando a T03 estiver pronta, em pastas próprias.
   · C-12 revista na spec ("Limites aceitos")
 - [x] **T03** Servidor de status, agrupar, separar e significado, com histórico; fila otimista no navegador (D7 a D11, D28).
   · feito quando: reenvio e duas abas não duplicam nem perdem · prova: C-03, C-08, C-09
-  · T03a (servidor: tabelas já na T02, `server/words`, `words.server`, `queries`) pronta: C-03 e C-09; getDictionary com 5.000 palavras em 71 ms. Integração feita (entrega ligada à dos cards, cache das palavras ao salvar e apagar texto).
-- [ ] **T04** Diálogo "Agrupar com…" e triagem como passo 4 (D13 a D18).
+  · T03a (servidor: tabelas já na T02, `server/words`, `words.server`, `queries`) pronta: C-03 e C-09; getDictionary com 5.000 palavras em 71 ms. Integração feita (entrega ligada à dos cards, cache das palavras ao salvar e apagar texto). Falta fechar a T03b (navegador).
+- [x] **T04** Diálogo "Agrupar com…" e triagem como passo 4 (D13 a D18).
   · feito quando: percurso inteiro por teclado · prova: C-05, C-10
-- [ ] **T05** Bloco de vocabulário no detalhe do texto (D29).
+- [x] **T05** Bloco de vocabulário no detalhe do texto (D29).
   · feito quando: os números batem com a triagem · prova: C-04, C-10
 
 ## Fase 2: cores na leitura

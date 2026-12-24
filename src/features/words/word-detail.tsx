@@ -8,6 +8,7 @@ import { MEANING_MAX, NOTE_MAX, type WordOp } from '@/domain/words/ops';
 import { RetryButton } from '@/shared/components/retry-button';
 import { RetryNotice } from '@/shared/components/retry-notice';
 import { SectionLabel } from '@/shared/components/section-label';
+import { plural } from '@/shared/lib/labels';
 import { LANGUAGE_LABELS } from '@/shared/lib/language-labels';
 import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { useLazyModule } from '@/shared/lib/use-lazy-module';
@@ -23,7 +24,7 @@ import { WordNotices } from '@/shared/words/word-notices';
 import { getWordQueue } from '@/shared/words/word-queue';
 import { dictionaryLinks } from './dictionaries';
 import { historyLines, SOURCE_LABELS, shortDate } from './history';
-import { count } from './labels';
+
 import { parseWordSearch, wordSearchParams } from './search';
 import type { DictionaryWord } from './word-list';
 import { WordSentences } from './word-sentences';
@@ -158,8 +159,8 @@ function Detail({
             {term}
           </Heading>
           <p className="font-mono text-xs text-muted-foreground">
-            {LANGUAGE_LABELS[language].toLocaleLowerCase('pt-BR')} · {count(texts, 'texto', 'textos')} ·{' '}
-            {count(sentences, 'frase', 'frases')}
+            {LANGUAGE_LABELS[language].toLocaleLowerCase('pt-BR')} · {plural(texts, 'texto', 'textos')} ·{' '}
+            {plural(sentences, 'frase', 'frases')}
           </p>
           {word.baseTerm !== null && (
             <p className="mt-1 text-[13.5px]">

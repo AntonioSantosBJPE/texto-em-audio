@@ -1,11 +1,12 @@
 import type { VocabularyCount } from '@/domain/words/count';
 import { StatusBar } from '@/shared/components/status-bar';
+import { plural, pluralWord } from '@/shared/lib/labels';
 import { cn } from '@/shared/lib/utils';
 
 const PARTS = [
-  { key: 'known', label: 'conhecidas', color: 'bg-foreground', fill: 'fill-foreground' },
-  { key: 'learning', label: 'aprendendo', color: 'bg-phase-praticar', fill: 'fill-phase-praticar' },
-  { key: 'new', label: 'novas', color: 'bg-phase-desvendar', fill: 'fill-phase-desvendar' },
+  { key: 'known', one: 'conhecida', many: 'conhecidas', color: 'bg-foreground', fill: 'fill-foreground' },
+  { key: 'learning', one: 'aprendendo', many: 'aprendendo', color: 'bg-phase-praticar', fill: 'fill-phase-praticar' },
+  { key: 'new', one: 'nova', many: 'novas', color: 'bg-phase-desvendar', fill: 'fill-phase-desvendar' },
 ] as const;
 
 export function VocabularySummary({ counts }: { counts: VocabularyCount }) {
@@ -16,9 +17,7 @@ export function VocabularySummary({ counts }: { counts: VocabularyCount }) {
           {counts.percent === null ? '—' : `${counts.percent}%`}
           <span className="ml-1.5 font-sans text-[13px] tracking-normal text-muted-foreground">conhecidas</span>
         </p>
-        <span className="font-mono text-xs text-muted-foreground">
-          {counts.total} {counts.total === 1 ? 'palavra' : 'palavras'}
-        </span>
+        <span className="font-mono text-xs text-muted-foreground">{plural(counts.total, 'palavra', 'palavras')}</span>
       </div>
       <StatusBar
         segments={PARTS.map((part) => ({ key: part.key, value: counts[part.key], className: part.fill }))}
@@ -29,7 +28,8 @@ export function VocabularySummary({ counts }: { counts: VocabularyCount }) {
         {PARTS.map((part) => (
           <li key={part.key} className="flex items-center gap-1.5">
             <i aria-hidden className={cn('size-2.5 rounded-[2px]', part.color)} />
-            <b className="font-mono text-foreground">{counts[part.key]}</b> {part.label}
+            <b className="font-mono text-foreground">{counts[part.key]}</b>{' '}
+            {pluralWord(counts[part.key], part.one, part.many)}
           </li>
         ))}
       </ul>

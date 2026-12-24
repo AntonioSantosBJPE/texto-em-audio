@@ -31,6 +31,7 @@ import { Route as AuthedTextosTextIdDesvendarRouteImport } from './routes/_authe
 import { Route as AuthedTextosTextIdDominarRouteImport } from './routes/_authed/textos.$textId.dominar'
 import { Route as AuthedTextosTextIdEditarRouteImport } from './routes/_authed/textos.$textId.editar'
 import { Route as AuthedTextosTextIdPraticarRouteImport } from './routes/_authed/textos.$textId.praticar'
+import { Route as AuthedTextosTextIdVocabularioRouteImport } from './routes/_authed/textos.$textId.vocabulario'
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
@@ -145,6 +146,12 @@ const AuthedTextosTextIdPraticarRoute =
     path: '/$textId/praticar',
     getParentRoute: () => AuthedTextosRoute,
   } as any)
+const AuthedTextosTextIdVocabularioRoute =
+  AuthedTextosTextIdVocabularioRouteImport.update({
+    id: '/$textId/vocabulario',
+    path: '/$textId/vocabulario',
+    getParentRoute: () => AuthedTextosRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
@@ -167,6 +174,7 @@ export interface FileRoutesByFullPath {
   '/textos/$textId/dominar': typeof AuthedTextosTextIdDominarRoute
   '/textos/$textId/editar': typeof AuthedTextosTextIdEditarRoute
   '/textos/$textId/praticar': typeof AuthedTextosTextIdPraticarRoute
+  '/textos/$textId/vocabulario': typeof AuthedTextosTextIdVocabularioRoute
   '/textos/$textId/': typeof AuthedTextosTextIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -188,6 +196,7 @@ export interface FileRoutesByTo {
   '/textos/$textId/dominar': typeof AuthedTextosTextIdDominarRoute
   '/textos/$textId/editar': typeof AuthedTextosTextIdEditarRoute
   '/textos/$textId/praticar': typeof AuthedTextosTextIdPraticarRoute
+  '/textos/$textId/vocabulario': typeof AuthedTextosTextIdVocabularioRoute
   '/textos/$textId': typeof AuthedTextosTextIdIndexRoute
 }
 export interface FileRoutesById {
@@ -213,6 +222,7 @@ export interface FileRoutesById {
   '/_authed/textos/$textId/dominar': typeof AuthedTextosTextIdDominarRoute
   '/_authed/textos/$textId/editar': typeof AuthedTextosTextIdEditarRoute
   '/_authed/textos/$textId/praticar': typeof AuthedTextosTextIdPraticarRoute
+  '/_authed/textos/$textId/vocabulario': typeof AuthedTextosTextIdVocabularioRoute
   '/_authed/textos/$textId/': typeof AuthedTextosTextIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -238,6 +248,7 @@ export interface FileRouteTypes {
     | '/textos/$textId/dominar'
     | '/textos/$textId/editar'
     | '/textos/$textId/praticar'
+    | '/textos/$textId/vocabulario'
     | '/textos/$textId/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -259,6 +270,7 @@ export interface FileRouteTypes {
     | '/textos/$textId/dominar'
     | '/textos/$textId/editar'
     | '/textos/$textId/praticar'
+    | '/textos/$textId/vocabulario'
     | '/textos/$textId'
   id:
     | '__root__'
@@ -283,6 +295,7 @@ export interface FileRouteTypes {
     | '/_authed/textos/$textId/dominar'
     | '/_authed/textos/$textId/editar'
     | '/_authed/textos/$textId/praticar'
+    | '/_authed/textos/$textId/vocabulario'
     | '/_authed/textos/$textId/'
   fileRoutesById: FileRoutesById
 }
@@ -449,6 +462,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedTextosTextIdPraticarRouteImport
       parentRoute: typeof AuthedTextosRoute
     }
+    '/_authed/textos/$textId/vocabulario': {
+      id: '/_authed/textos/$textId/vocabulario'
+      path: '/$textId/vocabulario'
+      fullPath: '/textos/$textId/vocabulario'
+      preLoaderRoute: typeof AuthedTextosTextIdVocabularioRouteImport
+      parentRoute: typeof AuthedTextosRoute
+    }
   }
 }
 
@@ -474,6 +494,7 @@ interface AuthedTextosRouteChildren {
   AuthedTextosTextIdDominarRoute: typeof AuthedTextosTextIdDominarRoute
   AuthedTextosTextIdEditarRoute: typeof AuthedTextosTextIdEditarRoute
   AuthedTextosTextIdPraticarRoute: typeof AuthedTextosTextIdPraticarRoute
+  AuthedTextosTextIdVocabularioRoute: typeof AuthedTextosTextIdVocabularioRoute
   AuthedTextosTextIdIndexRoute: typeof AuthedTextosTextIdIndexRoute
 }
 
@@ -485,6 +506,7 @@ const AuthedTextosRouteChildren: AuthedTextosRouteChildren = {
   AuthedTextosTextIdDominarRoute: AuthedTextosTextIdDominarRoute,
   AuthedTextosTextIdEditarRoute: AuthedTextosTextIdEditarRoute,
   AuthedTextosTextIdPraticarRoute: AuthedTextosTextIdPraticarRoute,
+  AuthedTextosTextIdVocabularioRoute: AuthedTextosTextIdVocabularioRoute,
   AuthedTextosTextIdIndexRoute: AuthedTextosTextIdIndexRoute,
 }
 

@@ -1,7 +1,8 @@
 import { Link } from '@tanstack/react-router';
+import { plural } from '@/shared/lib/labels';
 import { cn } from '@/shared/lib/utils';
 import { WORD_MARK } from '@/shared/lib/word-colors';
-import { count, reach, STATUS_LABELS } from './labels';
+import { reach, STATUS_LABELS } from './labels';
 import { type WordFilters, wordSearchParams } from './search';
 
 import type { WordRow } from './word-list';
@@ -43,7 +44,7 @@ export function WordRows({
               <span className={cn('px-px', WORD_MARK[row.status])}>{row.term}</span>
               {row.forms > 0 && (
                 <small className="ml-2 font-mono text-[11px] text-muted-foreground">
-                  +{count(row.forms, 'forma', 'formas')}
+                  +{plural(row.forms, 'forma', 'formas')}
                 </small>
               )}
             </span>
