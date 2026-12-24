@@ -24,6 +24,8 @@ describe('StatusChoice', () => {
     const { container } = render(<StatusChoice value="learning" onChange={onChange} />);
     const pressed = screen.getAllByRole('button').filter((button) => button.getAttribute('aria-pressed') === 'true');
     expect(pressed.map((button) => button.textContent)).toEqual(['Aprendendo']);
+    // O ✓ só no escolhido, sem entrar no nome do botão.
+    expect([...container.querySelectorAll('svg')].map((icon) => icon.closest('button'))).toEqual(pressed);
     screen.getByRole('button', { name: 'Ignorada' }).click();
     expect(onChange).toHaveBeenCalledWith('ignored');
     expect((await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations).toEqual([]);

@@ -1,5 +1,5 @@
 import { Popover } from '@base-ui/react/popover';
-import { Volume2 } from 'lucide-react';
+import { Merge, Volume2 } from 'lucide-react';
 import { type ReactNode, type RefObject, useId, useRef } from 'react';
 import type { WordStatus } from '@/domain/words/count';
 import { MEANING_MAX, type Word } from '@/domain/words/ops';
@@ -65,6 +65,7 @@ function Card({ title, whyId, ...props }: WordPanelProps & { title: ReactNode; w
         <div className="mt-2 flex items-center justify-between gap-2">
           {props.onGroup !== undefined && (
             <Button type="button" variant="ghost" className="pl-1 max-desk:min-h-11" onClick={props.onGroup}>
+              <Merge aria-hidden />
               Agrupar com…
             </Button>
           )}

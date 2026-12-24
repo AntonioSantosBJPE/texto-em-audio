@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import type { WordStatus } from '@/domain/words/count';
 import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { cn } from '@/shared/lib/utils';
@@ -40,6 +41,7 @@ export function StatusChoice({
           onClick={() => onChange(status)}
           className="min-w-0 gap-1.5 px-1 text-[13px] max-desk:min-h-11 aria-pressed:border-2 aria-pressed:border-foreground aria-pressed:bg-muted"
         >
+          {value === status && <Check aria-hidden />}
           {WORD_STATUS_NAMES[status]}
           {keys && KEYS[status] !== undefined && (
             <Kbd aria-hidden className="uppercase max-desk:hidden">
