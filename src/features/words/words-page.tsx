@@ -3,16 +3,18 @@ import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { BookOpen, Search } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef } from 'react';
 import type { Language } from '@/domain/settings';
+import { normalizeTerm } from '@/domain/words/extract';
 import { EmptyPanel } from '@/shared/components/empty-panel';
 import { SearchField } from '@/shared/components/search-field';
+import { LANGUAGE_LABELS } from '@/shared/lib/language-labels';
 import { useFocusKeys } from '@/shared/lib/use-focus-keys';
-import { useIsPhone } from '@/shared/lib/use-phone';
 import { cn } from '@/shared/lib/utils';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { dictionaryQueryOptions } from '@/shared/words/queries';
 import { useLiveWords } from '@/shared/words/use-words';
 import { startWordDelivery } from '@/shared/words/word-delivery';
 import { PAGE_SIZE, QUERY_MAX } from './search';
+import { useIsOneColumn } from './use-one-column';
 import { useWordSearch, type WordSearch } from './use-word-search';
 import { VocabularySummary } from './vocabulary-summary';
 import { StatusFilter, WordMenus } from './word-controls';
@@ -27,8 +29,8 @@ const LIST_ID = 'word-list';
 export function WordsPage({ userId, children }: { userId: string; children: ReactNode }) {
   const search = useWordSearch();
   const { term } = useParams({ strict: false });
-  const open = term ?? null;
   const { data } = useSuspenseQuery(dictionaryQueryOptions(search.filters.language ?? undefined));
+  const open = term === undefined ? null : normalizeTerm(term, data.language);
   const words = useLiveWords(data);
   const rows = useMemo(() => wordRows(words), [words]);
   const view = useMemo(() => ({ language: data.language, words }), [data.language, words]);
@@ -38,7 +40,7 @@ export function WordsPage({ userId, children }: { userId: string; children: Reac
     startWordDelivery(userId);
   }, [userId]);
 
-  if (words.length === 0 && data.languages.length <= 1) {
+  if (data.languages.length === 0 && words.length === 0) {
     return (
       <div className="grid gap-[18px]">
         <WordsTitle />
@@ -56,19 +58,26 @@ export function WordsPage({ userId, children }: { userId: string; children: Reac
   }
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] desk:grid-cols-[minmax(0,min(390px,42%))_minmax(0,1fr)] desk:items-start desk:gap-8">
+    <div className="grid grid-cols-[minmax(0,1fr)] words:grid-cols-[minmax(300px,min(390px,42%))_minmax(0,1fr)] words:items-start words:gap-8">
       <section
         id={LIST_ID}
         tabIndex={-1}
         aria-label="Lista de palavras"
         className={cn(
-          'grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 outline-none desk:border-r desk:border-border desk:pr-6',
-          open !== null && 'max-desk:hidden',
+          'grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 outline-none words:border-r words:border-border words:pr-6',
+          open !== null && 'max-words:hidden',
         )}
       >
         <List search={search} data={data} rows={rows} open={open} unit={unit} />
       </section>
-      <div className={cn('min-w-0', open === null && 'max-desk:hidden')}>
+      {/* Em duas colunas a palavra fica à vista, com rolagem própria, enquanto a lista anda. A `key` volta ao topo dela. */}
+      <div
+        key={open}
+        className={cn(
+          'min-w-0 words:sticky words:top-4 words:max-h-[calc(100dvh-2rem)] words:overflow-y-auto words:px-1',
+          open === null && 'max-words:hidden',
+        )}
+      >
         <WordsContext value={view}>{children}</WordsContext>
       </div>
     </div>
@@ -113,6 +122,8 @@ function List({
       search: (previous) => previous,
       replace: true,
       state: true,
+      // Em duas colunas a lista fica onde está; em uma, a palavra abre no topo.
+      resetScroll: oneColumn,
     });
     if (next >= filters.shown) search.showMore();
     document.getElementById(rowId(row.term))?.scrollIntoView?.({ block: 'nearest' });
@@ -122,16 +133,16 @@ function List({
     { extraBlockSelector: '[role="menu"]' },
   );
 
-  // No celular a lista volta a aparecer ao fechar a palavra: o foco vai para a linha dela.
-  const phone = useIsPhone();
+  // Em uma coluna a lista volta a aparecer ao fechar a palavra: o foco vai para a linha dela.
+  const oneColumn = useIsOneColumn();
   const previous = useRef(unit);
   useEffect(() => {
     const was = previous.current;
     previous.current = unit;
-    if (!phone || unit !== null || was === null) return;
+    if (!oneColumn || unit !== null || was === null) return;
     // Sem a linha (filtrada ou ainda não mostrada), a própria lista.
     (document.getElementById(rowId(was)) ?? document.getElementById(LIST_ID))?.focus();
-  }, [unit, phone]);
+  }, [unit, oneColumn]);
 
   // "Mostrar mais" sai da tela quando não sobra nada: o foco vai para a primeira linha que ele trouxe.
   const focusFrom = useRef<number | null>(null);
@@ -175,7 +186,13 @@ function List({
       <p role="status" className="sr-only">
         {filtered ? `${found.length} de ${rows.length} palavras` : ''}
       </p>
-      {found.length === 0 ? (
+      {rows.length === 0 ? (
+        <EmptyPanel
+          icon={<BookOpen className="size-5" aria-hidden />}
+          title={`Nenhuma palavra em ${LANGUAGE_LABELS[language].toLocaleLowerCase('pt-BR')}`}
+          note="Escolha outro idioma acima."
+        />
+      ) : found.length === 0 ? (
         <EmptyPanel
           icon={<Search className="size-5" aria-hidden />}
           title={filters.query === '' ? 'Nada encontrado' : `Nada encontrado para “${filters.query}”`}
@@ -187,7 +204,14 @@ function List({
         </EmptyPanel>
       ) : (
         <div>
-          <WordRows rows={shown} current={unit} open={open} filters={filters} onOpen={search.flush} />
+          <WordRows
+            rows={shown}
+            current={unit}
+            open={open}
+            filters={filters}
+            onOpen={search.flush}
+            resetScroll={oneColumn}
+          />
           <div className="grid justify-items-center gap-1 py-3.5">
             {shown.length < found.length && (
               <Button

@@ -16,7 +16,7 @@ export function useWordSearch() {
     (patch: Partial<WordFilters>, to?: '/palavras') => {
       // Parte da URL de agora, não da de quando a função nasceu.
       const next = { ...parseWordSearch(router.state.location.search as Record<string, unknown>), ...patch };
-      void router.navigate({ to: to ?? '.', search: wordSearchParams(next), replace: true });
+      void router.navigate({ to: to ?? '.', search: wordSearchParams(next), replace: true, resetScroll: false });
     },
     [router],
   );

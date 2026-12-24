@@ -5,6 +5,7 @@ import {
   createRoute,
   createRouter,
   Outlet,
+  type RouterHistory,
   RouterProvider,
 } from '@tanstack/react-router';
 import { render } from '@testing-library/react';
@@ -36,7 +37,7 @@ export const dictionary = (words: DictionaryWord[], tags: string[] = [], languag
   words,
 });
 
-export async function renderWords(url = '/palavras') {
+export async function renderWords(url = '/palavras', history?: RouterHistory) {
   const { Route: Layout } = await import('@/routes/_authed/palavras');
   const { Route: Index } = await import('@/routes/_authed/palavras.index');
   const { Route: Term } = await import('@/routes/_authed/palavras.$term');
@@ -52,7 +53,7 @@ export async function renderWords(url = '/palavras') {
       other('/textos'),
       other('/textos/$textId'),
     ] as never),
-    history: createMemoryHistory({ initialEntries: [url] }),
+    history: history ?? createMemoryHistory({ initialEntries: [url] }),
     context: { queryClient, user: { id: USER_ID } },
   } as never);
   await router.load();

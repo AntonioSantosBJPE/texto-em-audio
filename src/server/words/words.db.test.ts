@@ -288,6 +288,18 @@ describe('escolhas de palavra (banco)', () => {
     expect(await readTextWords(getDb(), me, 'x')).toEqual({ status: 'not-found' });
   });
 
+  it('sem idioma pedido, o padrão vazio dá lugar ao idioma com mais palavras', async () => {
+    await getDb().insert(userSettings).values({ userId: me, defaultTextLanguage: 'en' });
+    expect(await readDictionary(getDb(), me)).toMatchObject({ language: 'en', languages: [], words: [] });
+    await save(textOf(['Gato negro grande.'], { language: 'es' }));
+    expect((await readDictionary(getDb(), me)).language).toBe('es');
+    // Pedido sem palavras continua o pedido.
+    expect(await readDictionary(getDb(), me, 'en')).toMatchObject({ language: 'en', languages: ['es'], words: [] });
+    // Com uma palavra no padrão, ele vale mesmo tendo menos.
+    await save(textOf(['Cat.']));
+    expect((await readDictionary(getDb(), me)).language).toBe('en');
+  });
+
   it('o dicionário soma o grupo sem repetir, com as tags dos textos, no idioma padrão', async () => {
     await save(textOf(['Cat cats.', 'Cats again.'], { tags: ['zoo'] }));
     await save(textOf(['Cats.'], { tags: ['bar', 'zoo'] }));

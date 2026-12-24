@@ -1,8 +1,8 @@
 import { Link } from '@tanstack/react-router';
 import { plural } from '@/shared/lib/labels';
 import { cn } from '@/shared/lib/utils';
-import { WORD_MARK } from '@/shared/lib/word-colors';
-import { reach, STATUS_LABELS } from './labels';
+import { statusName, WORD_MARK } from '@/shared/lib/word-colors';
+import { reach } from './labels';
 import { type WordFilters, wordSearchParams } from './search';
 
 import type { WordRow } from './word-list';
@@ -15,6 +15,7 @@ export function WordRows({
   open,
   filters,
   onOpen,
+  resetScroll,
 }: {
   rows: readonly WordRow[];
   // A linha marcada: a da palavra aberta, ou a da base dela.
@@ -22,6 +23,7 @@ export function WordRows({
   open: string | null;
   filters: WordFilters;
   onOpen: () => void;
+  resetScroll: boolean;
 }) {
   const search = wordSearchParams(filters);
   return (
@@ -36,6 +38,7 @@ export function WordRows({
             search={(previous) => ({ ...search, ...previous })}
             state={(previous) => ({ ...previous, fromWords: true })}
             onClick={onOpen}
+            resetScroll={resetScroll}
             aria-current={current !== row.term ? undefined : open === row.term ? 'page' : 'true'}
             className={cn(
               'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5 border-b border-border p-2.5 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring',
@@ -51,7 +54,7 @@ export function WordRows({
               )}
             </span>
             <span className="justify-self-end text-xs font-semibold text-muted-foreground">
-              {STATUS_LABELS[row.status]}
+              {statusName(row.status)}
             </span>
             <span className="truncate text-[13.5px] text-muted-foreground">{row.meaning}</span>
             <span className="justify-self-end font-mono text-[11px] text-muted-foreground">{reach(row)}</span>

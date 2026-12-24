@@ -183,6 +183,8 @@
 /* Ponto de quebra celular/desktop: o mesmo do protótipo (design-system.html, max-width: 620px). */
 @theme {
   --breakpoint-desk: 621px;
+  /* Palavras em duas colunas: abaixo disto a lista não teria 300 px (features/words/use-one-column). */
+  --breakpoint-words: 1000px;
 }
 
 /* O contador de escutas pulsa quando sobe (spec 1.7); sem movimento para quem pede menos. */

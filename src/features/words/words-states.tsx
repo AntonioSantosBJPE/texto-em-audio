@@ -31,7 +31,7 @@ export function WordsError({ onRetry }: { onRetry: () => void }) {
 // No computador, ao lado da lista, antes de escolher uma palavra.
 export function NoWordOpen() {
   return (
-    <p className="pt-16 text-center text-[13.5px] text-muted-foreground max-desk:hidden">
+    <p className="pt-16 text-center text-[13.5px] text-muted-foreground max-words:hidden">
       Escolha uma palavra na lista.
     </p>
   );

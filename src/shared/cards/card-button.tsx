@@ -14,6 +14,7 @@ export function CardButton({
   onAdd,
   onRemove,
   compact = false,
+  describedBy,
 }: {
   inCards: boolean;
   busy: boolean;
@@ -22,6 +23,8 @@ export function CardButton({
   onRemove: () => void;
   // Numa lista de frases: "Cards" ao lado do resto, sem ocupar a largura.
   compact?: boolean;
+  // Numa lista, o ID da frase de que o botão é.
+  describedBy?: string;
 }) {
   const button = useRef<HTMLButtonElement>(null);
   const retryFocused = useRef(false);
@@ -40,6 +43,7 @@ export function CardButton({
         type="button"
         variant="outline"
         aria-pressed={inCards}
+        aria-describedby={describedBy}
         aria-busy={busy || undefined}
         aria-disabled={busy || undefined}
         className={cn(

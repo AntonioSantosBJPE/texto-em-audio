@@ -141,7 +141,7 @@ describe('lista de palavras', () => {
   });
 
   it('dicionário vazio convida a salvar um texto', async () => {
-    server.getDictionary.mockResolvedValue(dictionary([]));
+    server.getDictionary.mockResolvedValue(dictionary([], [], []));
     await renderWords();
     expect(screen.getByText('Nenhuma palavra ainda')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Ir para Textos' }).getAttribute('href')).toBe('/textos');

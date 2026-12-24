@@ -119,7 +119,7 @@ export function WordMenus({
           onChange={(value) => onTag(value || null)}
         />
       )}
-      {languages.length > 1 && (
+      {(languages.length > 1 || !languages.includes(language)) && (
         <Choice
           name={`Idioma: ${LANGUAGE_LABELS[language]}`}
           label={LANGUAGE_LABELS[language]}

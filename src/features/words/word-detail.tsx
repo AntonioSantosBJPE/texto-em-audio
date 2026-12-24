@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useRouter, useRouterState } from '@tanstack/react-router';
 import { Check, ChevronLeft, ExternalLink, Merge } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Language } from '@/domain/settings';
 import type { WordStatus } from '@/domain/words/count';
+import { normalizeTerm } from '@/domain/words/extract';
 import { MEANING_MAX, NOTE_MAX, type WordOp } from '@/domain/words/ops';
 import { RetryButton } from '@/shared/components/retry-button';
 import { RetryNotice } from '@/shared/components/retry-notice';
@@ -12,20 +13,19 @@ import { plural } from '@/shared/lib/labels';
 import { LANGUAGE_LABELS } from '@/shared/lib/language-labels';
 import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { useLazyModule } from '@/shared/lib/use-lazy-module';
-import { useIsPhone } from '@/shared/lib/use-phone';
 import { cn } from '@/shared/lib/utils';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { Kbd } from '@/shared/ui/kbd';
 import { MeaningField } from '@/shared/words/meaning-field';
 import { wordDetailQueryOptions } from '@/shared/words/queries';
 import { StatusChoice } from '@/shared/words/status-choice';
-import { useLiveWords, useWordActions } from '@/shared/words/use-words';
+import { useLiveWords, usePendingWords, useWordActions, useWordFailures } from '@/shared/words/use-words';
 import { WordNotices } from '@/shared/words/word-notices';
-import { getWordQueue } from '@/shared/words/word-queue';
 import { dictionaryLinks } from './dictionaries';
 import { historyLines, SOURCE_LABELS, shortDate } from './history';
 
 import { parseWordSearch, wordSearchParams } from './search';
+import { useIsOneColumn } from './use-one-column';
 import type { DictionaryWord } from './word-list';
 import { WordSentences } from './word-sentences';
 import { useWordsView } from './words-context';
@@ -33,17 +33,6 @@ import { useWordsView } from './words-context';
 const loadGroupDialog = () => import('@/shared/words/group-dialog');
 
 const KEY_STATUS: readonly WordStatus[] = ['new', 'learning', 'known', 'ignored'];
-const EMPTY_PENDING: readonly WordOp[] = [];
-
-// O que ainda espera o servidor, para o "salvo".
-function usePendingWords(): readonly WordOp[] {
-  const queue = getWordQueue();
-  return useSyncExternalStore(
-    queue?.subscribeView ?? (() => () => undefined),
-    () => queue?.getView().pending ?? EMPTY_PENDING,
-    () => EMPTY_PENDING,
-  );
-}
 
 const touches = (op: WordOp, term: string) =>
   op.kind === 'status' ? op.terms.includes(term) : op.term === term || (op.kind === 'group' && op.baseTerm === term);
@@ -62,7 +51,7 @@ function BackToWords() {
         event.preventDefault();
         router.history.back();
       }}
-      className="-ml-1 flex w-fit min-h-11 items-center gap-1 rounded-md px-1 text-[13px] font-semibold text-muted-foreground hover:text-foreground desk:hidden"
+      className="-ml-1 flex w-fit min-h-11 items-center gap-1 rounded-md px-1 text-[13px] font-semibold text-muted-foreground hover:text-foreground words:hidden"
     >
       <ChevronLeft aria-hidden className="size-4" />
       Palavras
@@ -70,18 +59,23 @@ function BackToWords() {
   );
 }
 
-export function WordDetailPage({ term }: { term: string }) {
+export function WordDetailPage({ term: typed }: { term: string }) {
   const { language, words } = useWordsView();
+  const term = normalizeTerm(typed, language);
   const word = words.find((item) => item.term === term);
+  // A recusa chega antes de a releitura tirar a palavra, e o aviso do detalhe sai com ele: aqui fica anotado.
+  const { failures } = useWordFailures();
+  const lost = useRef<string | null>(null);
+  if (failures.some((op) => touches(op, term))) lost.current = term;
   if (word === undefined) {
     return (
       <div className="grid justify-items-start gap-2.5">
         <BackToWords />
-        <h1 className="sr-only desk:hidden">{term}</h1>
-        <p role="alert" className="text-sm">
-          A palavra “{term}” não está no dicionário.
+        <h1 className="sr-only words:hidden">{term}</h1>
+        <p role="alert" className="max-w-full text-sm [overflow-wrap:anywhere]">
+          A palavra “{term}” não está no dicionário.{lost.current === term && ' A sua escolha não foi salva.'}
         </p>
-        <Link to="/palavras" className={cn(buttonVariants({ variant: 'outline' }), 'max-desk:hidden')}>
+        <Link to="/palavras" className={cn(buttonVariants({ variant: 'outline' }), 'max-words:hidden')}>
           Voltar à lista
         </Link>
       </div>
@@ -118,7 +112,9 @@ function Detail({
   const actions = useWordActions(language, 'words');
   const [touched, setTouched] = useState(false);
   const pending = usePendingWords();
-  const saved = touched && !pending.some((op) => touches(op, term) || touches(op, unit.term));
+  const { failures } = useWordFailures();
+  const mine = (op: WordOp) => touches(op, term) || touches(op, unit.term);
+  const saved = touched && !pending.some(mine) && !failures.some(mine);
   const setStatus = (status: WordStatus) => {
     if (status === word.status) return;
     setTouched(true);
@@ -132,13 +128,14 @@ function Detail({
   const [grouping, setGrouping] = useState(false);
   const groupButton = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const phone = useIsPhone();
-  // No celular a lista, que tem o título da tela, some: o da palavra é o da página.
-  const Heading = phone ? 'h1' : 'h2';
-  // No celular a lista some ao abrir a palavra: o foco vai para o título. No computador fica na lista.
+  const oneColumn = useIsOneColumn();
+  // Em uma coluna a lista, que tem o título da tela, some: o da palavra é o da página.
+  const Heading = oneColumn ? 'h1' : 'h2';
+  // O foco vai para o título quando a lista some, ou quando quem o tinha saiu da tela ("forma de x", outra tela). Aberta
+  // pela lista ao lado, ele fica nela.
   useEffect(() => {
-    if (phone) heading.current?.focus();
-  }, [phone]);
+    if (oneColumn || document.activeElement === document.body) heading.current?.focus({ preventScroll: true });
+  }, [oneColumn]);
 
   const lines = found === null ? [] : historyLines(found.history, term);
   const links = dictionaryLinks(language, term);
@@ -169,6 +166,7 @@ function Detail({
                 to="/palavras/$term"
                 params={{ term: word.baseTerm }}
                 search={(previous) => previous}
+                resetScroll={oneColumn}
                 className="rounded-sm font-semibold underline underline-offset-[3px]"
               >
                 {word.baseTerm}

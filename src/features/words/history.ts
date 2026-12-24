@@ -1,13 +1,7 @@
 import type { WordEvent } from '@/domain/words/detail';
+import { statusName } from '@/shared/lib/word-colors';
 
 export type HistoryLine = { key: string; text: string; at: string; source: WordEvent['source'] };
-
-const STATUS: Record<WordEvent['from'], string> = {
-  new: 'nova',
-  learning: 'aprendendo',
-  known: 'conhecida',
-  ignored: 'ignorada',
-};
 
 export const SOURCE_LABELS: Record<WordEvent['source'], string> = {
   triage: 'triagem',
@@ -30,7 +24,7 @@ export function historyLines(events: readonly WordEvent[], term: string): Histor
       continue;
     }
     let text: string;
-    if (event.kind === 'status') text = `${STATUS[event.from]} → ${STATUS[event.to]}`;
+    if (event.kind === 'status') text = `${statusName(event.from)} → ${statusName(event.to)}`;
     else if (own) text = `${verb} ${event.kind === 'group' ? 'com' : 'de'} ${event.baseTerm ?? ''}`;
     else text = `${verb}: ${event.term}`;
     lines.push({

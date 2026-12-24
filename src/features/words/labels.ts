@@ -1,13 +1,5 @@
-import type { WordStatus } from '@/domain/words/count';
 import { plural } from '@/shared/lib/labels';
 import type { WordOrder } from './search';
-
-export const STATUS_LABELS: Record<WordStatus, string> = {
-  new: 'nova',
-  learning: 'aprendendo',
-  known: 'conhecida',
-  ignored: 'ignorada',
-};
 
 export const ORDER_LABELS: Record<WordOrder, string> = {
   frequency: 'Frequência',

@@ -7,7 +7,8 @@ import { dictionaryQueryOptions } from '@/shared/words/queries';
 export const Route = createFileRoute('/_authed/palavras')({
   // Idioma, busca, filtros, ordem e quantas mostrar na URL; valor inválido é ignorado (features/words/search).
   validateSearch: (raw: Record<string, unknown>) => wordSearchParams(parseWordSearch(raw)),
-  loaderDeps: ({ search }) => ({ language: search.idioma }),
+  // A URL crua segue junto da validada: o loader a lê pelo mesmo filtro.
+  loaderDeps: ({ search }) => ({ language: parseWordSearch(search).language ?? undefined }),
   // Sempre o dicionário atual ao entrar: um texto salvo ou uma escolha em outra tela o mudou.
   loader: ({ context, deps }) =>
     context.queryClient.fetchQuery({ ...dictionaryQueryOptions(deps.language), staleTime: 0 }),

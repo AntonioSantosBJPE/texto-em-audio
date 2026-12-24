@@ -92,6 +92,7 @@ function Sentence({
           </Link>
           <CardButton
             compact
+            describedBy={textId}
             inCards={item.inCards}
             busy={cards.pending.has(item.sentenceId)}
             failure={cards.failures.get(item.sentenceId) ?? null}
@@ -119,14 +120,19 @@ export function WordSentences({
   const queries = useQueries({
     queries: Array.from({ length: pages }, (_, index) => wordSentencesQueryOptions(language, term, index + 1)),
   });
+  const [gone, setGone] = useState(false);
+  const onMissing = () => {
+    setGone(true);
+    void queryClient.invalidateQueries({ queryKey: wordKeys.all });
+  };
   const cards = useCards((_textId, sentenceIds, inCards) => {
     const changed = new Set(sentenceIds);
-    queryClient.setQueriesData<Page>({ queryKey: wordKeys.sentences(language, term, 0).slice(0, -1) }, (data) =>
+    queryClient.setQueriesData<Page>({ queryKey: wordKeys.sentencesOf(language, term) }, (data) =>
       data === undefined
         ? data
         : { ...data, items: data.items.map((item) => (changed.has(item.sentenceId) ? { ...item, inCards } : item)) },
     );
-  });
+  }, onMissing);
   const removeDialog = useLazyModule(loadRemoveDialog);
   const items = queries.flatMap((query) => query.data?.items ?? []);
   const total = queries[0]?.data?.total;
@@ -141,6 +147,11 @@ export function WordSentences({
           <Sentence key={item.sentenceId} item={item} language={language} terms={terms} cards={cards} />
         ))}
       </ul>
+      {gone && (
+        <RetryNotice role="alert" className="mt-2">
+          <span>Essa frase não existe mais. O texto foi apagado.</span>
+        </RetryNotice>
+      )}
       {total === 0 && <p className="text-[13.5px] text-muted-foreground">Nenhuma frase nos textos.</p>}
       {failed !== undefined && (
         <RetryNotice role="alert" className="mt-2">
