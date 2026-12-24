@@ -48,7 +48,8 @@ async function findIds({ db, userId }: Context, ids: string[]): Promise<Row[]> {
 
 // O histórico só cresce. O primeiro registro leva o ID da operação, que é o que torna o reenvio inofensivo; o horário
 // de cada palavra nunca volta atrás (o relógio de outro aparelho pode estar atrasado). Com o horário empatado, a ordem é
-// a de `received_at`, lido já sob a trava: o `now()` é o do começo da transação, que pode ter esperado a outra.
+// a de `received_at`: um só por operação (os eventos dela empatam) e lido já sob a trava, porque o `now()` é o do começo
+// da transação, que pode ter esperado a outra.
 async function record({ db, userId, op, at }: Context, changes: Change[]): Promise<void> {
   if (changes.length === 0) return;
   const lastRows = await db
@@ -74,7 +75,7 @@ async function record({ db, userId, op, at }: Context, changes: Change[]): Promi
     insert into ${wordStatusChange}
       (id, user_id, word_id, kind, from_status, to_status, base_word_id, source, changed_at, received_at)
     select new.id, ${userId}, new.word_id, new.kind, new.from_status, new.to_status, new.base_word_id, ${op.source},
-      new.changed_at, clock_timestamp()
+      new.changed_at, statement_timestamp()
     from unnest(
       ${sql.param(rows.map((row) => row.id))}::uuid[],
       ${sql.param(rows.map((row) => row.wordId))}::uuid[],

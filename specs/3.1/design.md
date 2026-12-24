@@ -64,7 +64,7 @@ Algoritmo (`domain/progress/words-curve.ts`), sobre os eventos em ordem `changed
 compara os dois. "+N" = `now` − valor no fim da véspera do período (antes do histórico, 0).
 
 **Falta uma coisa:** dois eventos da mesma palavra podem ter o mesmo `changed_at` (o `record` segura o horário atrasado), e `received_at` é o início da transação,
-que pode inverter duas operações disputando a trava. Saída: o `record` (`server/words/apply.ts`) grava `received_at = clock_timestamp()`, já sob a trava. Sem
+que pode inverter duas operações disputando a trava. Saída: o `record` (`server/words/apply.ts`) grava `received_at = statement_timestamp()`, já sob a trava (um por operação). Sem
 migração. Vai na T04.
 ### 2.5 Desempenho (C-10), medido
 Banco `app_test_31` (criado e apagado), Postgres de teste, 3 usuários iguais, cada um com 200 textos, 8.000 frases, 80.000 ocorrências, 5.000 palavras e o volume da

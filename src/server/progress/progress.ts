@@ -21,8 +21,8 @@ export async function readProgress(
   // Tag que não existe (mais) é o Geral (D15).
   const tag = tags.find((item) => item.name === input.tag)?.name ?? null;
   const goal = await readGoalHistory(db, userId, timezone);
-  const study = await readStudyDays(db, userId, timezone, tag);
-  const listens = await readListenDays(db, userId, timezone, tag);
+  const study = await readStudyDays(db, userId, timezone, today, tag);
+  const listens = await readListenDays(db, userId, timezone, today, tag);
   const scope = { timezone, today, tag };
   const { days: answers, ...cards } = await readCards(db, userId, settings, scope);
   return {

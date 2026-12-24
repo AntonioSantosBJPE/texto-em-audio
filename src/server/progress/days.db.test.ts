@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { localDay, TIMEZONE_NAMES } from '@/domain/timezones';
 import { newId } from '@/shared/lib/id';
-import { dailyGoalChange, studySession, user } from '../db/schema';
+import { dailyGoalChange, listen, studySession, textTable, user } from '../db/schema';
 import { useTestDb } from '../db/test-db';
 import { saveSettings } from '../settings/settings';
-import { readGoalHistory, readStudyDays } from './days';
+import { readGoalHistory, readListenDays, readStudyDays } from './days';
 
 describe('C-01: o dia no banco é o mesmo do domínio', () => {
   const getDb = useTestDb();
@@ -42,9 +42,42 @@ describe('C-01: o dia no banco é o mesmo do domínio', () => {
       expected.set(day, (expected.get(day) ?? 0) + 2 ** index);
     }
     expect(expected.size).toBe(2);
-    expect(await readStudyDays(getDb(), me, timezone)).toEqual(
+    expect(await readStudyDays(getDb(), me, timezone, '2027-12-31')).toEqual(
       [...expected].map(([day, seconds]) => ({ day, seconds })),
     );
+  });
+
+  it('sessão e escuta de um relógio adiantado, na virada, entram em hoje, no fuso da conta', async () => {
+    const textId = newId();
+    await getDb()
+      .insert(textTable)
+      .values({ id: textId, userId: me, number: 1, title: 't', language: 'en', translationLanguage: 'pt-BR' });
+    // 23h58 de 10/03 em Recife; o aparelho já marca 00h02 de 11. Em Noronha, uma hora à frente, os dois são dia 11.
+    for (const at of ['2027-03-11T02:58:00Z', '2027-03-11T03:02:00Z']) {
+      // biome-ignore lint/performance/noAwaitInLoops: no teste a conexão é uma só
+      await getDb()
+        .insert(studySession)
+        .values({
+          id: newId(),
+          userId: me,
+          mode: 'cards',
+          startedAt: new Date(at),
+          endedAt: new Date(at),
+          activeSeconds: 60,
+        });
+      await getDb()
+        .insert(listen)
+        .values({ id: newId(), userId: me, textId, phase: 'new', source: 'study', listenedAt: new Date(at) });
+    }
+    expect(await readStudyDays(getDb(), me, 'America/Recife', '2027-03-10')).toEqual([
+      { day: '2027-03-10', seconds: 120 },
+    ]);
+    expect(await readListenDays(getDb(), me, 'America/Recife', '2027-03-10')).toEqual([
+      { day: '2027-03-10', listens: 2, audioMs: 0 },
+    ]);
+    expect(await readStudyDays(getDb(), me, 'America/Noronha', '2027-03-11')).toEqual([
+      { day: '2027-03-11', seconds: 120 },
+    ]);
   });
 
   it('a meta de origem e as mudanças vêm no dia do fuso, na ordem em que foram feitas', async () => {

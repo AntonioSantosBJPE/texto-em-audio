@@ -140,6 +140,21 @@ describe('3.1: palavras, cards e mais ouvidos (banco)', () => {
       expect((await words()).series.map((point) => point.known)).toEqual([1, 1, 1, 2, 2, 2]);
     });
 
+    it('escolhas da mesma palavra com o mesmo horário valem na ordem em que foram gravadas', async () => {
+      await text(['Cat.']);
+      // O ID vem do aparelho e não diz a ordem: a segunda escolha tem o menor.
+      const [smaller, bigger] = [newId(), newId()].sort() as [string, string];
+      const mark = async (id: string, value: WordStatus) => {
+        const op = { kind: 'status' as const, terms: ['cat'], status: value, id, at: '2027-01-08T12:00:00.000Z' };
+        const input = { ...op, source: 'words' as const, language: 'en' as const, userId: me };
+        expect((await recordWordOp(getDb(), me, input, NOW)).status).toBe('applied');
+      };
+      await mark(bigger, 'known');
+      await mark(smaller, 'learning');
+
+      expect(await lastIsNow()).toBe(0);
+    });
+
     it('o dia do evento é o do fuso', async () => {
       await text(['Cat.']);
       // 23h30 em Recife: ainda dia 8.

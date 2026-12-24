@@ -11,6 +11,10 @@ import type { Executor } from '../texts/texts';
 export const localDaySql = (column: unknown, timezone: Timezone) =>
   sql`to_char(${column} at time zone ${timezone}, 'YYYY-MM-DD')`;
 
+// O dia de um horário do aparelho: o relógio adiantado, na virada, entra em hoje; senão sairia dos totais.
+const studiedDaySql = (column: unknown, timezone: Timezone, today: string) =>
+  sql`to_char(least((${column} at time zone ${timezone})::date, ${today}::date), 'YYYY-MM-DD')`;
+
 // Os textos que têm a tag hoje (D15), para comparar com a coluna `text_id` de qualquer evento.
 export const taggedTexts = (userId: string, name: string) => sql`(
   select ${textTag.textId} from ${textTag} inner join ${tag} on ${tag.id} = ${textTag.tagId}
@@ -25,10 +29,11 @@ export async function readStudyDays(
   db: Executor,
   userId: string,
   timezone: Timezone,
+  today: string,
   name: string | null = null,
 ): Promise<{ day: string; seconds: number }[]> {
   const { rows } = await db.execute<{ day: string; seconds: number }>(sql`
-    select ${localDaySql(studySession.startedAt, timezone)} as day, sum(${studySession.activeSeconds})::int as seconds
+    select ${studiedDaySql(studySession.startedAt, timezone, today)} as day, sum(${studySession.activeSeconds})::int as seconds
     from ${studySession}
     where ${studySession.userId} = ${userId}${onlyTag(studySession.textId, userId, name)}
     group by 1 order by 1
@@ -42,6 +47,7 @@ export async function readListenDays(
   db: Executor,
   userId: string,
   timezone: Timezone,
+  today: string,
   name: string | null = null,
 ): Promise<{ day: string; listens: number; audioMs: number }[]> {
   const { rows } = await db.execute<{ day: string; listens: number; audioMs: number }>(sql`
@@ -53,7 +59,7 @@ export async function readListenDays(
         and ${audioFile.userId} = ${userId} and ${audioFile.status} = 'ready'
       order by ${textVariant.textId}, ${textVariant.position}
     )
-    select ${localDaySql(listen.listenedAt, timezone)} as day,
+    select ${studiedDaySql(listen.listenedAt, timezone, today)} as day,
       count(*)::int as listens,
       sum(coalesce(${audioFile.durationMs}, fallback.duration_ms, 0))::float8 as "audioMs"
     from ${listen}

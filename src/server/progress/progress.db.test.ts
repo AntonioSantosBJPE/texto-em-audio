@@ -1,5 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { summarize } from '@/domain/progress/summary';
 import type { Phase } from '@/domain/texts';
 import { newId } from '@/shared/lib/id';
 import { seedCards, tagText } from '../cards/cards.fixtures';
@@ -268,6 +269,16 @@ describe('C-02 e C-07: leitura do Progresso (banco)', () => {
     expect(withTag.words).toEqual(words);
     expect(withTag.cards).toEqual({ total: 6, mature: 0 });
     expect(withTag.top.tudo.map((row) => row.textId)).toEqual([tagged.textId]);
+  });
+
+  it('o relógio adiantado, na virada, não joga sessão nem escuta para fora dos totais', async () => {
+    const text = await createText({ audio: [4000] });
+    // Agora são 23h58 de 10/03 em Recife; o aparelho marca 00h02 de 11.
+    await session(text.id, '2027-03-11T03:02:00Z', 60);
+    await heard(text.id, null, '2027-03-11T03:02:00Z');
+    const result = await readProgress(getDb(), me, {}, new Date('2027-03-11T02:58:00Z'));
+    expect(result.today).toBe('2027-03-10');
+    expect(summarize(result, '7d', null).totals).toMatchObject({ seconds: 60, listens: 1, audioMs: 4000 });
   });
 
   it('com tag sem estudo, a conta continua tendo atividade (D19)', async () => {
