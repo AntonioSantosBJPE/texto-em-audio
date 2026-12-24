@@ -9,6 +9,11 @@ export type ExtractedWord = {
   surface: string;
 };
 
+// Acima disto não é palavra: a extração ignora, e a base digitada e o que chega do aparelho são recusados. Um termo
+// sem limite estoura o índice único do banco.
+export const TERM_MAX = 64;
+export const TERM_TOO_LONG = `A palavra tem no máximo ${TERM_MAX} caracteres.`;
+
 // Letras (com os acentos soltos do texto decomposto) e algarismos, ligados por apóstrofo ou hífen no meio. O hífen
 // invisível (U+00AD) também liga e some do termo.
 const TOKEN = /[\p{L}\p{M}\p{N}]+(?:['’‘ʼ\-‐‑\u00ad][\p{L}\p{M}\p{N}]+)*/gu;
@@ -39,6 +44,7 @@ export function extractWords(sentence: string, language: Language): ExtractedWor
       .replace(/[’‘ʼ]/g, "'")
       .replace(/[‐‑]/g, '-')
       .replace(/\u00ad/g, '');
+    if (term.length > TERM_MAX) continue;
     words.push({ term, start: match.index, end: match.index + surface.length, surface });
   }
   return words;

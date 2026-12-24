@@ -240,3 +240,12 @@ export async function recordWordOp(
     return done ? APPLIED : run({ db: tx, userId, op, at });
   });
 }
+
+// `null` é o que o esquema recusou (`receivedWordOp`).
+export async function receiveWordOp(
+  db: Executor,
+  userId: string,
+  input: ApplyWordOpInput | null,
+): Promise<ApplyWordOpResult> {
+  return input === null ? INVALID : recordWordOp(db, userId, input);
+}

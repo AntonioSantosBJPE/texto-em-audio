@@ -61,6 +61,28 @@ const status = (term: string, value: 'known' | 'learning' = 'known'): WordOp => 
 const stored = (userId = ME) => JSON.parse(table.get(`${WORD_QUEUE_KEY_PREFIX}${userId}`) ?? '[]');
 
 describe('WordQueue', () => {
+  it('a guardada que o servidor recusa pelo esquema sai como recusa definitiva e não prende a seguinte', async () => {
+    const api = server();
+    api.state.online = false;
+    const { queue } = tab(api.send);
+    const long = { ...status('a'.repeat(5000)), id: newId() };
+    const next = status('cat');
+    table.set(
+      `${WORD_QUEUE_KEY_PREFIX}${ME}`,
+      JSON.stringify([long, next].map((op) => ({ id: op.id, textId: null, op }))),
+    );
+    api.state.online = true;
+    api.state.answer = 'invalid';
+    queue.subscribeView(() => {
+      if (queue.getView().failures.length > 0) api.state.answer = 'applied';
+    });
+    queue.signIn(ME);
+    await queue.flush();
+    expect(api.received.map((input) => input.id)).toEqual([long.id, next.id]);
+    expect(queue.getView().failures).toEqual([long]);
+    expect(queue.getView().pending).toEqual([]);
+  });
+
   it('guarda até o servidor confirmar, e confirmada vai para o diário antes de sair', async () => {
     const api = server();
     api.state.online = false;

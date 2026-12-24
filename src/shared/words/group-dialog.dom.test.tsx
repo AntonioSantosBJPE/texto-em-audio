@@ -112,4 +112,18 @@ describe('"Agrupar com…"', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /^be/ })).toBeTruthy());
     expect(queued()).toEqual([]);
   });
+
+  it('palavra com mais de 64 caracteres: diz o limite e não oferece criar', async () => {
+    const { user, onGrouped } = open({ suggestion: null });
+    const field = await search();
+    await user.click(field);
+    await user.paste('a'.repeat(65));
+    expect(screen.getByRole('alert').textContent).toBe('A palavra tem no máximo 64 caracteres.');
+    expect(screen.queryByRole('button', { name: /Criar/ })).toBeNull();
+    await user.keyboard('{Enter}');
+    expect(onGrouped).not.toHaveBeenCalled();
+    await user.keyboard('{Backspace}');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('button', { name: /Criar/ })).toBeTruthy();
+  });
 });

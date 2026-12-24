@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, type ReactNode, type RefObject, useState } from 'react';
 import type { Language } from '@/domain/settings';
+import { TERM_MAX, TERM_TOO_LONG } from '@/domain/words/extract';
 import type { Word, WordSource } from '@/domain/words/ops';
 import { RetryButton } from '@/shared/components/retry-button';
 import { RetryNotice } from '@/shared/components/retry-notice';
@@ -132,6 +133,11 @@ function Body({
         onChange={(event) => setQuery(event.target.value)}
         className="max-desk:min-h-11"
       />
+      {query.trim().normalize('NFC').length > TERM_MAX && (
+        <p role="alert" className="mt-2 text-[13px] text-destructive">
+          {TERM_TOO_LONG}
+        </p>
+      )}
     </form>
   );
 

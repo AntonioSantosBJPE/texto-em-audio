@@ -20,7 +20,7 @@ enquanto leio e tenho uma tela com todo o meu vocabulário.
 
 | # | Tema | Regra |
 |---|---|---|
-| D1 | O que é palavra | Letras, com apóstrofo ou hífen no meio ("I'm", "well-known"); apóstrofo curvo vale como reto. Minúscula. O que tem algarismo ("31", "3rd") fica fora |
+| D1 | O que é palavra | Letras, com apóstrofo ou hífen no meio ("I'm", "well-known"); apóstrofo curvo vale como reto. Minúscula. O que tem algarismo ("31", "3rd") fica fora. Termo com mais de 64 caracteres, depois de normalizado, também não é palavra: a extração o ignora, e a base digitada é recusada |
 | D2 | Identidade | Uma palavra por usuário, idioma do texto e termo. Mudar o idioma do texto liga o texto às palavras do outro idioma, sem levar o status |
 | D3 | Quando extrai | Na mesma transação de cada salvamento do texto. Os textos que já existem entram uma vez, junto da migração |
 | D4 | Palavra que some do texto | Perde a ligação. Se nunca foi tocada (nova, sem significado, anotação, forma nem histórico) e não está em outro texto, sai do dicionário; senão fica, com 0 frases |
