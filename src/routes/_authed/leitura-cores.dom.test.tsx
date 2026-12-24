@@ -154,6 +154,23 @@ describe('cores na leitura, pelas rotas', () => {
     await waitFor(() => expect(document.activeElement).toBe(marked('ran')));
   });
 
+  it('Agrupar com…: cria a base a partir do quadro, envia e devolve o foco à palavra', async () => {
+    words.getDictionary.mockResolvedValue({ status: 'found', language: 'en', languages: ['en'], tags: [], words: [] });
+    await renderAt(PRACTICE);
+    await userEvent.click(marked('cat'));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Agrupar com/ }));
+    const dialog = await screen.findByRole('dialog', { name: /Agrupar/ });
+    await userEvent.type(within(dialog).getByRole('textbox'), 'feline');
+    await userEvent.click(await within(dialog).findByRole('button', { name: /feline/ }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() =>
+      expect(words.applyWordOp).toHaveBeenCalledWith({
+        data: expect.objectContaining({ kind: 'group', term: 'cat', baseTerm: 'feline' }),
+      }),
+    );
+    await waitFor(() => expect(document.activeElement).toBe(marked('cat')));
+  });
+
   it('sem as palavras, lê sem cores, avisa e tenta de novo', async () => {
     words.getTextWords.mockRejectedValue(new Error('fora'));
     await renderAt(PRACTICE);
