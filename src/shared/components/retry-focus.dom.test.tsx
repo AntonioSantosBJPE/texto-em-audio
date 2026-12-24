@@ -6,7 +6,7 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -81,6 +81,14 @@ describe('2.1f: "Tentar de novo" na falha da tela (LoadFailure)', () => {
     await settle(2, true);
     await screen.findByText('Carregou');
     await waitFor(() => expect(active()).toBe(main()));
+  });
+
+  it('acionado sem o foco no botão, não leva o foco a lugar nenhum', async () => {
+    const { button, settle } = await failedRoute();
+    fireEvent.click(button);
+    await settle(1, true);
+    await screen.findByText('Carregou');
+    expect(active()).toBe(document.body);
   });
 
   it('vários acionamentos fazem uma tentativa só', async () => {
