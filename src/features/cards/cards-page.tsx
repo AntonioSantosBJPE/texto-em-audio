@@ -132,7 +132,7 @@ function TodayPanel({ deck, queueFor, loaded }: { deck: ReviewDeck; queueFor: Qu
 }
 
 export function CardsPage() {
-  const { queueFor, deck, pool, today, isRefetchError, refetch } = useReviewDeck();
+  const { queueFor, deck, pool, facts, today, isRefetchError, refetch } = useReviewDeck();
   const numbers = useLazyModule(importNumbers);
   const Numbers = numbers.module?.NumbersPanel;
   const hasCards = deck.totalCards > 0;
@@ -178,7 +178,14 @@ export function CardsPage() {
         {hasCards && (
           <div ref={side} className="grid min-w-0 content-start gap-3.5">
             {Numbers ? (
-              <Numbers pool={pool} today={today} texts={deck.texts} queueFor={queueFor} reviewId={REVIEW_ID} />
+              <Numbers
+                pool={pool}
+                facts={facts}
+                today={today}
+                texts={deck.texts}
+                queueFor={queueFor}
+                reviewId={REVIEW_ID}
+              />
             ) : (
               numbers.failed && <NumbersError retrying={numbers.loading} onRetry={numbers.load} />
             )}

@@ -1,5 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { buildReviewQueue, scheduledToday } from '@/domain/review-queue';
 import { newId } from '@/shared/lib/id';
 import { card, cardReview, sentence } from '../db/schema';
 import { useTestDb } from '../db/test-db';
@@ -8,6 +9,7 @@ import { archiveText } from '../texts/texts';
 import { readCardStats } from './card-stats';
 import { removeCards } from './cards';
 import { createCardsUser, seedCards } from './cards.fixtures';
+import { readReviewDeck } from './review';
 
 // Meio-dia de 10/01/2027 em Recife (UTC-3).
 const NOW = new Date('2027-01-10T15:00:00.000Z');
@@ -102,6 +104,23 @@ describe('2.1c: números dos cards (banco)', () => {
     await schedule(d, '2027-01-17T02:59:00.000Z');
     await schedule(e, '2027-01-17T03:00:00.000Z');
     expect((await stats()).nextDays).toEqual([2, 0, 0, 0, 0, 1]);
+  });
+
+  it('D20: hoje conta uma por frase, como o "Revisar", com o irmão já respondido', async () => {
+    const all = await six();
+    await schedule(all, '2027-01-10T12:00:00.000Z');
+    const today = async () => {
+      const { pool, facts, dayStartIso, dayEndIso, day, limits } = await readReviewDeck(getDb(), me, NOW);
+      const window = { day, startMs: Date.parse(dayStartIso), endMs: Date.parse(dayEndIso) };
+      const queue = buildReviewQueue(pool, facts, window, { limits });
+      return [scheduledToday(pool, facts, window), queue.cards.length, queue.leftReviews];
+    };
+    expect(await today()).toEqual([3, 3, 0]);
+    // Respondida uma das duas, o card sai para outro dia e o irmão dela não entra na barra.
+    const [first] = await cards();
+    await answer(first?.id ?? '', 3, '2027-01-10T14:00:00.000Z');
+    await schedule(first?.id ?? '', '2027-01-20T12:00:00.000Z');
+    expect(await today()).toEqual([2, 2, 0]);
   });
 
   it('C-07: card agendado sem o que mostrar conta no total e fica fora dos próximos dias', async () => {

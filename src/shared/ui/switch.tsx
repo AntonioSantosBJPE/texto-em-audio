@@ -22,14 +22,14 @@ function Switch({
         if (!locked) onCheckedChange(!checked);
       }}
       className={cn(
-        'group relative h-6 w-10 shrink-0 cursor-pointer rounded-full bg-muted transition-colors after:absolute after:-inset-x-2 after:-inset-y-2.5 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring aria-checked:bg-foreground aria-disabled:cursor-not-allowed aria-disabled:opacity-55',
+        'group relative h-6 w-10 shrink-0 cursor-pointer rounded-full bg-muted transition-colors after:absolute after:-inset-x-2 after:-inset-y-2.5 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring aria-checked:bg-foreground aria-[checked=false]:inset-ring-2 aria-[checked=false]:inset-ring-muted-foreground aria-disabled:cursor-not-allowed aria-disabled:opacity-55',
         className,
       )}
       {...props}
     >
       <span
         aria-hidden
-        className="absolute top-[3px] left-[3px] size-[18px] rounded-full bg-card shadow-card transition-transform group-aria-checked:translate-x-4 group-aria-checked:bg-background"
+        className="absolute top-[3px] left-[3px] size-[18px] rounded-full bg-muted-foreground shadow-card transition-transform group-aria-checked:translate-x-4 group-aria-checked:bg-background"
       />
     </button>
   );
