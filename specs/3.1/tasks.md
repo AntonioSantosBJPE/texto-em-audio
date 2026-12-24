@@ -34,3 +34,27 @@ Verificação: completa nas duas fases, porque são contas sobre o progresso do 
 - 24/12/2026, 15:31: design e protótipo aprovados por delegação do dono. Valem os quadros da seção "Entrega 3.1"; o rascunho v0.1,
   abaixo dela, é só referência. Parado aqui, a pedido do dono, até ele decidir quando continuar.
 - Lotes: T01 sozinha; depois T02, T03 (com dados fixos) e T04 em pastas separadas; T05 depois da T03; T06 no fim.
+- 24/12/2026, 15:40: retomada, com ordem do dono para ir até o fim. As duas fases entram juntas pelo PR 49: a Fase 1 sozinha
+  mostraria "Palavras conhecidas: 0" a quem já marcou palavras.
+- Fase 1 (`df93c19`, `82f2fa1`, `b56caee`): conformance e verificação completa em `751b6f7`, sem bloqueio, 5 de 5 mutações pegas;
+  correções em `d8dbde8` e `fd43e80`.
+- Fase 2 (`a350aa5` a `56fc3ff`, `341e7dc`, `feaf41c`, `a84721f`): verificação completa em `3a66099`, sem bloqueio, 4 de 5 mutações
+  pegas; correções (com o teste que faltava) em `715e05c` e `b010017`.
+
+## Tempo por etapa (24/12/2026)
+
+| Etapa | Horário |
+|---|---|
+| Spec, design e protótipo | 15:23 a 15:31 |
+| Espera pela decisão do dono | 15:31 a 15:40 |
+| Fase 1: lotes | 15:40 a 15:53 |
+| Fase 1: conformance, verificação e correções | 15:53 a 16:12 |
+| Fase 2: lotes (em paralelo) | 15:40 a 16:24 |
+| Fase 2: verificação e correções | desde 16:18 |
+
+As fases correram em paralelo, por isso os horários se cruzam.
+
+## Limites aceitos
+
+- Trocar o áudio de um texto ou o fuso da conta muda as horas e os dias já passados (D5).
+- Teste só no Chromium; sem Safari, Firefox, celular real nem leitor de tela.
