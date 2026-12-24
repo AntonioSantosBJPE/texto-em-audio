@@ -29,5 +29,5 @@ export const Route = createFileRoute('/_authed/textos/')({
 
 function ListError() {
   const router = useRouter();
-  return <TextListError onRetry={() => void router.invalidate()} />;
+  return <TextListError onRetry={() => router.invalidate()} />;
 }

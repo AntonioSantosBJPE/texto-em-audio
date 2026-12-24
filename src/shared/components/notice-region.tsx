@@ -2,6 +2,7 @@ import { Check } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMobileMiniVisible } from '@/shared/audio/use-mini-player-visible';
 import { RetryButton } from '@/shared/components/retry-button';
+import { retryKeepingFocus } from '@/shared/lib/retry-focus';
 import { cn } from '@/shared/lib/utils';
 
 export type Notice = {
@@ -10,7 +11,7 @@ export type Notice = {
   kind: 'ok' | 'info' | 'bad';
   message: string;
   // Só nas falhas: refaz a ação que falhou.
-  retry?: () => void;
+  retry?: () => unknown;
 };
 
 export const NOTICE_MS = 3000;
@@ -70,7 +71,13 @@ export function NoticeRegion({ notice, layout = false }: { notice: Notice | null
           {notice.kind === 'ok' && <Check aria-hidden className="size-[15px] shrink-0 text-phase-dominar" />}
           <span>{notice.message}</span>
           {notice.kind === 'bad' && notice.retry !== undefined && (
-            <RetryButton className="shrink-0 max-desk:h-11" onClick={notice.retry} />
+            <RetryButton
+              className="shrink-0 max-desk:h-11"
+              data-retry="notice"
+              onClick={(event) =>
+                void retryKeepingFocus(event.currentTarget, notice.retry ?? (() => {}), '[data-retry="notice"]')
+              }
+            />
           )}
         </div>
       )}

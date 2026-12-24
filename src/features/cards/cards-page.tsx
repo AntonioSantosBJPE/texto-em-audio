@@ -153,7 +153,7 @@ export function CardsPage() {
       <WaitingNotice />
       {isRefetchError && (
         <div className="mb-3.5">
-          <LoadFailure heading="Não foi possível carregar os cards." onRetry={() => void refetch()} />
+          <LoadFailure heading="Não foi possível carregar os cards." onRetry={() => refetch()} />
         </div>
       )}
       <div className={cn(hasCards && 'grid gap-3.5 lg:grid-cols-2 lg:items-start')}>

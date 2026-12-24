@@ -30,5 +30,5 @@ export function DetailNotFound() {
 
 export function DetailError() {
   const router = useRouter();
-  return <LoadFailure heading="Não foi possível carregar o texto" onRetry={() => void router.invalidate()} />;
+  return <LoadFailure heading="Não foi possível carregar o texto" onRetry={() => router.invalidate()} />;
 }

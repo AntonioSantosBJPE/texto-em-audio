@@ -76,7 +76,7 @@ export function useTextActions({ show, onLeave }: { show: Show; onLeave: (id: st
         showRef.current({
           kind: 'bad',
           message: FAIL_MESSAGE[kind],
-          retry: () => void toggle(kind, id),
+          retry: () => toggle(kind, id),
         });
       } finally {
         busy.current.delete(key);

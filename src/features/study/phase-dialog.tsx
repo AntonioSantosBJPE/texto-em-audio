@@ -63,9 +63,9 @@ function Panel({
   async function submit() {
     if (pending || to === null || assessment === null) return;
     setPending(true);
-    setFailed(false);
     const outcome = await change(from, to, assessment);
     setPending(false);
+    // O aviso só sai com outro resultado: o "Tentar de novo" fica, com o foco, durante a tentativa.
     if (outcome === null) return;
     if (outcome.status === 'failed') setFailed(true);
     else onDone(outcome);
@@ -128,7 +128,11 @@ function Panel({
           className="mb-2.5 flex flex-wrap items-center justify-between gap-2.5 rounded-[10px] border border-destructive/45 bg-card px-3 py-2 text-[13px]"
         >
           <span>Não foi possível mudar a fase. Confira a conexão.</span>
-          <RetryButton className="max-desk:min-h-11" onClick={() => void submit()} />
+          <RetryButton
+            className="max-desk:min-h-11 aria-disabled:opacity-50"
+            aria-disabled={pending || undefined}
+            onClick={() => void submit()}
+          />
         </div>
       )}
       <Button
