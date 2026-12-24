@@ -538,12 +538,12 @@ export async function saveText(
       }
 
       // Antes de gravar: as frases que saem levam as ocorrências junto.
-      const linkedBefore = await linkedWordIds(tx, row.id);
-      const sourcesBefore = JSON.stringify(await readSentenceSources(tx, row.id));
+      const linkedBefore = await linkedWordIds(tx, userId, row.id);
+      const sourcesBefore = JSON.stringify(await readSentenceSources(tx, userId, row.id));
       const written = await writeVariantsAndSentences(tx, userId, row.id, input);
       released = written.released;
       // Editar tradução, marcação ou nota não relê as palavras.
-      const sources = await readSentenceSources(tx, row.id);
+      const sources = await readSentenceSources(tx, userId, row.id);
       const sameWords =
         existing !== undefined &&
         existing.wordsSyncedAt !== null &&
@@ -663,7 +663,7 @@ export async function deleteText(
         if (await textHasEvents(tx, owned.id)) return true;
       }
       released = owned ? await audioOfVariantsLeaving(tx, owned.id) : [];
-      const linked = owned ? await linkedWordIds(tx, owned.id) : [];
+      const linked = owned ? await linkedWordIds(tx, userId, owned.id) : [];
       await tx.delete(textTable).where(and(eq(textTable.id, id), eq(textTable.userId, userId)));
       await deleteUnusedTags(tx, userId);
       await pruneWords(tx, userId, linked);

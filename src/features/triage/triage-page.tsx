@@ -11,6 +11,7 @@ import { StatusBar } from '@/shared/components/status-bar';
 import { plural, pluralWord } from '@/shared/lib/labels';
 import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { useLazyModule } from '@/shared/lib/use-lazy-module';
+import { statusName } from '@/shared/lib/word-colors';
 import { Button } from '@/shared/ui/button';
 import { textWordsQueryOptions, triageQueryOptions } from '@/shared/words/queries';
 import { useLiveWords, useWordActions } from '@/shared/words/use-words';
@@ -20,7 +21,7 @@ import { move, nextUndecided, pendingItems, sessionEntries, tally } from './sess
 import { KnownWordsDialog, RemainingDialog } from './triage-dialogs';
 import { Header, TextNotFound } from './triage-frame';
 import { WordCard } from './word-card';
-import { statusName, WordList } from './word-list';
+import { WordList } from './word-list';
 
 const importGroupDialog = () => import('@/shared/words/group-dialog');
 
@@ -49,7 +50,9 @@ function Triage({
   textWords: TextWordsData;
 }) {
   const navigate = useNavigate();
-  const { items, language } = triage;
+  const { language } = triage;
+  // Os itens são os da entrada: depois de agrupar, a releitura troca a forma pela base, e a sessão perderia o lugar.
+  const [items] = useState(() => triage.items);
   useEffect(() => {
     startWordDelivery(userId);
   }, [userId]);
@@ -58,8 +61,9 @@ function Triage({
   // A lista é a da entrada: o que se decide continua nela, com o estado vivo.
   const [pending] = useState(() => pendingItems(items, words));
   const entries = sessionEntries(pending, words);
-  const [index, setIndex] = useState<number | null>(null);
-  const at = Math.min(index ?? nextUndecided(entries, -1), entries.length);
+  const [index, setIndex] = useState(() => nextUndecided(entries, -1));
+  // O fim só existe sem palavra por decidir, mesmo que ela tenha voltado a faltar por fora (outra aba).
+  const at = index < entries.length ? index : nextUndecided(entries, -1);
   const [dialog, setDialog] = useState<'group' | 'known' | 'remaining' | null>(null);
   const { module: groupModule, failed: groupFailed, load: loadGroup } = useLazyModule(importGroupDialog);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -74,14 +78,14 @@ function Triage({
   const undecided = entries.filter((each) => !each.decided);
   const allDone = undecided.length === 0;
   const known = items
-    .filter((each) => !pending.some((open) => open.origin === each.term))
+    .filter((each) => !pending.some((open) => open.origin === each.term || open.term === each.term))
     .map((each) => ({ term: each.term, label: statusName(byTerm.get(each.term)?.status ?? 'new') }));
 
   // O botão que tinha o foco pode sumir com a troca de palavra (a sugestão, o cartão): o foco vai para o termo.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `at` é o que dispara
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a troca do que o cartão mostra é o que dispara
   useEffect(() => {
     if (document.activeElement === document.body) (headingRef.current ?? doneRef.current)?.focus();
-  }, [at]);
+  }, [at, entry?.term, entry?.status]);
 
   // Escolher avança para a próxima sem decisão; a base que continua nova fica no lugar da forma e espera a dela.
   function advanceAfter(op: { kind: 'status'; status: WordStatus } | { kind: 'group'; baseTerm: string }) {
@@ -100,8 +104,9 @@ function Triage({
     const next = sessionEntries(pending, applyWordOps(words, [change]));
     setIndex(next[at]?.decided === false ? at : nextUndecided(next, at));
   }
+  // Atalho e botão só agem na palavra que o cartão mostra.
   function choose(status: WordStatus) {
-    if (entry === undefined) return;
+    if (entry === undefined || item === undefined) return;
     actions.setStatus(entry.term, status);
     advanceAfter({ kind: 'status', status });
   }
@@ -111,7 +116,7 @@ function Triage({
     advanceAfter({ kind: 'group', baseTerm });
   }
   function openGroup() {
-    if (entry === undefined) return;
+    if (entry === undefined || item === undefined) return;
     if (groupModule === null) loadGroup();
     setDialog('group');
   }
@@ -198,6 +203,7 @@ function Triage({
                 item={item}
                 term={entry.term}
                 status={entry.status}
+                baseTerm={entry.baseTerm}
                 meaning={byTerm.get(entry.baseTerm ?? entry.term)?.meaning ?? ''}
                 position={at + 1}
                 total={entries.length}

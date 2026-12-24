@@ -24,12 +24,12 @@ const block = (page: Page) => page.locator('section', { has: page.getByRole('hea
 const review = (page: Page) => page.getByRole('link', { name: /revisar triagem/ });
 
 // Texto novo criado nesta sessão do editor: o "Concluir" do passo 3 leva ao passo 4 (D16).
-async function newTextToTriage(page: Page, title: string): Promise<string> {
-  const id = await createText(page, title, { body: BODY });
+async function newTextToTriage(page: Page, title: string, body = BODY, first = 'they'): Promise<string> {
+  const id = await createText(page, title, { body });
   await page.locator('#wizard-step-3').click();
   await page.getByRole('button', { name: 'Concluir' }).click();
   await expect(page).toHaveURL(new RegExp(`/textos/${id}/vocabulario$`));
-  await expect(term(page)).toHaveText('they');
+  await expect(term(page)).toHaveText(first);
   return id;
 }
 
@@ -38,6 +38,49 @@ async function press(page: Page, key: string, next: string) {
   await page.keyboard.press(key);
   await expect(term(page)).toHaveText(next);
 }
+
+// Faz a escolha e espera a releitura dos itens que a entrega dela provoca: antes disso a tela ainda é a de antes.
+async function deliverAndReread(page: Page, choose: () => Promise<unknown>) {
+  const reread = page.waitForResponse(
+    async (response) =>
+      response.request().method() === 'GET' &&
+      response.url().includes('/_serverFn/') &&
+      (await response.text()).includes('suggestIgnore'),
+  );
+  await choose();
+  await reread;
+  // A resposta ainda vira estado na tela, e o que se quer provar é que nada muda.
+  await page.waitForTimeout(500);
+}
+
+test('agrupar não desfaz a sessão: a lista, a posição e os atalhos continuam depois da releitura', async ({ page }) => {
+  await login(page);
+  await newTextToTriage(page, 'Agrupar com base nova', 'They went home. She goes out.');
+  await press(page, 'k', 'went');
+  await deliverAndReread(page, () => page.getByRole('button', { name: 'Agrupar com “go”' }).click());
+  await expect(term(page)).toHaveText('go');
+  await expect(page.getByText('2 / 6').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: /têm uma decisão/ })).toHaveCount(0);
+  await expect(page.locator('body')).not.toBeFocused();
+  await press(page, 'k', 'home');
+});
+
+test('a forma agrupada nesta visita continua na lista, decidida e com a base', async ({ page }) => {
+  await login(page);
+  await newTextToTriage(page, 'Voltar à forma agrupada', 'Cat cats dog home.', 'cat');
+  await press(page, 'k', 'cats');
+  await page.keyboard.press('g');
+  const base = page.getByRole('dialog').getByRole('textbox', { name: 'Buscar ou digitar a palavra base' });
+  await base.fill('cat');
+  await deliverAndReread(page, () => base.press('Enter'));
+  await expect(term(page)).toHaveText('dog');
+  await expect(page.getByText('1 já no seu dicionário')).toHaveCount(0);
+  await press(page, 'ArrowLeft', 'cats');
+  await expect(page.getByText('forma de “cat”')).toBeVisible();
+  await expect(page.locator('body')).not.toBeFocused();
+  await press(page, 'i', 'dog');
+  await expect(page.getByText('2 sem decisão')).toBeVisible();
+});
 
 test('a triagem inteira pelo teclado, do fim do cadastro ao detalhe', async ({ page }) => {
   await login(page);

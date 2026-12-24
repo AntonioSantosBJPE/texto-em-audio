@@ -1267,6 +1267,28 @@ describe('2.2 D29: vocabulário no Detalhe', () => {
     await waitFor(async () => expect((await block())?.textContent).toContain('100%'));
   });
 
+  it('escolha recusada de vez (vinda da triagem): o bloco avisa e os números voltam ao servidor', async () => {
+    words.applyWordOp.mockResolvedValue({ status: 'invalid' });
+    await show([word('a', 'new'), word('b', 'known')]);
+    await block();
+    expect(screen.queryByRole('alert')).toBeNull();
+    act(() => {
+      getWordQueue()?.add({
+        id: '019f0000-0000-7000-8000-00000000dddd',
+        at: new Date().toISOString(),
+        source: 'triage',
+        language: 'en',
+        kind: 'status',
+        terms: ['a'],
+        status: 'known',
+      });
+    });
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('Não foi possível salvar. Tente de novo.');
+    expect((await block())?.contains(alert)).toBe(true);
+    await waitFor(async () => expect((await block())?.textContent).toContain('50%'));
+  });
+
   it('falha ao ler não derruba a tela: avisa e "Tentar de novo" traz os números', async () => {
     server.getStudyText.mockResolvedValue(found(study()));
     words.getTextWords.mockRejectedValue(new Error('rede'));

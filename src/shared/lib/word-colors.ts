@@ -18,6 +18,9 @@ export const WORD_STATUS_NAMES: Record<WordStatus, string> = {
   ignored: 'Ignorada',
 };
 
+// O nome no meio de uma linha ou lista ("conhecida").
+export const statusName = (status: WordStatus) => WORD_STATUS_NAMES[status].toLocaleLowerCase('pt-BR');
+
 // O botão "Cores das palavras" é lembrado no aparelho (D19). Cookie, para o HTML do servidor já sair como o usuário deixou.
 export const WORD_COLORS_COOKIE = 'word-colors';
 

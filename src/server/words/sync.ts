@@ -4,27 +4,28 @@ import type { Language } from '@/domain/settings';
 import { sentenceKey } from '@/domain/words/count';
 import { extractWords } from '@/domain/words/extract';
 import { newId } from '@/shared/lib/id';
-import { sentence, textVariant, word, wordOccurrence, wordStatusChange } from '../db/schema';
+import { sentence, textTable, textVariant, word, wordOccurrence, wordStatusChange } from '../db/schema';
 import type { Executor } from '../texts/texts';
 
 export type SentenceSource = { id: string; original: string };
 
 // Frases do texto na ordem de leitura: a primeira de cada grupo de iguais é a que conta (D6).
-export async function readSentenceSources(db: Executor, textId: string): Promise<SentenceSource[]> {
+export async function readSentenceSources(db: Executor, userId: string, textId: string): Promise<SentenceSource[]> {
   return db
     .select({ id: sentence.id, original: sentence.original })
     .from(sentence)
     .innerJoin(textVariant, eq(textVariant.id, sentence.variantId))
-    .where(eq(textVariant.textId, textId))
+    .innerJoin(textTable, eq(textTable.id, textVariant.textId))
+    .where(and(eq(textVariant.textId, textId), eq(textTable.userId, userId)))
     .orderBy(asc(textVariant.position), asc(sentence.position));
 }
 
 // Lido antes de salvar ou apagar o texto: as frases que saem levam as ocorrências por cascata.
-export async function linkedWordIds(db: Executor, textId: string): Promise<string[]> {
+export async function linkedWordIds(db: Executor, userId: string, textId: string): Promise<string[]> {
   const rows = await db
     .selectDistinctOn([wordOccurrence.wordId], { wordId: wordOccurrence.wordId })
     .from(wordOccurrence)
-    .where(eq(wordOccurrence.textId, textId));
+    .where(and(eq(wordOccurrence.textId, textId), eq(wordOccurrence.userId, userId)));
   return rows.map((row) => row.wordId);
 }
 
@@ -78,7 +79,7 @@ export async function syncTextWords(
   const current = await db
     .select({ sentenceId: wordOccurrence.sentenceId, wordId: wordOccurrence.wordId, times: wordOccurrence.times })
     .from(wordOccurrence)
-    .where(eq(wordOccurrence.textId, textId));
+    .where(and(eq(wordOccurrence.textId, textId), eq(wordOccurrence.userId, userId)));
   const leftover = new Map(current.map((row) => [`${row.sentenceId} ${row.wordId}`, row]));
   const changed: { sentenceId: string; wordId: string; times: number }[] = [];
   const linked = new Set<string>();
@@ -97,7 +98,7 @@ export async function syncTextWords(
   if (gone.length > 0) {
     await db.execute(sql`
       delete from ${wordOccurrence}
-      where (sentence_id, word_id) in (
+      where user_id = ${userId} and (sentence_id, word_id) in (
         select * from unnest(
           ${sql.param(gone.map((row) => row.sentenceId))}::uuid[], ${sql.param(gone.map((row) => row.wordId))}::uuid[]
         )

@@ -39,4 +39,12 @@ describe('schemas de palavras', () => {
   it('id de texto estragado vira vazio, sem erro', () => {
     expect(textWordsInput.parse({ textId: 7 })).toEqual({ textId: '' });
   });
+
+  it('termo com mais de 64: o servidor recusa com mensagem; a fila ainda o lê, para avisar', () => {
+    const long = { ...group, baseTerm: 'a'.repeat(65) };
+    const refused = applyWordOpInput.safeParse({ ...long, userId: newId() });
+    expect(JSON.stringify(refused.error?.issues)).toContain('A palavra tem no máximo 64 caracteres.');
+    expect(applyWordOpInput.safeParse({ ...group, baseTerm: 'a'.repeat(64), userId: newId() }).success).toBe(true);
+    expect(queuedWordOpSchema.safeParse(long).success).toBe(true);
+  });
 });
