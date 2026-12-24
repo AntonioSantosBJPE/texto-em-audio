@@ -74,7 +74,7 @@ export function WordsPage({ userId, children }: { userId: string; children: Reac
       <div
         key={open}
         className={cn(
-          'min-w-0 words:sticky words:top-4 words:max-h-[calc(100dvh-2rem)] words:overflow-y-auto words:px-1',
+          'min-w-0 words:sticky words:top-4 words:max-h-[calc(100dvh-2rem)] words:overflow-y-auto words:overscroll-contain words:px-1',
           open === null && 'max-words:hidden',
         )}
       >
