@@ -2,8 +2,9 @@ import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '@/shared/lib/test/axe';
+import { startWordDelivery } from '@/shared/words/word-delivery';
 import { resetWordQueue } from '@/shared/words/word-queue';
-import { dictionary, renderWords, word } from './words-test-utils';
+import { dictionary, renderWords, USER_ID, word } from './words-test-utils';
 
 const server = vi.hoisted(() => ({
   getDictionary: vi.fn(),
@@ -38,6 +39,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  // Solta o envio: o teste seguinte abre a fila dele.
+  startWordDelivery(USER_ID)();
   resetWordQueue();
   localStorage.clear();
   vi.resetAllMocks();
