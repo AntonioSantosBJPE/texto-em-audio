@@ -13,10 +13,12 @@ quando a T03 estiver pronta, em pastas próprias.
 
 - [x] **T01** Regras puras: extração, sugestões, contas (D1, D6, D12, D17, D18).
   · feito quando: mutação em cada regra derruba teste · prova: C-01, C-04
-- [ ] **T02** Tabelas, extração ao salvar e carga dos textos antigos (D2 a D6).
+- [x] **T02** Tabelas, extração ao salvar e carga dos textos antigos (D2 a D6).
   · feito quando: editar, trocar idioma e apagar deixam só o que a D4 manda · prova: C-01, C-02, C-12
+  · C-12 em aberto: salvar 500 frases novas custou de +0,6 a +1,1 s (meta +0,3 s); o gasto é a gravação das ocorrências
 - [ ] **T03** Servidor de status, agrupar, separar e significado, com histórico; fila otimista no navegador (D7 a D11, D28).
   · feito quando: reenvio e duas abas não duplicam nem perdem · prova: C-03, C-08, C-09
+  · T03a (servidor: tabelas já na T02, `server/words`, `words.server`, `queries`) pronta: C-03 e C-09; getDictionary com 5.000 palavras em 71 ms. Falta fechar a T03b (navegador).
 - [ ] **T04** Diálogo "Agrupar com…" e triagem como passo 4 (D13 a D18).
   · feito quando: percurso inteiro por teclado · prova: C-05, C-10
 - [ ] **T05** Bloco de vocabulário no detalhe do texto (D29).

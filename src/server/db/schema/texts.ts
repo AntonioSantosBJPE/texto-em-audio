@@ -44,6 +44,8 @@ export const textTable = pgTable(
     archivedAt: timestamp('archived_at', { withTimezone: true }),
     // Título normalizado para a busca (ver search-normalize.ts); o Postgres mantém.
     titleSearch: text('title_search').generatedAlwaysAs(normalizeSql(sql`title`)),
+    // Quando as palavras do texto foram extraídas (spec 2.2, D3); vazio só em texto de antes, que a carga preenche.
+    wordsSyncedAt: timestamp('words_synced_at', { withTimezone: true }),
     ...timestamps,
   },
   (table) => [

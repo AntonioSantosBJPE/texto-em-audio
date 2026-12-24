@@ -31,6 +31,7 @@ import {
 import { normalizeSql } from '../db/schema/search-normalize';
 import { readSettings } from '../settings/settings';
 import type { StorageAdapter } from '../storage/storage';
+import { linkedWordIds, pruneWords, readSentenceSources, syncTextWords } from '../words/sync';
 import { lockUser } from './lock';
 
 // O teste usa a conexão da transação; o app, o pool. Os dois têm a mesma interface de consulta.
@@ -503,6 +504,8 @@ export async function saveText(
         language: input.language,
         translationLanguage: input.translationLanguage,
         notes: input.notes,
+        // As palavras são acertadas nesta mesma transação.
+        wordsSyncedAt: new Date(),
       };
       let row: TextRow;
       if (!existing) {
@@ -534,8 +537,19 @@ export async function saveText(
         row = updated;
       }
 
+      // Antes de gravar: as frases que saem levam as ocorrências junto.
+      const linkedBefore = await linkedWordIds(tx, row.id);
+      const sourcesBefore = JSON.stringify(await readSentenceSources(tx, row.id));
       const written = await writeVariantsAndSentences(tx, userId, row.id, input);
       released = written.released;
+      // Editar tradução, marcação ou nota não relê as palavras.
+      const sources = await readSentenceSources(tx, row.id);
+      const sameWords =
+        existing !== undefined &&
+        existing.wordsSyncedAt !== null &&
+        existing.language === input.language &&
+        JSON.stringify(sources) === sourcesBefore;
+      if (!sameWords) await syncTextWords(tx, userId, row.id, input.language, sources, linkedBefore);
       await writeTags(tx, userId, row.id, input.tags);
       return { status: 'saved', text: await loadDocument(tx, row), timingsDiscarded: written.timingsDiscarded };
     })
@@ -649,8 +663,10 @@ export async function deleteText(
         if (await textHasEvents(tx, owned.id)) return true;
       }
       released = owned ? await audioOfVariantsLeaving(tx, owned.id) : [];
+      const linked = owned ? await linkedWordIds(tx, owned.id) : [];
       await tx.delete(textTable).where(and(eq(textTable.id, id), eq(textTable.userId, userId)));
       await deleteUnusedTags(tx, userId);
+      await pruneWords(tx, userId, linked);
       return false;
     });
     if (refused) return { status: 'has_history' };
