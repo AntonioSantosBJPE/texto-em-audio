@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { formatTenths } from '../src/shared/lib/format-duration';
 import { audioFixture } from './support/audio-files';
 import { readTimings, resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
@@ -59,24 +60,27 @@ test.describe('C-16: duas abas de verdade, marcando', () => {
 
   test('"Salvar a minha": a marcação da segunda aba substitui a da primeira', async ({ page }) => {
     const { other, first } = await twoTabsMarking(page, 'Conflito minha');
-    // As duas marcaram com o mesmo ritmo, e os fins podem sair iguais: a segunda afasta o seu em 0,5 s.
+    // As duas marcaram com o mesmo ritmo, e os fins podem sair iguais: a segunda avança o seu até a tela mostrar outro.
     const row = other.getByRole('button', { name: /Um\./ });
     await row.click();
-    for (let step = 0; step < 5; step++) {
-      // biome-ignore lint/performance/noAwaitInLoops: um toque de cada vez
+    const shownEnd = async () => / – (\d+:\d{2}\.\d)/.exec((await row.textContent()) ?? '')?.[1];
+    const firstEnd = formatTenths(first[0]?.[1] ?? 0);
+    const later = async () => {
+      const before = (await row.textContent()) ?? '';
       await other.getByRole('button', { name: 'Fim: mais 0,1 segundo' }).click();
-    }
-    const mine = (await row.textContent()) ?? '';
+      await expect(row).not.toHaveText(before);
+    };
+    // Um toque sempre muda o que se vê; se cair no da primeira, o segundo sai dele.
+    await later();
+    if ((await shownEnd()) === firstEnd) await later();
+    const mine = await shownEnd();
     await other.getByRole('button', { name: 'Salvar a minha' }).click();
     await expect(conflict(other)).toBeHidden();
     await expect(footerStatus(other)).toHaveText('Salvo');
     await savedCount(other, 2);
     const after = await readTimings('Conflito minha');
     expect(await markedCount('Conflito minha')).toBe(2);
-    expect((after[0]?.[1] ?? 0) - (first[0]?.[1] ?? 0), 'o fim da frase 1 é o da segunda aba').toBeGreaterThan(300);
-    // O que está gravado, lido de novo, é o que a segunda aba mostrava antes de salvar.
-    await other.reload();
-    await expect(other.getByRole('button', { name: /Um\./ })).toHaveText(mine);
+    expect(formatTenths(after[0]?.[1] ?? 0), 'o fim da frase 1 é o que a segunda aba mostrava').toBe(mine);
     await other.close();
   });
 });
