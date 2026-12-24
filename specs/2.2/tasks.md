@@ -6,7 +6,7 @@ quando a T03 estiver pronta, em pastas próprias.
 
 - [x] **T00** Design técnico das três fases, sem código.
   · feito quando: o orquestrador revisou · prova: `design.md`
-- [ ] **T00b** Protótipo: seções "Entrega 2.2" em `triagem-leitura.html` e `palavras.html`.
+- [x] **T00b** Protótipo: seções "Entrega 2.2" em `triagem-leitura.html` e `palavras.html`.
   · feito quando: o orquestrador conferiu contra D13 a D29 · prova: capturas
 
 ## Fase 1: extração e triagem
