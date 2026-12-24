@@ -292,10 +292,50 @@ describe('2.1c D12: novos no fim', () => {
   });
 });
 
-describe('2.1c D15: agendados para hoje', () => {
+describe('2.1c D20: agendados para hoje', () => {
+  const both = (id: string, overrides: Partial<QueueCandidate> = {}) =>
+    (['listening', 'reading'] as const).map((kind) =>
+      due(`${kind}-${id}`, undefined, { kind, sentenceId: id, ...overrides }),
+    );
+
   it('conta todo agendado que vence até o fim do dia, sem limite; novos e futuros ficam fora', () => {
     const cards = [...many(210, (id) => due(`r-${id}`)), due('amanha', '2026-12-24T12:00:00.000Z'), card('novo')];
-    expect(scheduledToday(cards, window)).toBe(210);
+    expect(scheduledToday(cards, [], window)).toBe(210);
+  });
+
+  it('Escuta e Leitura vencidas da mesma frase contam uma vez: hoje é o "Revisar" mais o que fica para amanhã', () => {
+    const cards = Array.from({ length: 27 }, (_, at) => both(`s${at}`)).flat();
+    const queue = buildReviewQueue(cards, [], window, { limits: limits({ reviewsPerDay: 25 }) });
+    expect([queue.cards.length, queue.leftReviews, scheduledToday(cards, [], window)]).toEqual([25, 2, 27]);
+  });
+
+  it('o irmão de quem foi respondido hoje não conta; o respondido conta se ainda volta hoje', () => {
+    const [heard, read] = both('a');
+    const [, again] = both('b');
+    const cards = [
+      { ...heard, dueAt: '2026-12-25T12:00:00.000Z' },
+      read,
+      { ...again, state: 1 as const },
+    ] as QueueCandidate[];
+    const facts = [fact('listening-a', 1, { sentenceId: 'a' }), fact('reading-b', 1, { sentenceId: 'b' })];
+    expect(scheduledToday(cards, facts, window)).toBe(1);
+    // A resposta de ontem não segura o irmão.
+    const yesterday = facts.map((item) => ({ ...item, reviewedAt: '2026-12-22T12:00:00.000Z' }));
+    expect(scheduledToday(cards, yesterday, window)).toBe(2);
+  });
+
+  it('a resposta que só está no aparelho segura o irmão', () => {
+    const cards = both('a');
+    const pending: PendingFact = {
+      id: 'p',
+      cardId: 'listening-a',
+      sentenceId: 'a',
+      round: 3,
+      reviewedAt: NOW,
+      next: { ...NEW_CARD_STATE, state: 2, reps: 4, dueAt: '2026-12-30T12:00:00.000Z', lastReviewAt: NOW },
+    };
+    const after = withPending(cards, [], [pending]);
+    expect([scheduledToday(cards, [], window), scheduledToday(after.pool, after.facts, window)]).toEqual([1, 0]);
   });
 });
 

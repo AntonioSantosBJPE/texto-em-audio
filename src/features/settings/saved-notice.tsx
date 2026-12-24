@@ -1,4 +1,7 @@
 import { Check } from 'lucide-react';
+import { cn } from '@/shared/lib/utils';
+
+const INK = 'text-[color-mix(in_oklab,var(--phase-dominar)_90%,var(--foreground))] dark:text-phase-dominar';
 
 // Região viva sempre presente (leitor de tela só anuncia o que muda dentro de uma região que já existia).
 export function SavedNotice({ visible }: { visible: boolean }) {
@@ -7,8 +10,9 @@ export function SavedNotice({ visible }: { visible: boolean }) {
       {visible && (
         <>
           <Check aria-hidden className="size-3.5" />
-          <span className="desk:hidden">Salvo</span>
-          <span className="hidden desk:inline">Alterações salvas</span>
+          {/* No claro a cor da fase fica em 4,3:1 no texto; misturada com a tinta passa de 4,5:1. */}
+          <span className={cn('desk:hidden', INK)}>Salvo</span>
+          <span className={cn('hidden desk:inline', INK)}>Alterações salvas</span>
         </>
       )}
     </span>

@@ -35,7 +35,7 @@ export function TodaySkeleton() {
 export function TodayError() {
   const router = useRouter();
   return (
-    <LoadFailure heading="Não foi possível carregar" onRetry={() => void router.invalidate()}>
+    <LoadFailure heading="Não foi possível carregar" onRetry={() => router.invalidate()}>
       <h1 className="t-page">Hoje</h1>
     </LoadFailure>
   );

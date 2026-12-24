@@ -63,7 +63,7 @@ pelo índice `(user_id, reviewed_at)` que já existe; `due_at` e `card_id` tamb�
   acertava o limite porque o respondido estava no baralho cortado; com escopo e limite mutável isso deixa de valer.
 - `buildReviewQueue(pool, facts, window, { limits, textIds })` → `{ cards, newCount, reviewCount, leftNew, leftReviews }`. `left*` = o que o limite cortou ("ficam para amanhã"; o irmão bloqueado não conta).
   Constantes `NEW_CARDS_PER_DAY`/`REVIEWS_PER_DAY` saem. `last`: os novos vão depois das revisões, antes dos que voltam.
-- Por texto e por tag: a mesma função com o `textIds` do grupo (cards já agrupados por texto). "Hoje" dos 7 dias: cards do `pool` pós-`withPending` com `reps > 0`, sem corte.
+- Por texto e por tag: a mesma função com o `textIds` do grupo (cards já agrupados por texto). "Hoje" dos 7 dias: `scheduledToday(pool, facts, window)` sobre o `pool`/`facts` pós-`withPending`: agendados (`reps > 0`), um por frase pela mesma regra da fila (D3), sem corte.
 
 **O corte vem depois do escopo**, com orçamento único: `limite - usados hoje` (os usados contam o dia inteiro, em qualquer escopo). Ex.: limite 20; 25 novos antigos no texto A, 5 novos em #viagem.
 Todos mostra 20 (A); #viagem mostra 5; respondidos os 5, Todos mostra 15. Descartado cortar antes: #viagem mostraria 0 tendo 5 novos. Consequência: a soma por texto pode passar do "Todos".
