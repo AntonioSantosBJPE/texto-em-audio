@@ -40,13 +40,21 @@ export function useReadingWords({
   const tokens = useMemo(() => tokensOf(sentences, language), [sentences, language]);
   const count = useMemo(() => countVocabulary(vocabularyOf(live)), [live]);
   const actions = useWordActions(language, 'reading');
+  // A palavra clicada saiu do texto (editado em outra aba): o quadro some, e o aviso de uma recusa volta a ser da tela.
+  const gone = pick !== null && data !== undefined && !byTerm.has(pick.term);
+  useEffect(() => {
+    if (!gone) return;
+    setPick(null);
+    // O quadro devolveria o foco à palavra, que não existe mais: vai para o botão de ouvir da tela.
+    setTimeout(() => document.querySelector<HTMLElement>('[data-play], [data-listen]')?.focus());
+  }, [gone]);
   return {
     // Sem as palavras (a leitura falhou) a tela é a de sempre.
     ready: data !== undefined,
     failed: data === undefined && query.isError,
     retry: () => void query.refetch(),
     language,
-    pick,
+    pick: gone ? null : pick,
     open: setPick,
     close: () => setPick(null),
     byTerm,
