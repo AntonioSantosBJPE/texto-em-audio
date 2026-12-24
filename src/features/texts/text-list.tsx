@@ -1,9 +1,10 @@
 import { keepPreviousData, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { BookOpen, Plus, Search } from 'lucide-react';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { filterTexts, sortTexts } from '@/domain/text-list';
 import { PHASES, type Phase, type TextSummary } from '@/domain/texts';
+import { EmptyPanel } from '@/shared/components/empty-panel';
 import { LoadFailure } from '@/shared/components/load-failure';
 import { NoticeRegion, useNotice } from '@/shared/components/notice-region';
 import { SearchField } from '@/shared/components/search-field';
@@ -40,29 +41,6 @@ export function NewTextLink({ className }: { className?: string }) {
         Novo<span className="max-desk:hidden"> texto</span>
       </span>
     </Link>
-  );
-}
-
-export function EmptyPanel({
-  icon,
-  title,
-  note,
-  children,
-}: {
-  icon?: ReactNode;
-  title: string;
-  note?: string | undefined;
-  children?: ReactNode;
-}) {
-  return (
-    <div className="grid justify-items-center gap-2 rounded-[14px] border-[1.5px] border-dashed border-border p-[22px] text-center">
-      {icon !== undefined && (
-        <span className="grid size-[42px] place-items-center rounded-full bg-muted text-muted-foreground">{icon}</span>
-      )}
-      <b className="font-read text-lg font-medium">{title}</b>
-      {note !== undefined && <p className="text-[13px] text-muted-foreground">{note}</p>}
-      {children}
-    </div>
   );
 }
 
