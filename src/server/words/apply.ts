@@ -53,7 +53,12 @@ async function record({ db, userId, op, at }: Context, changes: Change[]): Promi
   const lastRows = await db
     .select({ wordId: wordStatusChange.wordId, at: max(wordStatusChange.changedAt) })
     .from(wordStatusChange)
-    .where(sql`${wordStatusChange.wordId} = any(${sql.param(changes.map((change) => change.wordId))}::uuid[])`)
+    .where(
+      and(
+        eq(wordStatusChange.userId, userId),
+        sql`${wordStatusChange.wordId} = any(${sql.param(changes.map((change) => change.wordId))}::uuid[])`,
+      ),
+    )
     .groupBy(wordStatusChange.wordId);
   const last = new Map(lastRows.map((row) => [row.wordId, row.at]));
   const rows = changes.map((change, index) => {
@@ -234,4 +239,13 @@ export async function recordWordOp(
       .where(and(eq(wordStatusChange.id, op.id), eq(wordStatusChange.userId, userId)));
     return done ? APPLIED : run({ db: tx, userId, op, at });
   });
+}
+
+// `null` é o que o esquema recusou (`receivedWordOp`).
+export async function receiveWordOp(
+  db: Executor,
+  userId: string,
+  input: ApplyWordOpInput | null,
+): Promise<ApplyWordOpResult> {
+  return input === null ? INVALID : recordWordOp(db, userId, input);
 }

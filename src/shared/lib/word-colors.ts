@@ -35,3 +35,6 @@ export function setWordColorsCookie(on: boolean): void {
   // biome-ignore lint/suspicious/noDocumentCookie: a troca é síncrona e a Cookie Store API não existe no happy-dom
   document.cookie = `${WORD_COLORS_COOKIE}=${on ? 'on' : 'off'}; path=/; max-age=${ONE_YEAR}; SameSite=Lax`;
 }
+
+// O nome no meio de uma linha ou lista ("conhecida").
+export const statusName = (status: WordStatus) => WORD_STATUS_NAMES[status].toLocaleLowerCase('pt-BR');

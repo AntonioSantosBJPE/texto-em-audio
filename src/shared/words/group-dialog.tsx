@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, type ReactNode, type RefObject, useState } from 'react';
 import type { Language } from '@/domain/settings';
+import { TERM_MAX, TERM_TOO_LONG } from '@/domain/words/extract';
 import type { Word, WordSource } from '@/domain/words/ops';
 import { RetryButton } from '@/shared/components/retry-button';
 import { RetryNotice } from '@/shared/components/retry-notice';
 import { SectionLabel } from '@/shared/components/section-label';
-import { WORD_STATUS_NAMES } from '@/shared/lib/word-colors';
+import { statusName } from '@/shared/lib/word-colors';
 import { Button } from '@/shared/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/shared/ui/dialog';
 import { Input } from '@/shared/ui/input';
@@ -42,7 +43,7 @@ function Option({ name, detail, onClick }: { name: string; detail: string; onCli
 }
 
 function choiceDetail({ word, forms }: GroupChoice): string {
-  const status = WORD_STATUS_NAMES[word.status].toLocaleLowerCase('pt-BR');
+  const status = statusName(word.status);
   return forms === 0 ? status : `${status} · ${forms} ${forms === 1 ? 'forma' : 'formas'}`;
 }
 
@@ -132,6 +133,11 @@ function Body({
         onChange={(event) => setQuery(event.target.value)}
         className="max-desk:min-h-11"
       />
+      {query.trim().normalize('NFC').length > TERM_MAX && (
+        <p role="alert" className="mt-2 text-[13px] text-destructive">
+          {TERM_TOO_LONG}
+        </p>
+      )}
     </form>
   );
 

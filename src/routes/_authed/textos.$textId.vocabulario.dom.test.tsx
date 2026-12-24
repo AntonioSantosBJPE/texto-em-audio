@@ -7,10 +7,11 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WordStatus } from '@/domain/words/count';
+import { applyWordOps, type WordOp } from '@/domain/words/ops';
 import type { TriageItem } from '@/domain/words/triage';
 import { newId } from '@/shared/lib/id';
 import { axeViolations } from '@/shared/lib/test/axe';
@@ -143,6 +144,114 @@ afterEach(() => {
 });
 
 const pending = () => getWordQueue()?.getView().pending ?? [];
+
+// O servidor que responde: grava a escolha, e a releitura seguinte vem como `readTriage` a devolve, com um item por
+// unidade (a forma agrupada vira a base).
+function serveDelivering(items: TriageItem[], words: ServerWord[]) {
+  let state = words;
+  serve(items, state);
+  server.applyWordOp.mockImplementation(async ({ data }: { data: WordOp }) => {
+    state = applyWordOps(state, [data]);
+    const units = new Map<string, TriageItem>();
+    for (const each of items) {
+      const unit = state.find((found) => found.term === each.term)?.baseTerm ?? each.term;
+      if (!units.has(unit)) units.set(unit, { ...each, term: unit });
+    }
+    serve([...units.values()], state);
+    return { status: 'applied' };
+  });
+}
+const reads = () => server.getTriage.mock.settledResults.length;
+// A entrega saiu e a tela já releu os itens depois das `before` leituras.
+async function reread(before: number) {
+  await waitFor(() => expect(pending()).toHaveLength(0));
+  await waitFor(() => expect(reads()).toBeGreaterThan(before));
+  await new Promise((resolve) => setTimeout(resolve, 50));
+}
+
+describe('a sessão é estável durante a visita', () => {
+  it('a base criada continua na posição da forma depois da releitura, e os atalhos agem nela', async () => {
+    serveDelivering(
+      [item('they'), item('went', { suggestBase: 'go' }), item('home'), item('she')],
+      [word('they'), word('went'), word('home'), word('she')],
+    );
+    const { user } = await open();
+    await user.keyboard('k');
+    await reread(1);
+    const before = reads();
+    await user.click(screen.getByRole('button', { name: 'Agrupar com “go”' }));
+    expect(term()).toBe('go');
+    await reread(before);
+    expect(term()).toBe('go');
+    expect(screen.queryByRole('heading', { name: /têm uma decisão/ })).toBeNull();
+    expect(listed()).toEqual(['theyconhecida', 'gosem decisão', 'homesem decisão', 'shesem decisão']);
+    expect(document.activeElement).not.toBe(document.body);
+    await user.keyboard('a');
+    expect(term()).toBe('home');
+    expect(listed()[1]).toBe('wentaprendendo');
+  });
+
+  it('a forma agrupada segue na lista, decidida e com a base, sem contar em "já no seu dicionário"', async () => {
+    serveDelivering(
+      [item('cat'), item('cats'), item('dog'), item('home')],
+      [word('cat', { status: 'known' }), word('cats'), word('dog'), word('home')],
+    );
+    const { user } = await open();
+    const before = reads();
+    await user.keyboard('g');
+    await user.type(await screen.findByRole('textbox', { name: 'Buscar ou digitar a palavra base' }), 'cat{Enter}');
+    await waitFor(() => expect(term()).toBe('dog'));
+    await reread(before);
+    expect(listed()).toEqual(['catsconhecida', 'dogsem decisão', 'homesem decisão']);
+    expect(screen.getByText(/já no seu dicionário/).textContent).toContain('1 já');
+    await user.keyboard('{ArrowLeft}');
+    expect(term()).toBe('cats');
+    expect(screen.getByText(/forma de “cat”/)).toBeTruthy();
+    expect(document.activeElement).not.toBe(document.body);
+    await user.keyboard('i');
+    expect(term()).toBe('dog');
+    expect(listed()[0]).toBe('catsignorada');
+    expect(screen.queryByRole('heading', { name: /têm uma decisão/ })).toBeNull();
+  });
+});
+
+const choose = (body: Pick<Extract<WordOp, { kind: 'status' }>, 'terms' | 'status'>) =>
+  getWordQueue()?.add({
+    id: newId(),
+    at: new Date().toISOString(),
+    source: 'reading',
+    language: 'en',
+    kind: 'status',
+    ...body,
+  });
+
+describe('a palavra exibida não muda sozinha', () => {
+  it('decidida por fora da tela (outra aba), ela continua onde está, com a escolha marcada', async () => {
+    simple();
+    await open();
+    act(() => void choose({ terms: ['wales'], status: 'known' }));
+    expect(term()).toBe('wales');
+    expect(screen.getByRole('button', { name: /Conhecida/ }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText('2 sem decisão')).toBeTruthy();
+  });
+
+  it('com o agrupamento ainda na fila ao entrar, a base não conta como "já no seu dicionário"', async () => {
+    serve([item('am'), item('be')], [word('am'), word('be')]);
+    startWordDelivery(ME);
+    getWordQueue()?.add({
+      id: newId(),
+      at: new Date().toISOString(),
+      source: 'triage',
+      language: 'en',
+      kind: 'group',
+      term: 'am',
+      baseTerm: 'be',
+    });
+    await open();
+    expect(listed()).toEqual(['besem decisão']);
+    expect(screen.queryByText(/já no seu dicionário/)).toBeNull();
+  });
+});
 
 describe('triagem (C-05)', () => {
   it('K, A e I decidem e avançam; setas voltam; trocar vale a última; no fim, "Concluir triagem"', async () => {

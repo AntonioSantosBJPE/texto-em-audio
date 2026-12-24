@@ -1,8 +1,4 @@
-import type { WordStatus } from '@/domain/words/count';
 import { cn } from '@/shared/lib/utils';
-import { WORD_STATUS_NAMES } from '@/shared/lib/word-colors';
-
-export const statusName = (status: WordStatus) => WORD_STATUS_NAMES[status].toLocaleLowerCase('pt-BR');
 
 export function WordList({ items }: { items: readonly { term: string; label: string; current?: boolean }[] }) {
   return (

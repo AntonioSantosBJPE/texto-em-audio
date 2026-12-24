@@ -18,7 +18,7 @@ quando a T03 estiver pronta, em pastas próprias.
   · C-12 revista na spec ("Limites aceitos")
 - [x] **T03** Servidor de status, agrupar, separar e significado, com histórico; fila otimista no navegador (D7 a D11, D28).
   · feito quando: reenvio e duas abas não duplicam nem perdem · prova: C-03, C-08, C-09
-  · T03a (servidor: tabelas já na T02, `server/words`, `words.server`, `queries`) pronta: C-03 e C-09; getDictionary com 5.000 palavras em 71 ms. Integração feita (entrega ligada à dos cards, cache das palavras ao salvar e apagar texto).
+  · T03a (servidor: tabelas já na T02, `server/words`, `words.server`, `queries`) pronta: C-03 e C-09; getDictionary com 5.000 palavras em 71 ms. Integração feita (entrega ligada à dos cards, cache das palavras ao salvar e apagar texto). T03b (fila e telas otimistas no navegador) e T03c (entrega ligada ao app) prontas: C-08.
 - [x] **T04** Diálogo "Agrupar com…" e triagem como passo 4 (D13 a D18).
   · feito quando: percurso inteiro por teclado · prova: C-05, C-10
 - [x] **T05** Bloco de vocabulário no detalhe do texto (D29).

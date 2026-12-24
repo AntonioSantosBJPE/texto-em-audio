@@ -84,4 +84,11 @@ describe('extractWords', () => {
     expect(terms('The end.Then go.')).toEqual(['the', 'end', 'then', 'go']);
     expect(terms('end.community')).toEqual(['end', 'community']);
   });
+
+  it('termo com mais de 64 caracteres depois de normalizado não é palavra', () => {
+    const fits = 'a'.repeat(64);
+    expect(terms(`${fits} ${fits}a ${'b'.repeat(5000)} go`)).toEqual([fits, 'go']);
+    // Decomposto ocupa o dobro no texto; o que conta é o termo.
+    expect(terms('e\u0301'.repeat(64))).toEqual(['é'.repeat(64)]);
+  });
 });

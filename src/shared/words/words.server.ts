@@ -1,10 +1,10 @@
 import { createServerFn } from '@tanstack/react-start';
 import { authed } from '@/server/auth/middleware';
 import { db } from '@/server/db/client';
-import { recordWordOp } from '@/server/words/apply';
+import { receiveWordOp } from '@/server/words/apply';
 import { readDictionary, readTextWords } from '@/server/words/read';
 import { readTriage } from '@/server/words/triage';
-import { applyWordOpInput, dictionaryInput, textWordsInput } from './schemas';
+import { dictionaryInput, receivedWordOp, textWordsInput } from './schemas';
 
 export const getTextWords = createServerFn({ method: 'GET' })
   .middleware([authed])
@@ -18,8 +18,8 @@ export const getDictionary = createServerFn({ method: 'GET' })
 
 export const applyWordOp = createServerFn({ method: 'POST' })
   .middleware([authed])
-  .validator(applyWordOpInput)
-  .handler(({ context, data }) => recordWordOp(db, context.userId, data));
+  .validator(receivedWordOp)
+  .handler(({ context, data }) => receiveWordOp(db, context.userId, data));
 
 export const getTriage = createServerFn({ method: 'GET' })
   .middleware([authed])

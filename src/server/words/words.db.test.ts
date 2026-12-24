@@ -2,12 +2,12 @@ import { and, asc, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { TextDocument, TextInput } from '@/domain/texts';
 import { newId } from '@/shared/lib/id';
-import type { ApplyWordOpInput } from '@/shared/words/schemas';
+import { type ApplyWordOpInput, receivedWordOp } from '@/shared/words/schemas';
 import { user, userSettings, word, wordStatusChange } from '../db/schema';
 import { type TestDb, useTestDb } from '../db/test-db';
 import { saveText } from '../texts/texts';
 import { draft } from '../texts/texts.fixtures';
-import { recordWordOp } from './apply';
+import { receiveWordOp, recordWordOp } from './apply';
 import { readDictionary, readTextWords } from './read';
 
 async function createUser(db: TestDb, name: string) {
@@ -310,5 +310,22 @@ describe('escolhas de palavra (banco)', () => {
     const doc = await save(textOf(['Cat.']));
     const found = await readTextWords(getDb(), me, doc.id);
     expect(found.status === 'found' && found.words.map((w) => [w.term, w.texts, w.inText])).toEqual([['cat', 2, true]]);
+  });
+
+  it('o que o esquema recusa é recusa definitiva, não erro, e não grava', async () => {
+    await save(textOf(['Cats.']));
+    const long = opOf({ kind: 'group', term: 'cats', baseTerm: 'a'.repeat(5000) });
+    expect(await receiveWordOp(getDb(), me, receivedWordOp.parse(long))).toEqual({ status: 'invalid' });
+    expect(await state()).toEqual({ cats: 'new' });
+    const next = receivedWordOp.parse(opOf({ kind: 'status', terms: ['cats'], status: 'known' }));
+    expect(await receiveWordOp(getDb(), me, next)).toEqual({ status: 'applied' });
+  });
+
+  it('um "termo" de 5.000 letras não impede salvar o texto nem vira palavra', async () => {
+    const giant = Array.from({ length: 5000 }, (_, index) =>
+      String.fromCharCode(97 + ((index * 7 + (index >> 4)) % 26)),
+    );
+    await save(textOf([`Dog ${giant.join('')} cat.`]));
+    expect(Object.keys(await state())).toEqual(['cat', 'dog']);
   });
 });
