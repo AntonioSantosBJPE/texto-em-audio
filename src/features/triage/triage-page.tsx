@@ -5,7 +5,10 @@ import { useEffect, useRef, useState } from 'react';
 import type { WordStatus } from '@/domain/words/count';
 import { applyWordOps, type Word, type WordOp } from '@/domain/words/ops';
 import type { TriageResult } from '@/domain/words/triage';
+import { RetryButton } from '@/shared/components/retry-button';
+import { RetryNotice } from '@/shared/components/retry-notice';
 import { StatusBar } from '@/shared/components/status-bar';
+import { plural, pluralWord } from '@/shared/lib/labels';
 import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { useLazyModule } from '@/shared/lib/use-lazy-module';
 import { Button } from '@/shared/ui/button';
@@ -58,7 +61,7 @@ function Triage({
   const [index, setIndex] = useState<number | null>(null);
   const at = Math.min(index ?? nextUndecided(entries, -1), entries.length);
   const [dialog, setDialog] = useState<'group' | 'known' | 'remaining' | null>(null);
-  const { module: groupModule, load: loadGroup } = useLazyModule(importGroupDialog);
+  const { module: groupModule, failed: groupFailed, load: loadGroup } = useLazyModule(importGroupDialog);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const doneRef = useRef<HTMLHeadingElement>(null);
   const groupRef = useRef<HTMLButtonElement>(null);
@@ -148,6 +151,12 @@ function Triage({
     <div className="flex flex-1 flex-col">
       <Header textId={textId} title={triage.title} heading={heading} />
       <WordNotices />
+      {dialog === 'group' && groupFailed && groupModule === null && (
+        <RetryNotice role="alert" className="mt-3 mb-0">
+          <span>Não foi possível abrir o “Agrupar”.</span>
+          <RetryButton className="max-desk:h-11" onClick={loadGroup} />
+        </RetryNotice>
+      )}
       {empty ? (
         <div className="mt-4 grid max-w-[560px] justify-items-center gap-3 rounded-2xl border border-border bg-card p-8 text-center shadow-card">
           <h2 className="font-read text-2xl font-medium">Nenhuma palavra nova neste texto</h2>
@@ -157,7 +166,7 @@ function Triage({
           </Button>
         </div>
       ) : (
-        <div className="grid min-w-0 grid-cols-1 gap-y-3.5 desk:grid-cols-[minmax(0,1fr)_340px] desk:grid-rows-[auto_auto_auto_1fr] desk:items-start desk:gap-x-6 desk:gap-y-0">
+        <div className="flex min-w-0 flex-1 flex-col gap-y-3.5 desk:grid desk:flex-none desk:grid-cols-[minmax(0,1fr)_340px] desk:grid-rows-[auto_auto_auto_1fr] desk:items-start desk:gap-x-6 desk:gap-y-0">
           <div className="desk:col-start-2 desk:row-start-2 desk:rounded-t-2xl desk:border desk:border-b-0 desk:border-border desk:bg-card desk:px-4 desk:pt-3.5">
             <div className="flex items-baseline justify-between gap-2">
               <span className="font-mono text-xs text-muted-foreground">
@@ -165,7 +174,7 @@ function Triage({
                 {counts.total}
               </span>
               <span className="font-mono text-xs text-muted-foreground">
-                {allDone ? 'todas decididas' : `${undecided.length} sem decisão`}
+                {allDone ? pluralWord(counts.total, 'decidida', 'todas decididas') : `${undecided.length} sem decisão`}
               </span>
             </div>
             <StatusBar
@@ -178,7 +187,8 @@ function Triage({
               ]}
             />
             <p className="font-mono text-xs text-muted-foreground">
-              {counts.known} conhecidas · {counts.learning} para aprender · {counts.ignored} ignoradas
+              {plural(counts.known, 'conhecida', 'conhecidas')} · {counts.learning} para aprender ·{' '}
+              {plural(counts.ignored, 'ignorada', 'ignoradas')}
             </p>
           </div>
           <div className="desk:col-span-2 desk:row-start-1 desk:mb-3.5">{already}</div>
@@ -232,7 +242,7 @@ function Triage({
               }))}
             />
           </div>
-          <div className="grid gap-1.5 max-desk:sticky max-desk:bottom-0 max-desk:z-10 max-desk:-mx-4 max-desk:border-t max-desk:border-border max-desk:bg-card max-desk:px-[18px] max-desk:pt-2.5 max-desk:pb-5 desk:col-start-2 desk:row-start-4 desk:mt-3">
+          <div className="grid gap-1.5 max-desk:sticky max-desk:bottom-0 max-desk:z-10 max-desk:mt-auto max-desk:-mx-4 max-desk:border-t max-desk:border-border max-desk:bg-card max-desk:px-[18px] max-desk:pt-2.5 max-desk:pb-5 desk:col-start-2 desk:row-start-4 desk:mt-3">
             {allDone ? (
               <Button type="button" className="h-11" onClick={leave}>
                 Concluir triagem

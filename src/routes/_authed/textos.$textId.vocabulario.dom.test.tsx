@@ -22,6 +22,17 @@ const server = vi.hoisted(() => ({
   applyWordOp: vi.fn(),
 }));
 vi.mock('@/shared/words/words.server', () => server);
+// O pedaço do diálogo "Agrupar" que não chega: o resto da tela usa o carregamento de verdade.
+const chunk = vi.hoisted(() => ({ broken: false, load: vi.fn() }));
+vi.mock('@/shared/lib/use-lazy-module', async (original) => {
+  const real = await original<typeof import('@/shared/lib/use-lazy-module')>();
+  return {
+    useLazyModule: <M,>(importer: () => Promise<M>) => {
+      const loaded = real.useLazyModule(importer);
+      return chunk.broken ? { module: null, failed: true, loading: false, load: chunk.load } : loaded;
+    },
+  };
+});
 const { Route: VocabularyRoute } = await import('./textos.$textId.vocabulario');
 const { startWordDelivery } = await import('@/shared/words/word-delivery');
 const { getWordQueue, resetWordQueue } = await import('@/shared/words/word-queue');
@@ -113,12 +124,13 @@ async function open() {
 const term = () => screen.getByRole('heading', { level: 2, name: /^[a-z'-]+$/ }).textContent;
 const listed = () => screen.getAllByRole('listitem').map((row) => row.textContent);
 const ops = () => server.applyWordOp.mock.calls.map(([call]) => call.data);
-const summary = () => screen.getByText(/conhecidas · \d+ para aprender/).textContent;
+const summary = () => screen.getByText(/conhecidas? · \d+ para aprender/).textContent;
 const left = (router: { state: { location: { pathname: string } } }) =>
   waitFor(() => expect(router.state.location.pathname).toBe(`/textos/${TEXT_ID}`));
 
 beforeEach(() => {
   localStorage.clear();
+  chunk.broken = false;
   resetWordQueue();
   for (const mock of Object.values(server)) mock.mockReset();
   // Nunca responde: a escolha fica na fila, e a tela mostra o que foi escolhido (D28).
@@ -145,7 +157,7 @@ describe('triagem (C-05)', () => {
     expect(term()).toBe('nurse');
     await user.keyboard('a');
     expect(term()).toBe('thin');
-    expect(summary()).toBe('1 conhecidas · 1 para aprender · 0 ignoradas');
+    expect(summary()).toBe('1 conhecida · 1 para aprender · 0 ignoradas');
     await user.keyboard('{ArrowLeft}');
     expect(term()).toBe('nurse');
     expect(screen.getByRole('button', { name: /Aprender/ }).getAttribute('aria-pressed')).toBe('true');
@@ -188,6 +200,45 @@ describe('triagem (C-05)', () => {
     expect(pending()).toHaveLength(1);
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     expect(term()).toBe('wales');
+  });
+
+  it('o diálogo que não baixa avisa ao apertar G, com "Tentar de novo"', async () => {
+    simple();
+    chunk.broken = true;
+    const { user } = await open();
+    expect(screen.queryByRole('alert')).toBeNull();
+    await user.keyboard('g');
+    expect(screen.getByRole('alert').textContent).toContain('Não foi possível abrir');
+    chunk.load.mockClear();
+    await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(chunk.load).toHaveBeenCalledOnce();
+  });
+
+  it('as contas concordam em número com 0, 1 e 2 (tela, diálogo e fim)', async () => {
+    serve([item('nurse'), item('thin')], [word('nurse'), word('thin')]);
+    const { user } = await open();
+    expect(summary()).toBe('0 conhecidas · 0 para aprender · 0 ignoradas');
+    await user.click(screen.getByRole('button', { name: 'Marcar restantes como conhecidas' }));
+    expect(await screen.findByRole('alertdialog', { name: 'Marcar 2 palavras como conhecidas?' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await user.keyboard('i');
+    expect(summary()).toBe('0 conhecidas · 0 para aprender · 1 ignorada');
+    await user.click(screen.getByRole('button', { name: 'Marcar restantes como conhecidas' }));
+    const confirm = await screen.findByRole('alertdialog', { name: 'Marcar 1 palavra como conhecida?' });
+    expect(within(confirm).getByRole('button', { name: 'Marcar como conhecida' })).toBeTruthy();
+    await user.click(within(confirm).getByRole('button', { name: 'Cancelar' }));
+    await user.keyboard('i');
+    expect(summary()).toBe('0 conhecidas · 0 para aprender · 2 ignoradas');
+    expect(screen.getByText('todas decididas')).toBeTruthy();
+  });
+
+  it('com uma palavra só o fim fala no singular', async () => {
+    serve([item('nurse')], [word('nurse')]);
+    const { user } = await open();
+    await user.keyboard('k');
+    expect(summary()).toBe('1 conhecida · 0 para aprender · 0 ignoradas');
+    expect(screen.getByText('decidida')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'A palavra tem uma decisão' })).toBeTruthy();
   });
 
   it('a sugestão de nome ignora e avança, e some na palavra já decidida', async () => {
