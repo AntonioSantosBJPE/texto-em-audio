@@ -3,6 +3,9 @@
 // dando certo, vai para a região da tela. Um acionamento por vez.
 const running = new WeakSet<HTMLElement>();
 
+// O `Suspense` do roteador esconde a tela antiga em vez de tirá-la: escondido conta como fora.
+const shown = (element: Element) => element.isConnected && element.checkVisibility?.() !== false;
+
 export async function retryKeepingFocus(
   button: HTMLElement,
   run: () => unknown,
@@ -21,12 +24,12 @@ export async function retryKeepingFocus(
   if (held) {
     document.addEventListener('focusin', leave, { signal: moved.signal });
     document.addEventListener('pointerdown', leave, { signal: moved.signal });
-    // Ainda na página depois da troca (a remoção é síncrona): o foco saiu de propósito.
+    // Ainda à vista depois da troca: o foco saiu de propósito.
     button.addEventListener(
       'focusout',
       () =>
         queueMicrotask(() => {
-          if (button.isConnected) left = true;
+          if (shown(button)) left = true;
         }),
       { signal: moved.signal },
     );
@@ -39,10 +42,11 @@ export async function retryKeepingFocus(
     moved.abort();
     running.delete(button);
   }
-  const loose = document.activeElement === null || document.activeElement === document.body;
-  if (!held || left || button.isConnected || !loose) return;
-  const next = document.querySelector<HTMLElement>(again);
-  if (next !== null) return next.focus();
+  const active = document.activeElement;
+  const loose = active === null || active === document.body || active === button;
+  if (!held || left || shown(button) || !loose) return;
+  const next = [...document.querySelectorAll<HTMLElement>(again)].find(shown);
+  if (next !== undefined) return next.focus();
   const region = document.querySelector('main');
   if (region === null) return;
   if (!region.hasAttribute('tabindex')) region.tabIndex = -1;
@@ -53,8 +57,8 @@ export async function retryKeepingFocus(
 function focusWhenItReturns(region: HTMLElement, again: string): void {
   const stop = new AbortController();
   const observer = new MutationObserver(() => {
-    const next = document.querySelector<HTMLElement>(again);
-    if (next === null) return;
+    const next = [...document.querySelectorAll<HTMLElement>(again)].find(shown);
+    if (next === undefined) return;
     stop.abort();
     if (document.activeElement === region) next.focus();
   });

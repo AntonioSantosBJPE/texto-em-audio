@@ -228,6 +228,24 @@ function Screen() {
   );
 }
 
+it('2.1f: botão escondido (o `Suspense` do roteador) conta como fora da tela', async () => {
+  render(
+    <main>
+      <StaleNotice
+        retrying={false}
+        onRetry={() => {
+          const button = screen.getByRole('button');
+          button.checkVisibility = () => false;
+          fireEvent.focusOut(button);
+        }}
+      />
+    </main>,
+  );
+  (await retry()).focus();
+  await userEvent.keyboard('{Enter}');
+  await waitFor(() => expect(active()).toBe(main()));
+});
+
 describe('2.1f: aviso de ação que falhou (NoticeRegion)', () => {
   it('falhando de novo o foco fica no botão; dando certo vai à região', async () => {
     noticeAttempts.length = 0;
