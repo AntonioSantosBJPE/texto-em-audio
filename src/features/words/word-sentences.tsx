@@ -7,16 +7,19 @@ import type { WordSentences as Page, WordSentence } from '@/domain/words/detail'
 import { extractWords } from '@/domain/words/extract';
 import { useClip } from '@/shared/audio/use-clip';
 import { CardButton } from '@/shared/cards/card-button';
-import { RemoveCardsDialog } from '@/shared/cards/remove-cards-dialog';
 import { useCards } from '@/shared/cards/use-cards';
 import { PlayFailure } from '@/shared/components/play-failure';
 import { RetryButton } from '@/shared/components/retry-button';
 import { RetryNotice } from '@/shared/components/retry-notice';
 import { SectionLabel } from '@/shared/components/section-label';
 import { SkeletonBlock, SkeletonStatus } from '@/shared/components/skeleton';
+import { useLazyModule } from '@/shared/lib/use-lazy-module';
 import { wordKeys } from '@/shared/lib/word-keys';
 import { Button } from '@/shared/ui/button';
 import { wordSentencesQueryOptions } from '@/shared/words/queries';
+
+// O diálogo do Base UI chega à parte: só aparece ao tirar um card já respondido.
+const loadRemoveDialog = () => import('@/shared/cards/remove-cards-dialog');
 
 // A frase com as formas da palavra em destaque.
 function Marked({ original, language, terms }: { original: string; language: Language; terms: ReadonlySet<string> }) {
@@ -124,6 +127,7 @@ export function WordSentences({
         : { ...data, items: data.items.map((item) => (changed.has(item.sentenceId) ? { ...item, inCards } : item)) },
     );
   });
+  const removeDialog = useLazyModule(loadRemoveDialog);
   const items = queries.flatMap((query) => query.data?.items ?? []);
   const total = queries[0]?.data?.total;
   const last = queries.at(-1);
@@ -162,7 +166,19 @@ export function WordSentences({
           </Button>
         </div>
       )}
-      <RemoveCardsDialog open={cards.confirming} onConfirm={cards.confirmRemoval} onCancel={cards.cancelRemoval} />
+      {removeDialog.module !== null && (
+        <removeDialog.module.RemoveCardsDialog
+          open={cards.confirming}
+          onConfirm={cards.confirmRemoval}
+          onCancel={cards.cancelRemoval}
+        />
+      )}
+      {cards.confirming && removeDialog.failed && (
+        <RetryNotice role="alert" className="mt-2">
+          <span>Não foi possível abrir. Confira a conexão.</span>
+          <RetryButton className="max-desk:min-h-11" onClick={removeDialog.load} />
+        </RetryNotice>
+      )}
     </section>
   );
 }

@@ -3,18 +3,13 @@ import type { Language } from '@/domain/settings';
 import type { WordStatus } from '@/domain/words/count';
 import { CHIP, CHIP_ON, COUNT_ON, FOREGROUND_COLOR } from '@/shared/components/filter-chip';
 import { LANGUAGE_LABELS } from '@/shared/lib/language-labels';
+import { useLazyModule } from '@/shared/lib/use-lazy-module';
 import { cn } from '@/shared/lib/utils';
 import { buttonVariants } from '@/shared/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from '@/shared/ui/dropdown-menu';
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group';
 import { ORDER_LABELS } from './labels';
 import { WORD_ORDERS, type WordOrder } from './search';
+import type { WordMenuProps } from './word-menu';
 
 const STATUS_CHIPS: readonly { status: WordStatus; label: string }[] = [
   { status: 'new', label: 'Novas' },
@@ -60,39 +55,36 @@ export function StatusFilter({
 
 const SELECT = cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'max-desk:min-h-11');
 
-// Uma escolha entre poucas, num menu.
+const loadMenu = () => import('./word-menu');
+
+// O gatilho já aparece com o menu por chegar; se o pedaço falhar, o clique tenta de novo.
 function Choice<T extends string>({
-  label,
-  name,
-  value,
-  options,
   onChange,
   className,
-}: {
-  label: string;
-  name: string;
+  ...props
+}: Omit<WordMenuProps, 'value' | 'options' | 'onChange' | 'className'> & {
   value: T;
   options: readonly { value: T; label: string }[];
   onChange: (value: T) => void;
   className?: string;
 }) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger aria-label={name} className={cn(SELECT, className)}>
-        {label}
+  const menu = useLazyModule(loadMenu);
+  const classes = cn(SELECT, className);
+  if (menu.module === null) {
+    return (
+      <button
+        type="button"
+        aria-label={props.name}
+        aria-busy={menu.loading || undefined}
+        className={classes}
+        onClick={menu.failed ? menu.load : undefined}
+      >
+        {props.label}
         <ChevronDown aria-hidden />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent className="max-h-[min(20rem,var(--available-height))]">
-        <DropdownMenuRadioGroup value={value} onValueChange={(next) => onChange(next as T)}>
-          {options.map((option) => (
-            <DropdownMenuRadioItem key={option.value} value={option.value} closeOnClick>
-              {option.label}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
+      </button>
+    );
+  }
+  return <menu.module.WordMenu {...props} onChange={(next) => onChange(next as T)} className={classes} />;
 }
 
 export function WordMenus({

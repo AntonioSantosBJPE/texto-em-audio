@@ -129,6 +129,10 @@ describe('lista de palavras', () => {
     server.getDictionary.mockResolvedValue(dictionary(words, ['aula'], ['en', 'es']));
     const user = userEvent.setup();
     const { router } = await renderWords('/palavras/uncle?tag=aula');
+    // O menu chega à parte: até lá o gatilho não abre nada.
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Idioma: Inglês' }).getAttribute('aria-haspopup')).toBe('menu'),
+    );
     await user.click(screen.getByRole('button', { name: 'Idioma: Inglês' }));
     await user.click(await screen.findByRole('menuitemradio', { name: 'Espanhol' }));
     await waitFor(() => expect(searchOf(router)).toEqual({ idioma: 'es' }));

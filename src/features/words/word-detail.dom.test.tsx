@@ -153,6 +153,18 @@ describe('detalhe da palavra', () => {
     expect(cards.addCards).toHaveBeenCalledWith({ data: { sentenceId: 's6' } });
   });
 
+  it('tirar um card já respondido pede confirmação antes', async () => {
+    server.getWordSentences.mockResolvedValue({ total: 1, items: [{ ...sentence(0), inCards: true }] });
+    cards.removeCards.mockResolvedValueOnce({ status: 'confirm' }).mockResolvedValue({ status: 'ok' });
+    const user = userEvent.setup();
+    await renderWords('/palavras/be');
+    await user.click(await screen.findByRole('button', { name: 'Nos cards' }));
+    const dialog = await screen.findByRole('alertdialog').catch(() => screen.findByRole('dialog'));
+    await user.click(within(dialog).getByRole('button', { name: /Tirar/ }));
+    await screen.findByRole('button', { name: 'Cards' });
+    expect(cards.removeCards).toHaveBeenLastCalledWith({ data: { sentenceId: 's0', confirmed: true } });
+  });
+
   it('com a rede fora, a escolha fica na tela e as frases oferecem nova tentativa', async () => {
     server.applyWordOp.mockRejectedValue(new Error('rede'));
     server.getWordSentences.mockRejectedValueOnce(new Error('rede'));
