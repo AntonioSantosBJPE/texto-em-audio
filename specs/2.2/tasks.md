@@ -11,7 +11,7 @@ quando a T03 estiver pronta, em pastas próprias.
 
 ## Fase 1: extração e triagem
 
-- [ ] **T01** Regras puras: extração, sugestões, contas (D1, D6, D12, D17, D18).
+- [x] **T01** Regras puras: extração, sugestões, contas (D1, D6, D12, D17, D18).
   · feito quando: mutação em cada regra derruba teste · prova: C-01, C-04
 - [ ] **T02** Tabelas, extração ao salvar e carga dos textos antigos (D2 a D6).
   · feito quando: editar, trocar idioma e apagar deixam só o que a D4 manda · prova: C-01, C-02, C-12
