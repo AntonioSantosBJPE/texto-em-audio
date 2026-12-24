@@ -17,7 +17,10 @@ export function Panel({
   return (
     <section
       aria-labelledby={id}
-      className={cn('flex min-w-0 flex-col rounded-[14px] border border-border bg-card px-[18px] py-4', className)}
+      className={cn(
+        'flex min-w-0 flex-col rounded-[14px] border border-border bg-card p-3.5 desk:px-[18px] desk:py-4',
+        className,
+      )}
     >
       <div className="mb-3 flex min-h-7 flex-wrap items-center justify-between gap-2.5">
         <h2 id={id} className="text-sm font-semibold">

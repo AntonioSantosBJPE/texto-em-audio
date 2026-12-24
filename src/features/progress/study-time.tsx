@@ -8,6 +8,9 @@ import { dayLong, dayShort, formatStudy, monthLong, monthName } from './format';
 import { ASIDE_TEXT, Missing, Panel } from './panel';
 
 const TIME_STEPS = [10, 15, 30, 60, 120, 300, 600, 1200, 3000] as const;
+// No celular, 38px desenhados e 44px de toque.
+const GROUPING_ITEM =
+  'relative after:absolute after:inset-x-0 after:-inset-y-[3px] desk:after:hidden py-1 text-[11.5px] max-desk:min-h-[38px]';
 
 function column(item: TimeColumn, grouping: Grouping): BarColumn {
   const study = item.seconds > 0 ? formatStudy(minutesFromSeconds(item.seconds)) : 'sem estudo';
@@ -90,10 +93,10 @@ export function StudyTime({
               if (picked !== undefined) onGrouping(picked);
             }}
           >
-            <ToggleGroupItem value="day" className="py-1 text-[11.5px] max-desk:min-h-[38px]">
+            <ToggleGroupItem value="day" className={GROUPING_ITEM}>
               dia
             </ToggleGroupItem>
-            <ToggleGroupItem value="week" className="py-1 text-[11.5px] max-desk:min-h-[38px]">
+            <ToggleGroupItem value="week" className={GROUPING_ITEM}>
               semana
             </ToggleGroupItem>
           </ToggleGroup>

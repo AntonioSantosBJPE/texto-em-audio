@@ -11,6 +11,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DayStats, ProgressData } from '@/domain/progress/contract';
 import { addDays } from '@/domain/progress/days';
+import { axeViolations } from '@/shared/lib/test/axe';
 
 const getProgress = vi.hoisted(() => vi.fn());
 vi.mock('./progress.server', () => ({ getProgress }));
@@ -115,6 +116,54 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('Progresso', () => {
+  it('passa no axe com dados, com tag e na conta nova', async () => {
+    for (const entry of ['/progresso', '/progresso?tag=um']) {
+      // biome-ignore lint/performance/noAwaitInLoops: uma tela de cada vez
+      const { container } = await renderProgress(entry);
+      expect(await axeViolations(container), entry).toEqual([]);
+      cleanup();
+    }
+    getProgress.mockResolvedValue(progressData({ hasActivity: false, days: [] }));
+    const { container } = await renderProgress();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('falha sem dado nenhum na tela mostra o painel, não o esqueleto, e tentar de novo carrega', async () => {
+    getProgress.mockRejectedValue(new Error('rede'));
+    const { ProgressPage } = await import('./progress-page');
+    const root = createRootRoute();
+    // Sem o loader da rota: a falha chega com a tela já montada.
+    const router = createRouter({
+      routeTree: root.addChildren([
+        createRoute({ getParentRoute: () => root, path: '/progresso', component: ProgressPage }),
+        createRoute({ getParentRoute: () => root, path: '/', component: () => null }),
+      ]),
+      history: createMemoryHistory({ initialEntries: ['/progresso'] }),
+    });
+    await router.load();
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RouterProvider router={router as never} />
+      </QueryClientProvider>,
+    );
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Não foi possível carregar o progresso');
+    expect(screen.queryByRole('status', { name: 'Carregando o progresso' })).toBeNull();
+    getProgress.mockImplementation(byTag);
+    await user.click(within(alert).getByRole('button', { name: 'Tentar de novo' }));
+    await waitFor(() => expect(screen.getByRole('list', { name: 'Números' })).toBeTruthy());
+  });
+
+  it('com um texto só, escreve no singular', async () => {
+    getProgress.mockResolvedValue(
+      progressData({ tag: 'um', texts: { new: 0, unraveling: 0, practicing: 0, mastering: 0, done: 1 } }),
+    );
+    await renderProgress('/progresso?tag=um');
+    expect(tile('Textos concluídos').textContent).toBe('Textos concluídos1de 1 texto');
+    expect(screen.getByRole('region', { name: 'Tag um' }).textContent).toContain('1/1 texto concluído ·');
+  });
+
   it('abre em 30d e dia, com os números do período', async () => {
     await renderProgress();
     expect(pressed('30d')).toBe('true');
@@ -261,5 +310,7 @@ describe('Progresso', () => {
       .getAllByRole('listitem')
       .map((item) => item.textContent);
     expect(rows).toEqual(['Novo250%', 'Desvendando125%', 'Praticando00%', 'Dominando00%', 'Concluído125%']);
+    // Só o Concluído é listrado.
+    expect(panel('Textos por fase').querySelectorAll('[data-hatch]')).toHaveLength(1);
   });
 });

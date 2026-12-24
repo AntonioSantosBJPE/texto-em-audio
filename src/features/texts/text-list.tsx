@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { filterTexts, sortTexts } from '@/domain/text-list';
 import { PHASES, type Phase, type TextSummary } from '@/domain/texts';
 import { EmptyPanel } from '@/shared/components/empty-panel';
+import { CHIP_ROW } from '@/shared/components/filter-chip';
 import { LoadFailure } from '@/shared/components/load-failure';
 import { NoticeRegion, useNotice } from '@/shared/components/notice-region';
 import { SearchField } from '@/shared/components/search-field';
@@ -244,7 +245,7 @@ export function TextList() {
           onClear={list.clearSearch}
         />
         <div className="flex flex-col gap-2 desk:flex-row desk:flex-wrap desk:items-center">
-          <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-2 [-ms-overflow-style:none] [scrollbar-width:none] max-desk:-my-2 desk:contents [&::-webkit-scrollbar]:hidden">
+          <div className={cn(CHIP_ROW, 'desk:contents')}>
             <PhaseFilter
               phase={filters.phase}
               counts={phaseCounts}
@@ -253,7 +254,7 @@ export function TextList() {
             />
           </div>
           <span aria-hidden className="mx-1 h-[22px] w-px bg-border max-desk:hidden" />
-          <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-2 [-ms-overflow-style:none] [scrollbar-width:none] max-desk:-my-2 desk:contents [&::-webkit-scrollbar]:hidden">
+          <div className={cn(CHIP_ROW, 'desk:contents')}>
             <TagFilter available={allTags} selected={filters.tags} onChange={(tags) => list.change({ tags })} />
           </div>
         </div>

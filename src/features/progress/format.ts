@@ -58,3 +58,5 @@ export function formatAudio(ms: number): string {
   if (ms < 3_600_000) return formatStudy(ms / 60_000);
   return `${(Math.floor(ms / 360_000) / 10).toFixed(1).replace('.', ',')}h`;
 }
+
+export const countTexts = (count: number) => (count === 1 ? '1 texto' : `${count} textos`);

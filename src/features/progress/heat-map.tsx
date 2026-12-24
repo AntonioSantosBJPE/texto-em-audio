@@ -101,9 +101,9 @@ export function HeatMap({
           <i key={level} aria-hidden="true" className={cn('size-[13px] rounded-[4px]', TONES[level])} />
         ))}
         mais
+        {goalMark && <span aria-hidden="true">·</span>}
         {goalMark && (
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-            <span aria-hidden="true">·</span>
             <i
               aria-hidden="true"
               data-mark-legend

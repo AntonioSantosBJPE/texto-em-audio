@@ -59,9 +59,12 @@ export function StudyDays({ summary, tagged }: { summary: ProgressSummary; tagge
           )}
         >
           {stats.map(([value, label]) => (
-            <li key={label} className="grid content-center rounded-xl bg-background px-[18px] py-3">
-              <b className="font-read text-[34px] leading-[1.1] font-medium">{value}</b>
-              <span className="font-mono text-xs font-medium text-muted-foreground">{label}</span>
+            <li
+              key={label}
+              className="grid content-center rounded-xl bg-background px-3 py-[9px] desk:px-[18px] desk:py-3"
+            >
+              <b className="font-read text-[25px] leading-[1.1] font-medium desk:text-[34px]">{value}</b>
+              <span className="font-mono text-[11px] font-medium text-muted-foreground desk:text-xs">{label}</span>
             </li>
           ))}
         </ul>

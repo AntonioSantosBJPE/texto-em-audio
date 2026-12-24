@@ -148,3 +148,14 @@ Furos da spec, com o que o desenho assume (quem decide pode trocar):
 6. **D16 com tag:** a ofensiva some, mas os "dias com estudo" ficam. Assumido.
 ## Revisão do orquestrador
 24/12/2026: aprovado por delegação do dono. As seis decisões do §7 valem como assumidas e já estão na spec. Nenhuma migração. Desvios da T01 e T02 aceitos (§2.1 e §3).
+
+## Desvios aceitos
+### Tela
+- Quatro tags à vista mais a escolhida (D15); sem tag nenhuma, a fileira some.
+- Números em Literata; o texto é "meta batida", sem "✓".
+- T01 e T02: os de §2.1 e §3.
+- T03: `vite.config.ts` tira o `toggle-group` do pedaço comum (ciclo entre pedaços) e o menu "Mais tags" baixa à parte.
+- T03: horas de áudio abaixo de 1 h em minutos (D5); mapa vazio diz "Nenhum estudo nas últimas 13 semanas."; com tag, o
+  cartão "dias com estudo" não estica.
+- T03: o aviso de falha no computador fica no canto, com 380 px (o protótipo o estica pela área do conteúdo, que muda com o
+  menu recolhido).

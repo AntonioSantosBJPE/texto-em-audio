@@ -1,6 +1,6 @@
 import { ChevronDown } from 'lucide-react';
 import { PERIODS, type Period } from '@/domain/progress/contract';
-import { CHIP, CHIP_ON, FOREGROUND_COLOR } from '@/shared/components/filter-chip';
+import { CHIP, CHIP_ON, CHIP_ROW, FOREGROUND_COLOR } from '@/shared/components/filter-chip';
 import { useLazyModule } from '@/shared/lib/use-lazy-module';
 import { cn } from '@/shared/lib/utils';
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group';
@@ -41,7 +41,11 @@ export function PeriodToggle({ period, onPeriod }: { period: Period; onPeriod: (
       className="max-desk:flex max-desk:w-full"
     >
       {PERIODS.map((value) => (
-        <ToggleGroupItem key={value} value={value} className="max-desk:min-h-[38px] max-desk:flex-1">
+        <ToggleGroupItem
+          key={value}
+          value={value}
+          className="max-desk:min-h-[38px] max-desk:flex-1 relative after:absolute after:inset-x-0 after:-inset-y-[3px] desk:after:hidden"
+        >
           {PERIOD_LABEL[value]}
         </ToggleGroupItem>
       ))}
@@ -85,7 +89,7 @@ export function TagChips({
     <div
       role="group"
       aria-label="Tag"
-      className="flex items-center gap-1.5 max-desk:-mx-[18px] max-desk:-my-1.5 max-desk:overflow-x-auto max-desk:px-[18px] max-desk:py-2 desk:flex-wrap"
+      className={cn(CHIP_ROW, 'items-center desk:mx-0 desk:flex-wrap desk:overflow-visible desk:p-0')}
     >
       {chip(null, 'Geral')}
       {visible.map((name) => chip(name, `#${name}`))}

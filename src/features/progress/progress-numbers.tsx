@@ -1,7 +1,7 @@
 import type { ProgressData } from '@/domain/progress/contract';
 import type { ProgressSummary } from '@/domain/progress/summary';
 import { StatusBar } from '@/shared/components/status-bar';
-import { dayWithYear, formatAudio, formatStudy } from './format';
+import { countTexts, dayWithYear, formatAudio, formatStudy } from './format';
 
 // A faixa da tag (D15): o que dela já foi concluído e conhecido.
 export function TagBand({ data, summary }: { data: ProgressData; summary: ProgressSummary }) {
@@ -13,7 +13,7 @@ export function TagBand({ data, summary }: { data: ProgressData; summary: Progre
       className="grid items-center gap-x-[18px] gap-y-1 rounded-[14px] border border-border bg-card px-[18px] py-3 desk:grid-cols-[auto_minmax(0,1fr)]"
     >
       <p className="font-read text-[19px] font-medium">
-        {completedTexts}/{totalTexts} textos concluídos
+        {completedTexts}/{countTexts(totalTexts)} {totalTexts === 1 ? 'concluído' : 'concluídos'}
         {percent !== null && ` · ${percent}% das palavras conhecidas`}
       </p>
       <StatusBar segments={[{ key: 'done', value: completedTexts, className: 'fill-foreground' }]} total={totalTexts} />
@@ -34,27 +34,34 @@ function wordsNote({ now, change, historyStart }: ProgressSummary['words']): str
 
 export function ProgressNumbers({ summary }: { summary: ProgressSummary }) {
   const { totals, words } = summary;
+  const audio = formatAudio(totals.audioMs);
   const tiles = [
     ['Tempo de estudo', formatStudy(totals.minutes), `média ${totals.averageMinutes} min/dia`],
     ['Escutas', String(totals.listens), 'áudio completo'],
-    ['Horas de áudio', formatAudio(totals.audioMs), 'das escutas'],
+    // A unidade "h" sai menor que o número.
+    ['Horas de áudio', audio, 'das escutas', audio.endsWith('h') ? 'h' : undefined],
     ['Palavras conhecidas', String(words.now), wordsNote(words)],
-    ['Textos concluídos', String(totals.completedTexts), `de ${totals.totalTexts} textos`],
+    ['Textos concluídos', String(totals.completedTexts), `de ${countTexts(totals.totalTexts)}`],
   ] as const;
   return (
     <ul aria-label="Números" className="grid grid-cols-2 gap-2 desk:grid-cols-5 desk:gap-2.5">
-      {tiles.map(([label, value, note]) => (
+      {tiles.map(([label, value, note, unit]) => (
         <li
           key={label}
-          className="min-h-24 min-w-0 rounded-[14px] border border-border bg-card px-3 py-3 max-desk:last:col-span-2 desk:h-[108px] desk:px-3.5 desk:pt-3.5"
+          className="min-h-24 min-w-0 rounded-[14px] border border-border bg-card px-3 pt-[11px] pb-2.5 max-desk:last:col-span-2 desk:h-[108px] desk:px-3.5 desk:pt-3.5"
         >
-          <span className="block font-mono text-[11px] leading-tight font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+          <span className="block font-mono text-[10px] leading-[1.3] font-semibold tracking-[0.02em] text-muted-foreground uppercase desk:text-[11px] desk:tracking-[0.06em]">
             {label}
           </span>
-          <b className="my-1 block font-read text-2xl leading-[1.1] font-medium tracking-tight whitespace-nowrap desk:mt-2 desk:text-3xl">
-            {value}
+          <b className="mt-1.5 mb-0.5 block font-read text-[25px] leading-[1.1] font-medium tracking-tight whitespace-nowrap desk:mt-2 desk:mb-1 desk:text-3xl">
+            {unit === 'h' ? value.slice(0, -1) : value}
+            {unit === 'h' && (
+              <small className="ml-0.5 font-mono text-sm font-medium tracking-normal text-muted-foreground">h</small>
+            )}
           </b>
-          <span className="block font-mono text-[11.5px] font-medium text-muted-foreground">{note}</span>
+          <span className="block font-mono text-[10.5px] font-medium text-muted-foreground desk:text-[11.5px]">
+            {note}
+          </span>
         </li>
       ))}
     </ul>

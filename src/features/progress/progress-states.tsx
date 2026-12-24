@@ -49,7 +49,12 @@ export function NoProgressYet() {
 export function ProgressSkeleton() {
   return (
     <div className="grid gap-3.5">
-      <ProgressTitle />
+      <ProgressTitle>
+        {/* O lugar do seletor de período. */}
+        <div className="max-desk:w-full">
+          <SkeletonBlock size="h-11 w-full desk:h-9 desk:w-[210px]" />
+        </div>
+      </ProgressTitle>
       <SkeletonStatus label="Carregando o progresso">
         <SkeletonBlock size="h-8 w-full desk:w-[480px]" />
         <div className="grid grid-cols-2 gap-x-2 desk:grid-cols-5 desk:gap-x-2.5">
@@ -68,13 +73,17 @@ export function ProgressSkeleton() {
 }
 
 // Primeira leitura que falha: sem dado para manter na tela.
-export function ProgressError() {
-  const router = useRouter();
+export function ProgressFailure({ onRetry }: { onRetry: () => unknown }) {
   return (
-    <LoadFailure heading="Não foi possível carregar o progresso" onRetry={() => router.invalidate()}>
+    <LoadFailure heading="Não foi possível carregar o progresso" onRetry={onRetry}>
       <ProgressTitle />
     </LoadFailure>
   );
+}
+
+export function ProgressError() {
+  const router = useRouter();
+  return <ProgressFailure onRetry={() => router.invalidate()} />;
 }
 
 // D20: a releitura que falha deixa os números de antes e avisa no rodapé, por cima, sem mover a página.

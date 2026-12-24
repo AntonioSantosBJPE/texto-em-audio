@@ -7,7 +7,7 @@ import { cn } from '@/shared/lib/utils';
 import { dayRange } from './format';
 import { PeriodToggle, TagChips } from './progress-filters';
 import { ProgressNumbers, TagBand } from './progress-numbers';
-import { NoProgressYet, ProgressSkeleton, ProgressTitle, StaleNotice } from './progress-states';
+import { NoProgressYet, ProgressFailure, ProgressSkeleton, ProgressTitle, StaleNotice } from './progress-states';
 import { progressQueryOptions } from './queries';
 import { StudyDays } from './study-days';
 import { StudyTime } from './study-time';
@@ -37,7 +37,9 @@ export function ProgressPage() {
     if (unknownTag) change({ period, grouping, tag: null });
   }, [unknownTag, period, grouping, change]);
 
-  if (data === undefined) return <ProgressSkeleton />;
+  if (data === undefined) {
+    return query.isError ? <ProgressFailure onRetry={() => query.refetch()} /> : <ProgressSkeleton />;
+  }
   const summary = summarize(data, filters.period, filters.grouping);
   const tagged = data.tag !== null;
   const loading = query.data === undefined && !query.isError;
