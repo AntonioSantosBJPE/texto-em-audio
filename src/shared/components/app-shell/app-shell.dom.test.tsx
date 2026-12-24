@@ -54,7 +54,9 @@ async function renderShell(initialCollapsed = false, path = '/textos') {
 
 const sidebar = () => screen.getByRole('navigation', { name: 'Menu lateral' });
 const bottom = () => screen.getByRole('navigation', { name: 'Barra inferior' });
-const ITEMS = ['Hoje', 'Textos', 'Cards', 'Ouvir', 'Ajustes'];
+const ITEMS = ['Hoje', 'Textos', 'Cards', 'Palavras', 'Ouvir', 'Ajustes'];
+// No celular os Ajustes abrem pelo topo da Hoje.
+const PHONE_ITEMS = ITEMS.slice(0, -1);
 
 beforeEach(() => {
   document.documentElement.className = '';
@@ -66,7 +68,7 @@ afterEach(() => {
   resetPlayer();
 });
 
-it('menu lateral tem os quatro itens e marca o atual com aria-current', async () => {
+it('menu lateral tem os seis itens e marca o atual com aria-current', async () => {
   await renderShell(false, '/ouvir');
   const links = within(sidebar()).getAllByRole('link');
   expect(links.map((l) => l.textContent)).toEqual(ITEMS);
@@ -118,11 +120,11 @@ it('SSR: initialCollapsed vem no HTML do servidor', async () => {
   expect(renderToString(<RouterProvider router={open} />)).toContain('data-collapsed="false"');
 });
 
-it('celular: barra inferior com os quatro itens; menu lateral escondido por classe; só a barra aparece no celular', async () => {
-  await renderShell(false, '/ajustes');
+it('celular: barra inferior sem os Ajustes; menu lateral escondido por classe; só a barra aparece no celular', async () => {
+  await renderShell(false, '/ouvir');
   const links = within(bottom()).getAllByRole('link');
-  expect(links.map((l) => l.textContent)).toEqual(ITEMS);
-  expect(links.filter((l) => l.getAttribute('aria-current') === 'page').map((l) => l.textContent)).toEqual(['Ajustes']);
+  expect(links.map((l) => l.textContent)).toEqual(PHONE_ITEMS);
+  expect(links.filter((l) => l.getAttribute('aria-current') === 'page').map((l) => l.textContent)).toEqual(['Ouvir']);
   // O happy-dom não aplica CSS: confere as classes responsivas (conferidas no Chrome em 390 e 1280 px).
   // A barra e o mini-player formam uma pilha fixa; quem some no computador é a pilha.
   expect(bottom().parentElement?.className.split(/\s+/)).toContain('desk:hidden');
@@ -167,7 +169,7 @@ it('em /textos/arquivados o item "Textos" continua marcado e a barra de baixo ap
     .getAllByRole('link')
     .filter((l) => l.getAttribute('aria-current') === 'page');
   expect(current.map((l) => l.textContent)).toEqual(['Textos']);
-  expect(within(bottom()).getAllByRole('link')).toHaveLength(ITEMS.length);
+  expect(within(bottom()).getAllByRole('link')).toHaveLength(PHONE_ITEMS.length);
 });
 
 describe('modo foco: a rota pede e a casca esconde a navegação', () => {

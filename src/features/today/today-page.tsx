@@ -10,6 +10,7 @@ import { OthersList } from './others-list';
 import { todayQueryOptions } from './queries';
 import { ReviewCard } from './review-card';
 import { StaleNotice } from './stale-notice';
+import { TodayTitle } from './today-states';
 import { useRefreshToday } from './use-refresh-today';
 
 // Sem nenhum texto não arquivado: a meta continua visível, e o convite para cadastrar o primeiro.
@@ -33,7 +34,7 @@ export function TodayPage() {
       <p className="m-0 font-mono text-[11.5px] font-medium tracking-[0.05em] text-muted-foreground uppercase">
         {formatTodayHeading(data.nowIso, data.timezone)}
       </p>
-      <h1 className="t-page mt-1 mb-4 desk:mb-[18px]">Hoje</h1>
+      <TodayTitle className="mt-1 mb-4 desk:mb-[18px]" />
       {isRefetchError && <StaleNotice retrying={isFetching} onRetry={() => refetch()} />}
       <GoalCard minutes={data.minutes} goalMinutes={data.goalMinutes} />
       {data.hasTexts ? (

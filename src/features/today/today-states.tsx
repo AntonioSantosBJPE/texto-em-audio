@@ -1,12 +1,31 @@
-import { useRouter } from '@tanstack/react-router';
+import { Link, useRouter } from '@tanstack/react-router';
+import { SlidersHorizontal } from 'lucide-react';
 import { LoadFailure } from '@/shared/components/load-failure';
 import { SkeletonBlock, SkeletonStatus } from '@/shared/components/skeleton';
+import { cn } from '@/shared/lib/utils';
+import { buttonVariants } from '@/shared/ui/button';
+
+// No celular os Ajustes não estão na barra de baixo: abrem daqui, no topo da Hoje.
+export function TodayTitle({ className }: { className?: string | undefined }) {
+  return (
+    <div className={cn('flex items-center justify-between gap-3', className)}>
+      <h1 className="t-page">Hoje</h1>
+      <Link
+        to="/ajustes"
+        aria-label="Ajustes"
+        className={cn(buttonVariants({ variant: 'ghost' }), 'size-11 p-0 desk:hidden')}
+      >
+        <SlidersHorizontal aria-hidden className="size-5" />
+      </Link>
+    </div>
+  );
+}
 
 // O esqueleto no formato da tela: a meta, o destaque e a revisão, e as linhas de "Outros" (ao lado no computador).
 export function TodaySkeleton() {
   return (
     <div aria-busy="true">
-      <h1 className="t-page mb-4 desk:mb-[18px]">Hoje</h1>
+      <TodayTitle className="mb-4 desk:mb-[18px]" />
       <SkeletonStatus label="Carregando a Hoje">
         <SkeletonBlock size="h-[84px] w-full" />
         {/* A mesma grade da tela: no celular destaque, outros e revisão em fila; no computador, outros ao lado. */}
@@ -36,7 +55,7 @@ export function TodayError() {
   const router = useRouter();
   return (
     <LoadFailure heading="Não foi possível carregar" onRetry={() => router.invalidate()}>
-      <h1 className="t-page">Hoje</h1>
+      <TodayTitle />
     </LoadFailure>
   );
 }

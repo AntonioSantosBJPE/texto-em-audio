@@ -1,13 +1,20 @@
-import { Book, Headphones, House, Layers, type LucideIcon, SlidersHorizontal } from 'lucide-react';
+import { Book, CaseSensitive, Headphones, House, Layers, type LucideIcon, SlidersHorizontal } from 'lucide-react';
 
-export type NavItem = { to: '/' | '/textos' | '/cards' | '/ouvir' | '/ajustes'; label: string; icon: LucideIcon };
+export type NavItem = {
+  to: '/' | '/textos' | '/cards' | '/palavras' | '/ouvir' | '/ajustes';
+  label: string;
+  icon: LucideIcon;
+  // Fora da barra de baixo: no celular se abre pelo ícone no topo da Hoje.
+  desktopOnly?: true;
+};
 
 export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Hoje', icon: House },
   { to: '/textos', label: 'Textos', icon: Book },
   { to: '/cards', label: 'Cards', icon: Layers },
+  { to: '/palavras', label: 'Palavras', icon: CaseSensitive },
   { to: '/ouvir', label: 'Ouvir', icon: Headphones },
-  { to: '/ajustes', label: 'Ajustes', icon: SlidersHorizontal },
+  { to: '/ajustes', label: 'Ajustes', icon: SlidersHorizontal, desktopOnly: true },
 ];
 
 // O cadastro de texto esconde a barra de baixo no celular (o rodapé dele tem o Salvar).

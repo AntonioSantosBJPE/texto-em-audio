@@ -9,7 +9,7 @@ export function BottomNav() {
       {/* Acima da barra: os dois formam uma pilha só, então um não cobre o outro. */}
       <MiniPlayer layout="bar" />
       <nav aria-label="Barra inferior" className="flex justify-around border-t border-border bg-card px-1.5 pt-2 pb-4">
-        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+        {NAV_ITEMS.filter((item) => !item.desktopOnly).map(({ to, label, icon: Icon }) => (
           <Link
             key={to}
             to={to}
