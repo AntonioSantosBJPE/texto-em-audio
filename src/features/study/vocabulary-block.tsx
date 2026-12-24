@@ -15,6 +15,7 @@ import { buttonVariants } from '@/shared/ui/button';
 import { textWordsQueryOptions } from '@/shared/words/queries';
 import { useLiveWords } from '@/shared/words/use-words';
 import { startWordDelivery } from '@/shared/words/word-delivery';
+import { WordNotices } from '@/shared/words/word-notices';
 
 const EMPTY: readonly (Word & { inText: boolean })[] = [];
 
@@ -82,6 +83,10 @@ export function VocabularyBlock({ textId, language, userId }: { textId: string; 
   return (
     <section>
       <SectionLabel className="mb-2">Vocabulário</SectionLabel>
+      {/* "Marcar restantes" e "Deixar para depois" saem da triagem antes da resposta: a recusa é dita aqui (D28). */}
+      <div className="mb-2 empty:hidden">
+        <WordNotices />
+      </div>
       {data === undefined ? (
         <RetryNotice role="alert" className="mb-0">
           <span>Não foi possível carregar o vocabulário.</span>
