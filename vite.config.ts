@@ -12,7 +12,7 @@ const PRIMITIVES =
 // Os cards (`ts-fsrs`, o agendamento, as filas de respostas e as queries) e o teclado das telas de foco ficam fora do
 // pedaço comum, que toda rota baixa (spec 2.1b): as sessões de cards os compartilham, e a tela do Hoje não usa nenhum.
 const NOT_REVIEW =
-  /^(?!.*(?:ts-fsrs|srs-kit|[\\/](?:free-)?review-|features[\\/]cards|use-focus-keys|keys-blocked)).*$/;
+  /^(?!.*(?:ts-fsrs|srs-kit|[\\/](?:free-)?review-|features[\\/]cards|shared[\\/]words|domain[\\/]words|use-focus-keys|keys-blocked)).*$/;
 // A casca logada num pedaço só: cada arquivo pequeno custava cola de import e compressão própria (backlog 2.1d). Sem o
 // `tooltip` e sem o rastreio da playlist: juntá-los não melhorou a primeira carga.
 const SHELL = /shared[\\/]components[\\/](app-shell|mini-player|notice-region)|use-focus-rescue|domain[\\/]listen\./;

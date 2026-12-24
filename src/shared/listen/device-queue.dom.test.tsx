@@ -189,3 +189,24 @@ describe('C-02: fila de sessões de estudo', () => {
     expect(queue.getSnapshot().pending).toBe(1);
   });
 });
+
+describe('aviso quando outra aba troca os itens sem mudar a contagem', () => {
+  it('avisa quem lê os itens, e o estado é o mesmo objeto para quem lê as contagens', () => {
+    const page = new EventTarget();
+    const queue = makeQueue(() => new Promise(() => undefined), page);
+    queue.signIn(ME);
+    queue.start();
+    queue.put(beat(30));
+    const state = queue.getSnapshot();
+    let calls = 0;
+    queue.subscribe(() => {
+      calls += 1;
+    });
+    const other = beat(30, newId());
+    window.localStorage.setItem(`${STUDY_QUEUE_KEY_PREFIX}${ME}`, JSON.stringify([other]));
+    page.dispatchEvent(new Event('storage'));
+    expect(queue.items()).toEqual([other]);
+    expect(calls).toBe(1);
+    expect(queue.getSnapshot()).toBe(state);
+  });
+});

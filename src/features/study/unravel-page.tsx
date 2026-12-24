@@ -11,14 +11,14 @@ import {
   variantParam,
 } from '@/domain/study';
 import { useScreenAudio } from '@/shared/audio/use-clip';
+import { CardButton } from '@/shared/cards/card-button';
+import { RemoveCardsDialog } from '@/shared/cards/remove-cards-dialog';
 import { FocusFrame } from '@/shared/components/focus/focus-frame';
 import { PlayFailure } from '@/shared/components/play-failure';
 import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { useStableCallback } from '@/shared/lib/use-stable-callback';
-import { CardButton } from './card-button';
 import { DetailNotFound } from './detail-states';
 import { studyTextQueryOptions } from './queries';
-import { RemoveCardsDialog } from './remove-cards-dialog';
 import {
   EndPanel,
   KeysHint,
@@ -31,8 +31,8 @@ import {
 } from './unravel-parts';
 import { SentencePanel } from './unravel-sentence';
 import { useCanonicalSearch } from './use-canonical-search';
-import { useCards } from './use-cards';
 import { useSentenceAudio } from './use-sentence-audio';
+import { useStudyCards } from './use-study-cards';
 import { useStudyTime } from './use-study-time';
 
 type FocusTarget = 'end' | 'listen';
@@ -59,7 +59,7 @@ function Session({
   const endHeading = useRef<HTMLHeadingElement>(null);
   const focusAfter = useRef<FocusTarget | null>(null);
   const audio = useSentenceAudio(variant, sentence);
-  const cards = useCards(text.id);
+  const cards = useStudyCards(text.id);
   useStudyTime({ textId: text.id, variantId: variant.id, mode: 'unravel' });
   const items = useMemo(
     () => variant.sentences.map((item) => ({ id: item.id, original: item.original })),

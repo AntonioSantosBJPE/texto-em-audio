@@ -1,5 +1,4 @@
-import { ArrowDownUp, ChevronDown, Plus, Search, X } from 'lucide-react';
-import type { FormEvent, RefObject } from 'react';
+import { ArrowDownUp, ChevronDown, Plus, X } from 'lucide-react';
 import { type ListFilters, TEXT_ORDERS, type TextOrder } from '@/domain/text-list';
 import { PHASES, type Phase } from '@/domain/texts';
 import { CHIP, CHIP_ON, COUNT_ON, FOREGROUND_COLOR, PHASE_COLOR } from '@/shared/components/filter-chip';
@@ -22,71 +21,6 @@ export const ORDER_LABELS: Record<TextOrder, string> = {
   number: 'Número',
   title: 'Título',
 };
-
-export function SearchField({
-  value,
-  inputRef,
-  searching,
-  onChange,
-  onSubmit,
-  onClear,
-}: {
-  value: string;
-  inputRef: RefObject<HTMLInputElement | null>;
-  searching: boolean;
-  onChange: (value: string) => void;
-  onSubmit: () => void;
-  onClear: () => void;
-}) {
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    onSubmit();
-  }
-  return (
-    <search>
-      <form
-        onSubmit={submit}
-        className="flex h-11 items-center gap-2 rounded-lg border border-border bg-card px-3 text-muted-foreground focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-ring desk:h-[42px]"
-      >
-        <Search aria-hidden className="size-[18px] shrink-0" />
-        <input
-          ref={inputRef}
-          type="text"
-          inputMode="search"
-          enterKeyHint="search"
-          autoComplete="off"
-          aria-label="Buscar textos"
-          placeholder="Buscar por título, número ou frase…"
-          maxLength={100}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground desk:text-[15px]"
-        />
-        {searching && (
-          <>
-            <i
-              aria-hidden
-              className="size-[15px] shrink-0 animate-spin rounded-full border-2 border-border border-t-foreground motion-reduce:animate-none"
-            />
-            <span role="status" className="sr-only">
-              Buscando…
-            </span>
-          </>
-        )}
-        {value !== '' && (
-          <button
-            type="button"
-            aria-label="Limpar busca"
-            onClick={onClear}
-            className="-mr-2 grid size-[30px] shrink-0 cursor-pointer place-items-center rounded-lg hover:bg-muted max-desk:-mr-3 max-desk:size-11"
-          >
-            <X aria-hidden className="size-[18px]" />
-          </button>
-        )}
-      </form>
-    </search>
-  );
-}
 
 export function PhaseFilter({
   phase,
