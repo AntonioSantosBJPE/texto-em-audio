@@ -270,6 +270,87 @@ describe('textos (gravações simultâneas)', () => {
       holder.release();
     }
   });
+  // Ordem forçada com o código real dos dois lados: uma transação à parte trava a linha da tag, e quem a apaga para
+  // depois de já ter removido o texto (ou a variante), antes do commit. A escuta chega nessa janela.
+  const lockWaiters = async () => {
+    const result = await pool.query(
+      `select count(*)::int as total from pg_stat_activity
+        where datname = current_database() and wait_event_type = 'Lock'`,
+    );
+    return result.rows[0].total as number;
+  };
+  async function until(total: number) {
+    const deadline = Date.now() + 5000;
+    // biome-ignore lint/performance/noAwaitInLoops: polling sequencial até as operações entrarem na espera
+    while ((await lockWaiters()) < total && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    expect(await lockWaiters()).toBe(total);
+  }
+  async function listenWhile<T>(userId: string, textId: string, variantId: string, write: () => Promise<T>) {
+    const holder = await pool.connect();
+    let released = false;
+    try {
+      await holder.query('begin');
+      await holder.query('select 1 from tag where user_id = $1 for update', [userId]);
+      const writing = write();
+      await until(1);
+      const hearing = recordListen(db, userId, {
+        id: newId(),
+        userId,
+        textId,
+        variantId,
+        listenedAt: new Date(Date.now() - 1000),
+      });
+      // Falha aqui é da asserção, não uma rejeição solta.
+      hearing.catch(() => {});
+      await until(2);
+      await holder.query('commit');
+      released = true;
+      const [written, heard] = await Promise.all([writing, hearing]);
+      const rows = await db.select().from(schema.listen).where(eq(schema.listen.userId, userId));
+      return { written, heard, rows };
+    } finally {
+      if (!released) await holder.query('rollback');
+      holder.release();
+    }
+  }
+
+  it('C-15: escuta que chega com o apagar já feito e sem commit espera e é descartada, sem erro', async () => {
+    const userId = await freshUser();
+    const first = await saveText(db, userId, draft({ tags: ['solta'] }));
+    if (first.status !== 'saved') throw new Error('criação falhou');
+    const { id, variants } = first.text;
+    const { written, heard, rows } = await listenWhile(userId, id, variants[0]?.id ?? '', () =>
+      deleteText(db, userId, id),
+    );
+    expect(written).toEqual({ status: 'ok' });
+    expect(heard).toEqual({ status: 'recorded' });
+    expect(rows).toEqual([]);
+  });
+
+  it('escuta de uma variante que está sendo removida ao salvar conta no texto, sem a variante', async () => {
+    const userId = await freshUser();
+    const [only] = draft().variants;
+    if (!only) throw new Error('rascunho sem variante');
+    const other = {
+      ...only,
+      id: newId(),
+      label: 'Outra',
+      sentences: only.sentences.map((s) => ({ ...s, id: newId() })),
+    };
+    const first = await saveText(db, userId, draft({ tags: ['solta'], variants: [only, other] }));
+    if (first.status !== 'saved') throw new Error('criação falhou');
+    const [kept, leaving] = first.text.variants;
+    if (!kept || !leaving) throw new Error('faltou variante');
+    const { written, heard, rows } = await listenWhile(userId, first.text.id, leaving.id, () =>
+      saveText(db, userId, asInput(first.text, { tags: [], variants: [kept] })),
+    );
+    expect(written.status).toBe('saved');
+    expect(heard).toEqual({ status: 'recorded' });
+    expect(rows).toMatchObject([{ textId: first.text.id, variantId: null }]);
+  });
+
   const move = (userId: string, textId: string, overrides: Partial<Parameters<typeof changePhase>[2]> = {}) =>
     changePhase(db, userId, {
       id: newId(),

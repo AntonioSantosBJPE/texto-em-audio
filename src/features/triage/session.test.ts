@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Word } from '@/domain/words/ops';
-import { move, nextUndecided, pendingItems, sessionEntries, tally } from './session';
+import { keepShown, move, nextUndecided, pendingItems, sessionEntries, tally } from './session';
 
 const word = (term: string, extra: Partial<Word> = {}): Word => ({
   term,
@@ -61,6 +61,35 @@ describe('estado vivo dos itens', () => {
     const entries = sessionEntries(pending('am', 'is'), words);
     expect(entries.map((entry) => entry.term)).toEqual(['be', 'is']);
     expect(entries.filter((entry) => !entry.decided)).toHaveLength(1);
+  });
+});
+
+describe('a lista não troca de item durante a visita', () => {
+  const grouped = (status: 'new' | 'known') => [word('am', { baseTerm: 'be', status }), word('be', { status })];
+  const shownBase = () => keepShown(pending('am'), sessionEntries(pending('am'), grouped('new')));
+
+  it('a base que tomou o lugar da forma continua nele depois de decidida', () => {
+    const kept = shownBase();
+    expect(sessionEntries(kept, grouped('known'))[0]).toMatchObject({
+      term: 'be',
+      baseTerm: null,
+      status: 'known',
+      decided: true,
+    });
+    expect(keepShown(kept, sessionEntries(kept, grouped('known')))).toBe(kept);
+  });
+
+  it('agrupamento desfeito ou recusado: volta a forma', () => {
+    expect(sessionEntries(shownBase(), [word('am')])[0]).toMatchObject({ term: 'am', decided: false });
+  });
+
+  it('a base mostrada que vira forma de outra decidida segue no lugar, com a base', () => {
+    const words = [
+      word('am', { baseTerm: 'exist', status: 'known' }),
+      word('be', { baseTerm: 'exist', status: 'known' }),
+      word('exist', { status: 'known' }),
+    ];
+    expect(sessionEntries(shownBase(), words)[0]).toMatchObject({ term: 'be', baseTerm: 'exist', decided: true });
   });
 });
 

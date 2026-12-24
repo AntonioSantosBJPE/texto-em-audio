@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import axe from 'axe-core';
+import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newId } from '@/shared/lib/id';
 import { MeaningField } from './meaning-field';
@@ -151,6 +152,55 @@ describe('WordNotices', () => {
     expect(screen.getByRole('alert').textContent).toBe('Não foi possível salvar. Tente de novo.');
     await choose();
     expect(screen.queryByRole('alert')).toBeNull();
+    act(() => stop());
+  });
+
+  it('o aviso some ao sair da tela que o mostrou, não ao montar em StrictMode', async () => {
+    const stop = createWordDelivery(() => Promise.resolve({ status: 'invalid' }))(newId());
+    await act(async () => {
+      getWordQueue()?.add({
+        id: newId(),
+        at: new Date().toISOString(),
+        source: 'words',
+        language: 'en',
+        kind: 'ungroup',
+        term: 'went',
+      });
+    });
+    const first = render(<WordNotices />, { wrapper: StrictMode });
+    expect(screen.getByRole('alert')).toBeTruthy();
+    await act(async () => undefined);
+    expect(screen.getByRole('alert')).toBeTruthy();
+    first.unmount();
+    await act(async () => undefined);
+    render(<WordNotices />);
+    expect(screen.queryByRole('alert')).toBeNull();
+    act(() => stop());
+  });
+
+  it('a recusa que chega depois de sair da tela ainda é dita na seguinte', async () => {
+    let refuse = () => {};
+    const stop = createWordDelivery(
+      () =>
+        new Promise((resolve) => {
+          refuse = () => resolve({ status: 'invalid' });
+        }),
+    )(newId());
+    const first = render(<WordNotices />);
+    await act(async () => {
+      getWordQueue()?.add({
+        id: newId(),
+        at: new Date().toISOString(),
+        source: 'triage',
+        language: 'en',
+        kind: 'ungroup',
+        term: 'went',
+      });
+    });
+    first.unmount();
+    await act(async () => refuse());
+    render(<WordNotices />);
+    expect(screen.getByRole('alert')).toBeTruthy();
     act(() => stop());
   });
 });
