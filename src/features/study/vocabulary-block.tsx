@@ -5,8 +5,6 @@ import { useEffect, useMemo } from 'react';
 import type { Language } from '@/domain/settings';
 import { countVocabulary, type VocabularyCount } from '@/domain/words/count';
 import { vocabularyOf, type Word } from '@/domain/words/ops';
-import { RetryButton } from '@/shared/components/retry-button';
-import { RetryNotice } from '@/shared/components/retry-notice';
 import { StatusBar } from '@/shared/components/status-bar';
 import { plural, pluralWord } from '@/shared/lib/labels';
 import { cn } from '@/shared/lib/utils';
@@ -15,7 +13,7 @@ import { textWordsQueryOptions } from '@/shared/words/queries';
 import { useLiveWords } from '@/shared/words/use-words';
 import { startWordDelivery } from '@/shared/words/word-delivery';
 import { WordNotices } from '@/shared/words/word-notices';
-import { VOCABULARY_HEIGHT, VocabularyFrame, VocabularyPlaceholder } from './vocabulary-frame';
+import { VocabularyFailure, VocabularyFrame, VocabularyPlaceholder } from './vocabulary-frame';
 
 const EMPTY: readonly (Word & { inText: boolean })[] = [];
 
@@ -87,12 +85,7 @@ export function VocabularyBlock({ textId, language, userId }: { textId: string; 
         <WordNotices />
       </div>
       {data === undefined ? (
-        <div className={VOCABULARY_HEIGHT}>
-          <RetryNotice role="alert" className="mb-0">
-            <span>Não foi possível carregar o vocabulário.</span>
-            <RetryButton className="max-desk:h-11" onClick={() => void query.refetch()} />
-          </RetryNotice>
-        </div>
+        <VocabularyFailure onRetry={() => void query.refetch()} />
       ) : (
         <VocabularyCard textId={textId} count={count} />
       )}
