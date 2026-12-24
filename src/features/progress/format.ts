@@ -1,3 +1,5 @@
+import type { Grouping } from '@/domain/progress/search';
+
 // Dias chegam como "AAAA-MM-DD", já no fuso de Ajustes: aqui só se escreve, sem converter.
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const MONTH_NAMES = [
@@ -60,3 +62,16 @@ export function formatAudio(ms: number): string {
 }
 
 export const countTexts = (count: number) => (count === 1 ? '1 texto' : `${count} textos`);
+
+// O nome de uma coluna dos gráficos, no balão e na tabela, e o rótulo curto dela no eixo.
+export function columnTitle(column: { start: string; end: string }, grouping: Grouping): string {
+  if (grouping === 'day') return dayLong(column.start);
+  if (grouping === 'week') return `semana de ${dayShort(column.start)} a ${dayShort(column.end)}`;
+  return monthLong(column.start);
+}
+
+export function columnLabel(start: string, grouping: Grouping): string {
+  if (grouping !== 'month') return dayShort(start);
+  const month = monthName(start);
+  return month === 'jan' ? `jan ${start.slice(2, 4)}` : month;
+}

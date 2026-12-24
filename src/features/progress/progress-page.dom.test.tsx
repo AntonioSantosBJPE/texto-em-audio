@@ -77,7 +77,7 @@ async function renderProgress(entry = '/progresso') {
   const router = createRouter({
     routeTree: root.addChildren([
       createRoute({ ...(Route.options as object), getParentRoute: () => root, path: '/progresso' } as never),
-      ...['/', '/textos'].map((path) =>
+      ...['/', '/textos', '/textos/$textId'].map((path) =>
         createRoute({ getParentRoute: () => root, path, component: () => <p>{path}</p> }),
       ),
     ]),
@@ -120,6 +120,7 @@ describe('Progresso', () => {
     for (const entry of ['/progresso', '/progresso?tag=um']) {
       // biome-ignore lint/performance/noAwaitInLoops: uma tela de cada vez
       const { container } = await renderProgress(entry);
+      await screen.findByRole('region', { name: 'Textos mais ouvidos' });
       expect(await axeViolations(container), entry).toEqual([]);
       cleanup();
     }
@@ -302,6 +303,95 @@ describe('Progresso', () => {
     expect(panel('Textos por fase').textContent).toContain('Nenhum texto ainda.');
     expect(panel('Dias estudados').textContent).toContain('Nenhum estudo nas últimas 13 semanas.');
     expect(tile('Palavras conhecidas').textContent).toContain('nenhuma marcada');
+  });
+
+  // Os três blocos chegam à parte.
+  const block = (name: string) => screen.findByRole('region', { name });
+  const topText = (number: number, listens: number) => ({
+    textId: `t${number}`,
+    number,
+    title: `Texto ${number}`,
+    phase: 'practicing' as const,
+    listens,
+  });
+
+  it('a curva de palavras começa no histórico, anda pelas setas e tem a tabela', async () => {
+    const { user } = await renderProgress('/progresso?periodo=90d');
+    getProgress.mockClear();
+    const words = await block('Palavras conhecidas');
+    expect(within(words).getByText('por dia')).toBeTruthy();
+    within(words)
+      .getByRole('group', { name: /^Palavras conhecidas/ })
+      .focus();
+    await user.keyboard('{End}');
+    expect(within(words).getByRole('status').textContent).toBe('quarta, 24 de março de 2027: 50 palavras conhecidas');
+    await user.keyboard('{ArrowLeft}');
+    expect(within(words).getByRole('status').textContent).toBe('terça, 23 de março de 2027: 40 palavras conhecidas');
+    expect(within(words).getByRole('table').textContent).toContain('50 palavras conhecidas');
+    expect(getProgress).not.toHaveBeenCalled();
+  });
+
+  it('com o histórico mais novo que o período, diz desde quando; com um dia só, o número', async () => {
+    getProgress.mockResolvedValue(progressData({ words: { now: 7, percent: 10, series: [{ day: TODAY, known: 7 }] } }));
+    await renderProgress();
+    const words = await block('Palavras conhecidas');
+    expect(words.textContent).toContain('histórico desde 24 mar 2027');
+    expect(words.textContent).toContain('7A curva aparece a partir do segundo dia de histórico.');
+    expect(within(words).queryByRole('group')).toBeNull();
+  });
+
+  it('os cards mostram respostas do período, acerto e maduros', async () => {
+    getProgress.mockResolvedValue(
+      progressData({
+        cards: { total: 430, mature: 146 },
+        days: [{ ...day(0, 600), answers: 9, firsts: 8, correct: 6 }],
+      }),
+    );
+    await renderProgress();
+    const cards = await block('Cards');
+    expect(cards.textContent).toContain('respostas por dia');
+    expect(within(cards).getByRole('table').textContent).toContain('9 respostas');
+    expect(
+      within(within(cards).getByRole('list', { name: 'Resumo dos cards' }))
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['75%de acerto no período', '146 / 430cards maduros hoje']);
+  });
+
+  it('cards sem resposta no período mostram os maduros e nenhum eixo', async () => {
+    getProgress.mockResolvedValue(progressData({ cards: { total: 3, mature: 1 } }));
+    await renderProgress();
+    const cards = await block('Cards');
+    expect(cards.textContent).toContain('Nenhuma resposta neste período.');
+    expect(cards.textContent).toContain('1 / 3');
+    expect(within(cards).queryByRole('group')).toBeNull();
+  });
+
+  it('os mais ouvidos levam ao Detalhe; do sexto em diante somem no celular', async () => {
+    const list = [9, 8, 7, 6, 5, 4, 3].map((listens, index) => topText(index + 1, listens));
+    getProgress.mockResolvedValue(progressData({ top: { '7d': [], '30d': list, '90d': [], tudo: [] } }));
+    const { user } = await renderProgress();
+    const top = await block('Textos mais ouvidos');
+    const links = within(top).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(list.map((item) => `/textos/${item.textId}`));
+    expect(links[0]?.textContent).toBe('001Texto 1Praticando9 escutas');
+    expect(
+      within(top)
+        .getAllByRole('listitem')
+        .map((item) => item.className.includes('max-desk:hidden')),
+    ).toEqual([false, false, false, false, false, true, true]);
+    // O período escolhe a lista.
+    await user.click(screen.getByRole('button', { name: '7d' }));
+    expect(top.textContent).toContain('Nenhum áudio ouvido neste período.');
+  });
+
+  it('sem palavra, card nem escuta, cada bloco diz o que falta', async () => {
+    getProgress.mockResolvedValue(progressData({ words: { now: 0, percent: null, series: [] } }));
+    const { container } = await renderProgress();
+    expect((await block('Palavras conhecidas')).textContent).toContain('Nenhuma palavra marcada ainda.');
+    expect((await block('Cards')).textContent).toContain('Nenhuma resposta ainda.');
+    expect((await block('Textos mais ouvidos')).textContent).toContain('Nenhum áudio ouvido neste período.');
+    expect(await axeViolations(container)).toEqual([]);
   });
 
   it('os textos por fase mostram a contagem e a parte de cada uma', async () => {

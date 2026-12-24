@@ -4,7 +4,7 @@ import { minutesFromSeconds } from '@/domain/today';
 import { BarChart, type BarColumn } from '@/shared/components/chart/bar-chart';
 import { cn } from '@/shared/lib/utils';
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group';
-import { dayLong, dayShort, formatStudy, monthLong, monthName } from './format';
+import { columnLabel, columnTitle, formatStudy } from './format';
 import { ASIDE_TEXT, Missing, Panel } from './panel';
 
 const TIME_STEPS = [10, 15, 30, 60, 120, 300, 600, 1200, 3000] as const;
@@ -16,21 +16,13 @@ function column(item: TimeColumn, grouping: Grouping): BarColumn {
   const study = item.seconds > 0 ? formatStudy(minutesFromSeconds(item.seconds)) : 'sem estudo';
   const goal =
     item.goalMinutes === null ? '' : item.met ? ' · meta batida' : ` · meta ${formatStudy(item.goalMinutes)}`;
-  const title =
-    grouping === 'day'
-      ? dayLong(item.start)
-      : grouping === 'week'
-        ? `semana de ${dayShort(item.start)} a ${dayShort(item.end)}`
-        : monthLong(item.start);
-  const month = monthName(item.start);
-  const label = grouping !== 'month' ? dayShort(item.start) : month === 'jan' ? `jan ${item.start.slice(2, 4)}` : month;
   return {
     key: item.start,
-    label,
+    label: columnLabel(item.start, grouping),
     value: item.seconds / 60,
     tone: item.met === false ? 'miss' : 'hit',
     goal: item.goalMinutes ?? undefined,
-    tip: { title, text: `${study}${goal}` },
+    tip: { title: columnTitle(item, grouping), text: `${study}${goal}` },
   };
 }
 

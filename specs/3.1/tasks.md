@@ -22,8 +22,9 @@ Verificação: completa nas duas fases, porque são contas sobre o progresso do 
 
 - [ ] **T04** Servidor: curva de palavras, cards e textos mais ouvidos (D11 a D14, D17).
   · feito quando: banco verde e medida de 3 anos · prova: C-05, C-06, C-10
-- [ ] **T05** Os três blocos na tela, no geral e com tag.
+- [x] **T05** Os três blocos na tela, no geral e com tag.
   · feito quando: capturas iguais ao protótipo · prova: C-06, C-07, C-08
+  · tela feita antes da junção da T04; os e2e destes blocos ficam na T06
 - [ ] **T06** E2E, capturas e fechamento.
   · feito quando: verdes e comparadas com o protótipo · prova: C-03, C-08, C-09
 

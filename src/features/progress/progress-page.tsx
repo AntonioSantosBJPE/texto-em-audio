@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { type ProgressFilters, parseProgressSearch, progressSearchParams } from '@/domain/progress/search';
 import { summarize } from '@/domain/progress/summary';
 import { cn } from '@/shared/lib/utils';
+import { ExtrasSlot } from './extras-slot';
 import { dayRange } from './format';
 import { PeriodToggle, TagChips } from './progress-filters';
 import { ProgressNumbers, TagBand } from './progress-numbers';
@@ -82,9 +83,8 @@ export function ProgressPage() {
             onGrouping={(next) => change({ ...filters, grouping: next })}
           />
           <TextsByPhase texts={data.texts} />
-          {/* T05: palavras conhecidas e cards entram aqui, nesta grade. */}
+          <ExtrasSlot summary={summary} tagged={tagged} />
         </div>
-        {/* T05: textos mais ouvidos, na largura toda. */}
       </div>
       <StaleNotice failed={query.isError} onRetry={() => query.refetch()} />
     </div>
