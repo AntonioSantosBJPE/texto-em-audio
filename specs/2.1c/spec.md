@@ -75,5 +75,3 @@ Em [design.md](design.md), escrito na T00 e revisado antes da T01.
   sair da conta, antes do envio perde, sem aviso. Avisar pede texto e lugar na tela, decisão do dono.
 - **Conta trocada em outra aba:** a aba antiga para de enviar até ser recarregada, mesmo que a primeira conta volte.
 - **Estudo livre:** até 500 textos por vez.
-- **Barra "hoje":** conta Escuta e Leitura vencidas da mesma frase, mas só uma entra no dia; pode passar do que dá para
-  revisar. O dono decidiu contar uma por frase; muda na 2.1e.
