@@ -1,5 +1,7 @@
+import { Link } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { suggestBase } from '@/domain/words/suggest';
+import { buttonVariants } from '@/shared/ui/button';
 import { GroupDialog } from '@/shared/words/group-dialog';
 import type { useReadingWords } from './use-reading-words';
 import { WordPanel } from './word-panel';
@@ -53,6 +55,16 @@ export function ReadingPanel({
       listenBlocked={listenBlocked}
       onListen={onListen}
       onGroup={() => setGrouping(true)}
+      dictionary={
+        <Link
+          to="/palavras/$term"
+          params={{ term }}
+          search={{ idioma: language }}
+          className={buttonVariants({ variant: 'ghost', className: 'ml-auto px-1 underline max-desk:min-h-11' })}
+        >
+          Ver no dicionário
+        </Link>
+      }
       anchor={pick.element}
       phone={phone}
       onClose={reading.close}

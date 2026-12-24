@@ -35,7 +35,7 @@ quando a T03 estiver pronta, em pastas próprias.
 
 - [x] **T08** Lista, busca, filtros, ordem e item de menu (D24, D25).
   · feito quando: recarregar e voltar mantêm tudo · prova: C-07, C-12
-- [ ] **T09** Detalhe da palavra (D26, D27) e "Ver no dicionário" no quadro da leitura.
+- [x] **T09** Detalhe da palavra (D26, D27) e "Ver no dicionário" no quadro da leitura.
   · feito quando: atalhos, salvar sozinho e "+ Cards" funcionam · prova: C-07, C-08, C-10
 - [ ] **T10** E2E, capturas e fechamento.
   · feito quando: verdes e comparadas com o protótipo · prova: C-10, C-11

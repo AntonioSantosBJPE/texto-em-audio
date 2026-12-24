@@ -4,6 +4,7 @@ import { resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
 import { checkAxeAndScroll } from './support/study';
 import { createText } from './support/texts';
+import { unravelUrl } from './support/unravel';
 
 test.setTimeout(60_000);
 test.beforeEach(async () => {
@@ -98,6 +99,21 @@ test('C-10: teclado muda status e palavra, o significado se salva e o card entra
   await expect(heading(page, 'happy')).toHaveCount(0);
   await page.keyboard.press('ArrowUp');
   await expect(heading(page, 'happy')).toBeVisible();
+});
+
+test('"Ver no dicionário", no quadro da leitura, abre a palavra', async ({ page }) => {
+  await login(page);
+  const id = await createText(page, 'Palavras do tio', { body: BODY });
+  await page.goto(unravelUrl(id));
+  await page
+    .locator('[data-word]', { hasText: /^uncle$/ })
+    .first()
+    .click();
+  await page.getByRole('dialog').getByRole('link', { name: 'Ver no dicionário' }).click();
+  await expect(page).toHaveURL((url) => url.pathname === '/palavras/uncle' && url.searchParams.get('idioma') === 'en');
+  await expect(heading(page, 'uncle')).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL((url) => url.pathname.endsWith('/desvendar'));
 });
 
 test.describe('celular (390 px)', () => {
