@@ -233,7 +233,13 @@ export function Reading({ sentences, language, litIndex, loopIndex, onPick, scro
       ref={scroller}
       className="min-h-0 flex-1 overflow-y-auto px-5 pt-3 pb-8 [overscroll-behavior:contain] desk:px-6 desk:pt-11 desk:pb-6"
     >
-      <KaraokeFill root={scroller} active={litIndex} sentence={litIndex === null ? undefined : sentences[litIndex]} />
+      {/* Ligar ou desligar as cores troca os elementos das frases: o preenchimento recomeça nos novos. */}
+      <KaraokeFill
+        key={colors === undefined ? 'off' : 'on'}
+        root={scroller}
+        active={litIndex}
+        sentence={litIndex === null ? undefined : sentences[litIndex]}
+      />
       {legend === undefined ? (
         body
       ) : (
