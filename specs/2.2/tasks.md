@@ -18,6 +18,7 @@ quando a T03 estiver pronta, em pastas próprias.
   · C-12 em aberto: salvar 500 frases novas custou de +0,6 a +1,1 s (meta +0,3 s); o gasto é a gravação das ocorrências
 - [ ] **T03** Servidor de status, agrupar, separar e significado, com histórico; fila otimista no navegador (D7 a D11, D28).
   · feito quando: reenvio e duas abas não duplicam nem perdem · prova: C-03, C-08, C-09
+  · T03a (servidor: tabelas já na T02, `server/words`, `words.server`, `queries`) pronta: C-03 e C-09; getDictionary com 5.000 palavras em 71 ms. Falta fechar a T03b (navegador).
 - [ ] **T04** Diálogo "Agrupar com…" e triagem como passo 4 (D13 a D18).
   · feito quando: percurso inteiro por teclado · prova: C-05, C-10
 - [ ] **T05** Bloco de vocabulário no detalhe do texto (D29).
