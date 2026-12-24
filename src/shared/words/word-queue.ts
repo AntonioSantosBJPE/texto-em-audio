@@ -83,6 +83,8 @@ export class WordQueue extends DeviceQueue<QueuedWord> {
   }
 
   add(op: WordOp): boolean {
+    // Uma escolha nova é o "tente de novo": o aviso da recusada sai.
+    if (this.#account !== null && this.#failed.length > 0) this.dismissFailures();
     return this.put({ id: op.id, textId: null, op });
   }
 
