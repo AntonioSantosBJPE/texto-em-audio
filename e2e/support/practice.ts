@@ -1,7 +1,13 @@
 import type { Page } from '@playwright/test';
+import { E2E_ORIGIN } from './env';
 import { expect } from './fixtures';
 
 // Apoio dos e2e do Praticar: o som é medido no elemento de áudio de verdade (ver `TRACK_SOUND` em `unravel.ts`).
+// Com as cores ligadas o clique no meio de uma frase cai numa palavra e abre o quadro dela (spec 2.2, D21): quem testa o
+// toque na frase as desliga.
+export const colorsOff = (page: Page) =>
+  page.context().addCookies([{ name: 'word-colors', value: 'off', url: E2E_ORIGIN }]);
+
 export const practiceUrl = (id: string, variante?: string) =>
   `/textos/${id}/praticar${variante === undefined ? '' : `?variante=${variante}`}`;
 

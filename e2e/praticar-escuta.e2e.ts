@@ -2,10 +2,20 @@ import type { Page } from '@playwright/test';
 import { login } from './support/auth';
 import { countListens, resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
-import { audioState, counter, expectReady, loopBtn, playBtn, practiceUrl, sentenceBtn } from './support/practice';
+import {
+  audioState,
+  colorsOff,
+  counter,
+  expectReady,
+  loopBtn,
+  playBtn,
+  practiceUrl,
+  sentenceBtn,
+} from './support/practice';
 import { createSecondUser, removeSecondUser, SECOND_USER } from './support/second-user';
 import { CLIPS, TRACK_SOUND, unravelText } from './support/unravel';
 
+test.beforeEach(async ({ page }) => colorsOff(page));
 test.beforeEach(async () => {
   await resetTexts();
   await resetSettings();

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { login } from './support/auth';
 import { resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
-import { audioState, expectReady, playBtn, practiceUrl, sentenceBtn } from './support/practice';
+import { audioState, colorsOff, expectReady, playBtn, practiceUrl, sentenceBtn } from './support/practice';
 import { makeText } from './support/study';
 import { TRACK_SOUND } from './support/unravel';
 
@@ -10,6 +10,7 @@ const FRASES = 200;
 // 200 frases de 40 ms cobrindo os primeiros 8 s do áudio de exemplo (8,3 s).
 const TIMINGS: [number, number][] = Array.from({ length: FRASES }, (_, index) => [index * 40, index * 40 + 40]);
 
+test.beforeEach(async ({ page }) => colorsOff(page));
 test.beforeEach(async () => {
   await resetTexts();
   await resetSettings();

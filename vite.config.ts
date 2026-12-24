@@ -32,6 +32,12 @@ const CLIENT_CHUNKS = {
     // Prioridade inteira e acima do `common`, senão ele leva os módulos primeiro.
     { name: 'shell', test: SHELL, priority: 3 },
     { name: 'popups', test: POPUPS, priority: 3 },
+    // O que a leitura com cores traz em pedaços miúdos, junto: sem isto o Praticar passa de 30 arquivos (spec 2.2, C-11).
+    {
+      name: 'reading',
+      test: /shared[\\/]words[\\/](queries|words\.server|word-delivery)|shared[\\/]ui[\\/]switch|use-lazy-module|useTriggerSwitchTransition/,
+      priority: 3,
+    },
     { name: 'common', test: NOT_REVIEW, minShareCount: 5, priority: 2 },
     { name: 'icons', test: /lucide-react/, priority: 1 },
   ],

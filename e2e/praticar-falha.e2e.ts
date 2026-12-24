@@ -2,10 +2,11 @@ import { login } from './support/auth';
 import { resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
 import { goOfflineOnTextRead } from './support/offline';
-import { audioState, loopBtn, playBtn, practiceUrl, sentenceBtn } from './support/practice';
+import { audioState, colorsOff, loopBtn, playBtn, practiceUrl, sentenceBtn } from './support/practice';
 import { expectDetail } from './support/study';
 import { CLIPS, TRACK_SOUND, unravelText } from './support/unravel';
 
+test.beforeEach(async ({ page }) => colorsOff(page));
 test.beforeEach(async () => {
   await resetTexts();
   await resetSettings();
