@@ -7,7 +7,6 @@ import { countVocabulary, type VocabularyCount } from '@/domain/words/count';
 import { vocabularyOf, type Word } from '@/domain/words/ops';
 import { RetryButton } from '@/shared/components/retry-button';
 import { RetryNotice } from '@/shared/components/retry-notice';
-import { SectionLabel } from '@/shared/components/section-label';
 import { StatusBar } from '@/shared/components/status-bar';
 import { plural, pluralWord } from '@/shared/lib/labels';
 import { cn } from '@/shared/lib/utils';
@@ -16,6 +15,7 @@ import { textWordsQueryOptions } from '@/shared/words/queries';
 import { useLiveWords } from '@/shared/words/use-words';
 import { startWordDelivery } from '@/shared/words/word-delivery';
 import { WordNotices } from '@/shared/words/word-notices';
+import { VOCABULARY_HEIGHT, VocabularyFrame, VocabularyPlaceholder } from './vocabulary-frame';
 
 const EMPTY: readonly (Word & { inText: boolean })[] = [];
 
@@ -77,24 +77,25 @@ export function VocabularyBlock({ textId, language, userId }: { textId: string; 
   const data = query.data?.status === 'found' ? query.data : undefined;
   const words = useLiveWords({ mark: data?.mark ?? 0, language, words: data?.words ?? EMPTY });
   const count = useMemo(() => countVocabulary(vocabularyOf(words)), [words]);
-  if (data === undefined && !query.isError) return null;
+  if (data === undefined && !query.isError) return <VocabularyPlaceholder />;
   // Texto sem nenhuma palavra não tem o que mostrar.
   if (data !== undefined && data.words.length === 0) return null;
   return (
-    <section>
-      <SectionLabel className="mb-2">Vocabulário</SectionLabel>
+    <VocabularyFrame>
       {/* "Marcar restantes" e "Deixar para depois" saem da triagem antes da resposta: a recusa é dita aqui (D28). */}
       <div className="mb-2 empty:hidden">
         <WordNotices />
       </div>
       {data === undefined ? (
-        <RetryNotice role="alert" className="mb-0">
-          <span>Não foi possível carregar o vocabulário.</span>
-          <RetryButton className="max-desk:h-11" onClick={() => void query.refetch()} />
-        </RetryNotice>
+        <div className={VOCABULARY_HEIGHT}>
+          <RetryNotice role="alert" className="mb-0">
+            <span>Não foi possível carregar o vocabulário.</span>
+            <RetryButton className="max-desk:h-11" onClick={() => void query.refetch()} />
+          </RetryNotice>
+        </div>
       ) : (
         <VocabularyCard textId={textId} count={count} />
       )}
-    </section>
+    </VocabularyFrame>
   );
 }

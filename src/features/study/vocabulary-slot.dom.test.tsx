@@ -14,3 +14,10 @@ test('o bloco que não baixou avisa e o "Tentar de novo" pede outra vez', async 
   await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
   expect(lazy.load).toHaveBeenCalledOnce();
 });
+
+test('enquanto o bloco não chega, o lugar dele fica ocupado', () => {
+  lazy.failed = false;
+  render(<VocabularySlot textId="t" language="en" userId="u" />);
+  expect(screen.getByRole('status', { name: 'Carregando o vocabulário' })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Vocabulário' })).toBeTruthy();
+});

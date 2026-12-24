@@ -1177,7 +1177,11 @@ describe('2.2 D29: vocabulário no Detalhe', () => {
     texts: 1,
     ...extra,
   });
-  const block = async () => (await screen.findByRole('heading', { name: 'Vocabulário' })).closest('section');
+  // O bloco baixa à parte: até chegar, o lugar dele mostra o carregamento.
+  const block = async () => {
+    await waitFor(() => expect(screen.queryByRole('status', { name: 'Carregando o vocabulário' })).toBeNull());
+    return (await screen.findByRole('heading', { name: 'Vocabulário' })).closest('section');
+  };
   const show = async (list: unknown[]) => {
     server.getStudyText.mockResolvedValue(found(study()));
     words.getTextWords.mockResolvedValue({ status: 'found', language: 'en', words: list });

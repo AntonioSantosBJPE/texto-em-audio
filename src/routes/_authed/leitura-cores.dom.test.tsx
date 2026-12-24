@@ -171,6 +171,60 @@ describe('cores na leitura, pelas rotas', () => {
     await waitFor(() => expect(document.activeElement).toBe(marked('cat')));
   });
 
+  it('agrupar pelo quadro: depois que a entrega volta e a releitura traz o grupo, cores, contas e foco continuam certos', async () => {
+    const dictionary = [word('cat', 'new'), word('dog', 'known')].map((item) => ({ ...item, sentences: 1, tags: [] }));
+    words.getDictionary.mockResolvedValue({
+      status: 'found',
+      language: 'en',
+      languages: ['en'],
+      tags: [],
+      words: dictionary,
+    });
+    const read = (extra: Partial<Record<string, Word>>) => ({
+      status: 'found',
+      language: 'en',
+      words: ['the', 'cat', 'ran', 'dog', 'sat'].map((term) => ({
+        ...word(term, term === 'the' || term === 'dog' ? 'known' : 'new'),
+        ...extra[term],
+      })),
+    });
+    words.getTextWords.mockResolvedValue(read({}));
+    // A entrega resolve, e a releitura já devolve o grupo, com a base na frente.
+    words.applyWordOp.mockImplementation(async () => {
+      const after = read({ cat: word('cat', 'known', 'dog') });
+      words.getTextWords.mockResolvedValue({
+        ...after,
+        words: [...after.words].sort((a) => (a.term === 'dog' ? -1 : 1)),
+      });
+      return { status: 'applied' };
+    });
+    await renderAt(PRACTICE);
+    const legend = screen.getByRole('region', { name: 'Neste texto' });
+    const line = (name: string) => within(legend).getByText(name).closest('li')?.textContent;
+    const cat = marked('cat');
+    await userEvent.click(cat);
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Agrupar com/ }));
+    const dialog = await screen.findByRole('dialog', { name: /Agrupar/ });
+    await userEvent.type(within(dialog).getByRole('textbox'), 'dog');
+    await userEvent.click(await within(dialog).findByRole('button', { name: /^dog/ }));
+    // A segunda leitura é a que vem depois da entrega.
+    await waitFor(() => expect(words.getTextWords).toHaveBeenCalledTimes(2));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(marked('cat')).toBe(cat);
+    expect(document.activeElement).toBe(cat);
+    expect(cat.className).not.toContain('decoration-solid');
+    expect(line('nova')).toBe('Aanova2');
+    expect(line('conhecida')).toBe('Aaconhecida2');
+
+    await userEvent.click(cat);
+    const panel = await screen.findByRole('dialog');
+    expect(panel.textContent).toContain('cat · forma de dog');
+    expect(within(panel).getByRole('button', { name: 'Conhecida' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('sem as palavras, lê sem cores, avisa e tenta de novo', async () => {
     words.getTextWords.mockRejectedValue(new Error('fora'));
     await renderAt(PRACTICE);
