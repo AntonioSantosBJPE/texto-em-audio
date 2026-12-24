@@ -1,4 +1,6 @@
 import type { WordStatus } from '../words/count';
+import type { KnownPoint } from './contract';
+import { addDays } from './days';
 
 export type WordEvent = {
   wordId: string;
@@ -10,11 +12,6 @@ export type WordEvent = {
   // Dia no fuso do usuário (AAAA-MM-DD).
   day: string;
 };
-
-export type WordPoint = { day: string; known: number };
-
-const DAY_MS = 86_400_000;
-const nextDay = (day: string) => new Date(Date.parse(day) + DAY_MS).toISOString().slice(0, 10);
 
 // Toda palavra nasce `new` e solta, e só muda por evento: repetir os eventos na ordem em que valeram dá a situação de
 // cada dia. A unidade é a base (ou a própria palavra); agrupada, o status dela não conta. `members` limita às palavras
@@ -54,13 +51,13 @@ function replay(members?: ReadonlySet<string>) {
 
 // Um ponto por dia, do primeiro evento até hoje (D12 da 3.1). Os eventos vêm na ordem `changed_at, received_at, id`;
 // o de um relógio adiantado, com dia depois de hoje, entra em hoje.
-export function wordsCurve(events: readonly WordEvent[], today: string, members?: ReadonlySet<string>): WordPoint[] {
+export function wordsCurve(events: readonly WordEvent[], today: string, members?: ReadonlySet<string>): KnownPoint[] {
   const first = events[0];
   if (!first) return [];
   const state = replay(members);
-  const points: WordPoint[] = [];
+  const points: KnownPoint[] = [];
   let next = 0;
-  for (let day = first.day < today ? first.day : today; day <= today; day = nextDay(day)) {
+  for (let day = first.day < today ? first.day : today; day <= today; day = addDays(day, 1)) {
     for (let event = events[next]; event && (event.day <= day || day === today); event = events[++next]) {
       state.apply(event);
     }
