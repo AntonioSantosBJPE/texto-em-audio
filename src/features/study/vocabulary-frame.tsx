@@ -13,9 +13,9 @@ export function VocabularyFrame({ children }: { children: ReactNode }) {
   );
 }
 
-// A altura do bloco mais comum (com "revisar triagem"), igual no computador e no celular: o que vem abaixo não pula quando ele
-// chega. `e2e/detalhe-vocabulario.e2e.ts` mede.
-export const VOCABULARY_HEIGHT = 'h-[206px]';
+// A altura do bloco mais comum (com "revisar triagem"), para quando as palavras não vieram na carga da tela. Com elas, o
+// cartão já nasce na altura certa (`e2e/detalhe-vocabulario.e2e.ts` mede).
+const VOCABULARY_HEIGHT = 'h-[206px]';
 
 export function VocabularyPlaceholder() {
   return (

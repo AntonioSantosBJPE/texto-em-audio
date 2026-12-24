@@ -20,7 +20,7 @@ const NOT_REVIEW =
 // `tooltip` e sem o rastreio da playlist: juntá-los não melhorou a primeira carga. O `useLazyModule` vai junto: solto, é mais
 // um arquivo no Praticar, e no pedaço da leitura os Cards baixariam as palavras sem usar (spec 2.2).
 const SHELL =
-  /shared[\\/]components[\\/](app-shell|mini-player|notice-region)|use-focus-rescue|use-lazy-module|domain[\\/]listen\./;
+  /shared[\\/]components[\\/](app-shell|mini-player|notice-region)|use-focus-rescue|use-lazy-module|domain[\\/](?:listen|words[\\/]count)\./;
 // Diálogo e navegação em lista do Base UI, fora do `common`: a tela do Hoje não abre nenhum dos dois. O `dialog` nosso e o
 // `alert-dialog` vão juntos: no `common`, eles fecham um ciclo entre os dois pedaços e o app quebra ao carregar.
 const POPUPS =
@@ -41,7 +41,7 @@ const CLIENT_CHUNKS = {
     // O que a leitura com cores traz em pedaços miúdos, junto: sem isto o Praticar passa de 30 arquivos (spec 2.2, C-11).
     {
       name: 'reading',
-      test: /shared[\\/]words[\\/](queries|words\.server|word-delivery|word-queue|schemas|use-words|word-notices)|domain[\\/]words[\\/](count|extract|ops)\.|shared[\\/]ui[\\/]switch|useTriggerSwitchTransition/,
+      test: /shared[\\/]words[\\/](queries|words\.server|word-delivery|word-queue|schemas|use-words|word-notices)|domain[\\/]words[\\/](extract|ops)\.|shared[\\/]ui[\\/]switch|useTriggerSwitchTransition/,
       priority: 3,
     },
     { name: 'common', test: NOT_REVIEW, minShareCount: 5, priority: 2 },

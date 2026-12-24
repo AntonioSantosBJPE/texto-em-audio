@@ -340,3 +340,10 @@ export async function makeCardsDue() {
     );
   });
 }
+
+// Todas as palavras da conta num status só: o teste quer o cartão de um texto já triado, sem repetir a triagem.
+export function setWordStatuses(status: 'new' | 'known' | 'ignored') {
+  return withClient(async (client, owner) => {
+    await client.query(`update word set status = $1 where user_id = ${owner}`, [status]);
+  });
+}
