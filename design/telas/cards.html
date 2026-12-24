@@ -472,10 +472,16 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .stp span{min-width:44px;text-align:center;font:600 14px var(--font-code)}
 .tgl{width:40px;height:24px;border-radius:99px;background:var(--muted);position:relative;border:0;cursor:pointer;flex:none}
 .tgl::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--card);box-shadow:var(--shadow);transition:left .15s}
+/* Desligado: contorno e bolinha visíveis (3:1 com o fundo). O contorno é sombra interna, para a bolinha não andar. */
+.tgl[aria-pressed="false"]{box-shadow:inset 0 0 0 2px var(--muted-foreground)}
+.tgl[aria-pressed="false"]::after{background:var(--muted-foreground)}
 .tgl[aria-pressed="true"]{background:var(--foreground)}
 .tgl[aria-pressed="true"]::after{left:19px;background:var(--background)}
 .saved{font:500 11.5px var(--font-code);color:var(--phase-dominar);display:flex;align-items:center;gap:5px}
 .saved svg.i{width:13px;height:13px}
+.saved span{color:color-mix(in oklab,var(--phase-dominar) 90%,var(--foreground))}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .saved span{color:var(--phase-dominar)}}
+:root[data-theme="dark"] .saved span{color:var(--phase-dominar)}
 .sethead{font:600 11px var(--font-code);letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground);margin:18px 0 0}
 .sethead:first-of-type{margin-top:6px}
 .navnote{font-size:12.5px;color:var(--muted-foreground);max-width:300px;text-align:center}
@@ -681,7 +687,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
     <div class="sbar"><span>9:41</span><span>●●●</span></div>
     <div class="scroll">
       <div class="crumb"><svg class="i"><use href="#i-left"/></svg>Hoje</div>
-      <div class="row between" style="align-items:baseline"><div class="ch1" style="margin:0">Ajustes</div><span class="saved" id="saved"><svg class="i"><use href="#i-check"/></svg>Alterações salvas</span></div>
+      <div class="row between" style="align-items:baseline"><div class="ch1" style="margin:0">Ajustes</div><span class="saved" id="saved"><svg class="i"><use href="#i-check"/></svg><span>Alterações salvas</span></span></div>
       <div class="sethead">Cards</div>
       <div class="setrow"><div><b>Novos por dia</b><small>Quantos cards novos entram na revisão.</small></div><div class="stp" data-step="5" data-min="0"><button aria-label="Menos">−</button><span>20</span><button aria-label="Mais">+</button></div></div>
       <div class="setrow"><div><b>Revisões por dia</b><small>Teto de revisões vencidas.</small></div><div class="stp" data-step="25" data-min="25"><button aria-label="Menos">−</button><span>200</span><button aria-label="Mais">+</button></div></div>

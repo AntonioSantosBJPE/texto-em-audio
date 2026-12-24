@@ -37,7 +37,7 @@ limites do dia e vejo quanto tenho pela frente.
 | D17 | Tirar card que só teve estudo livre | Sai sem perguntar: não há data de revisão a perder |
 | D18 | Soma por texto ou tag maior que "Todos" | Pode acontecer quando o limite corta: cada número é o que aquele escopo mostra |
 | D19 | Card esperando tradução ou marcação | Conta em "cards" e "maduros", não nos próximos 7 dias |
-| D20 | Barra "hoje" | Todas as revisões vencidas, mesmo acima do limite |
+| D20 | Barra "hoje" | Todas as revisões vencidas, mesmo acima do limite, uma por frase (o irmão segue a regra da fila, D3) |
 | D21 | Limite de novos em 0 | Novos não contam em "ficam para amanhã" nem em "Limite de hoje alcançado" |
 | D22 | Card já tirado | Suas respostas ficam fora do acerto em 30 dias |
 
@@ -75,5 +75,3 @@ Em [design.md](design.md), escrito na T00 e revisado antes da T01.
   sair da conta, antes do envio perde, sem aviso. Avisar pede texto e lugar na tela, decisão do dono.
 - **Conta trocada em outra aba:** a aba antiga para de enviar até ser recarregada, mesmo que a primeira conta volte.
 - **Estudo livre:** até 500 textos por vez.
-- **Barra "hoje":** conta Escuta e Leitura vencidas da mesma frase, mas só uma entra no dia; pode passar do que dá para
-  revisar. O dono decidiu contar uma por frase; muda na 2.1e.
