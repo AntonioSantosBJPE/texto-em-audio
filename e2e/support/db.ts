@@ -348,6 +348,16 @@ export function setWordStatuses(status: 'new' | 'known' | 'ignored') {
   });
 }
 
+// Intervalo conhecido em todos os cards: um deles maduro (21 dias ou mais), o resto não.
+export function matureOneCard() {
+  return withClient(async (client, owner) => {
+    await client.query(`update card set scheduled_days = 1 where user_id = ${owner}`);
+    await client.query(
+      `update card set scheduled_days = 30 where id = (select id from card where user_id = ${owner} order by id limit 1)`,
+    );
+  });
+}
+
 // Segura a leitura das palavras no banco até soltar: atrasa a consulta também a do servidor, que o `page.route` não alcança.
 export async function lockWords(): Promise<() => Promise<void>> {
   const client = new Client({ connectionString: withDatabase(testDatabaseUrl(), E2E_DB_NAME) });

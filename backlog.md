@@ -59,7 +59,7 @@ Estados: ⬜ a fazer · 🟡 em andamento · ✅ feito.
 
 | id | Item | Estado |
 |---|---|---|
-| 3.1 | Progresso geral e por tag, mapa de calor, gráficos | ⬜ |
+| 3.1 | Progresso geral e por tag, mapa de calor, gráficos | ✅ |
 | 3.2 | Meta diária, ofensiva e conquistas | ⬜ |
 
 ## Depois do MVP: praticidade

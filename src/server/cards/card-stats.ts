@@ -1,5 +1,5 @@
 import { and, asc, eq, gte, isNotNull } from 'drizzle-orm';
-import type { CardStats } from '@/domain/card-stats';
+import { type CardStats, retentionPercent } from '@/domain/card-stats';
 import { isCardReady } from '@/domain/cards';
 import { type DayWindow, dayWindow } from '@/domain/today';
 import { cardReview } from '../db/schema';
@@ -7,7 +7,7 @@ import { readSettings } from '../settings/settings';
 import type { Executor } from '../texts/texts';
 import { isKindEnabled, readCandidates } from './review';
 
-const MATURE_DAYS = 21;
+export const MATURE_DAYS = 21;
 const RETENTION_DAYS = 30;
 const DAYS_AHEAD = 6;
 
@@ -67,10 +67,7 @@ export async function readCardStats(db: Executor, userId: string, now: Date = ne
     status: 'ok',
     total: cards.length,
     mature: cards.filter((item) => item.scheduledDays >= MATURE_DAYS).length,
-    retention:
-      answers.length === 0
-        ? null
-        : Math.round((answers.filter((row) => row.rating >= 2).length / answers.length) * 100),
+    retention: retentionPercent(answers.filter((row) => row.rating >= 2).length, answers.length),
     nextDays: ahead.map((day) => scheduled.filter((due) => due >= day.startMs && due < day.endMs).length),
   };
 }

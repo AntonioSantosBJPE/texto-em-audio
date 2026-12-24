@@ -6,6 +6,7 @@ import { card, user, word, wordStatusChange } from '../db/schema';
 import { type TestDb, useTestDb } from '../db/test-db';
 import { saveText } from '../texts/texts';
 import { draft } from '../texts/texts.fixtures';
+import { recordWordOp } from './apply';
 import { readWordDetail, readWordSentences } from './detail';
 
 async function createUser(db: TestDb, name: string) {
@@ -75,6 +76,31 @@ describe('detalhe da palavra (banco)', () => {
     if (detail.status !== 'found') throw new Error('esperava found');
     return detail;
   };
+
+  it('o que entrou numa só escolha fica por ordem alfabética no histórico, não na ordem da gravação', async () => {
+    await save(me, draft({ variants: sentences('Cat going went gone goes.') }));
+    const run = async (term: string, baseTerm: string, at: string) => {
+      const op = {
+        kind: 'group',
+        term,
+        baseTerm,
+        id: newId(),
+        at,
+        source: 'words',
+        language: 'en',
+        userId: me,
+      } as const;
+      expect((await recordWordOp(getDb(), me, op)).status).toBe('applied');
+    };
+    for (const term of ['went', 'gone', 'goes']) {
+      // biome-ignore lint/performance/noAwaitInLoops: no teste a conexão é uma só
+      await run(term, 'going', '2026-12-01T12:00:00.000Z');
+    }
+    // Leva a base e as três formas: quatro eventos da mesma escolha.
+    await run('going', 'cat', '2026-12-02T12:00:00.000Z');
+
+    expect((await found(me, 'cat')).history.map((event) => event.term)).toEqual(['goes', 'going', 'gone', 'went']);
+  });
 
   it('a base soma textos e frases dela e das formas, sem contar a frase duas vezes; a forma conta só as dela', async () => {
     await save(me, draft({ title: 'Um', variants: sentences('I am here.', 'Be am.', 'You are.') }));

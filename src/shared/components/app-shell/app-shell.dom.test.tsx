@@ -31,6 +31,7 @@ function makeRouter(initialCollapsed: boolean, path = '/textos') {
       page('/', 'Hoje'),
       page('/textos', 'Textos'),
       page('/ouvir', 'Ouvir'),
+      page('/progresso', 'Progresso'),
       page('/ajustes', 'Ajustes'),
       page('/textos/arquivados', 'Arquivados'),
       page('/textos/novo', 'Novo texto'),
@@ -54,9 +55,9 @@ async function renderShell(initialCollapsed = false, path = '/textos') {
 
 const sidebar = () => screen.getByRole('navigation', { name: 'Menu lateral' });
 const bottom = () => screen.getByRole('navigation', { name: 'Barra inferior' });
-const ITEMS = ['Hoje', 'Textos', 'Cards', 'Palavras', 'Ouvir', 'Ajustes'];
-// No celular os Ajustes abrem pelo topo da Hoje.
-const PHONE_ITEMS = ITEMS.slice(0, -1);
+const ITEMS = ['Hoje', 'Textos', 'Cards', 'Palavras', 'Ouvir', 'Progresso', 'Ajustes'];
+// No celular o Progresso e os Ajustes abrem pelo topo da Hoje.
+const PHONE_ITEMS = ITEMS.slice(0, -2);
 
 beforeEach(() => {
   document.documentElement.className = '';
