@@ -12,10 +12,11 @@ Verificação: completa nas duas fases, porque são contas sobre o progresso do 
 
 - [x] **T01** Regras puras: dias, meta de cada dia, ofensiva, agrupamento por dia, semana e mês (D3, D4, D6 a D9).
   · feito quando: mutação pega as regras · prova: C-01
-- [ ] **T02** Servidor: leitura de tempo, escutas, horas, textos por fase e tag (D4, D5, D10, D15, D16).
+- [x] **T02** Servidor: leitura de tempo, escutas, horas, textos por fase e tag (D4, D5, D10, D15, D16).
   · feito quando: banco verde e medida de 3 anos · prova: C-02, C-10
-- [ ] **T03** Tela, menu, período, tag, números do topo, mapa, tempo e fases (D1, D2, D18 a D21).
+- [x] **T03** Tela, menu, período, tag, números do topo, mapa, tempo e fases (D1, D2, D18 a D21).
   · feito quando: capturas iguais ao protótipo · prova: C-03, C-04, C-08, C-09, C-11
+  · feita com `progress.server.ts` provisório (o da T02 o substitui); os e2e de C-03, C-08 e C-09 ficam na T06
 
 ## Fase 2: palavras, cards e mais ouvidos
 

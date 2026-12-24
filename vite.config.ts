@@ -15,7 +15,7 @@ const PRIMITIVES =
 // primeira carga da Hoje nem dos Cards. O gestor de foco vai para `popups`, junto do diálogo; solto, fecha um ciclo. O
 // `dropdown-menu` nosso e os internos de menu fora da pasta dele saem pelo mesmo motivo (spec 2.2).
 const NOT_REVIEW =
-  /^(?!.*(?:ts-fsrs|srs-kit|[\\/](?:free-)?review-|features[\\/]cards|shared[\\/]words|domain[\\/]words|shared[\\/]ui[\\/]dropdown-menu|useTriggerSwitchTransition|useTriggerFocusGuards|useMixedToggleClickHandler|ContextMenuRootContext|MenubarContext|resolvePopupLabel|use-focus-keys|keys-blocked|@base-ui[\\/].*[\\/](?:menu|select|composite|toolbar)[\\/]|FloatingFocusManager|markOthers|enqueueFocus)).*$/;
+  /^(?!.*(?:ts-fsrs|srs-kit|[\\/](?:free-)?review-|features[\\/]cards|shared[\\/]words|domain[\\/]words|shared[\\/]ui[\\/]dropdown-menu|shared[\\/]ui[\\/]toggle-group|@base-ui[\\/].*[\\/](?:toggle|toggle-group)[\\/]|useTriggerSwitchTransition|useTriggerFocusGuards|useMixedToggleClickHandler|ContextMenuRootContext|MenubarContext|resolvePopupLabel|use-focus-keys|keys-blocked|@base-ui[\\/].*[\\/](?:menu|select|composite|toolbar)[\\/]|FloatingFocusManager|markOthers|enqueueFocus)).*$/;
 // A casca logada num pedaço só: cada arquivo pequeno custava cola de import e compressão própria (backlog 2.1d). Sem o
 // `tooltip` e sem o rastreio da playlist: juntá-los não melhorou a primeira carga. O `useLazyModule` vai junto: solto, é mais
 // um arquivo no Praticar, e no pedaço da leitura os Cards baixariam as palavras sem usar (spec 2.2).
