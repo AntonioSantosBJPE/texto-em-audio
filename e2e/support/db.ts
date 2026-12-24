@@ -347,3 +347,15 @@ export function setWordStatuses(status: 'new' | 'known' | 'ignored') {
     await client.query(`update word set status = $1 where user_id = ${owner}`, [status]);
   });
 }
+
+// Segura a leitura das palavras no banco até soltar: atrasa a consulta também a do servidor, que o `page.route` não alcança.
+export async function lockWords(): Promise<() => Promise<void>> {
+  const client = new Client({ connectionString: withDatabase(testDatabaseUrl(), E2E_DB_NAME) });
+  await client.connect();
+  await client.query('begin');
+  await client.query('lock table word in access exclusive mode');
+  return async () => {
+    await client.query('rollback');
+    await client.end();
+  };
+}

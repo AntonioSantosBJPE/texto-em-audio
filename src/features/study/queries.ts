@@ -1,4 +1,4 @@
-import { type QueryClient, queryOptions } from '@tanstack/react-query';
+import { type QueryClient, type QueryKey, queryOptions } from '@tanstack/react-query';
 import { preloadNotes } from '@/shared/components/markdown-notes';
 import { textEntityKeys } from '@/shared/lib/text-keys';
 import { getStudyText } from './study.server';
@@ -23,13 +23,32 @@ export async function loadStudyText(queryClient: QueryClient, id: string) {
   return result;
 }
 
-// Praticar e Desvendar: o texto e, junto, as palavras dele. Sem elas (falha) a leitura segue sem cores. O código das
-// palavras vem por `import()`: o loader mora no pacote de entrada, que toda tela baixa (C-11).
+// Quanto as palavras podem segurar a tela depois que o texto chegou: o bastante para as cores virem no HTML no caso comum.
+const WORDS_WAIT_MS = 300;
+
+// Praticar e Desvendar: o texto e, junto, as palavras dele. As cores são um extra: sem as palavras (falha ou demora) a tela
+// abre só com o texto, e elas entram quando chegarem. O código das palavras vem por `import()`: o loader mora no pacote de
+// entrada, que toda tela baixa (C-11).
 export async function loadStudyReading(queryClient: QueryClient, id: string) {
+  let key: QueryKey | undefined;
   const words = import('@/shared/words/queries')
-    .then(({ textWordsQueryOptions }) => queryClient.prefetchQuery(textWordsQueryOptions(id)))
+    .then(({ textWordsQueryOptions }) => {
+      const options = textWordsQueryOptions(id);
+      key = options.queryKey;
+      return queryClient.prefetchQuery(options);
+    })
     // Sem o pedaço, a tela pede de novo e avisa.
-    .catch(() => undefined);
-  const [text] = await Promise.all([loadStudyText(queryClient, id), words]);
+    .catch(() => undefined)
+    .then(() => true);
+  const text = await loadStudyText(queryClient, id);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<boolean>((resolve) => {
+    timer = setTimeout(resolve, WORDS_WAIT_MS, false);
+  });
+  const arrived = await Promise.race([words, late]);
+  clearTimeout(timer);
+  // No servidor, a consulta pendente iria no HTML e o documento só fecharia (e a tela só hidrataria) com a resposta: ela
+  // sai do cache, e o navegador pede de novo.
+  if (!arrived && typeof window === 'undefined' && key !== undefined) queryClient.removeQueries({ queryKey: key });
   return text;
 }
