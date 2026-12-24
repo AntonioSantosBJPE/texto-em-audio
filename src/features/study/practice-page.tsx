@@ -1,7 +1,13 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { type RefObject, useEffect, useMemo, useRef } from 'react';
 import { firstTimedIndex } from '@/domain/practice';
-import { resolveVariantIndex, type StudyText, type StudyVariant, variantParam } from '@/domain/study';
+import {
+  resolveVariantIndex,
+  type StudySentence,
+  type StudyText,
+  type StudyVariant,
+  variantParam,
+} from '@/domain/study';
 import { getPlayer } from '@/shared/audio/player';
 import { ScreenAudio } from '@/shared/audio/screen-audio';
 import { FocusFrame } from '@/shared/components/focus/focus-frame';
@@ -10,15 +16,20 @@ import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { useStableCallback } from '@/shared/lib/use-stable-callback';
 import { getListenQueue } from '@/shared/listen/listen';
 import { useListenCount } from '@/shared/listen/use-listen-queue';
+import { WordNotices } from '@/shared/words/word-notices';
 import { DetailNotFound } from './detail-states';
 import { ListenTopBar, NoAudio, QueueNotice } from './listen-parts';
 import { Dock, PartialNotice, Reading } from './practice-parts';
 import { studyTextQueryOptions } from './queries';
+import { ReadingWordPanel, ReadingWordsFailure } from './reading-word-panel';
 import { NoSentences } from './unravel-parts';
 import { useCanonicalSearch } from './use-canonical-search';
 import { useCurrentSentence, usePractice } from './use-practice';
+import { useReadingWords } from './use-reading-words';
 import { useRefreshStudyOnDelivery } from './use-refresh-study-on-delivery';
+import { listenBlockReason } from './use-sentence-audio';
 import { useStudyTime } from './use-study-time';
+import { useWordColors, WordColorsToggle, WordLegend } from './word-colors-controls';
 
 // A rolagem da mão tem a vez: depois dela a tela deixa de seguir a frase por este tempo.
 export const FOLLOW_PAUSE_MS = 4000;
@@ -46,6 +57,8 @@ function useFollowSentence(scroller: RefObject<HTMLDivElement | null>, lit: numb
   }, [scroller, lit]);
 }
 
+const CARD = 'desk:rounded-xl desk:border desk:border-border desk:bg-card desk:p-4';
+
 function Session({
   text,
   variant,
@@ -69,6 +82,15 @@ function Session({
   const lit = current !== null && (practice.playing || (getPlayer()?.getPositionMs() ?? 0) > 0) ? current : null;
   const shown = current ?? firstTimedIndex(sentences) ?? 0;
   useFollowSentence(scroller, lit);
+  const reading = useReadingWords({
+    textId: text.id,
+    language: text.language,
+    variants: text.variants,
+    sentences,
+  });
+  const [colorsOn, setColorsOn] = useWordColors();
+  const colored = colorsOn && reading.ready;
+  const listenBlocked = (index: number) => listenBlockReason(variant, sentences[index] as StudySentence);
 
   const slower = useStableCallback(() => practice.stepRate(-1));
   const faster = useStableCallback(() => practice.stepRate(1));
@@ -103,9 +125,15 @@ function Session({
         language={text.language}
         variantLabel={variant.label}
         count={count}
+        action={reading.ready ? <WordColorsToggle on={colorsOn} onChange={setColorsOn} /> : undefined}
       />
       <QueueNotice textId={text.id} />
       <PartialNotice sentences={sentences} textId={text.id} variante={variante} />
+      <ReadingWordsFailure
+        reading={reading}
+        className="mx-5 mt-2.5 mb-0 desk:mx-auto desk:w-[calc(100%-48px)] desk:max-w-[62ch]"
+      />
+      {reading.pick === null && <WordNotices />}
       {(practice.failed || practice.missing) && (
         <PlayFailure
           missing={practice.missing}
@@ -120,7 +148,20 @@ function Session({
         loopIndex={practice.loopIndex}
         onPick={pick}
         scroller={scroller}
+        colors={
+          colored
+            ? {
+                tokens: reading.tokens,
+                words: reading.byTerm,
+                shownIndex: shown,
+                open: reading.pick,
+                onWord: reading.open,
+              }
+            : undefined
+        }
+        legend={colored ? <WordLegend count={reading.count} className={CARD} /> : undefined}
       />
+      {colored && <ReadingWordPanel reading={reading} listenBlocked={listenBlocked} onListen={pick} />}
       <Dock
         sentences={sentences}
         litIndex={lit}

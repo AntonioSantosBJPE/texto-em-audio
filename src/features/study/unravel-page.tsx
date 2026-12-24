@@ -17,8 +17,10 @@ import { FocusFrame } from '@/shared/components/focus/focus-frame';
 import { PlayFailure } from '@/shared/components/play-failure';
 import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { useStableCallback } from '@/shared/lib/use-stable-callback';
+import { WordNotices } from '@/shared/words/word-notices';
 import { DetailNotFound } from './detail-states';
 import { studyTextQueryOptions } from './queries';
+import { ReadingWordPanel, ReadingWordsFailure, SentenceWords } from './reading-word-panel';
 import {
   EndPanel,
   KeysHint,
@@ -31,9 +33,11 @@ import {
 } from './unravel-parts';
 import { SentencePanel } from './unravel-sentence';
 import { useCanonicalSearch } from './use-canonical-search';
+import { useReadingWords } from './use-reading-words';
 import { useSentenceAudio } from './use-sentence-audio';
 import { useStudyCards } from './use-study-cards';
 import { useStudyTime } from './use-study-time';
+import { useWordColors, WordColorsToggle, WordLegend } from './word-colors-controls';
 
 type FocusTarget = 'end' | 'listen';
 
@@ -60,6 +64,14 @@ function Session({
   const focusAfter = useRef<FocusTarget | null>(null);
   const audio = useSentenceAudio(variant, sentence);
   const cards = useStudyCards(text.id);
+  const reading = useReadingWords({
+    textId: text.id,
+    language: text.language,
+    variants: text.variants,
+    sentences: variant.sentences,
+  });
+  const [colorsOn, setColorsOn] = useWordColors();
+  const colored = colorsOn && reading.ready;
   useStudyTime({ textId: text.id, variantId: variant.id, mode: 'unravel' });
   const items = useMemo(
     () => variant.sentences.map((item) => ({ id: item.id, original: item.original })),
@@ -85,6 +97,7 @@ function Session({
   function goTo(next: number) {
     latest.current = next;
     stop();
+    reading.close();
     // Voltar à frase em que a tradução estava aberta não a reabre: ao trocar, ela se esconde nos dois sentidos.
     setRevealedId(null);
     setEnded(false);
@@ -153,6 +166,7 @@ function Session({
         language={text.language}
         variantLabel={variant.label}
         counter={ended ? null : { current: position, total, onOpen: () => setSheetOpen(true) }}
+        action={reading.ready ? <WordColorsToggle on={colorsOn} onChange={setColorsOn} /> : undefined}
       />
       <ThinProgress percent={(position / total) * 100} className="mx-4 mt-0.5 desk:hidden" />
       <div className="grid flex-1 desk:grid-cols-[320px_minmax(0,1fr)]">
@@ -165,6 +179,8 @@ function Session({
         />
         <div className="flex min-w-0 flex-col px-5 pt-1.5 desk:items-center desk:px-14 desk:pt-10 desk:pb-10">
           <div className="flex w-full max-w-[640px] flex-1 flex-col">
+            <ReadingWordsFailure reading={reading} className="mt-3" />
+            {reading.pick === null && <WordNotices />}
             {/* Frase nova anunciada: a região viva está sempre montada, só o conteúdo muda. */}
             <p role="status" className="sr-only">
               {ended ? '' : `Frase ${position} de ${total}: `}
@@ -192,6 +208,9 @@ function Session({
                       ) : null,
                     clip: { startMs: sentence.startMs ?? 0, endMs: sentence.endMs ?? 0, playing: audio.playing },
                   }}
+                  words={
+                    colored ? <SentenceWords reading={reading} index={index} text={sentence.original} /> : undefined
+                  }
                   revealed={revealedId === sentence.id}
                   onToggleReveal={toggleReveal}
                   onReveal={() => setRevealedId(sentence.id)}
@@ -205,6 +224,7 @@ function Session({
                     />
                   }
                 />
+                {colored && <WordLegend count={reading.count} className="mt-4 mb-3 desk:hidden" />}
                 <StepButtons isFirst={index === 0} isLast={index === total - 1} onPrevious={previous} onNext={next} />
                 <KeysHint />
               </>
@@ -212,6 +232,9 @@ function Session({
           </div>
         </div>
       </div>
+      {colored && !ended && (
+        <ReadingWordPanel reading={reading} listenBlocked={() => audio.reason} onListen={audio.listen} />
+      )}
       <RemoveCardsDialog open={cards.confirming} onConfirm={cards.confirmRemoval} onCancel={cards.cancelRemoval} />
       <SentenceSheet
         open={sheetOpen}

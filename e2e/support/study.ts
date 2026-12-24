@@ -188,6 +188,8 @@ export async function smallTouchTargets(page: Page): Promise<string[]> {
       'main a[href], main button, main [role="button"], [role="menuitem"]',
     )) {
       if (node.tagName === 'A' && node.closest('p, li, blockquote') !== null) continue;
+      // Palavra da leitura com cores (spec 2.2, D21): como o link, é alvo dentro do texto corrido.
+      if (node.hasAttribute('data-word')) continue;
       const box = node.getBoundingClientRect();
       if (box.width === 0 || box.height === 0) continue;
       if (box.width < 43.5 || box.height < 43.5)

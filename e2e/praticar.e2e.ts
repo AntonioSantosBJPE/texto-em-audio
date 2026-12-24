@@ -4,6 +4,7 @@ import { resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
 import {
   audioState,
+  colorsOff,
   expectReady,
   loopBtn,
   modes,
@@ -14,6 +15,7 @@ import {
 } from './support/practice';
 import { CLIPS, TRACK_SOUND, unravelText } from './support/unravel';
 
+test.beforeEach(async ({ page }) => colorsOff(page));
 test.beforeEach(async () => {
   await resetTexts();
   await resetSettings();

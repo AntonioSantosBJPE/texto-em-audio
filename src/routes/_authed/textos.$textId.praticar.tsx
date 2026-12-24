@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { PracticePage } from '@/features/study/practice-page';
-import { loadStudyText } from '@/features/study/queries';
+import { loadStudyReading } from '@/features/study/queries';
 import { practiceSearch } from '@/features/study/search';
 import { UnravelError, UnravelSkeleton } from '@/features/study/unravel-states';
 
@@ -9,7 +9,7 @@ export const Route = createFileRoute('/_authed/textos/$textId/praticar')({
   // Tela de estudo: a casca tira menu, barra e mini-player.
   staticData: { focusMode: true },
   // Abrir a tela busca a versão atual do texto, como o Desvendar; sem `gcTime: 0` o roteador reaproveitaria a tela antiga.
-  loader: ({ context, params }) => loadStudyText(context.queryClient, params.textId),
+  loader: ({ context, params }) => loadStudyReading(context.queryClient, params.textId),
   // Trocar de variante muda só a URL: não busca de novo. Entrar na tela ou invalidar (Tentar de novo) busca.
   shouldReload: false,
   gcTime: 0,

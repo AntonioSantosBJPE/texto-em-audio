@@ -21,6 +21,14 @@ import type { QueuedStudySession } from '@/shared/listen/study-session-queue';
 
 const server = vi.hoisted(() => ({ getStudyText: vi.fn() }));
 vi.mock('@/features/study/study.server', () => server);
+// No teste não há o plugin que escolhe o lado do cookie.
+vi.mock('@/shared/lib/word-colors-state', () => ({ readWordColors: () => true }));
+// As palavras têm testes próprios (`features/study`): aqui o texto não tem nenhuma.
+vi.mock('@/shared/words/words.server', () => ({
+  getTextWords: vi.fn(async () => ({ status: 'not-found' })),
+  getDictionary: vi.fn(),
+  applyWordOp: vi.fn(),
+}));
 const { Route: PracticeRoute } = await import('./textos.$textId.praticar');
 
 const TEXT_ID = '019f0000-0000-7000-8000-00000000aaaa';

@@ -22,3 +22,14 @@ export async function loadStudyText(queryClient: QueryClient, id: string) {
   if (hasNotes) await preloadNotes();
   return result;
 }
+
+// Praticar e Desvendar: o texto e, junto, as palavras dele. Sem elas (falha) a leitura segue sem cores. O código das
+// palavras vem por `import()`: o loader mora no pacote de entrada, que toda tela baixa (C-11).
+export async function loadStudyReading(queryClient: QueryClient, id: string) {
+  const words = import('@/shared/words/queries')
+    .then(({ textWordsQueryOptions }) => queryClient.prefetchQuery(textWordsQueryOptions(id)))
+    // Sem o pedaço, a tela pede de novo e avisa.
+    .catch(() => undefined);
+  const [text] = await Promise.all([loadStudyText(queryClient, id), words]);
+  return text;
+}
