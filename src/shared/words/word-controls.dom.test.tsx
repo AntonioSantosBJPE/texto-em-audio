@@ -8,6 +8,9 @@ import { createWordDelivery } from './word-delivery';
 import { WordNotices } from './word-notices';
 import { getWordQueue, resetWordQueue } from './word-queue';
 
+// A entrega do app importa a server function; o teste entrega com o próprio envio.
+vi.mock('./words.server', () => ({ applyWordOp: vi.fn() }));
+
 afterEach(() => {
   cleanup();
   vi.useRealTimers();

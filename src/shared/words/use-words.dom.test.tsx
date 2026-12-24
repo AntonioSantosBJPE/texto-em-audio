@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-quer
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Word } from '@/domain/words/ops';
 import { newId } from '@/shared/lib/id';
 import { wordKeys } from '@/shared/lib/word-keys';
@@ -10,6 +10,9 @@ import type { ApplyWordOpInput } from './schemas';
 import { useLiveWords, useWordActions } from './use-words';
 import { createWordDelivery } from './word-delivery';
 import { type ApplyWordOpStatus, getWordQueue, journalMark, resetWordQueue } from './word-queue';
+
+// A entrega do app importa a server function; o teste entrega com o próprio envio.
+vi.mock('./words.server', () => ({ applyWordOp: vi.fn() }));
 
 const ME = newId();
 
