@@ -15,7 +15,17 @@ vi.mock('@/shared/lib/word-colors-state', () => ({
   readWordColors: () => readWordColorsCookie(document.cookie),
 }));
 
+// Sem player, menos onde o teste põe um parado numa posição.
+const audio = vi.hoisted(() => ({ positionMs: null as number | null }));
+vi.mock('@/shared/audio/player', () => ({
+  getPlayer: () =>
+    audio.positionMs === null
+      ? null
+      : { getPositionMs: () => audio.positionMs, subscribePosition: () => () => undefined },
+}));
+
 afterEach(() => {
+  audio.positionMs = null;
   cleanup();
   // biome-ignore lint/suspicious/noDocumentCookie: limpa a preferência entre os testes
   document.cookie = 'word-colors=; max-age=0; path=/';
@@ -285,5 +295,59 @@ describe('troca de frase num texto longo', () => {
     drawn.clear();
     view.rerender(node(2));
     expect([...drawn].sort()).toEqual([1, 2]);
+  });
+});
+
+describe('frase e palavra sempre em dia', () => {
+  const THREE = [sentence(1, 'The cat ran.'), sentence(2, 'A dog sat.'), sentence(3, 'No time.')];
+  const tokens = tokensOf(THREE, 'en');
+  const words = wordsByTerm(WORDS);
+  const scroller: { current: HTMLDivElement | null } = { current: null };
+
+  function screenOf(lit: number, colored = true, open: ReadingColors['open'] = null) {
+    return (
+      <div data-practice="">
+        <Reading
+          sentences={THREE}
+          language="en"
+          litIndex={lit}
+          loopIndex={null}
+          onPick={vi.fn()}
+          scroller={scroller}
+          colors={colored ? { tokens, words, shownIndex: lit, open, onWord: vi.fn() } : undefined}
+        />
+      </div>
+    );
+  }
+  const line = (index: number) => document.querySelector<HTMLElement>(`[data-sentence="${index}"]`) as HTMLElement;
+  const dimmed = () => THREE.map((_, index) => line(index).className.includes('text-[color-mix'));
+
+  it('a frase que passa a lida esmaece, e a que volta a não lida deixa de estar', () => {
+    const view = render(screenOf(0));
+    // O pulo da primeira à última: a do meio só muda de não lida para lida.
+    view.rerender(screenOf(2));
+    expect(dimmed()).toEqual([true, true, false]);
+    view.rerender(screenOf(0));
+    expect(dimmed()).toEqual([false, false, false]);
+  });
+
+  it('o quadro aberto marca a palavra, e fechado desmarca', () => {
+    const view = render(screenOf(0));
+    const expanded = () => document.querySelector('[data-word][aria-expanded="true"]')?.textContent;
+    view.rerender(screenOf(0, true, { sentence: 1, at: 2 }));
+    expect(expanded()).toBe('dog');
+    view.rerender(screenOf(0));
+    expect(expanded()).toBeUndefined();
+  });
+
+  it('ligar ou desligar as cores mantém o preenchimento da frase que toca', () => {
+    // Metade da frase 2 (de 2000 a 2900 ms), com o áudio parado ali: nada mais repinta.
+    audio.positionMs = 2450;
+    const view = render(screenOf(1, false));
+    expect(line(1).style.getPropertyValue('--p')).toBe('0.5');
+    view.rerender(screenOf(1, true));
+    expect(line(1).style.getPropertyValue('--p')).toBe('0.5');
+    view.rerender(screenOf(1, false));
+    expect(line(1).style.getPropertyValue('--p')).toBe('0.5');
   });
 });
