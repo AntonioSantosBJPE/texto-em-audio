@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { textEntityKeys } from '@/shared/lib/text-keys';
+import { wordKeys } from '@/shared/lib/word-keys';
 import { echoSaved, savedText } from './editor-fixtures';
 
 vi.mock('./texts.server', () => ({
@@ -29,8 +30,13 @@ afterEach(cleanup);
 function clientWith(id: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   queryClient.setQueryData(studyView(id), STUDY);
+  queryClient.setQueryData(wordKeys.text(id), { status: 'found' });
+  queryClient.setQueryData(wordKeys.dictionary('en'), { words: [] });
   return queryClient;
 }
+
+// As palavras de qualquer texto e o dicionário.
+const wordQueries = (queryClient: QueryClient) => queryClient.getQueryCache().findAll({ queryKey: wordKeys.all });
 
 describe('C-05: o texto tem uma raiz só no cache', () => {
   it('salvar no cadastro invalida a visão de estudo do texto', async () => {
@@ -47,6 +53,7 @@ describe('C-05: o texto tem uma raiz só no cache', () => {
       </QueryClientProvider>,
     );
     expect(queryClient.getQueryState(studyView(text.id))?.isInvalidated).toBe(false);
+    expect(wordQueries(queryClient)).toHaveLength(2);
     const u = userEvent.setup();
     await u.type(screen.getByRole('textbox', { name: 'Título' }), '!');
     await u.click(screen.getByRole('button', { name: 'Salvar' }));
@@ -54,6 +61,7 @@ describe('C-05: o texto tem uma raiz só no cache', () => {
     expect(queryClient.getQueryState(studyView(text.id))?.isInvalidated).toBe(true);
     // A visão de edição acabou de ser gravada com o resultado: a invalidação não a atinge.
     expect(queryClient.getQueryState(textEntityKeys.edit(text.id))?.isInvalidated).toBe(false);
+    expect(wordQueries(queryClient)).toEqual([]);
   });
 
   it('apagar o texto remove a visão de estudo do cache', async () => {
@@ -66,5 +74,6 @@ describe('C-05: o texto tem uma raiz só no cache', () => {
     expect(queryClient.getQueryData(studyView(id))).toBe(STUDY);
     expect(await result.current.remove(id)).toBe('deleted');
     expect(queryClient.getQueryData(studyView(id))).toBeUndefined();
+    expect(wordQueries(queryClient)).toEqual([]);
   });
 });

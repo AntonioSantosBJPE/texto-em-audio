@@ -1,9 +1,8 @@
 import { queryOptions } from '@tanstack/react-query';
 import type { Language } from '@/domain/settings';
 import { wordKeys } from '@/shared/lib/word-keys';
-import { createWordDelivery } from './word-delivery';
 import { journalMark } from './word-queue';
-import { applyWordOp, getDictionary, getTextWords } from './words.server';
+import { getDictionary, getTextWords } from './words.server';
 
 // Cada leitura anota `mark` antes de pedir: o que o servidor confirmar depois disso é reaplicado por cima dela
 // (`useLiveWords`). `staleTime: 0`: uma escolha muda contagens de várias telas.
@@ -29,6 +28,3 @@ export const dictionaryQueryOptions = (language?: Language) =>
     retry: false,
     staleTime: 0,
   });
-
-// Liga o envio das escolhas da conta; devolve o desligamento.
-export const startWordDelivery = createWordDelivery((data) => applyWordOp({ data }));
