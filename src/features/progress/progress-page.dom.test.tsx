@@ -188,6 +188,15 @@ describe('Progresso', () => {
     expect(screen.queryByRole('region', { name: /^Tag/ })).toBeNull();
   });
 
+  it('com estudo e média abaixo de 1 min diz "menos de 1 min/dia", e sem estudo diz 0', async () => {
+    // 2h35 espalhadas por 401 dias.
+    getProgress.mockResolvedValue(progressData({ days: [day(400, 9300)] }));
+    const { user } = await renderProgress('/progresso?periodo=tudo');
+    expect(tile('Tempo de estudo').textContent).toBe('Tempo de estudo2h35menos de 1 min/dia');
+    await user.click(screen.getByRole('button', { name: '7d' }));
+    expect(tile('Tempo de estudo').textContent).toContain('média 0 min/dia');
+  });
+
   it('escreve período e agrupamento na URL sem buscar de novo, e Tudo não tem a escolha', async () => {
     const { user, router } = await renderProgress();
     const calls = getProgress.mock.calls.length;

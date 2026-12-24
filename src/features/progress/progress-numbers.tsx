@@ -36,8 +36,11 @@ function wordsNote({ now, change, historyStart }: ProgressSummary['words']): str
 export function ProgressNumbers({ summary }: { summary: ProgressSummary }) {
   const { totals, words } = summary;
   const audio = formatAudio(totals.audioMs);
+  // Houve estudo e a média arredonda para zero: "0 min/dia" diria que não houve.
+  const average =
+    totals.averageMinutes === 0 && totals.seconds > 0 ? 'menos de 1 min/dia' : `média ${totals.averageMinutes} min/dia`;
   const tiles = [
-    ['Tempo de estudo', studyTime(totals.seconds), `média ${totals.averageMinutes} min/dia`],
+    ['Tempo de estudo', studyTime(totals.seconds), average],
     ['Escutas', String(totals.listens), 'áudio completo'],
     // A unidade "h" sai menor que o número.
     ['Horas de áudio', audio, 'das escutas', audio.endsWith('h') ? 'h' : undefined],
