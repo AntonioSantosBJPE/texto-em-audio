@@ -8,12 +8,11 @@ import {
 } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { StaleNotice } from '@/features/today/stale-notice';
 import { LoadFailure, RouteError } from '@/shared/components/load-failure';
 import { NoticeRegion, useNotice } from '@/shared/components/notice-region';
-import { PlayFailure } from '@/shared/components/play-failure';
 import { deferred } from '@/shared/lib/test/deferred';
 
 afterEach(cleanup);
@@ -99,6 +98,16 @@ describe('2.1f: "Tentar de novo" na falha da tela (LoadFailure)', () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 
+  it('voltar do navegador durante a tentativa conta como saída', async () => {
+    const { button, settle } = await failedRoute();
+    button.focus();
+    await userEvent.keyboard('{Enter}');
+    act(() => void window.dispatchEvent(new PopStateEvent('popstate')));
+    await settle(1, true);
+    await screen.findByText('Carregou');
+    expect(active()).toBe(document.body);
+  });
+
   it('quem foi a outro lugar durante a tentativa não é puxado de volta', async () => {
     const { button, settle } = await failedRoute();
     button.focus();
@@ -171,43 +180,6 @@ describe('2.1f: aviso que fica na tela durante a tentativa', () => {
   });
 });
 
-let fail = () => {};
-function Player() {
-  const [failed, setFailed] = useState(true);
-  fail = () => setFailed(true);
-  return (
-    <main>
-      <button type="button">Outro</button>
-      {failed && <PlayFailure missing={false} onRetry={() => setFailed(false)} />}
-    </main>
-  );
-}
-
-describe('2.1f: falha ao tocar (PlayFailure), sem promessa', () => {
-  it('o foco vai à região e, falhando de novo, volta ao botão', async () => {
-    render(<Player />);
-    (await retry()).focus();
-    await userEvent.keyboard('{Enter}');
-    await waitFor(() => expect(active()).toBe(main()));
-    act(() => fail());
-    await waitFor(async () => expect(active()).toBe(await retry()));
-  });
-
-  it('quem seguiu para outra coisa não é chamado de volta pela falha', async () => {
-    render(<Player />);
-    (await retry()).focus();
-    await userEvent.keyboard('{Enter}');
-    await waitFor(() => expect(active()).toBe(main()));
-    const other = screen.getByRole('button', { name: 'Outro' });
-    other.focus();
-    other.blur();
-    main().focus();
-    act(() => fail());
-    await macrotask();
-    expect(active()).toBe(main());
-  });
-});
-
 const noticeAttempts: ReturnType<typeof deferred<boolean>>[] = [];
 
 function Screen() {
@@ -246,6 +218,35 @@ it('2.1f: botão escondido (o `Suspense` do roteador) conta como fora da tela', 
   await waitFor(() => expect(active()).toBe(main()));
 });
 
+let succeed = () => {};
+function TwoNotices() {
+  const first = useNotice();
+  const other = useNotice();
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    other.show({ kind: 'bad', message: 'Outra falhou', retry: () => {} });
+    first.show({
+      kind: 'bad',
+      message: 'Falhou',
+      retry: () =>
+        new Promise<void>((resolve) => {
+          succeed = () => {
+            first.show({ kind: 'ok', message: 'Feito' });
+            resolve();
+          };
+        }),
+    });
+  }, [first.show, other.show]);
+  return (
+    <main>
+      <NoticeRegion notice={first.notice} />
+      <NoticeRegion notice={other.notice} />
+    </main>
+  );
+}
+
 describe('2.1f: aviso de ação que falhou (NoticeRegion)', () => {
   it('falhando de novo o foco fica no botão; dando certo vai à região', async () => {
     noticeAttempts.length = 0;
@@ -260,6 +261,15 @@ describe('2.1f: aviso de ação que falhou (NoticeRegion)', () => {
     expect(active()).toBe(await retry());
     await userEvent.keyboard('{Enter}');
     await act(async () => noticeAttempts[2]?.resolve(true));
+    await waitFor(() => expect(active()).toBe(main()));
+  });
+
+  it('o sucesso de uma ação não leva o foco ao "Tentar de novo" do aviso de outra', async () => {
+    render(<TwoNotices />);
+    const [mine] = await screen.findAllByRole('button', { name: 'Tentar de novo' });
+    mine?.focus();
+    await userEvent.keyboard('{Enter}');
+    await act(async () => succeed());
     await waitFor(() => expect(active()).toBe(main()));
   });
 });

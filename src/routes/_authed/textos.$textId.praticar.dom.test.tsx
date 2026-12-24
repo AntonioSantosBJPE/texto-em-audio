@@ -728,6 +728,19 @@ describe('C-12: falha e demora', () => {
     expect(document.activeElement).toBe(playButton());
   });
 
+  it('2.1f: o áudio falhando outra vez depois do "Tentar de novo": o foco fica no botão de tocar', async () => {
+    const user = userEvent.setup();
+    rig.failNextFetch();
+    await open();
+    const retry = within(await screen.findByRole('alert')).getByRole('button', { name: 'Tentar de novo' });
+    retry.focus();
+    rig.failNextFetch();
+    await user.keyboard('{Enter}');
+    await act(settle);
+    expect(screen.getByRole('alert').textContent).toContain('Não foi possível tocar.');
+    expect(document.activeElement).toBe(playButton());
+  });
+
   it('o áudio demorando: o botão só mostra "Carregando" depois de 0,3 s, e o resto da tela segue', async () => {
     await open();
     vi.useFakeTimers({ shouldAdvanceTime: true });

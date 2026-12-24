@@ -22,11 +22,17 @@ it('2.1f: tentar de novo no painel de fase mantém o foco no botão, com uma ten
   await act(async () => attempts[0]?.resolve({ status: 'failed' } as PhaseChangeOutcome));
   const retry = screen.getByRole('button', { name: 'Tentar de novo' });
   retry.focus();
+  const message = () => screen.getByRole('alert').querySelector('span:not([aria-hidden])');
+  const first = message();
   await userEvent.keyboard('{Enter}{Enter}');
+  // Durante a tentativa o texto sai do que o leitor de tela lê, para a volta dele ser novidade.
+  expect(message()).toBeNull();
   expect(change).toHaveBeenCalledTimes(2);
   expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBe(retry);
   expect(document.activeElement).toBe(retry);
   await act(async () => attempts[1]?.resolve({ status: 'failed' } as PhaseChangeOutcome));
   await waitFor(() => expect(retry.getAttribute('aria-disabled')).toBeNull());
   expect(document.activeElement).toBe(retry);
+  expect(message()?.textContent).toBe('Não foi possível mudar a fase. Confira a conexão.');
+  expect(message()).not.toBe(first);
 });

@@ -127,7 +127,10 @@ function Panel({
           role="alert"
           className="mb-2.5 flex flex-wrap items-center justify-between gap-2.5 rounded-[10px] border border-destructive/45 bg-card px-3 py-2 text-[13px]"
         >
-          <span>Não foi possível mudar a fase. Confira a conexão.</span>
+          {/* Um nó novo depois de cada tentativa: o alerta segue montado, e a falha repetida é anunciada de novo. */}
+          <span key={pending ? 'trying' : 'failed'} aria-hidden={pending || undefined}>
+            Não foi possível mudar a fase. Confira a conexão.
+          </span>
           <RetryButton
             className="max-desk:min-h-11 aria-disabled:opacity-50"
             aria-disabled={pending || undefined}

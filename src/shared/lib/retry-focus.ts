@@ -6,13 +6,7 @@ const running = new WeakSet<HTMLElement>();
 // O `Suspense` do roteador esconde a tela antiga em vez de tirá-la: escondido conta como fora.
 const shown = (element: Element) => element.isConnected && element.checkVisibility?.() !== false;
 
-export async function retryKeepingFocus(
-  button: HTMLElement,
-  run: () => unknown,
-  again: string,
-  // O player não devolve promessa e pode falhar depois: espera-se a falha voltar, até a pessoa fazer outra coisa.
-  { late = false } = {},
-): Promise<void> {
+export async function retryKeepingFocus(button: HTMLElement, run: () => unknown, again: string): Promise<void> {
   if (running.has(button)) return;
   running.add(button);
   const held = document.activeElement === button;
@@ -24,6 +18,8 @@ export async function retryKeepingFocus(
   if (held) {
     document.addEventListener('focusin', leave, { signal: moved.signal });
     document.addEventListener('pointerdown', leave, { signal: moved.signal });
+    // Voltar ou avançar do navegador: a pessoa saiu da tela, mesmo sem focar nada.
+    window.addEventListener('popstate', leave, { signal: moved.signal });
     // Ainda à vista depois da troca: o foco saiu de propósito.
     button.addEventListener(
       'focusout',
@@ -51,20 +47,4 @@ export async function retryKeepingFocus(
   if (region === null) return;
   if (!region.hasAttribute('tabindex')) region.tabIndex = -1;
   region.focus();
-  if (late) focusWhenItReturns(region, again);
-}
-
-function focusWhenItReturns(region: HTMLElement, again: string): void {
-  const stop = new AbortController();
-  const observer = new MutationObserver(() => {
-    const next = [...document.querySelectorAll<HTMLElement>(again)].find(shown);
-    if (next === undefined) return;
-    stop.abort();
-    if (document.activeElement === region) next.focus();
-  });
-  stop.signal.addEventListener('abort', () => observer.disconnect());
-  observer.observe(document.body, { childList: true, subtree: true });
-  for (const type of ['focusin', 'pointerdown', 'keydown']) {
-    document.addEventListener(type, () => stop.abort(), { signal: stop.signal });
-  }
 }
