@@ -16,6 +16,7 @@ import { audio, createRig, type Rig, settle, variantId } from '@/shared/audio/pl
 import { axeViolations } from '@/shared/lib/test/axe';
 import { deferred } from '@/shared/lib/test/deferred';
 import { configureListenQueue, getListenQueue, resetListenQueue } from '@/shared/listen/listen';
+import { getWordQueue, resetWordQueue } from '@/shared/words/word-queue';
 
 const server = vi.hoisted(() => ({
   getStudyText: vi.fn(),
@@ -24,11 +25,20 @@ const server = vi.hoisted(() => ({
   removeCards: vi.fn(),
   addAllCards: vi.fn(),
 }));
+const words = vi.hoisted(() => ({
+  getTextWords: vi.fn(),
+  getDictionary: vi.fn(),
+  getTriage: vi.fn(),
+  applyWordOp: vi.fn(),
+}));
+vi.mock('@/shared/words/words.server', () => words);
 vi.mock('@/shared/cards/cards.server', () => server);
 vi.mock('@/features/study/study.server', () => server);
 const { Route: DetailRoute } = await import('./textos.$textId.index');
+const { startWordDelivery } = await import('@/shared/words/word-delivery');
 
 const TEXT_ID = '019f0000-0000-7000-8000-00000000aaaa';
+const USER_ID = '019f0000-0000-7000-8000-00000000cccc';
 let rig: Rig;
 
 function sentence(n: number, overrides: Partial<StudySentence> = {}): StudySentence {
@@ -102,7 +112,7 @@ async function renderAt(url: string, first?: StudyTextResult | Promise<StudyText
       createRoute({ getParentRoute: () => root, path: '/textos/$textId/praticar', component: () => <p>Praticar</p> }),
     ]),
     history: createMemoryHistory({ initialEntries: [url] }),
-    context: { queryClient },
+    context: { queryClient, user: { id: USER_ID } },
   } as never);
   await router.load();
   const view = render(
@@ -120,12 +130,22 @@ const search = (url: string) => Object.fromEntries(new URL(url, 'http://x').sear
 beforeEach(() => {
   server.getStudyText.mockReset();
   server.changeStudyPhase.mockReset();
+  words.getTextWords.mockReset();
+  // Sem palavra nenhuma, o bloco de vocabulário não aparece.
+  words.getTextWords.mockResolvedValue({ status: 'found', language: 'en', words: [] });
+  words.applyWordOp.mockReset();
+  words.applyWordOp.mockResolvedValue({ status: 'applied' });
+  resetWordQueue();
+  localStorage.clear();
   rig = createRig([1, 2].map((n) => audio(variantId(n), { textId: TEXT_ID })));
   configurePlayer(rig.fetchPlayable, { ...rig.deps });
 });
 afterEach(() => {
   cleanup();
   resetPlayer();
+  // Solta o envio (ele lembra a conta) antes de jogar a fila fora.
+  startWordDelivery(USER_ID)();
+  resetWordQueue();
 });
 
 const stat = (label: string) => screen.getByText(label, { selector: 'dt' }).nextElementSibling?.textContent;
@@ -631,7 +651,7 @@ describe('C-20: o texto falhando, demorando e não encontrado', () => {
         } as never),
       ]),
       history: createMemoryHistory({ initialEntries: [base] }),
-      context: { queryClient },
+      context: { queryClient, user: { id: USER_ID } },
       defaultPendingMs: 0,
     } as never);
     render(
@@ -1144,5 +1164,115 @@ describe('2.1a: linha "Cards" do Detalhe', () => {
     expect(row().textContent).toContain('0 de 3 frases');
     await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     expect(server.addAllCards).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('2.2 D29: vocabulário no Detalhe', () => {
+  const word = (term: string, status: string, extra: Record<string, unknown> = {}) => ({
+    term,
+    status,
+    baseTerm: null,
+    meaning: '',
+    inText: true,
+    texts: 1,
+    ...extra,
+  });
+  const block = async () => (await screen.findByRole('heading', { name: 'Vocabulário' })).closest('section');
+  const show = async (list: unknown[]) => {
+    server.getStudyText.mockResolvedValue(found(study()));
+    words.getTextWords.mockResolvedValue({ status: 'found', language: 'en', words: list });
+    return renderAt(base);
+  };
+
+  it('porcentagem, contagens por status e o atalho das novas; grupo conta um e ignorada fica fora', async () => {
+    await show([
+      word('a', 'known'),
+      word('b', 'known'),
+      word('c', 'learning'),
+      word('d', 'new'),
+      word('e', 'new'),
+      word('f', 'new'),
+      word('g', 'ignored'),
+      word('am', 'known', { baseTerm: 'be' }),
+      word('be', 'known', { inText: false }),
+      word('is', 'known', { baseTerm: 'be' }),
+    ]);
+    const text = (await block())?.textContent ?? '';
+    // Conhecidas: a, b e o grupo de "be" = 3 de 7.
+    expect(text).toContain('42%');
+    expect(text).toContain('7 palavras');
+    expect(text).toContain('3 conhecidas');
+    expect(text).toContain('1 aprendendo');
+    expect(text).toContain('3 novas');
+    expect(text).toContain('1 ignorada (fora da conta)');
+    expect(href('3 novas · revisar triagem')).toBe(`${base}/vocabulario`);
+  });
+
+  it('sem novas não há atalho; só ignoradas mostra "—"', async () => {
+    await show([word('a', 'ignored'), word('b', 'ignored')]);
+    const text = (await block())?.textContent ?? '';
+    expect(text).toContain('—');
+    expect(text).toContain('0 palavras');
+    expect(screen.queryByRole('link', { name: /revisar triagem/ })).toBeNull();
+  });
+
+  it.each([
+    [0, '0 palavras', '0 conhecidas', '0 novas', '0 ignoradas'],
+    [1, '1 palavra', '1 conhecida', '1 nova', '1 ignorada'],
+    [2, '2 palavras', '2 conhecidas', '2 novas', '2 ignoradas'],
+  ])('as contas concordam em número com %i', async (count, words_, known, fresh, ignored) => {
+    // Uma unidade de cada status por `count`; com 0, só a palavra de apoio "aprendendo" para o bloco existir.
+    const of = (status: string) => Array.from({ length: count }, (_, index) => word(`${status}${index}`, status));
+    const list =
+      count === 0 ? [word('x', 'learning', { inText: false })] : [...of('known'), ...of('new'), ...of('ignored')];
+    await show(list);
+    const text = (await block())?.textContent ?? '';
+    // O plural contém o singular: confere a palavra inteira.
+    for (const phrase of [known, fresh, ignored]) expect(text).toMatch(new RegExp(`${phrase}(?![a-z])`));
+    if (count === 0) expect(text).toContain(words_);
+    else expect(text).toContain(count === 1 ? '2 palavras' : '4 palavras');
+  });
+
+  it('uma palavra só: "1 palavra" e "1 nova · revisar triagem"', async () => {
+    await show([word('a', 'new')]);
+    const text = (await block())?.textContent ?? '';
+    expect(text).toContain('1 palavra');
+    expect(text).not.toContain('1 palavras');
+    expect(screen.getByRole('link', { name: '1 nova · revisar triagem' })).toBeTruthy();
+  });
+
+  it('tudo decidido, sem novas: números sem atalho', async () => {
+    await show([word('a', 'known'), word('b', 'learning')]);
+    expect((await block())?.textContent).toContain('2 palavras');
+    expect(screen.queryByRole('link', { name: /revisar triagem/ })).toBeNull();
+  });
+
+  it('escolha ainda não entregue já vale nos números', async () => {
+    words.applyWordOp.mockReturnValue(new Promise(() => {}));
+    await show([word('a', 'new'), word('b', 'known')]);
+    expect((await block())?.textContent).toContain('50%');
+    act(() => {
+      getWordQueue()?.add({
+        id: '019f0000-0000-7000-8000-00000000dddd',
+        at: new Date().toISOString(),
+        source: 'reading',
+        language: 'en',
+        kind: 'status',
+        terms: ['a'],
+        status: 'known',
+      });
+    });
+    await waitFor(async () => expect((await block())?.textContent).toContain('100%'));
+  });
+
+  it('falha ao ler não derruba a tela: avisa e "Tentar de novo" traz os números', async () => {
+    server.getStudyText.mockResolvedValue(found(study()));
+    words.getTextWords.mockRejectedValue(new Error('rede'));
+    await renderAt(base);
+    expect((await block())?.textContent).toContain('Não foi possível carregar o vocabulário.');
+    expect(screen.getByRole('link', { name: 'Praticar' })).toBeTruthy();
+    words.getTextWords.mockResolvedValue({ status: 'found', language: 'en', words: [word('a', 'known')] });
+    await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    await waitFor(async () => expect((await block())?.textContent).toContain('100%'));
   });
 });

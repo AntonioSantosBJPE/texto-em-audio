@@ -3,7 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { useMobileMiniVisible } from '@/shared/audio/use-mini-player-visible';
 import { BottomNav } from '@/shared/components/app-shell/bottom-nav';
 import { useFocusMode } from '@/shared/components/app-shell/focus-mode';
-import { isCadastroPath } from '@/shared/components/app-shell/nav-items';
+import { hidesBottomNav } from '@/shared/components/app-shell/nav-items';
 import { SidebarNav } from '@/shared/components/app-shell/sidebar-nav';
 import { MAIN_CONTENT_ID } from '@/shared/components/mini-player';
 import { setSidebar } from '@/shared/lib/sidebar';
@@ -15,7 +15,7 @@ export function AppShell({ initialCollapsed, children }: { initialCollapsed: boo
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   const miniOn = useMobileMiniVisible();
   const focus = useFocusMode();
-  const cadastro = useLocation({ select: (location) => isCadastroPath(location.pathname) });
+  const cadastro = useLocation({ select: (location) => hidesBottomNav(location.pathname) });
 
   function toggle() {
     const next = !collapsed;
