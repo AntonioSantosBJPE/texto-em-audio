@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 import type { Language } from '@/domain/settings';
 import { wordKeys } from '@/shared/lib/word-keys';
-import { journalMark } from './word-queue';
+import { journalMark } from './word-journal';
 import { getDictionary, getTextWords, getTriage } from './words.server';
 
 // Cada leitura anota `mark` antes de pedir: o que o servidor confirmar depois disso é reaplicado por cima dela

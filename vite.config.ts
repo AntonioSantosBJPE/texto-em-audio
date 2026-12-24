@@ -6,10 +6,9 @@ import viteReact from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 // Agrupamento do cliente (spec 1.11c, D1 e D3): sem ele a divisão por tela passa de 30 arquivos por visita. `primitives` é o
-// que o login divide com o app; a lista é frágil a atualização do Base UI, e `scripts/check-bundle-size.ts` acusa. Os
-// internos de campo entram porque o `input` do login os usa: no `common`, o login passa a baixar o `common` inteiro.
+// que o login divide com o app; a lista é frágil a atualização do Base UI, e `scripts/check-bundle-size.ts` acusa.
 const PRIMITIVES =
-  /lucide-react[\\/]dist[\\/]esm[\\/](?!icons[\\/])|@base-ui[\\/].*[\\/](createBaseUIEventDetails|reason-parts|useBaseUiId|useValueChanged|useOnMount|useTimeout|useForcedRerendering|useId)\.m?js$|@base-ui[\\/].*[\\/]internals[\\/](?:form-context|field-constants|field-root-context|field-register-control|labelable-provider)[\\/]/;
+  /lucide-react[\\/]dist[\\/]esm[\\/](?!icons[\\/])|@base-ui[\\/].*[\\/](createBaseUIEventDetails|reason-parts|useBaseUiId|useValueChanged|useOnMount|useTimeout|useForcedRerendering|useId)\.m?js$/;
 // Os cards (`ts-fsrs`, o agendamento, as filas de respostas e as queries) e o teclado das telas de foco ficam fora do
 // pedaço comum, que toda rota baixa (spec 2.1b): as sessões de cards os compartilham, e a tela do Hoje não usa nenhum.
 // Também fica fora o que só menu, lista de escolha e toolbar do Base UI usam (backlog 2.1f): nenhum deles aparece na
@@ -27,8 +26,9 @@ const SHELL =
 const POPUPS =
   /[\\/](?:alert-)?dialog[\\/]|shared[\\/]ui[\\/](?:alert-)?dialog\.|useListNavigation|useTypeahead|FloatingFocusManager|markOthers|enqueueFocus/;
 // O campo, o rótulo e o quadro do login, que a triagem também usa: no `common`, o login passaria a baixá-lo inteiro; nas
-// primitivas, os Cards pagariam por eles sem usar (spec 2.2).
-const FIELDS = /shared[\\/]ui[\\/](?:input|label|card)\.|@base-ui[\\/]react[\\/]input[\\/]/;
+// primitivas, os Cards pagariam por eles sem usar (spec 2.2). Os internos de campo do Base UI vão junto, pelo mesmo motivo.
+const FIELDS =
+  /shared[\\/]ui[\\/](?:input|label|card)\.|@base-ui[\\/]react[\\/]input[\\/]|@base-ui[\\/].*[\\/]internals[\\/](?:form-context|field-constants|field-root-context|field-register-control|labelable-provider)[\\/]/;
 const CLIENT_CHUNKS = {
   includeDependenciesRecursively: false,
   groups: [
@@ -41,7 +41,7 @@ const CLIENT_CHUNKS = {
     // O que a leitura com cores traz em pedaços miúdos, junto: sem isto o Praticar passa de 30 arquivos (spec 2.2, C-11).
     {
       name: 'reading',
-      test: /shared[\\/]words[\\/](queries|words\.server|word-delivery|use-words|word-notices)|domain[\\/]words[\\/](count|extract)\.|shared[\\/]ui[\\/]switch|useTriggerSwitchTransition/,
+      test: /shared[\\/]words[\\/](queries|words\.server|word-delivery|word-queue|schemas|use-words|word-notices)|domain[\\/]words[\\/](count|extract|ops)\.|shared[\\/]ui[\\/]switch|useTriggerSwitchTransition/,
       priority: 3,
     },
     { name: 'common', test: NOT_REVIEW, minShareCount: 5, priority: 2 },

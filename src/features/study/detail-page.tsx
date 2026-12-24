@@ -38,7 +38,7 @@ import { useCanonicalSearch } from './use-canonical-search';
 import { usePhaseChange } from './use-phase-change';
 import { useRefreshStudyOnDelivery } from './use-refresh-study-on-delivery';
 import { useStudyCards } from './use-study-cards';
-import { VocabularyBlock } from './vocabulary-block';
+import { VocabularySlot } from './vocabulary-slot';
 
 function needOf(variant: StudyVariant): Need | null {
   const reason = variantIncompleteReason(variant);
@@ -182,7 +182,7 @@ function StudyDetail({ text, variante, userId }: { text: StudyText; variante: st
             onChangePhase={() => setPanelFrom(text.phase)}
             changeLinkId={changeLinkId}
           />
-          <VocabularyBlock textId={text.id} language={text.language} userId={userId} />
+          <VocabularySlot textId={text.id} language={text.language} userId={userId} />
           {variant !== undefined && variant.sentences.length > 0 && (
             <Stats
               sentenceCount={variant.sentences.length}
