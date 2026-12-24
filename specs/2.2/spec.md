@@ -79,4 +79,15 @@ Em [design.md](design.md), escrito na T00 e revisado antes da T01.
 - **C-09** Uma conta não vê nem muda palavra de outra. Prova: banco.
 - **C-10** Teclado, foco, axe, 1280 e 390 px, claro e escuro. Prova: e2e, percurso e capturas.
 - **C-11** Tetos atuais do pacote sem aumento; rotas novas com teto próprio. Karaokê sem engasgo com texto de 500 frases. Prova: `check-bundle-size` e medida.
-- **C-12** Salvar texto de 500 frases não fica perceptivelmente mais lento (até 300 ms a mais). Lista com 5.000 palavras abre em até 1 s. Prova: medida.
+- **C-12** Num texto de 500 frases, editar fica até 300 ms mais lento e o primeiro salvamento leva entre 0,6 e 1,2 s. Lista com 5.000 palavras abre em até 1 s. Prova: medida.
+
+## Limites aceitos
+
+Aceitos pelo orquestrador em 24/12/2026.
+
+- **Salvar texto muito longo** (C-12). Com 500 frases (cerca de 7.500 ocorrências), o primeiro salvamento leva de 638 a 1.180 ms
+  (66 a 103 ms sem a extração), editar uma frase leva cerca de 205 ms (100 sem) e apagar o texto, cerca de 400 ms. O gasto é a
+  conferência das chaves estrangeiras de cada ocorrência, que ficam: o banco garante a integridade, como a chave composta da base
+  garante um nível só, por usuário e idioma. Textos reais têm bem menos frases.
+- **Reenvio de escolha sem efeito.** Escolha que não muda nada não deixa histórico, e o reenvio dela não é reconhecido: se outro
+  aparelho mudar o mesmo status nesse intervalo, o reenvio passa por cima. Vale o mesmo para significado e anotação, sem histórico.
