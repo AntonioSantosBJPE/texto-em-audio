@@ -49,13 +49,14 @@ export function TextEditorPage() {
   const markingPushed = useRef(false);
   if (!marking) markingPushed.current = false;
   // ID do texto desta abertura: nasce aqui para "Novo texto" e vale até sair da tela (o UUID v7 é do navegador).
-  const [session, setSession] = useState(() => ({ id: textId ?? newId(), from: textId }));
+  // `born`: o texto nasceu nesta abertura (é o que decide para onde o "Concluir" leva).
+  const [session, setSession] = useState(() => ({ id: textId ?? newId(), from: textId, born: textId === undefined }));
   if (session.from !== textId) {
     // Novo → editar do mesmo texto é o primeiro Salvar: segue o mesmo formulário. Qualquer outro caminho começa outro.
     setSession(
       textId !== undefined && textId === session.id
-        ? { id: textId, from: textId }
-        : { id: textId ?? newId(), from: textId },
+        ? { id: textId, from: textId, born: session.born }
+        : { id: textId ?? newId(), from: textId, born: textId === undefined },
     );
   }
   const { data: fetched } = useSuspenseQuery(editorSourceQueryOptions(textId));
@@ -164,11 +165,15 @@ export function TextEditorPage() {
     }
   }
 
-  // "Concluir": o que foi gravado já não pede aviso ao sair, e o próximo passo é estudar: abre o Detalhe do texto.
+  // "Concluir": o que foi gravado já não pede aviso ao sair. No texto novo vem o passo do vocabulário (spec 2.2, D16),
+  // que não é obrigatório; quem edita um texto que já existia vai direto ao Detalhe.
   function finish() {
     if (!stillHere()) return;
     dirty.current = false;
-    void navigate({ to: '/textos/$textId', params: { textId: textId ?? session.id } });
+    void navigate({
+      to: session.born ? '/textos/$textId/vocabulario' : '/textos/$textId',
+      params: { textId: textId ?? session.id },
+    });
   }
 
   return (
