@@ -12,12 +12,14 @@ export const rowId = (term: string) => `word-row-${term}`;
 export function WordRows({
   rows,
   current,
+  open,
   filters,
   onOpen,
 }: {
   rows: readonly WordRow[];
-  // O termo aberto ao lado.
+  // A linha marcada: a da palavra aberta, ou a da base dela.
   current: string | null;
+  open: string | null;
   filters: WordFilters;
   onOpen: () => void;
 }) {
@@ -34,7 +36,7 @@ export function WordRows({
             search={(previous) => ({ ...search, ...previous })}
             state={(previous) => ({ ...previous, fromWords: true })}
             onClick={onOpen}
-            aria-current={current === row.term ? 'page' : undefined}
+            aria-current={current !== row.term ? undefined : open === row.term ? 'page' : 'true'}
             className={cn(
               'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5 border-b border-border p-2.5 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring',
               current === row.term && 'rounded-[10px] border-transparent bg-card ring-2 ring-foreground ring-inset',
