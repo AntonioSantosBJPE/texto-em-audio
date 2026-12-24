@@ -225,6 +225,28 @@ describe('cores na leitura, pelas rotas', () => {
     expect(within(panel).getByRole('button', { name: 'Conhecida' }).getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('Tab na ponta do quadro o fecha e devolve o foco à palavra, sem passar para a página', async () => {
+    await renderAt(PRACTICE);
+    await userEvent.click(marked('cat'));
+    const panel = await screen.findByRole('dialog');
+    const last = within(panel).getByRole('button', { name: /Agrupar com/ });
+    // Dentro do quadro o Tab anda normalmente.
+    within(panel).getByRole('button', { name: 'Nova' }).focus();
+    await userEvent.tab();
+    expect(panel.contains(document.activeElement)).toBe(true);
+    last.focus();
+    await userEvent.tab();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(marked('cat')));
+
+    await userEvent.click(marked('cat'));
+    const again = await screen.findByRole('dialog');
+    again.focus();
+    await userEvent.tab({ shift: true });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(marked('cat')));
+  });
+
   it('sem as palavras, lê sem cores, avisa e tenta de novo', async () => {
     words.getTextWords.mockRejectedValue(new Error('fora'));
     await renderAt(PRACTICE);
