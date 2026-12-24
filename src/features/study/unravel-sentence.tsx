@@ -53,6 +53,7 @@ export function SentencePanel({
   onToggleReveal,
   onReveal,
   cards,
+  words,
 }: {
   sentence: SentenceView;
   listen: ListenView;
@@ -60,6 +61,8 @@ export function SentencePanel({
   onToggleReveal: () => void;
   onReveal: () => void;
   cards: ReactNode;
+  // A frase com as palavras coloridas; sem isto, o texto puro.
+  words?: ReactNode;
 }) {
   const whyId = useId();
   const hasTranslation = sentence.translation.trim() !== '';
@@ -71,7 +74,7 @@ export function SentencePanel({
         lang={sentence.language}
         className="mt-[18px] mb-1 font-read text-[27px] leading-[1.35] font-medium tracking-[-0.01em] [overflow-wrap:anywhere] desk:mt-[18px] desk:text-4xl"
       >
-        {sentence.original}
+        {words ?? sentence.original}
       </p>
       <ClipBar clip={listen.clip} />
       <div className="mb-3.5 flex flex-wrap gap-2">

@@ -1,6 +1,6 @@
 import { Link, useLocation } from '@tanstack/react-router';
 import { Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
-import { type Ref, useRef } from 'react';
+import { type ReactNode, type Ref, useRef } from 'react';
 import { FocusHeading } from '@/shared/components/focus/focus-heading';
 import { originState } from '@/shared/lib/history-state';
 import { useCssVar } from '@/shared/lib/use-css-var';
@@ -55,6 +55,7 @@ export function TopBar({
   language,
   variantLabel,
   counter,
+  action,
 }: {
   textId: string;
   variante: string | undefined;
@@ -63,6 +64,7 @@ export function TopBar({
   language: string;
   variantLabel: string;
   counter: CounterView | null;
+  action?: ReactNode;
 }) {
   return (
     <header className="flex flex-wrap items-center gap-x-2 border-b border-border bg-card py-1.5 pr-3 pl-2 desk:flex-nowrap desk:gap-3 desk:px-[22px] desk:py-3.5">
@@ -84,7 +86,8 @@ export function TopBar({
           )
         }
       />
-      <div className="flex justify-end desk:order-last desk:flex-1">
+      <div className="flex items-center justify-end gap-2 desk:order-last desk:flex-1 desk:gap-5">
+        {action}
         {counter === null ? <span aria-hidden className="w-11 desk:hidden" /> : <Counter {...counter} />}
       </div>
       <ModeSwitch
