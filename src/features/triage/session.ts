@@ -16,7 +16,8 @@ export type SessionEntry = {
 
 // Um pendente da entrada: a unidade (`term`) e o item de onde veio a frase (`origin`). Os dois diferem quando a tela
 // entra com o agrupamento ainda não confirmado, que o servidor não viu.
-export type Pending = { origin: string; term: string };
+// `shown` é a palavra que o item mostra, quando uma base já tomou o lugar da forma (`keepShown`).
+export type Pending = { origin: string; term: string; shown?: string };
 
 // Os pendentes de quem entra: unidades com status `new`, na ordem dos itens.
 export function pendingItems(items: readonly { term: string }[], words: readonly Word[]): Pending[] {
@@ -34,12 +35,17 @@ export function pendingItems(items: readonly { term: string }[], words: readonly
 
 export function sessionEntries(pending: readonly Pending[], words: readonly Word[]): SessionEntry[] {
   const byTerm = new Map(words.map((word) => [word.term, word]));
-  const taken = new Set(pending.map((item) => item.term));
-  return pending.map(({ origin, term }) => {
+  const taken = new Set(pending.flatMap(({ term, shown }) => [term, shown ?? term]));
+  return pending.map(({ origin, term, shown = term }) => {
     const form = byTerm.get(term);
     const base = form?.baseTerm == null ? undefined : byTerm.get(form.baseTerm);
-    let word = form;
-    if (base !== undefined && base.status === 'new' && !taken.has(base.term)) {
+    // A base que já estava no lugar da forma fica, decidida ou não, enquanto as duas forem do mesmo grupo. Desfeito o
+    // agrupamento (recusado, ou separado), volta a forma.
+    const held = shown === term ? undefined : byTerm.get(shown);
+    const together =
+      form !== undefined && held !== undefined && (held.baseTerm ?? held.term) === (form.baseTerm ?? form.term);
+    let word = together ? held : form;
+    if (base !== undefined && base.status === 'new' && (base.term === shown || !taken.has(base.term))) {
       taken.add(base.term);
       word = base;
     }
@@ -47,6 +53,12 @@ export function sessionEntries(pending: readonly Pending[], words: readonly Word
     const baseTerm = word?.baseTerm ?? null;
     return { origin, term: word?.term ?? term, status, baseTerm, decided: baseTerm !== null || status !== 'new' };
   });
+}
+
+// Guarda o que cada item mostra, para a lista não trocar de item durante a visita. Sem mudança, é o mesmo vetor.
+export function keepShown(pending: readonly Pending[], entries: readonly SessionEntry[]): readonly Pending[] {
+  const same = pending.every((each, at) => (each.shown ?? each.term) === entries[at]?.term);
+  return same ? pending : pending.map((each, at) => ({ ...each, shown: entries[at]?.term ?? each.term }));
 }
 
 // A próxima sem decisão depois de `from`, dando a volta; sem nenhuma, a posição do fim (`entries.length`).
