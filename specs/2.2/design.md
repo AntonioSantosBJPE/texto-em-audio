@@ -171,3 +171,6 @@ E2E de Praticar que clicam na frase passam a gravar o cookie `word-colors=off` (
 ## Revisão do orquestrador
 24/12/2026: aprovado. T03 dividida: T03a (servidor: `words.server`, `server/words`, `queries`) e T03b (navegador: `ops`, `schemas`, `word-keys`, fila, entrega, `use-words`, com o `send` injetado), em paralelo; as peças
 visuais da T03 (`status-choice`, `meaning-field`, `word-notices`) saem depois do protótipo.
+
+Protótipo (24/12/2026): seções "Entrega 2.2" aprovadas. Botão, campo, chip, controle segmentado, passos do cadastro e menu usam as peças que o app já tem, mesmo onde o protótipo desenhou outro contorno;
+não se cria o token `--line`. Vale do protótipo: disposição, textos, os sublinhados por status (nova contínuo, aprendendo tracejado, ignorada pontilhado) e a frase atual com contorno e fundo neutro quando há cores.
