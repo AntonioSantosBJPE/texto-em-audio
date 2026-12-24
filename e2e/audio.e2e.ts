@@ -58,6 +58,9 @@ test.describe('C-12: "Próximo: áudio" e "Concluir"', () => {
     await expect(page).toHaveURL(STEP3_URL);
     await expect(stepButton(page, 3)).toHaveAttribute('aria-current', 'step');
     await page.getByRole('button', { name: 'Concluir' }).click();
+    // Texto novo desta sessão do editor passa pela triagem (2.2, D16), que se pode deixar para depois.
+    await expect(page).toHaveURL(/\/textos\/[0-9a-f-]{36}\/vocabulario$/);
+    await page.getByRole('button', { name: 'Deixar para depois' }).click();
     await expect(page).toHaveURL(/\/textos\/[0-9a-f-]{36}$/);
     await expectDetail(page, 'Do passo 2 ao 3');
     await expect(page.getByRole('alertdialog')).toHaveCount(0);

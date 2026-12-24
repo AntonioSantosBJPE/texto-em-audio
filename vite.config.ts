@@ -18,12 +18,17 @@ const PRIMITIVES =
 const NOT_REVIEW =
   /^(?!.*(?:ts-fsrs|srs-kit|[\\/](?:free-)?review-|features[\\/]cards|shared[\\/]words|domain[\\/]words|shared[\\/]ui[\\/]dropdown-menu|useTriggerSwitchTransition|useTriggerFocusGuards|useMixedToggleClickHandler|ContextMenuRootContext|MenubarContext|resolvePopupLabel|use-focus-keys|keys-blocked|@base-ui[\\/].*[\\/](?:menu|select|composite|toolbar)[\\/]|FloatingFocusManager|markOthers|enqueueFocus)).*$/;
 // A casca logada num pedaço só: cada arquivo pequeno custava cola de import e compressão própria (backlog 2.1d). Sem o
-// `tooltip` e sem o rastreio da playlist: juntá-los não melhorou a primeira carga.
-const SHELL = /shared[\\/]components[\\/](app-shell|mini-player|notice-region)|use-focus-rescue|domain[\\/]listen\./;
+// `tooltip` e sem o rastreio da playlist: juntá-los não melhorou a primeira carga. O `useLazyModule` vai junto: solto, é mais
+// um arquivo no Praticar, e no pedaço da leitura os Cards baixariam as palavras sem usar (spec 2.2).
+const SHELL =
+  /shared[\\/]components[\\/](app-shell|mini-player|notice-region)|use-focus-rescue|use-lazy-module|domain[\\/]listen\./;
 // Diálogo e navegação em lista do Base UI, fora do `common`: a tela do Hoje não abre nenhum dos dois. O `dialog` nosso e o
 // `alert-dialog` vão juntos: no `common`, eles fecham um ciclo entre os dois pedaços e o app quebra ao carregar.
 const POPUPS =
   /[\\/](?:alert-)?dialog[\\/]|shared[\\/]ui[\\/](?:alert-)?dialog\.|useListNavigation|useTypeahead|FloatingFocusManager|markOthers|enqueueFocus/;
+// O campo, o rótulo e o quadro do login, que a triagem também usa: no `common`, o login passaria a baixá-lo inteiro; nas
+// primitivas, os Cards pagariam por eles sem usar (spec 2.2).
+const FIELDS = /shared[\\/]ui[\\/](?:input|label|card)\.|@base-ui[\\/]react[\\/]input[\\/]/;
 const CLIENT_CHUNKS = {
   includeDependenciesRecursively: false,
   groups: [
@@ -32,10 +37,11 @@ const CLIENT_CHUNKS = {
     // Prioridade inteira e acima do `common`, senão ele leva os módulos primeiro.
     { name: 'shell', test: SHELL, priority: 3 },
     { name: 'popups', test: POPUPS, priority: 3 },
+    { name: 'fields', test: FIELDS, priority: 3, includeDependenciesRecursively: true },
     // O que a leitura com cores traz em pedaços miúdos, junto: sem isto o Praticar passa de 30 arquivos (spec 2.2, C-11).
     {
       name: 'reading',
-      test: /shared[\\/]words[\\/](queries|words\.server|word-delivery)|shared[\\/]ui[\\/]switch|use-lazy-module|useTriggerSwitchTransition/,
+      test: /shared[\\/]words[\\/](queries|words\.server|word-delivery|use-words|word-notices)|domain[\\/]words[\\/](count|extract)\.|shared[\\/]ui[\\/]switch|useTriggerSwitchTransition/,
       priority: 3,
     },
     { name: 'common', test: NOT_REVIEW, minShareCount: 5, priority: 2 },

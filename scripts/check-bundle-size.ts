@@ -17,6 +17,7 @@ export const CEILINGS_KB: Record<string, number> = {
   '/_authed/textos/': 275,
   '/_authed/textos/$textId/': 260,
   '/_authed/textos/$textId/praticar': 280,
+  '/_authed/textos/$textId/vocabulario': 260,
 };
 export const MAX_FILES = 30;
 // O agendamento da revisão (`ts-fsrs`) não pode ir para a primeira visita de nenhuma tela fora de `/cards` (spec 2.1b).

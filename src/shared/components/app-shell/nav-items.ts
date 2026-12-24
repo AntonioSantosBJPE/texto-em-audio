@@ -13,6 +13,10 @@ export const NAV_ITEMS: NavItem[] = [
 // O cadastro de texto esconde a barra de baixo no celular (o rodapé dele tem o Salvar).
 export const isCadastroPath = (pathname: string) => /^\/textos\/(novo|[^/]+\/editar)\/?$/.test(pathname);
 
+// As telas com rodapé próprio no lugar da barra de baixo: o cadastro e o passo do vocabulário (que não é o editor).
+export const hidesBottomNav = (pathname: string) =>
+  isCadastroPath(pathname) || /^\/textos\/[^/]+\/vocabulario\/?$/.test(pathname);
+
 // O ID do texto na URL de edição (`undefined` em "novo"). Vem do caminho, não dos matches do roteador: durante a
 // carga o caminho já é o novo e os matches ainda são os da tela anterior.
 export const editTextId = (pathname: string) => /^\/textos\/([^/]+)\/editar\/?$/.exec(pathname)?.[1];
