@@ -29,6 +29,6 @@ Verificação: completa nas duas fases, porque são contas sobre o progresso do 
 ## Despachos
 
 - 24/12/2026, 15:23: início. T00 e T00b em paralelo.
-- 24/12/2026, 15:40: design e protótipo aprovados por delegação do dono. Valem os quadros da seção "Entrega 3.1"; o rascunho v0.1,
+- 24/12/2026, 15:31: design e protótipo aprovados por delegação do dono. Valem os quadros da seção "Entrega 3.1"; o rascunho v0.1,
   abaixo dela, é só referência. Parado aqui, a pedido do dono, até ele decidir quando continuar.
 - Lotes: T01 sozinha; depois T02, T03 (com dados fixos) e T04 em pastas separadas; T05 depois da T03; T06 no fim.
