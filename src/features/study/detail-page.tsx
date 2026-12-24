@@ -35,9 +35,9 @@ import { PhaseDialog } from './phase-dialog';
 import { PhaseHistory } from './phase-history';
 import { studyTextQueryOptions } from './queries';
 import { useCanonicalSearch } from './use-canonical-search';
-import { useCards } from './use-cards';
 import { usePhaseChange } from './use-phase-change';
 import { useRefreshStudyOnDelivery } from './use-refresh-study-on-delivery';
+import { useStudyCards } from './use-study-cards';
 
 function needOf(variant: StudyVariant): Need | null {
   const reason = variantIncompleteReason(variant);
@@ -75,7 +75,7 @@ function StudyDetail({ text, variante }: { text: StudyText; variante: string | u
   const changeLinkId = useId();
   const { notice, show } = useNotice();
   const changePhase = usePhaseChange(text.id);
-  const cards = useCards(text.id);
+  const cards = useStudyCards(text.id);
   const player = usePlayerState();
   // Uma escuta entregue enquanto o Detalhe está aberto (a fila reenvia em segundo plano): o total do servidor sobe.
   useRefreshStudyOnDelivery(text.id);

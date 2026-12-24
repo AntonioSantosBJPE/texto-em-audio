@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newId } from '@/shared/lib/id';
 import { FREE_REVIEW_QUEUE_KEY_PREFIX, FreeReviewQueue } from '@/shared/review/free-review-queue';
 import { REVIEW_QUEUE_KEY_PREFIX, ReviewQueue } from '@/shared/review/review-queue';
+import { WORD_QUEUE_KEY_PREFIX, WordQueue } from '@/shared/words/word-queue';
 import type { DeviceQueue, SendResult, StorageLike } from './device-queue';
 import { LISTEN_QUEUE_KEY_PREFIX, ListenQueue } from './listen-queue';
 import { STUDY_QUEUE_KEY_PREFIX, StudySessionQueue } from './study-session-queue';
@@ -101,6 +102,26 @@ const kinds: Kind[] = [
     prefix: FREE_REVIEW_QUEUE_KEY_PREFIX,
     create: (storage, send) => new FreeReviewQueue({ ...deps(storage), send: (answer) => send(answer.id) }) as never,
     item: () => ({ id: newId(), cardId: newId(), textId: newId(), kind: 'reading', rating: 3, reviewedAt: at }),
+  },
+  {
+    name: 'escolhas de palavra',
+    prefix: WORD_QUEUE_KEY_PREFIX,
+    create: (storage, send) =>
+      new WordQueue({
+        ...deps(storage),
+        send: async (input) => {
+          await send(input.id);
+          return { status: 'applied' };
+        },
+      }) as never,
+    item: () => {
+      const id = newId();
+      return {
+        id,
+        textId: null,
+        op: { id, at, source: 'words', language: 'en', kind: 'ungroup', term: 'went' },
+      };
+    },
   },
 ];
 
