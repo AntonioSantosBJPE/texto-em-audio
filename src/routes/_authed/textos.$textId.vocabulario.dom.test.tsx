@@ -188,7 +188,10 @@ describe('a sessão é estável durante a visita', () => {
     expect(document.activeElement).not.toBe(document.body);
     await user.keyboard('a');
     expect(term()).toBe('home');
-    expect(listed()[1]).toBe('wentaprendendo');
+    // Decidida, a base continua no lugar em que apareceu.
+    expect(listed()[1]).toBe('goaprendendo');
+    await user.keyboard('{ArrowLeft}');
+    expect(term()).toBe('go');
   });
 
   it('a forma agrupada segue na lista, decidida e com a base, sem contar em "já no seu dicionário"', async () => {

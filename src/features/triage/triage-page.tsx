@@ -17,7 +17,7 @@ import { textWordsQueryOptions, triageQueryOptions } from '@/shared/words/querie
 import { useLiveWords, useWordActions } from '@/shared/words/use-words';
 import { startWordDelivery } from '@/shared/words/word-delivery';
 import { WordNotices } from '@/shared/words/word-notices';
-import { move, nextUndecided, pendingItems, sessionEntries, tally } from './session';
+import { keepShown, move, nextUndecided, type Pending, pendingItems, sessionEntries, tally } from './session';
 import { KnownWordsDialog, RemainingDialog } from './triage-dialogs';
 import { Header, TextNotFound } from './triage-frame';
 import { TriageSkeleton } from './triage-states';
@@ -55,8 +55,10 @@ function Triage({ textId, triage, textWords }: { textId: string; triage: TriageD
   const words = useLiveWords({ mark: textWords.mark, language, words: textWords.words });
   const actions = useWordActions(language, 'triage');
   // A lista é a da entrada: o que se decide continua nela, com o estado vivo.
-  const [pending] = useState(() => pendingItems(items, words));
+  const [pending, setPending] = useState<readonly Pending[]>(() => pendingItems(items, words));
   const entries = sessionEntries(pending, words);
+  const kept = keepShown(pending, entries);
+  if (kept !== pending) setPending(kept);
   const [index, setIndex] = useState(() => nextUndecided(entries, -1));
   // O fim só existe sem palavra por decidir, mesmo que ela tenha voltado a faltar por fora (outra aba).
   const at = index < entries.length ? index : nextUndecided(entries, -1);
@@ -74,7 +76,7 @@ function Triage({ textId, triage, textWords }: { textId: string; triage: TriageD
   const undecided = entries.filter((each) => !each.decided);
   const allDone = undecided.length === 0;
   const known = items
-    .filter((each) => !pending.some((open) => open.origin === each.term || open.term === each.term))
+    .filter((each) => !pending.some((open) => [open.origin, open.term, open.shown].includes(each.term)))
     .map((each) => ({ term: each.term, label: statusName(byTerm.get(each.term)?.status ?? 'new') }));
 
   // O botão que tinha o foco pode sumir com a troca de palavra (a sugestão, o cartão): o foco vai para o termo.
