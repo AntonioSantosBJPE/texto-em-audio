@@ -18,7 +18,7 @@ ignorado (semana; mês com mais de 53 semanas).
 Uma resposta, uma chave, um estado de falha. Entrada com Zod, `authed`. Saída `{ status: 'ok', ... }`:
 | Campo | Conteúdo | Quem agrega |
 |---|---|---|
-| `today`, `tag`, `tags` | dia no fuso; tag aplicada; nomes das tags dos textos | servidor |
+| `today`, `tag`, `tags`, `hasActivity` | dia no fuso; tag aplicada; `{ name, texts }[]` na ordem da D15; se a conta já estudou (D19; com tag, `days` vem filtrado) | servidor |
 | `goal` | `{ current, changes: [{ day, from, to }] }` | SQL dá o dia de cada mudança |
 | `days` | esparso, todo o histórico: `{ day, seconds, listens, audioMs, answers, firsts, correct }` | SQL, `group by` dia |
 | `top` | por período (7, 30, 90, tudo): até 7 `{ textId, number, title, phase, listens }` | SQL `count(*) filter`; domínio ordena (escutas, depois mais recente) |
@@ -27,9 +27,9 @@ Uma resposta, uma chave, um estado de falha. Entrada com Zod, `authed`. Saída `
 | `cards` | `{ total, mature }` | `readCandidates`, como `readCardStats` |
 
 O domínio (`domain/progress`) deriva no aparelho tudo o que depende do período: `summarize(data, period, grouping)` dá os números do topo, as barras, o mapa, a
-ofensiva e "+N". Trocar período ou agrupamento não vai à rede e funciona sem ela. Cabe: 1.095 dias dão cerca de 60 KB de JSON antes da compressão.
+ofensiva e "+N". Trocar período ou agrupamento não vai à rede e funciona sem ela. Cabe: 1.096 dias dão cerca de 112 KB de JSON antes da compressão (medido na T02).
 
-Arquivos: `server/progress/days.ts` (dias e meta), `time.ts` (mais ouvidos e fases), `knowledge.ts` (palavras e cards), `progress.ts` (compõe, em série) e
+Arquivos: `server/progress/days.ts` (dias, meta e `mergeDays`), `time.ts` (tags, fases e atividade; o desempate dos mais ouvidos é de `rankTopTexts`), `knowledge.ts` (palavras e cards), `progress.ts` (compõe, em série) e
 `features/progress/progress.server.ts`. A fase 1 entrega o contrato inteiro com `words`, `cards`, `top` e os contadores de card dos dias vazios; a fase 2 preenche.
 
 **Peça comum com a 3.2:** `readStudyDays(db, userId, timezone, tag?)`, `readGoalHistory(db, userId, timezone)` e, no domínio, `goalOn(day, history)`,
@@ -82,7 +82,7 @@ número no relatório.
 ## 3. Peças
 - **Reusa:** `StatusBar` (textos por fase, com altura por classe, e faixa da tag), `LoadFailure`, `RetryNotice`, `SkeletonStatus`, `ToggleGroup` (período e
   dia/semana), `filter-chip` (tags), `useCssVar`, `Figure` de cards (sobe para `shared/components` se o KPI do protótipo couber nela), `PHASE_INFO`,
-  `countVocabulary`, `minutesFromSeconds`, `localDay`, filas de entrega.
+  `countVocabulary`, `minutesFromSeconds`, `localDay`, filas de entrega. O acerto é `retentionPercent` em `domain/card-stats.ts`, usado também pelos cards (T01).
 - **Novas em `shared/components/chart/`** (três genéricas): `BarChart` `{ label, columns: [{ key, label, value, tone, tip, goal? }], format }` (tempo e cards; `goal`
   por coluna desenha a linha em degraus), `LineChart` `{ label, points: [{ key, label, value, tip }] }` e `ChartFrame` com o hook `useChartPoint(count)` (mouse,
   toque, setas, Home/End), o balão e a tabela `sr-only` `{ caption, headers, rows }`.
@@ -96,8 +96,7 @@ número no relatório.
 - Rota `_authed/progresso.tsx`: SSR, `validateSearch`, loader `ensureQueryData` sem `loaderDeps`, `shouldReload: false`.
 ### Pacote
 - `/_authed/progresso`: teto **260 KB**. Se a T03 medir menos, fixar o medido + 3; se passar, parar e relatar (não subir).
-- `/_authed/` (240,1 de 245): item, ícone e rota somam estimados 0,5 a 1 KB; fica perto de 241. Medir na T03.
-- Nada tardio: gráficos vão no pedaço da rota. `features/progress` e `shared/components/chart` não podem cair em `common`/`shell`.
+- `/_authed/` (240,1 de 245): item, ícone e rota somam estimados 0,5 a 1 KB; fica perto de 241. Medir na T03. Nada tardio: gráficos vão no pedaço da rota. `features/progress` e `shared/components/chart` não podem cair em `common`/`shell`.
 
 ## 4. Concorrência
 - Só leitura: duas abas não se atrapalham. Resposta atrasada de uma tag entra na chave dela.
@@ -148,4 +147,4 @@ Furos da spec, com o que o desenho assume (quem decide pode trocar):
 5. **D5:** áudio trocado muda o passado; aceitar, pois guardar a duração pede migração e não recupera o que já passou.
 6. **D16 com tag:** a ofensiva some, mas os "dias com estudo" ficam. Assumido.
 ## Revisão do orquestrador
-24/12/2026: aprovado por delegação do dono. As seis decisões do §7 valem como assumidas e já estão na spec. Nenhuma migração.
+24/12/2026: aprovado por delegação do dono. As seis decisões do §7 valem como assumidas e já estão na spec. Nenhuma migração. Desvios da T01 e T02 aceitos (§2.1 e §3).
