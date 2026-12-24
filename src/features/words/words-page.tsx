@@ -62,7 +62,7 @@ export function WordsPage({ userId, children }: { userId: string; children: Reac
         tabIndex={-1}
         aria-label="Lista de palavras"
         className={cn(
-          'grid min-w-0 content-start gap-3 outline-none desk:border-r desk:border-border desk:pr-6',
+          'grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 outline-none desk:border-r desk:border-border desk:pr-6',
           open !== null && 'max-desk:hidden',
         )}
       >
