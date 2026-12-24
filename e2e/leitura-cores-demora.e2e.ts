@@ -10,6 +10,7 @@ import { unravelUrl } from './support/unravel';
 const BODY =
   'I am Oliver Grant. I am a man and I am 31 years old. I am British. I am from Wales, so I am Welsh. I am a nurse.';
 const WIDTHS = [
+  [320, 640],
   [390, 844],
   [1280, 800],
 ] as const;
