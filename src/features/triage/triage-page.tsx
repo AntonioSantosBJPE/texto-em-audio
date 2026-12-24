@@ -64,11 +64,15 @@ function Triage({ textId, triage, textWords }: { textId: string; triage: TriageD
   // O fim só existe sem palavra por decidir, mesmo que ela tenha voltado a faltar por fora (outra aba).
   const at = index < entries.length ? index : nextUndecided(entries, -1);
   const [dialog, setDialog] = useState<'group' | 'known' | 'remaining' | null>(null);
-  const { module: groupModule, failed: groupFailed, load: loadGroup } = useLazyModule(importGroupDialog);
-  const { module: dialogs, failed: dialogsFailed, load: loadDialogs } = useLazyModule(importDialogs);
+  const group = useLazyModule(importGroupDialog);
+  const windows = useLazyModule(importDialogs);
+  const { module: groupModule, failed: groupFailed, load: loadGroup } = group;
+  const { module: dialogs, failed: dialogsFailed, load: loadDialogs } = windows;
   const headingRef = useRef<HTMLHeadingElement>(null);
   const doneRef = useRef<HTMLHeadingElement>(null);
   const groupRef = useRef<HTMLButtonElement>(null);
+  const knownRef = useRef<HTMLButtonElement>(null);
+  const remainingRef = useRef<HTMLButtonElement>(null);
 
   const itemByTerm = new Map(items.map((item) => [item.term, item]));
   const byTerm = new Map(words.map((word) => [word.term, word]));
@@ -131,19 +135,26 @@ function Triage({ textId, triage, textWords }: { textId: string; triage: TriageD
     leave();
   }
 
+  // Janela pedida e a caminho: os atalhos não agem na palavra por trás dela. Se o pedaço falha, voltam a valer (com o
+  // aviso na tela), e param de novo enquanto o "Tentar de novo" baixa.
+  const asked = dialog === null ? null : dialog === 'group' ? group : windows;
+  const held = asked !== null && (asked.loading || !asked.failed);
+  const unlessHeld = (run: () => void) => () => {
+    if (!held) run();
+  };
   useFocusKeys({
-    k: () => choose('known'),
-    a: () => choose('learning'),
-    i: () => choose('ignored'),
-    g: openGroup,
-    arrowleft: () => go(-1),
-    arrowright: () => go(1),
+    k: unlessHeld(() => choose('known')),
+    a: unlessHeld(() => choose('learning')),
+    i: unlessHeld(() => choose('ignored')),
+    g: unlessHeld(openGroup),
+    arrowleft: unlessHeld(() => go(-1)),
+    arrowright: unlessHeld(() => go(1)),
   });
 
   const already = known.length > 0 && (
     <p className="text-[13.5px] text-muted-foreground">
       {known.length} já no seu dicionário ·{' '}
-      <button type="button" className={linkClass} onClick={() => setDialog('known')}>
+      <button ref={knownRef} type="button" className={linkClass} onClick={() => setDialog('known')}>
         ver quais
       </button>
     </p>
@@ -261,7 +272,13 @@ function Triage({ textId, triage, textWords }: { textId: string; triage: TriageD
               </Button>
             ) : (
               <>
-                <Button type="button" variant="outline" className="h-11" onClick={() => setDialog('remaining')}>
+                <Button
+                  ref={remainingRef}
+                  type="button"
+                  variant="outline"
+                  className="h-11"
+                  onClick={() => setDialog('remaining')}
+                >
                   Marcar restantes como conhecidas
                 </Button>
                 <button type="button" className={`${linkClass} min-h-11`} onClick={leave}>
@@ -274,12 +291,18 @@ function Triage({ textId, triage, textWords }: { textId: string; triage: TriageD
       )}
       {dialogs !== null && (
         <>
-          <dialogs.KnownWordsDialog open={dialog === 'known'} words={known} onClose={() => setDialog(null)} />
+          <dialogs.KnownWordsDialog
+            open={dialog === 'known'}
+            words={known}
+            onClose={() => setDialog(null)}
+            finalFocus={knownRef}
+          />
           <dialogs.RemainingDialog
             open={dialog === 'remaining'}
             count={undecided.length}
             onClose={() => setDialog(null)}
             onConfirm={markRemaining}
+            finalFocus={remainingRef}
           />
         </>
       )}

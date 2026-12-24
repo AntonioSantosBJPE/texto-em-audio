@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import {
   AlertDialog,
   AlertDialogContent,
@@ -16,14 +17,17 @@ export function KnownWordsDialog({
   open,
   words,
   onClose,
+  finalFocus,
 }: {
   open: boolean;
   words: readonly { term: string; label: string }[];
   onClose: () => void;
+  // Quem pediu a janela: ela pode abrir depois de o foco ter saído dele (aviso de falha, "Tentar de novo").
+  finalFocus: RefObject<HTMLButtonElement | null>;
 }) {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent>
+      <DialogContent finalFocus={finalFocus}>
         <DialogTitle>Já no seu dicionário · {words.length}</DialogTitle>
         <WordList items={words.slice(0, KNOWN_SHOWN)} />
         {words.length > KNOWN_SHOWN && (
@@ -44,16 +48,18 @@ export function RemainingDialog({
   count,
   onClose,
   onConfirm,
+  finalFocus,
 }: {
   open: boolean;
   count: number;
   onClose: () => void;
   onConfirm: () => void;
+  finalFocus: RefObject<HTMLButtonElement | null>;
 }) {
   const what = count === 1 ? '1 palavra como conhecida' : `${count} palavras como conhecidas`;
   return (
     <AlertDialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <AlertDialogContent>
+      <AlertDialogContent finalFocus={finalFocus}>
         <AlertDialogTitle>Marcar {what}?</AlertDialogTitle>
         <AlertDialogDescription>Você pode mudar cada uma depois, na leitura ou em Palavras.</AlertDialogDescription>
         <AlertDialogFooter>
