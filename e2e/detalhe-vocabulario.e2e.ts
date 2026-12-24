@@ -57,5 +57,8 @@ test('o lugar do vocabulário fica reservado: o que está abaixo não se move qu
     await expect(page.getByRole('alert').filter({ hasText: 'vocabulário' })).toBeVisible();
     expect(await below(page), `falha em ${width} px`).toBeCloseTo(before, 0);
     await page.unroute(CHUNK);
+    // A rede volta: o bloco baixa sozinho, sem recarregar.
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await expect(block(page)).toBeVisible();
   }
 });

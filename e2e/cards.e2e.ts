@@ -136,7 +136,8 @@ test('com a rede toda fora nada muda na tela, e "Tentar de novo" conclui quando 
   await expect(row(page)).toContainText('1 de 3 frases');
   await checkAxeAndScroll(page, 'detalhe sem rede');
   await context.setOffline(false);
-  await page.getByRole('button', { name: 'Tentar de novo' }).click();
+  const notAdded = page.getByRole('status').filter({ hasText: 'Não foi possível adicionar.' });
+  await notAdded.getByRole('button', { name: 'Tentar de novo' }).click();
   await expect(row(page)).toContainText('todas as 3 frases');
 });
 

@@ -1300,7 +1300,9 @@ describe('2.2 D29: vocabulário no Detalhe', () => {
     expect((await block())?.textContent).toContain('Não foi possível carregar o vocabulário.');
     expect(screen.getByRole('link', { name: 'Praticar' })).toBeTruthy();
     words.getTextWords.mockResolvedValue({ status: 'found', language: 'en', words: [word('a', 'known')] });
-    await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Tentar de novo Não foi possível carregar o vocabulário.' }),
+    );
     await waitFor(async () => expect((await block())?.textContent).toContain('100%'));
   });
 });

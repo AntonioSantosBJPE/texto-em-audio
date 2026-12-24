@@ -31,12 +31,13 @@ test.describe('C-07: rede fora e duas abas na mudança de fase', () => {
 
     await context.setOffline(true);
     await page.getByRole('button', { name: 'Começar a desvendar' }).click();
-    await expect(page.getByRole('status')).toContainText('Não foi possível mudar a fase. Confira a conexão.');
+    const warning = page.getByRole('status').filter({ hasText: 'Não foi possível mudar a fase. Confira a conexão.' });
+    await expect(warning).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`/textos/${id}(\\?.*)?$`));
     expect(await countPhaseChanges('Começar sem rede')).toBe(0);
 
     await context.setOffline(false);
-    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await warning.getByRole('button', { name: 'Tentar de novo' }).click();
     await expect(page).toHaveURL(new RegExp(`/textos/${id}/desvendar`));
     expect(await readPhase('Começar sem rede')).toBe('unraveling');
     expect(await countPhaseChanges('Começar sem rede')).toBe(1);
@@ -85,7 +86,7 @@ test.describe('C-07: rede fora e duas abas na mudança de fase', () => {
     expect(await countPhaseChanges('Duas abas fase')).toBe(1);
 
     await other.getByRole('button', { name: 'Começar a desvendar' }).click();
-    await expect(other.getByRole('status')).toContainText('A fase mudou em outra aba.');
+    await expect(other.getByRole('status').filter({ hasText: 'A fase mudou em outra aba.' })).toBeVisible();
     await expect(card(other)).toContainText('Desvendando');
     await expect(other.getByRole('link', { name: 'Continuar desvendando' })).toBeVisible();
     expect(await countPhaseChanges('Duas abas fase')).toBe(1);
