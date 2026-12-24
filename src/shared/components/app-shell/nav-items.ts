@@ -1,7 +1,16 @@
-import { Book, CaseSensitive, Headphones, House, Layers, type LucideIcon, SlidersHorizontal } from 'lucide-react';
+import {
+  Book,
+  CaseSensitive,
+  ChartColumn,
+  Headphones,
+  House,
+  Layers,
+  type LucideIcon,
+  SlidersHorizontal,
+} from 'lucide-react';
 
 export type NavItem = {
-  to: '/' | '/textos' | '/cards' | '/palavras' | '/ouvir' | '/ajustes';
+  to: '/' | '/textos' | '/cards' | '/palavras' | '/ouvir' | '/progresso' | '/ajustes';
   label: string;
   icon: LucideIcon;
   // Fora da barra de baixo: no celular se abre pelo ícone no topo da Hoje.
@@ -14,6 +23,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/cards', label: 'Cards', icon: Layers },
   { to: '/palavras', label: 'Palavras', icon: CaseSensitive },
   { to: '/ouvir', label: 'Ouvir', icon: Headphones },
+  { to: '/progresso', label: 'Progresso', icon: ChartColumn, desktopOnly: true },
   { to: '/ajustes', label: 'Ajustes', icon: SlidersHorizontal, desktopOnly: true },
 ];
 

@@ -161,7 +161,8 @@ describe('C-07: carregando e falha', () => {
     });
     await router.load();
     const { container } = render(<RouterProvider router={router} />);
-    // Sem a casca não há outro caminho para os Ajustes no celular: já está no esqueleto.
+    // Sem a casca não há outro caminho para o Progresso e os Ajustes no celular: já estão no esqueleto.
+    expect(screen.getByRole('link', { name: 'Progresso' }).getAttribute('href')).toBe('/progresso');
     expect(screen.getByRole('link', { name: 'Ajustes' }).getAttribute('href')).toBe('/ajustes');
     expect(screen.getByRole('heading', { level: 1, name: 'Hoje' })).toBeTruthy();
     expect(screen.getByRole('status', { name: 'Carregando a Hoje' }).getAttribute('aria-busy')).toBe('true');
