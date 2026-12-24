@@ -102,6 +102,8 @@ export class PlayerEngine {
       [
         'ended',
         () => {
+          // O navegador enfileira o evento: um pulo feito antes de ele chegar já tirou o áudio do fim.
+          if (!this.element.ended) return;
           // O último pedaço entra na conta antes de a tela saber que acabou.
           this.recordPlayed(this.item?.durationMs);
           this.playedFromMs = null;
@@ -249,7 +251,9 @@ export class PlayerEngine {
   }
 
   resume(): void {
-    if (this.status === 'empty' || this.status === 'playing' || this.status === 'missing') return;
+    if (this.status === 'empty' || this.status === 'missing') return;
+    // Entre o áudio acabar e o `ended` chegar, o motor ainda diz "tocando" com o elemento parado: um pulo precisa do `play()`.
+    if (this.status === 'playing' && !this.element.paused) return;
     if (this.status === 'failed') {
       this.retry();
       return;

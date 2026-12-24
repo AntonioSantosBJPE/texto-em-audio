@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
+import { longMp3 } from './support/audio-files';
 import { login } from './support/auth';
 import { animationsSettled, axeViolations } from './support/axe';
 import { resetSettings, resetTexts } from './support/db';
@@ -222,7 +223,8 @@ async function makeLongText(page: Page, title: string) {
   await expect(page).toHaveURL(/\/editar$/, { timeout: 90_000 });
   await expect(page.getByRole('status')).toHaveText('Salvo', { timeout: 90_000 });
   const id = /textos\/([0-9a-f-]{36})/.exec(page.url())?.[1] ?? '';
-  await uploadAudio(page, id);
+  // Áudio bem mais longo que as marcas (8 s): o pulo para a frase 500 não chega ao fim dele no meio da medida.
+  await uploadAudio(page, id, longMp3('marcacao-1.mp3', 4));
   await patchSentences(
     title,
     0,
