@@ -11,6 +11,7 @@ import { StatusBar } from '@/shared/components/status-bar';
 import { plural, pluralWord } from '@/shared/lib/labels';
 import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { useLazyModule } from '@/shared/lib/use-lazy-module';
+import { statusName } from '@/shared/lib/word-colors';
 import { Button } from '@/shared/ui/button';
 import { textWordsQueryOptions, triageQueryOptions } from '@/shared/words/queries';
 import { useLiveWords, useWordActions } from '@/shared/words/use-words';
@@ -20,7 +21,7 @@ import { move, nextUndecided, pendingItems, sessionEntries, tally } from './sess
 import { KnownWordsDialog, RemainingDialog } from './triage-dialogs';
 import { Header, TextNotFound } from './triage-frame';
 import { WordCard } from './word-card';
-import { statusName, WordList } from './word-list';
+import { WordList } from './word-list';
 
 const importGroupDialog = () => import('@/shared/words/group-dialog');
 

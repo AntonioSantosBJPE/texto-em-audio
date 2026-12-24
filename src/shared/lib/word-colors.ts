@@ -17,3 +17,6 @@ export const WORD_STATUS_NAMES: Record<WordStatus, string> = {
   known: 'Conhecida',
   ignored: 'Ignorada',
 };
+
+// O nome no meio de uma linha ou lista ("conhecida").
+export const statusName = (status: WordStatus) => WORD_STATUS_NAMES[status].toLocaleLowerCase('pt-BR');

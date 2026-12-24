@@ -5,7 +5,7 @@ import type { Word, WordSource } from '@/domain/words/ops';
 import { RetryButton } from '@/shared/components/retry-button';
 import { RetryNotice } from '@/shared/components/retry-notice';
 import { SectionLabel } from '@/shared/components/section-label';
-import { WORD_STATUS_NAMES } from '@/shared/lib/word-colors';
+import { statusName } from '@/shared/lib/word-colors';
 import { Button } from '@/shared/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/shared/ui/dialog';
 import { Input } from '@/shared/ui/input';
@@ -42,7 +42,7 @@ function Option({ name, detail, onClick }: { name: string; detail: string; onCli
 }
 
 function choiceDetail({ word, forms }: GroupChoice): string {
-  const status = WORD_STATUS_NAMES[word.status].toLocaleLowerCase('pt-BR');
+  const status = statusName(word.status);
   return forms === 0 ? status : `${status} · ${forms} ${forms === 1 ? 'forma' : 'formas'}`;
 }
 
