@@ -25,7 +25,7 @@ export function UnravelError() {
     <FocusFrame>
       <LoadFailure
         heading="Não foi possível carregar o texto"
-        onRetry={() => void router.invalidate()}
+        onRetry={() => router.invalidate()}
         actions={
           <Link to="/textos" className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'max-desk:min-h-11')}>
             Voltar para Textos

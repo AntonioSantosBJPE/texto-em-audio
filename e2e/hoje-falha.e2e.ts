@@ -69,8 +69,16 @@ test.describe('C-07: carregando e falha', () => {
     await expect(page.getByRole('heading', { name: 'Hoje', level: 1 })).toBeVisible();
     await expect(retry(page)).toBeVisible();
 
+    // Foco só se prova no navegador de verdade: falhando de novo fica no botão; dando certo vai para a região da tela.
+    await retry(page).focus();
+    const failedAgain = page.waitForEvent('requestfailed');
+    await page.keyboard.press('Enter');
+    await failedAgain;
+    await expect(retry(page)).toBeFocused();
+
     await page.unroute(SERVER_FNS);
-    await retry(page).click();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('main')).toBeFocused();
     await expect(page.getByRole('heading', { name: 'Falha Abrir', level: 3 })).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
@@ -94,9 +102,17 @@ test.describe('C-07: carregando e falha', () => {
     await expect(page.getByRole('heading', { name: 'Falha Atualizar', level: 3 })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Praticar' })).toBeVisible();
 
+    await retry(page).focus();
+    const failedAgain = page.waitForEvent('requestfailed');
+    await page.keyboard.press('Enter');
+    await failedAgain;
+    await expect(retry(page)).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(retry(page)).toBeFocused();
+
     await page.unroute(SERVER_FNS);
-    await retry(page).click();
+    await page.keyboard.press('Enter');
     await expect(notice).toHaveCount(0);
+    await expect(page.getByRole('main')).toBeFocused();
     await expect(page.getByRole('heading', { name: 'Falha Atualizar', level: 3 })).toBeVisible();
   });
 

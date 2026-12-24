@@ -11,14 +11,17 @@ const PRIMITIVES =
   /lucide-react[\\/]dist[\\/]esm[\\/](?!icons[\\/])|@base-ui[\\/].*[\\/](createBaseUIEventDetails|reason-parts|useBaseUiId|useValueChanged|useOnMount|useTimeout|useForcedRerendering|useId)\.m?js$/;
 // Os cards (`ts-fsrs`, o agendamento, as filas de respostas e as queries) e o teclado das telas de foco ficam fora do
 // pedaço comum, que toda rota baixa (spec 2.1b): as sessões de cards os compartilham, e a tela do Hoje não usa nenhum.
+// Também fica fora o que só menu, lista de escolha e toolbar do Base UI usam (backlog 2.1f): nenhum deles aparece na
+// primeira carga da Hoje nem dos Cards. O gestor de foco vai para `popups`, junto do diálogo; solto, fecha um ciclo.
 const NOT_REVIEW =
-  /^(?!.*(?:ts-fsrs|srs-kit|[\\/](?:free-)?review-|features[\\/]cards|shared[\\/]words|domain[\\/]words|use-focus-keys|keys-blocked)).*$/;
+  /^(?!.*(?:ts-fsrs|srs-kit|[\\/](?:free-)?review-|features[\\/]cards|shared[\\/]words|domain[\\/]words|use-focus-keys|keys-blocked|@base-ui[\\/].*[\\/](?:menu|select|composite|toolbar)[\\/]|FloatingFocusManager|markOthers|enqueueFocus)).*$/;
 // A casca logada num pedaço só: cada arquivo pequeno custava cola de import e compressão própria (backlog 2.1d). Sem o
 // `tooltip` e sem o rastreio da playlist: juntá-los não melhorou a primeira carga.
 const SHELL = /shared[\\/]components[\\/](app-shell|mini-player|notice-region)|use-focus-rescue|domain[\\/]listen\./;
 // Diálogo e navegação em lista do Base UI, fora do `common`: a tela do Hoje não abre nenhum dos dois. O `dialog` nosso vai
 // junto: no `common`, ele fecha um ciclo entre os dois pedaços e o app quebra ao carregar.
-const POPUPS = /[\\/]dialog[\\/]|shared[\\/]ui[\\/]dialog\.|useListNavigation|useTypeahead/;
+const POPUPS =
+  /[\\/]dialog[\\/]|shared[\\/]ui[\\/]dialog\.|useListNavigation|useTypeahead|FloatingFocusManager|markOthers|enqueueFocus/;
 const CLIENT_CHUNKS = {
   includeDependenciesRecursively: false,
   groups: [

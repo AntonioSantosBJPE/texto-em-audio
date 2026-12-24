@@ -623,6 +623,19 @@ describe('C-14: teclado, foco e anúncios', () => {
     await waitFor(() => expect(document.activeElement).toBe(button('Tentar de novo')));
   });
 
+  it('2.1f: tentar de novo pelo teclado leva o foco a "Cancelar" e, falhando outra vez, de volta', async () => {
+    renderStep3(oneVariant());
+    await toSending();
+    button('Cancelar').focus();
+    act(() => puts[0]?.fail());
+    await waitFor(() => expect(document.activeElement).toBe(button('Tentar de novo')));
+    await user().keyboard('{Enter}');
+    await waitFor(() => expect(starts).toHaveLength(2));
+    expect(document.activeElement).toBe(button('Cancelar'));
+    await act(async () => starts[1]?.fail());
+    await waitFor(() => expect(document.activeElement).toBe(button('Tentar de novo')));
+  });
+
   it('o leitor de tela não ouve cada 1%: o anúncio muda no máximo de 25 em 25', async () => {
     renderStep3(oneVariant());
     await toSending();

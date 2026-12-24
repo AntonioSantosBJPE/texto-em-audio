@@ -97,6 +97,17 @@ describe('2.1c C-07: números na tela Cards', () => {
     expect(screen.getByRole('link', { name: 'Revisar 2 cards' })).toBeTruthy();
   });
 
+  it('D20: a resposta só no aparelho também tira o irmão da frase de "hoje"', async () => {
+    const sentenceId = newId();
+    const heard = deckCard({ reps: 2, sentenceId, kind: 'listening', hasAudio: true, startMs: 0, endMs: 1000 });
+    const read = deckCard({ reps: 2, sentenceId, hasAudio: true, startMs: 0, endMs: 1000 });
+    server.getReviewDeck.mockResolvedValue(reviewDeck([heard, read]));
+    await renderCards(newId());
+    expect((await bars())[0]).toBe('hoje: 1 card');
+    getReviewQueue()?.put(pendingAnswer(heard));
+    await waitFor(async () => expect((await bars())[0]).toBe('hoje: 0 cards'));
+  });
+
   it('resposta entregue relê os números sem recarregar a página', async () => {
     const [, second] = serve();
     if (!second) throw new Error('sem card');
