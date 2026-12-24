@@ -128,6 +128,8 @@ test.describe('C-08: ?passo=2', () => {
     await page.goto('/textos');
     await page.getByRole('button', { name: 'Ações do texto Menu das traduções' }).click();
     await page.getByRole('menuitem', { name: 'Arquivar' }).click();
+    // O aviso só sai com a resposta: navegar antes corta o pedido ou abre os arquivados sem o texto.
+    await expect(page.getByText('Texto arquivado')).toBeVisible();
     await page.goto('/textos/arquivados');
     await page.getByRole('button', { name: 'Ações do texto Menu das traduções' }).click();
     await page.getByRole('menuitem', { name: 'Traduções e notas' }).click();

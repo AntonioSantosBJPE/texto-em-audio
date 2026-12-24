@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { countVocabulary, type WordStatus } from './count';
-import { applyWordOps, vocabularyOf, type Word, type WordOp } from './ops';
+import { countVocabulary, vocabularyOf, type WordStatus } from './count';
+import { applyWordOps, type Word, type WordOp } from './ops';
 
 type TextWord = Word & { inText: boolean; note?: string };
 

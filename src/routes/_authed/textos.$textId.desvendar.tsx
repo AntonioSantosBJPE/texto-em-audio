@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { loadStudyText } from '@/features/study/queries';
+import { loadStudyReading } from '@/features/study/queries';
 import { unravelSearch } from '@/features/study/search';
 import { UnravelPage } from '@/features/study/unravel-page';
 import { UnravelError, UnravelSkeleton } from '@/features/study/unravel-states';
@@ -10,7 +10,7 @@ export const Route = createFileRoute('/_authed/textos/$textId/desvendar')({
   staticData: { focusMode: true },
   // Abrir a tela busca a versão atual do texto (a edição salva sem avisar esta consulta); sem `gcTime: 0` o roteador
   // reaproveitaria a tela antiga ao voltar.
-  loader: ({ context, params }) => loadStudyText(context.queryClient, params.textId),
+  loader: ({ context, params }) => loadStudyReading(context.queryClient, params.textId),
   // Trocar de frase muda só a URL: não busca de novo. Entrar na tela ou invalidar (Tentar de novo) busca.
   shouldReload: false,
   gcTime: 0,

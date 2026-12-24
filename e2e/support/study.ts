@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { Client } from 'pg';
+import type { AudioFixture } from './audio-files';
 import { animationsSettled, axeViolations } from './axe';
 import { readCardRows } from './db';
 import { E2E_DB_NAME, E2E_USER, testDatabaseUrl, withDatabase } from './env';
@@ -115,9 +116,9 @@ export async function variantIds(title: string): Promise<string[]> {
 }
 
 // Envia o áudio de exemplo à variante aberta pelo passo 3 e espera a confirmação.
-export async function uploadAudio(page: Page, textId: string) {
+export async function uploadAudio(page: Page, textId: string, audio: typeof MP3 | AudioFixture = MP3) {
   await page.goto(`/textos/${textId}/editar?passo=3`);
-  await page.getByLabel('Arquivo de áudio').setInputFiles(MP3);
+  await page.getByLabel('Arquivo de áudio').setInputFiles(audio);
   await expect(page.getByRole('group', { name: 'Áudio da variante' })).toContainText('marcacao-1.mp3');
 }
 
@@ -188,6 +189,8 @@ export async function smallTouchTargets(page: Page): Promise<string[]> {
       'main a[href], main button, main [role="button"], [role="menuitem"]',
     )) {
       if (node.tagName === 'A' && node.closest('p, li, blockquote') !== null) continue;
+      // Palavra da leitura com cores (spec 2.2, D21): como o link, é alvo dentro do texto corrido.
+      if (node.hasAttribute('data-word')) continue;
       const box = node.getBoundingClientRect();
       if (box.width === 0 || box.height === 0) continue;
       if (box.width < 43.5 || box.height < 43.5)

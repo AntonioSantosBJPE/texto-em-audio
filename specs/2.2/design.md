@@ -130,7 +130,8 @@ continua `new` depois de agrupar toma o lugar da forma na sessão (§7, item 3).
 - Um clique só no contêiner: `closest('[data-word]')` abre o quadro; senão `closest('[data-sentence]')` toca.
 - Espaço, ←, →, R, -, + seguem como hoje, inclusive com palavra focada; quadro aberto é `role="dialog"`, que já os barra. O áudio não para. Esc devolve o foco à palavra.
 - Desvendar: só a frase grande ganha palavras (todas com Tab); a lista lateral fica sem cor; `T` e ←/→ seguem.
-- Loader: `prefetchQuery` das palavras junto do texto; se falhar, lê sem cores e com aviso, nunca derruba o estudo.
+- Loader: `prefetchQuery` das palavras junto do texto, e elas seguram a tela no máximo 300 ms depois dele (resposta rápida vem no HTML); passado isso, a tela abre e as cores entram ao chegar. No servidor a consulta pendente sai do cache, para o documento não esperar. Se falhar, lê sem cores e com aviso, nunca derruba o estudo.
+- Nada se move com as cores atrasadas: o desenho das frases, o controle e a legenda valem desde a abertura (invisíveis até lá), e o aviso de falha fica depois do texto.
 - "Vezes" no quadro: contadas no texto aberto (frases sem repetir `sentenceKey`), do termo clicado; "textos" vem de `texts`.
 - O cookie é lido no servidor e no cliente (`createIsomorphicFn`), como `readCollapsed`.
 ### Palavras (T08, T09) e diálogo

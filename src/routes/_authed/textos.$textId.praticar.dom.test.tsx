@@ -21,6 +21,14 @@ import type { QueuedStudySession } from '@/shared/listen/study-session-queue';
 
 const server = vi.hoisted(() => ({ getStudyText: vi.fn() }));
 vi.mock('@/features/study/study.server', () => server);
+// No teste não há o plugin que escolhe o lado do cookie.
+vi.mock('@/shared/lib/word-colors-state', () => ({ readWordColors: () => true }));
+// As palavras têm testes próprios (`features/study`): aqui o texto não tem nenhuma.
+vi.mock('@/shared/words/words.server', () => ({
+  getTextWords: vi.fn(async () => ({ status: 'not-found' })),
+  getDictionary: vi.fn(),
+  applyWordOp: vi.fn(),
+}));
 const { Route: PracticeRoute } = await import('./textos.$textId.praticar');
 
 const TEXT_ID = '019f0000-0000-7000-8000-00000000aaaa';
@@ -111,7 +119,12 @@ const playButton = () => screen.getByRole('button', { name: /^(Tocar|Pausar|Carr
 const loopButton = () => screen.getByRole('button', { name: 'Repetir a frase' });
 const speedButton = () => screen.getByRole('button', { name: /^Velocidade / });
 const byIndex = (n: number) => document.querySelector(`[data-sentence="${n - 1}"]`);
-const lit = () => [1, 2, 3, 4].filter((n) => byIndex(n)?.getAttribute('aria-current') === 'true');
+// Com as cores, quem leva o `aria-current` é o botão de tocar dentro da frase.
+const lit = () =>
+  [1, 2, 3, 4].filter((n) => {
+    const line = byIndex(n);
+    return line?.getAttribute('aria-current') === 'true' || line?.querySelector('[aria-current="true"]') != null;
+  });
 const looped = () => [1, 2, 3, 4].filter((n) => byIndex(n)?.hasAttribute('data-loop'));
 
 let sent: QueuedListen[];

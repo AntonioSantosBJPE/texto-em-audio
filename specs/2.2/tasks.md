@@ -26,9 +26,9 @@ quando a T03 estiver pronta, em pastas próprias.
 
 ## Fase 2: cores na leitura
 
-- [ ] **T06** Palavras coloridas em Praticar e Desvendar, botão e legenda (D19, D20).
+- [x] **T06** Palavras coloridas em Praticar e Desvendar, botão e legenda (D19, D20).
   · feito quando: karaokê igual ao de antes com 500 frases · prova: C-06, C-11
-- [ ] **T07** Quadro da palavra: popover e gaveta (D21 a D23).
+- [x] **T07** Quadro da palavra: popover e gaveta (D21 a D23).
   · feito quando: trocar o status recolore na hora · prova: C-06, C-08, C-10
 
 ## Fase 3: tela Palavras

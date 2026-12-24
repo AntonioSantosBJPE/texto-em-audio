@@ -1,10 +1,12 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { Language } from '@/domain/settings';
 import type { WordStatus } from '@/domain/words/count';
 import { applyWordOps, type Word, type WordOp, type WordSource } from '@/domain/words/ops';
 import { newId } from '@/shared/lib/id';
 import { wordKeys } from '@/shared/lib/word-keys';
+import { textWordsQueryOptions } from './queries';
+import { startWordDelivery } from './word-delivery';
 import { EMPTY_WORD_VIEW, getWordQueue, type WordQueueView } from './word-queue';
 
 const noopSubscribe = () => () => undefined;
@@ -40,6 +42,21 @@ export function useLiveWords<T extends Word>({
       ops.filter((op) => op.language === language),
     );
   }, [delivered, pending, mark, language, words]);
+}
+
+const NO_TEXT_WORDS = { mark: 0, words: [] };
+
+// As palavras de um texto aberto: o que o loader leu, com as escolhas do aparelho por cima. Liga o envio: sem a conta na
+// fila, o que ainda espera não apareceria.
+export function useTextWords(textId: string, language: Language, userId: string | undefined) {
+  useEffect(() => {
+    if (userId !== undefined) startWordDelivery(userId);
+  }, [userId]);
+  // O loader já pediu a versão atual; montar não pede de novo, e uma entrega da fila a invalida.
+  const query = useQuery({ ...textWordsQueryOptions(textId), refetchOnMount: false });
+  const data = query.data?.status === 'found' ? query.data : undefined;
+  const words = useLiveWords({ mark: (data ?? NO_TEXT_WORDS).mark, language, words: (data ?? NO_TEXT_WORDS).words });
+  return { query, data, words };
 }
 
 type OpBody = WordOp extends infer Op

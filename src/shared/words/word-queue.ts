@@ -3,6 +3,7 @@ import type { WordOp } from '@/domain/words/ops';
 import { DeviceQueue, type DeviceQueueDeps, type SendResult } from '../listen/device-queue';
 import { type BrowserQueueDeps, createQueueSingleton } from '../listen/queue-singleton';
 import { type ApplyWordOpInput, queuedWordOpSchema } from './schemas';
+import { bindJournal } from './word-journal';
 
 // Fila das escolhas de palavra no aparelho (spec 2.2, D28; design 2.2, §4): a mecânica é a `DeviceQueue`. A escolha
 // ainda não confirmada fica aqui, por cima do que o servidor mandou, e nunca é escrita no cache do Query.
@@ -160,7 +161,7 @@ export function configureWordQueue(send: SendWordOp): void {
 export const getWordQueue = singleton.get;
 
 // Cada `queryFn` de palavras anota isto antes de pedir (0 no servidor).
-export const journalMark = (): number => getWordQueue()?.journalMark() ?? 0;
+bindJournal(() => getWordQueue()?.journalMark() ?? 0);
 
 // Testes: solta a fila.
 export function resetWordQueue(): void {

@@ -18,5 +18,23 @@ export const WORD_STATUS_NAMES: Record<WordStatus, string> = {
   ignored: 'Ignorada',
 };
 
+// O botão "Cores das palavras" é lembrado no aparelho (D19). Cookie, para o HTML do servidor já sair como o usuário deixou.
+export const WORD_COLORS_COOKIE = 'word-colors';
+
+const ONE_YEAR = 60 * 60 * 24 * 365;
+
+// Ligadas por padrão.
+export const parseWordColors = (value: string | null | undefined): boolean => value !== 'off';
+
+export function readWordColorsCookie(cookieHeader: string): boolean {
+  const match = cookieHeader.split(';').find((part) => part.trim().startsWith(`${WORD_COLORS_COOKIE}=`));
+  return parseWordColors(match?.split('=')[1]?.trim());
+}
+
+export function setWordColorsCookie(on: boolean): void {
+  // biome-ignore lint/suspicious/noDocumentCookie: a troca é síncrona e a Cookie Store API não existe no happy-dom
+  document.cookie = `${WORD_COLORS_COOKIE}=${on ? 'on' : 'off'}; path=/; max-age=${ONE_YEAR}; SameSite=Lax`;
+}
+
 // O nome no meio de uma linha ou lista ("conhecida").
 export const statusName = (status: WordStatus) => WORD_STATUS_NAMES[status].toLocaleLowerCase('pt-BR');

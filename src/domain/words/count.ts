@@ -1,3 +1,5 @@
+import type { Word } from './ops';
+
 export type WordStatus = 'new' | 'learning' | 'known' | 'ignored';
 
 export type VocabularyEntry = {
@@ -44,4 +46,11 @@ export function countDistinctSentences(sentences: Iterable<string>): number {
     if (key !== '') keys.add(key);
   }
   return keys.size;
+}
+
+// As palavras do texto como `countVocabulary` as quer: o grupo é a base, e a base que não está no texto não conta por si.
+export function vocabularyOf(words: readonly (Word & { inText: boolean })[]): VocabularyEntry[] {
+  return words
+    .filter((word) => word.inText)
+    .map((word) => ({ group: word.baseTerm ?? word.term, status: word.status }));
 }

@@ -1177,7 +1177,11 @@ describe('2.2 D29: vocabulário no Detalhe', () => {
     texts: 1,
     ...extra,
   });
-  const block = async () => (await screen.findByRole('heading', { name: 'Vocabulário' })).closest('section');
+  // O bloco baixa à parte: até chegar, o lugar dele mostra o carregamento.
+  const block = async () => {
+    await waitFor(() => expect(screen.queryByRole('status', { name: 'Carregando o vocabulário' })).toBeNull());
+    return (await screen.findByRole('heading', { name: 'Vocabulário' })).closest('section');
+  };
   const show = async (list: unknown[]) => {
     server.getStudyText.mockResolvedValue(found(study()));
     words.getTextWords.mockResolvedValue({ status: 'found', language: 'en', words: list });
@@ -1251,6 +1255,8 @@ describe('2.2 D29: vocabulário no Detalhe', () => {
     words.applyWordOp.mockReturnValue(new Promise(() => {}));
     await show([word('a', 'new'), word('b', 'known')]);
     expect((await block())?.textContent).toContain('50%');
+    // O bloco baixa à parte: o efeito que liga a fila roda depois de ele aparecer.
+    await act(async () => {});
     act(() => {
       getWordQueue()?.add({
         id: '019f0000-0000-7000-8000-00000000dddd',
@@ -1294,7 +1300,9 @@ describe('2.2 D29: vocabulário no Detalhe', () => {
     expect((await block())?.textContent).toContain('Não foi possível carregar o vocabulário.');
     expect(screen.getByRole('link', { name: 'Praticar' })).toBeTruthy();
     words.getTextWords.mockResolvedValue({ status: 'found', language: 'en', words: [word('a', 'known')] });
-    await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Tentar de novo Não foi possível carregar o vocabulário.' }),
+    );
     await waitFor(async () => expect((await block())?.textContent).toContain('100%'));
   });
 });
