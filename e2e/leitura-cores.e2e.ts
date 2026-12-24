@@ -100,6 +100,47 @@ test('C-06: a palavra abre o quadro sem tocar, o status recolore na hora e sobre
   await capture(page, 'desvendar-cores-390');
 });
 
+test('agrupar pelo quadro: depois da releitura do servidor, cores, contas e foco continuam certos', async ({
+  page,
+}) => {
+  await login(page);
+  const id = await createText(page, 'Oliver Grant', { body: BODY });
+  await uploadAudio(page, id);
+  await patchSentences(
+    'Oliver Grant',
+    0,
+    Array.from({ length: 5 }, (_, index) => ({ timing: [index * 1200, index * 1200 + 1100], translation: 'Eu sou.' })),
+  );
+  await page.goto(practiceUrl(id));
+  const legend = page.getByRole('region', { name: 'Neste texto' });
+  const row = (name: string) => legend.getByRole('listitem').filter({ hasText: name });
+  await word(page, 'British').click();
+  await panel(page).getByRole('button', { name: 'Conhecida' }).click();
+  await page.keyboard.press('Escape');
+  await expect(row('conhecida')).toContainText('1');
+
+  await word(page, 'Wales').click();
+  await panel(page)
+    .getByRole('button', { name: /Agrupar com/ })
+    .click();
+  const dialog = page.getByRole('dialog', { name: /Agrupar/ });
+  await dialog.getByRole('textbox').fill('british');
+  // A releitura que vem depois de o servidor confirmar o grupo.
+  const reread = page.waitForResponse(
+    (response) => response.url().includes('/_serverFn/') && response.request().method() === 'GET',
+  );
+  await dialog.getByRole('button', { name: /^british/ }).click();
+  await reread;
+  await expect(panel(page)).toHaveCount(0);
+  await expect(word(page, 'Wales')).toBeFocused();
+  await expect(word(page, 'Wales')).not.toHaveClass(/decoration-(solid|dashed|dotted)/);
+  await page.reload();
+  await expect(word(page, 'Wales')).not.toHaveClass(/decoration-(solid|dashed|dotted)/);
+  await word(page, 'Wales').click();
+  await expect(panel(page)).toContainText('wales · forma de british');
+  await expect(panel(page).getByRole('button', { name: 'Conhecida' })).toHaveAttribute('aria-pressed', 'true');
+});
+
 type Stats = { swaps: number[]; longTasks: number[]; frames: number[]; lights: number };
 
 async function startMeasuring(page: Page) {

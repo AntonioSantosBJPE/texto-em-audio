@@ -1,8 +1,8 @@
 import { RetryButton } from '@/shared/components/retry-button';
 import { RetryNotice } from '@/shared/components/retry-notice';
-import { SectionLabel } from '@/shared/components/section-label';
 import { useLazyModule } from '@/shared/lib/use-lazy-module';
 import type { VocabularyBlock } from './vocabulary-block';
+import { VOCABULARY_HEIGHT, VocabularyFrame, VocabularyPlaceholder } from './vocabulary-frame';
 
 const importBlock = () => import('./vocabulary-block');
 
@@ -10,14 +10,15 @@ const importBlock = () => import('./vocabulary-block');
 export function VocabularySlot(props: Parameters<typeof VocabularyBlock>[0]) {
   const { module, failed, load } = useLazyModule(importBlock);
   if (module !== null) return <module.VocabularyBlock {...props} />;
-  if (!failed) return null;
+  if (!failed) return <VocabularyPlaceholder />;
   return (
-    <section>
-      <SectionLabel className="mb-2">Vocabulário</SectionLabel>
-      <RetryNotice role="alert" className="mb-0">
-        <span>Não foi possível carregar o vocabulário.</span>
-        <RetryButton className="max-desk:h-11" onClick={load} />
-      </RetryNotice>
-    </section>
+    <VocabularyFrame>
+      <div className={VOCABULARY_HEIGHT}>
+        <RetryNotice role="alert" className="mb-0">
+          <span>Não foi possível carregar o vocabulário.</span>
+          <RetryButton className="max-desk:h-11" onClick={load} />
+        </RetryNotice>
+      </div>
+    </VocabularyFrame>
   );
 }
