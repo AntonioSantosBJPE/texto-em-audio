@@ -119,8 +119,8 @@ Telas: triagem em `features/triage` (T04); bloco em `features/study/vocabulary-b
   que chama `startWordDelivery`: **nada novo no `_authed`**. As telas de palavras também chamam, para não perder o primeiro clique.
 - Limite: `meaning` reenviado após resposta perdida pode cobrir texto mais novo de outro aparelho.
 ### Triagem (T04)
-Itens pendentes: unidades com status `new` na entrada (lista fixa na sessão; o estado de cada item vem vivo). Forma agrupada conta como decidida. "Restantes" é o `terms` das ainda `new`. Base criada a partir de
-forma nova fica `new`, fora da fila da sessão, e aparece na próxima visita: assim o "N novas" do bloco (unidades) nunca leva a uma triagem vazia.
+Itens pendentes: unidades com status `new` na entrada (lista fixa na sessão; o estado de cada item vem vivo). Forma agrupada conta como decidida. "Restantes" é o `terms` das ainda `new`. Base que
+continua `new` depois de agrupar toma o lugar da forma na sessão (§7, item 3).
 ### Leitura (T06, T07)
 - Tokens por frase calculados uma vez por variante (`useMemo` com `extractWords`), no SSR e no navegador iguais.
 - `WordRun` memoizado por frase (tokens + assinatura dos status dela). O karaokê continua pondo `--p` no elemento `[data-sentence]`, e `lit`/`loop` só mudam classe do invólucro: palavras não redesenham (C-11).
@@ -163,9 +163,11 @@ E2E de Praticar que clicam na frase passam a gravar o cookie `word-colors=off` (
 - Sem coluna de busca nem paginação no servidor; sem índice de posição da palavra na frase (recalcula-se ao ler).
 - Palavra nova nunca tocada que sai pela D4 some da curva da 3.1; textos antigos nascem nela no dia da carga.
 - Sem tempo real entre aparelhos: a tela se acerta ao reabrir ou focar.
-## 7. Decisões para o dono
-1. **Significado e anotação no grupo.** Recomendo: são da base; o quadro de uma forma mostra e edita os dela; ao agrupar, base sem significado herda o da forma. A forma guarda o seu e o recupera ao separar.
+## 7. Decisões (resolvidas pelo orquestrador por delegação do dono, 24/12/2026)
+1. **Significado e anotação no grupo:** são da base; o quadro de uma forma mostra e edita os dela; ao agrupar, base sem significado herda o da forma. A forma guarda o seu e o recupera ao separar.
 2. **Trocar o idioma do texto** não leva status: a palavra é outra (D2); a tocada fica no idioma antigo com 0 frases.
-3. **Base nova vinda de forma nova** (D10 x D14): entra como `new` e é triada na visita seguinte, não na mesma.
+3. **Base que continua nova depois de agrupar na triagem** (criada ou já existente): toma o lugar da forma na sessão, com a mesma frase, e pede a decisão na hora. Assim a triagem termina sem novas escondidas.
+   Substitui o que §4 "Triagem" diz sobre a visita seguinte.
 ## Revisão do orquestrador
-<Data, o que foi resolvido e o que foi ao dono.>
+24/12/2026: aprovado. T03 dividida: T03a (servidor: `words.server`, `server/words`, `queries`) e T03b (navegador: `ops`, `schemas`, `word-keys`, fila, entrega, `use-words`, com o `send` injetado), em paralelo; as peças
+visuais da T03 (`status-choice`, `meaning-field`, `word-notices`) saem depois do protótipo.

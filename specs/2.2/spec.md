@@ -21,15 +21,15 @@ enquanto leio e tenho uma tela com todo o meu vocabulário.
 | # | Tema | Regra |
 |---|---|---|
 | D1 | O que é palavra | Letras, com apóstrofo ou hífen no meio ("I'm", "well-known"); apóstrofo curvo vale como reto. Minúscula. O que tem algarismo ("31", "3rd") fica fora |
-| D2 | Identidade | Uma palavra por usuário, idioma do texto e termo. Mudar o idioma do texto leva as palavras para o outro idioma |
+| D2 | Identidade | Uma palavra por usuário, idioma do texto e termo. Mudar o idioma do texto liga o texto às palavras do outro idioma, sem levar o status |
 | D3 | Quando extrai | Na mesma transação de cada salvamento do texto. Os textos que já existem entram uma vez, junto da migração |
 | D4 | Palavra que some do texto | Perde a ligação. Se nunca foi tocada (nova, sem significado, anotação, forma nem histórico) e não está em outro texto, sai do dicionário; senão fica, com 0 frases |
 | D5 | Texto arquivado | Suas palavras e frases continuam valendo: o que aprendi não some |
 | D6 | Variantes | As palavras do texto são as de todas as variantes. Frase igual em duas variantes conta uma vez |
 | D7 | Status | Nova, aprendendo, conhecida, ignorada. Qualquer um vai para qualquer outro. Repetir o mesmo não grava nada; a última escolha vale |
 | D8 | Histórico | Cada mudança grava de, para, quando e onde (triagem, leitura, Palavras). Agrupar e separar também ficam, para a 3.1 montar a curva |
-| D9 | Agrupar | Uma forma fica sob uma palavra base, em um nível só. A forma passa a ter o status da base e o grupo conta como uma palavra. Agrupar uma base leva as formas dela junto. Só no mesmo idioma |
-| D10 | Base que não existe | Posso digitar a base ("be"): ela é criada com o status que a forma tinha |
+| D9 | Agrupar | Significado e anotação são da base, que herda o significado da forma se não tiver. Uma forma fica sob uma palavra base, em um nível só. A forma passa a ter o status da base e o grupo conta como uma palavra. Agrupar uma base leva as formas dela junto. Só no mesmo idioma |
+| D10 | Base que não existe | Posso digitar a base ("be"): ela é criada com o status que a forma tinha. Na triagem, base que continua nova toma o lugar da forma e pede a decisão na hora |
 | D11 | Separar | A forma volta a contar sozinha, com o status que a base tem na hora |
 | D12 | Porcentagem | Conhecidas ÷ (novas + aprendendo + conhecidas), grupos contam um, ignoradas fora, arredondada para baixo. Sem palavra que conte, mostra "—" |
 | D13 | O que entra na triagem | As palavras novas do texto, na ordem em que aparecem, inclusive as que ficaram sem triar em outro texto. As outras: "N já no seu dicionário · ver quais" |
