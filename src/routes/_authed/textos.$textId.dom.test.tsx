@@ -1251,6 +1251,8 @@ describe('2.2 D29: vocabulário no Detalhe', () => {
     words.applyWordOp.mockReturnValue(new Promise(() => {}));
     await show([word('a', 'new'), word('b', 'known')]);
     expect((await block())?.textContent).toContain('50%');
+    // O bloco baixa à parte: o efeito que liga a fila roda depois de ele aparecer.
+    await act(async () => {});
     act(() => {
       getWordQueue()?.add({
         id: '019f0000-0000-7000-8000-00000000dddd',
