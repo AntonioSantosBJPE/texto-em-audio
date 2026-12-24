@@ -1,6 +1,7 @@
 import { openDeviceQueue } from '@/shared/listen/queue-singleton';
 import { configureFreeReviewQueue, getFreeReviewQueue } from '@/shared/review/free-review-queue';
 import { configureReviewQueue, getReviewQueue } from '@/shared/review/review-queue';
+import { startWordDelivery } from '@/shared/words/word-delivery';
 import { recordFreeReview, recordReview } from './cards.server';
 
 function configure() {
@@ -14,9 +15,12 @@ export function startReviewDelivery(userId: string): () => void {
   configure();
   const stopReview = openDeviceQueue(getReviewQueue(), userId);
   const stopFree = openDeviceQueue(getFreeReviewQueue(), userId);
+  // As escolhas de palavra presas no aparelho vão junto (spec 2.2): nada novo na casca.
+  const stopWords = startWordDelivery(userId);
   return () => {
     stopReview();
     stopFree();
+    stopWords();
   };
 }
 
