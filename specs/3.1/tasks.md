@@ -10,7 +10,7 @@ Verificação: completa nas duas fases, porque são contas sobre o progresso do 
 
 ## Fase 1: tempo, dias e textos
 
-- [ ] **T01** Regras puras: dias, meta de cada dia, ofensiva, agrupamento por dia, semana e mês (D3, D4, D6 a D9).
+- [x] **T01** Regras puras: dias, meta de cada dia, ofensiva, agrupamento por dia, semana e mês (D3, D4, D6 a D9).
   · feito quando: mutação pega as regras · prova: C-01
 - [ ] **T02** Servidor: leitura de tempo, escutas, horas, textos por fase e tag (D4, D5, D10, D15, D16).
   · feito quando: banco verde e medida de 3 anos · prova: C-02, C-10
