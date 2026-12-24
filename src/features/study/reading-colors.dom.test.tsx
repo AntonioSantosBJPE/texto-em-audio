@@ -209,6 +209,43 @@ describe('quadro da palavra', () => {
     return { ...view, anchor, onClose, given };
   }
 
+  // A ponta é o último focável que houver: o link do dicionário quando o quadro o tem, o último botão quando não.
+  it.each([
+    ['com o link do dicionário', true],
+    ['sem o link', false],
+  ])('popover %s: o Tab só fecha nas pontas, nas duas direções', async (_name, linked) => {
+    const overrides = {
+      onGroup: vi.fn(),
+      dictionary: linked ? <a href="#dicionario">Ver no dicionário</a> : undefined,
+    };
+    const name = linked ? 'Ver no dicionário' : /Agrupar com/;
+    const role = linked ? 'link' : 'button';
+
+    const forward = await open(false, overrides);
+    const last = screen.getByRole(role, { name });
+    if (linked) {
+      screen.getByRole('button', { name: /Agrupar com/ }).focus();
+      await userEvent.tab();
+      expect(document.activeElement).toBe(last);
+      expect(forward.onClose).not.toHaveBeenCalled();
+    }
+    last.focus();
+    await userEvent.tab();
+    expect(forward.onClose).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(forward.anchor);
+    forward.unmount();
+    forward.anchor.remove();
+
+    const back = await open(false, overrides);
+    screen.getByRole(role, { name }).focus();
+    await userEvent.tab({ shift: true });
+    expect(back.onClose).not.toHaveBeenCalled();
+    screen.getByRole('dialog').focus();
+    await userEvent.tab({ shift: true });
+    expect(back.onClose).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(back.anchor);
+  });
+
   it.each([
     ['popover', false],
     ['gaveta', true],

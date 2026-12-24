@@ -10,7 +10,11 @@ export type CardsFailure = 'add' | 'remove';
 // a falha são guardados por ID (frase, ou variante no "adicionar todas"), então trocar de frase não leva o aviso junto.
 // Quem usa diz o que muda na própria tela (`onChanged`); o texto vai em cada chamada, porque uma tela pode juntar frases de
 // vários.
-export function useCards(onChanged: (textId: string, sentenceIds: readonly string[], inCards: boolean) => void) {
+export function useCards(
+  onChanged: (textId: string, sentenceIds: readonly string[], inCards: boolean) => void,
+  // A frase que o servidor não tem mais.
+  onMissing?: () => void,
+) {
   const queryClient = useQueryClient();
   const sending = useRef(new Set<string>());
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
@@ -54,11 +58,12 @@ export function useCards(onChanged: (textId: string, sentenceIds: readonly strin
   return {
     pending,
     failures,
-    // Frase que sumiu noutra aba responde `not-found`: sem aviso, a releitura a tira da tela.
+    // Frase que sumiu noutra aba responde `not-found`: a releitura a tira da tela.
     add: (textId: string, sentenceId: string) =>
       send(textId, sentenceId, 'add', async () => {
         const result = await addCards({ data: { sentenceId } });
         if (result.status === 'ok') onChanged(textId, [sentenceId], true);
+        else onMissing?.();
       }),
     remove: (textId: string, sentenceId: string) => remove(textId, sentenceId, false),
     confirming: confirming !== null,

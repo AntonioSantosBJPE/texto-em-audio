@@ -53,7 +53,7 @@ Estados: ⬜ a fazer · 🟡 em andamento · ✅ feito.
 | 2.1c | Cards: estudo livre, escopo por tag e texto, limites e tipos em Ajustes, previsão e números | ✅ |
 | 2.1e | Cards: barra "hoje" conta uma por frase; botão desligado e aviso de Ajustes mais visíveis | ✅ |
 | 2.1f | Foco do teclado em "Tentar de novo" e folga de tamanho nas telas logadas | ✅ |
-| 2.2 | Dicionário: extração, triagem de vocabulário, cores na leitura | 🟡 |
+| 2.2 | Dicionário: extração, triagem de vocabulário, cores na leitura | ✅ |
 
 ## Fase 3: evolução (detalhar depois)
 

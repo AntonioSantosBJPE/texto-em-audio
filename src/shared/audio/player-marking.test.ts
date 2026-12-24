@@ -516,6 +516,7 @@ describe('verificação da fase 2: guardado, carga pendente e velocidade', () =>
     ctx.el.startPlayback();
     frame(ctx, 2.01);
     expect(reached).toHaveBeenCalledTimes(1);
+    ctx.el.ended = true;
     ctx.el.emit('ended');
     expect(reached).toHaveBeenCalledTimes(1);
   });

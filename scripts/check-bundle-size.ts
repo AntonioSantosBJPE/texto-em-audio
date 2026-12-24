@@ -14,6 +14,8 @@ export const CEILINGS_KB: Record<string, number> = {
   '/_authed/cards/estudo-livre': 250,
   '/_authed/cards/revisar': 263,
   '/_authed/ouvir': 255,
+  '/_authed/palavras/': 260,
+  '/_authed/palavras/$term': 270,
   '/_authed/textos/': 275,
   '/_authed/textos/$textId/': 260,
   '/_authed/textos/$textId/praticar': 280,

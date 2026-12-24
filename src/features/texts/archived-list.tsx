@@ -2,11 +2,12 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { sortTexts } from '@/domain/text-list';
 import { BackToTexts } from '@/shared/components/back-to-texts';
+import { EmptyPanel } from '@/shared/components/empty-panel';
 import { NoticeRegion, useNotice } from '@/shared/components/notice-region';
 import { type DeleteTarget, DeleteTextDialog } from './delete-text-dialog';
 import { textsQueryOptions } from './queries';
 import type { CardActions } from './text-card';
-import { CardList, EmptyPanel, TITLE_ID, useFocusAfterLeave, useRefreshOnDelivery } from './text-list';
+import { CardList, TITLE_ID, useFocusAfterLeave, useRefreshOnDelivery } from './text-list';
 import { useTextActions } from './use-text-actions';
 
 // Os arquivados: a mesma lista, do cadastro mais novo para o mais antigo, sem busca nem filtros.

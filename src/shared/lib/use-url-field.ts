@@ -64,9 +64,13 @@ export function useUrlField({ term, isOwnPath, read, write }: Options) {
     [apply, cancel, setField],
   );
 
+  // Antes de abrir um item: a entrada do histórico é escrita já. Sem isto, a navegação seguinte junta as duas num
+  // `pushState` só e "voltar" traz a busca vazia.
   const flush = useCallback(() => {
-    if (timer.current !== undefined) commit();
-  }, [commit]);
+    if (timer.current === undefined) return;
+    commit();
+    router.history.flush();
+  }, [commit, router]);
 
   // Quem escreve outra coisa na URL leva o que está no campo: o timer pendente sai e o termo passa a ser o aplicado.
   const take = useCallback(

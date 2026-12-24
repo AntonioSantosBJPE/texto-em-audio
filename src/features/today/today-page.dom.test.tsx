@@ -1,4 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
+import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -153,8 +154,15 @@ describe('C-05: o cartão Revisar ouvindo', () => {
 });
 
 describe('C-07: carregando e falha', () => {
-  it('enquanto lê, o esqueleto com o título e o status ocupado', () => {
-    const { container } = render(<TodaySkeleton />);
+  it('enquanto lê, o esqueleto com o título e o status ocupado', async () => {
+    const router = createRouter({
+      routeTree: createRootRoute({ component: TodaySkeleton }),
+      history: createMemoryHistory(),
+    });
+    await router.load();
+    const { container } = render(<RouterProvider router={router} />);
+    // Sem a casca não há outro caminho para os Ajustes no celular: já está no esqueleto.
+    expect(screen.getByRole('link', { name: 'Ajustes' }).getAttribute('href')).toBe('/ajustes');
     expect(screen.getByRole('heading', { level: 1, name: 'Hoje' })).toBeTruthy();
     expect(screen.getByRole('status', { name: 'Carregando a Hoje' }).getAttribute('aria-busy')).toBe('true');
     expect(container.querySelector('[style]')).toBeNull();

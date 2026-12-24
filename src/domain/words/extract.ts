@@ -29,6 +29,16 @@ const MAY_HAVE_NOT_WORDS = /[@.:][^\s]/;
 const STARTS_WITH_LETTER = /^\p{L}/u;
 const DIGIT = /\p{N}/u;
 
+// A forma em que um trecho é a palavra (D1).
+export function normalizeTerm(surface: string, language: Language): string {
+  return surface
+    .toLocaleLowerCase(language)
+    .normalize('NFC')
+    .replace(/[’‘ʼ]/g, "'")
+    .replace(/[‐‑]/g, '-')
+    .replace(/\u00ad/g, '');
+}
+
 export function extractWords(sentence: string, language: Language): ExtractedWord[] {
   // Trocar por espaços do mesmo tamanho mantém as posições.
   const readable = MAY_HAVE_NOT_WORDS.test(sentence)
@@ -38,12 +48,7 @@ export function extractWords(sentence: string, language: Language): ExtractedWor
   for (const match of readable.matchAll(TOKEN)) {
     const surface = match[0];
     if (DIGIT.test(surface) || !STARTS_WITH_LETTER.test(surface)) continue;
-    const term = surface
-      .toLocaleLowerCase(language)
-      .normalize('NFC')
-      .replace(/[’‘ʼ]/g, "'")
-      .replace(/[‐‑]/g, '-')
-      .replace(/\u00ad/g, '');
+    const term = normalizeTerm(surface, language);
     if (term.length > TERM_MAX) continue;
     words.push({ term, start: match.index, end: match.index + surface.length, surface });
   }

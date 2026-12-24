@@ -62,3 +62,8 @@ export const receivedWordOp = applyWordOpInput.nullable().catch(null);
 // Id que não é texto ou passa do limite vira '' e dá "não encontrado", como o de um texto que não existe.
 export const textWordsInput = z.strictObject({ textId: z.string().max(100).catch('') });
 export const dictionaryInput = z.strictObject({ language: language.optional() });
+
+// Termo acima do limite não é palavra: vira '' e dá "não encontrado".
+const wordKey = { language, term: z.string().max(TERM_MAX).catch('') };
+export const wordDetailInput = z.strictObject(wordKey);
+export const wordSentencesInput = z.strictObject({ ...wordKey, page: z.number().int().min(1).max(10_000) });

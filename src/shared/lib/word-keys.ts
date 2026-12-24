@@ -7,6 +7,9 @@ export const wordKeys = {
   // Sem idioma, o padrão de Ajustes (quem decide é o servidor).
   dictionary: (language?: Language) => ['words', 'dictionary', language ?? 'default'] as const,
   detail: (language: Language, term: string) => ['words', 'detail', language, term] as const,
-  sentences: (language: Language, term: string, page: number) => ['words', 'sentences', language, term, page] as const,
+  // Todas as páginas de frases de uma palavra.
+  sentencesOf: (language: Language, term: string) => ['words', 'sentences', language, term] as const,
+  sentences: (language: Language, term: string, page: number) =>
+    [...wordKeys.sentencesOf(language, term), page] as const,
   triage: (textId: string) => ['words', 'triage', textId] as const,
 };

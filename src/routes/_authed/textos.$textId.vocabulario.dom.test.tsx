@@ -23,14 +23,21 @@ const server = vi.hoisted(() => ({
   applyWordOp: vi.fn(),
 }));
 vi.mock('@/shared/words/words.server', () => server);
-// O pedaço do diálogo "Agrupar" que não chega: o resto da tela usa o carregamento de verdade.
-const chunk = vi.hoisted(() => ({ broken: false, load: vi.fn() }));
+// Os pedaços dos diálogos que não chegam: o resto da tela usa o carregamento de verdade.
+const chunk = vi.hoisted(() => ({ broken: false, pending: false, load: vi.fn() }));
 vi.mock('@/shared/lib/use-lazy-module', async (original) => {
   const real = await original<typeof import('@/shared/lib/use-lazy-module')>();
+  const { useReducer } = await import('react');
   return {
     useLazyModule: <M,>(importer: () => Promise<M>) => {
       const loaded = real.useLazyModule(importer);
-      return chunk.broken ? { module: null, failed: true, loading: false, load: chunk.load } : loaded;
+      const [, draw] = useReducer((n: number) => n + 1, 0);
+      const load = () => {
+        chunk.load();
+        draw();
+      };
+      if (chunk.pending) return { module: null, failed: false, loading: true, load };
+      return chunk.broken ? { module: null, failed: true, loading: false, load } : loaded;
     },
   };
 });
@@ -132,6 +139,8 @@ const left = (router: { state: { location: { pathname: string } } }) =>
 beforeEach(() => {
   localStorage.clear();
   chunk.broken = false;
+  chunk.pending = false;
+  chunk.load.mockReset();
   resetWordQueue();
   for (const mock of Object.values(server)) mock.mockReset();
   // Nunca responde: a escolha fica na fila, e a tela mostra o que foi escolhido (D28).
@@ -342,6 +351,69 @@ describe('triagem (C-05)', () => {
     await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     expect(chunk.load).toHaveBeenCalledOnce();
   });
+
+  it.each([
+    ['ver quais', 'ver quais'],
+    ['marcar restantes', 'Marcar restantes como conhecidas'],
+  ])('a janela de "%s" que não baixa avisa, com "Tentar de novo"', async (_, name) => {
+    serve([item('nurse'), item('thin')], [word('nurse', { status: 'known' }), word('thin')]);
+    chunk.broken = true;
+    const { user } = await open();
+    expect(screen.queryByRole('alert')).toBeNull();
+    await user.click(screen.getByRole('button', { name }));
+    expect(screen.getByRole('alert').textContent).toContain('Não foi possível abrir a janela.');
+    chunk.load.mockClear();
+    await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(chunk.load).toHaveBeenCalledOnce();
+  });
+
+  const windows = [
+    ['ver quais', 'ver quais', 'dialog'],
+    ['marcar restantes', 'Marcar restantes como conhecidas', 'alertdialog'],
+  ] as const;
+  const twoWords = () =>
+    serve(
+      [item('nurse'), item('thin'), item('wales')],
+      [word('nurse', { status: 'known' }), word('thin'), word('wales')],
+    );
+
+  it.each(windows)('com a janela de "%s" a caminho, os atalhos não mexem na palavra por trás', async (_, name) => {
+    twoWords();
+    chunk.pending = true;
+    const { user } = await open();
+    const shown = term();
+    await user.click(screen.getByRole('button', { name }));
+    await user.keyboard('kai{ArrowRight}');
+    expect(pending()).toEqual([]);
+    expect(term()).toBe(shown);
+  });
+
+  it.each(windows)('a janela de "%s" que falhou não trava os atalhos', async (_, name) => {
+    twoWords();
+    chunk.broken = true;
+    const { user } = await open();
+    await user.click(screen.getByRole('button', { name }));
+    await user.keyboard('k');
+    expect(pending()).toHaveLength(1);
+  });
+
+  it.each(windows)(
+    'Esc na janela de "%s", aberta pelo "Tentar de novo", volta a quem a pediu',
+    async (_, name, role) => {
+      twoWords();
+      chunk.broken = true;
+      chunk.load.mockImplementation(() => {
+        chunk.broken = false;
+      });
+      const { user } = await open();
+      await user.click(screen.getByRole('button', { name }));
+      await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+      await screen.findByRole(role);
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole(role)).toBeNull());
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name })));
+    },
+  );
 
   it('as contas concordam em número com 0, 1 e 2 (tela, diálogo e fim)', async () => {
     serve([item('nurse'), item('thin')], [word('nurse'), word('thin')]);

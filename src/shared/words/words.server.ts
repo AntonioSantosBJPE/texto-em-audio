@@ -2,9 +2,10 @@ import { createServerFn } from '@tanstack/react-start';
 import { authed } from '@/server/auth/middleware';
 import { db } from '@/server/db/client';
 import { receiveWordOp } from '@/server/words/apply';
+import { readWordDetail, readWordSentences } from '@/server/words/detail';
 import { readDictionary, readTextWords } from '@/server/words/read';
 import { readTriage } from '@/server/words/triage';
-import { dictionaryInput, receivedWordOp, textWordsInput } from './schemas';
+import { dictionaryInput, receivedWordOp, textWordsInput, wordDetailInput, wordSentencesInput } from './schemas';
 
 export const getTextWords = createServerFn({ method: 'GET' })
   .middleware([authed])
@@ -20,6 +21,16 @@ export const applyWordOp = createServerFn({ method: 'POST' })
   .middleware([authed])
   .validator(receivedWordOp)
   .handler(({ context, data }) => receiveWordOp(db, context.userId, data));
+
+export const getWordDetail = createServerFn({ method: 'GET' })
+  .middleware([authed])
+  .validator(wordDetailInput)
+  .handler(({ context, data }) => readWordDetail(db, context.userId, data.language, data.term));
+
+export const getWordSentences = createServerFn({ method: 'GET' })
+  .middleware([authed])
+  .validator(wordSentencesInput)
+  .handler(({ context, data }) => readWordSentences(db, context.userId, data.language, data.term, data.page));
 
 export const getTriage = createServerFn({ method: 'GET' })
   .middleware([authed])

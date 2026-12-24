@@ -13,12 +13,18 @@ export function CardButton({
   failure,
   onAdd,
   onRemove,
+  compact = false,
+  describedBy,
 }: {
   inCards: boolean;
   busy: boolean;
   failure: CardsFailure | null;
   onAdd: () => void;
   onRemove: () => void;
+  // Numa lista de frases: "Cards" ao lado do resto, sem ocupar a largura.
+  compact?: boolean;
+  // Numa lista, o ID da frase de que o botão é.
+  describedBy?: string;
 }) {
   const button = useRef<HTMLButtonElement>(null);
   const retryFocused = useRef(false);
@@ -37,16 +43,18 @@ export function CardButton({
         type="button"
         variant="outline"
         aria-pressed={inCards}
+        aria-describedby={describedBy}
         aria-busy={busy || undefined}
         aria-disabled={busy || undefined}
         className={cn(
-          'justify-self-start max-desk:min-h-11 max-desk:w-full aria-disabled:cursor-progress aria-disabled:opacity-55',
+          'justify-self-start max-desk:min-h-11 aria-disabled:cursor-progress aria-disabled:opacity-55',
+          !compact && 'max-desk:w-full',
           inCards && 'text-phase-dominar hover:text-phase-dominar',
         )}
         onClick={busy ? undefined : toggle}
       >
         <Icon aria-hidden />
-        {inCards ? 'Nos cards' : 'Adicionar aos cards'}
+        {inCards ? 'Nos cards' : compact ? 'Cards' : 'Adicionar aos cards'}
       </Button>
       {failure !== null && (
         <RetryNotice role="status" className="mb-0">

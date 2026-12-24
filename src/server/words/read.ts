@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, sql } from 'drizzle-orm';
 import type { Language } from '@/domain/settings';
 import { isLanguage } from '@/domain/settings';
 import type { Word } from '@/domain/words/ops';
@@ -97,13 +97,23 @@ async function readTags(db: Executor, userId: string) {
   return { names: names.map((row) => row.name), byText };
 }
 
-// Todas as palavras de um idioma (sem idioma, o padrão de Ajustes); busca, filtro e ordem ficam no navegador.
+// O padrão de Ajustes; sem palavra nele, o idioma que mais tem.
+async function defaultLanguage(db: Executor, userId: string, withWords: { language: string }[]): Promise<Language> {
+  const preferred = (await readSettings(db, userId)).defaultTextLanguage;
+  const most = withWords[0];
+  if (most === undefined || withWords.some((row) => row.language === preferred)) return preferred;
+  return toLanguage(most.language);
+}
+
+// Todas as palavras de um idioma (sem idioma, o de `defaultLanguage`); busca, filtro e ordem ficam no navegador.
 export async function readDictionary(db: Executor, userId: string, requested?: Language): Promise<Dictionary> {
-  const language = requested ?? (await readSettings(db, userId)).defaultTextLanguage;
   const languageRows = await db
-    .selectDistinctOn([word.language], { language: word.language })
+    .select({ language: word.language })
     .from(word)
-    .where(eq(word.userId, userId));
+    .where(eq(word.userId, userId))
+    .groupBy(word.language)
+    .orderBy(desc(count()), asc(word.language));
+  const language = requested ?? (await defaultLanguage(db, userId, languageRows));
   const tags = await readTags(db, userId);
   // Cada ocorrência conta para a palavra e, se ela for forma, também para a base.
   const { rows } = await db.execute<WordRow & { created_at: string; sentences: number; text_ids: string[] | null }>(sql`

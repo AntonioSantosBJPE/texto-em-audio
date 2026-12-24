@@ -251,11 +251,13 @@ describe('cores na leitura, pelas rotas', () => {
     await renderAt(PRACTICE);
     await userEvent.click(marked('cat'));
     const panel = await screen.findByRole('dialog');
-    const last = within(panel).getByRole('button', { name: /Agrupar com/ });
-    // Dentro do quadro o Tab anda normalmente.
-    within(panel).getByRole('button', { name: 'Nova' }).focus();
+    const last = within(panel).getByRole('link', { name: 'Ver no dicionário' });
+    // Dentro do quadro o Tab anda normalmente e chega ao link.
+    within(panel)
+      .getByRole('button', { name: /Agrupar com/ })
+      .focus();
     await userEvent.tab();
-    expect(panel.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).toBe(last);
     last.focus();
     await userEvent.tab();
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
