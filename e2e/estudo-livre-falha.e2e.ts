@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { login } from './support/auth';
 import { countCardReviews, keepCards, readCardRows, resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
-import { checkAxeAndScroll, detailUrl, makeText } from './support/study';
+import { addAllCards, checkAxeAndScroll, detailUrl, makeText } from './support/study';
 
 test.beforeEach(async () => {
   await resetTexts();
@@ -22,8 +22,7 @@ const position = (page: Page, n: number) => page.getByRole('heading', { name: ne
 async function textWithCards(page: Page) {
   const { id } = await makeText(page, 'Livre', { sentences: 2 });
   await page.goto(detailUrl(id));
-  await page.getByRole('button', { name: 'Adicionar todas' }).click();
-  await expect(page.getByRole('region', { name: 'Cards' })).toContainText('2 frases');
+  await addAllCards(page, 2);
   await keepCards('reading');
 }
 

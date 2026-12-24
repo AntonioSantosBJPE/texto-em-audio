@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { Client } from 'pg';
 import { animationsSettled, axeViolations } from './axe';
+import { readCardRows } from './db';
 import { E2E_DB_NAME, E2E_USER, testDatabaseUrl, withDatabase } from './env';
 import { expect } from './fixtures';
 import { MP3 } from './marking';
@@ -161,6 +162,17 @@ export async function checkAxeAndScroll(page: Page, label: string) {
   }
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.evaluate(() => document.documentElement.classList.remove('dark'));
+}
+
+// "Adicionar todas" no Detalhe aberto, até os cards estarem no banco (dois por frase) e a resposta ter chegado à tela. O
+// resumo da linha não serve de sinal: antes de adicionar ele diz "0 de 3 frases", que já contém "3 frases".
+export async function addAllCards(page: Page, sentences: number) {
+  const count = async () => (await readCardRows()).length;
+  const before = await count();
+  const button = page.getByRole('button', { name: 'Adicionar todas' });
+  await button.click();
+  await expect.poll(count).toBe(before + sentences * 2);
+  await expect(button).toHaveCount(0);
 }
 
 export const detailUrl = (id: string, variante?: string) =>
