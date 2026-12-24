@@ -6,12 +6,13 @@ import { filterTexts, sortTexts } from '@/domain/text-list';
 import { PHASES, type Phase, type TextSummary } from '@/domain/texts';
 import { LoadFailure } from '@/shared/components/load-failure';
 import { NoticeRegion, useNotice } from '@/shared/components/notice-region';
+import { SearchField } from '@/shared/components/search-field';
 import { PHASE_INFO } from '@/shared/lib/phases';
 import { cn } from '@/shared/lib/utils';
 import { useOnListenDelivered } from '@/shared/listen/use-listen-queue';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { type DeleteTarget, DeleteTextDialog } from './delete-text-dialog';
-import { PhaseFilter, SearchField, SortMenu, TagFilter } from './list-controls';
+import { PhaseFilter, SortMenu, TagFilter } from './list-controls';
 import { searchQueryOptions, searchTermKey, textKeys, textsQueryOptions } from './queries';
 import { type CardActions, cardLinkId, TextCard } from './text-card';
 import { useListState } from './use-list-state';
@@ -255,6 +256,8 @@ export function TextList() {
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 desk:gap-3.5">
         <SearchField
+          label="Buscar textos"
+          placeholder="Buscar por título, número ou frase…"
           value={list.text}
           inputRef={list.inputRef}
           searching={term !== '' && search.isFetching}

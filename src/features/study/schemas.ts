@@ -10,10 +10,6 @@ import { PHASES } from '@/domain/texts';
 // erro de validação.
 export const studyTextInput = z.strictObject({ id: z.string().max(100).catch('') });
 
-export const cardSentenceInput = z.strictObject({ sentenceId: z.uuid() });
-export const removeCardsInput = z.strictObject({ sentenceId: z.uuid(), confirmed: z.boolean().default(false) });
-export const cardVariantInput = z.strictObject({ variantId: z.uuid() });
-
 // A escuta que o aparelho guarda e envia (spec 1.7, D6). O ID é do aparelho (UUID v7); o horário é o do aparelho, e o
 // servidor confere que não passa de 5 min no futuro. `phase` vem do texto e `userId` da sessão, nunca do cliente. `source`
 // vem do aparelho (Praticar e Dominar gravam `study`, a playlist grava `playlist`): é só um rótulo, limitado ao enum, e sem

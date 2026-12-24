@@ -175,7 +175,7 @@ Cada tipo de estado tem um lugar só.
 |---|---|
 | Dados do servidor | TanStack Query (`queries.ts` da feature) |
 | Filtros, critério da playlist, posição no Desvendar, variante aberta, passo do cadastro | URL (search params validados com Zod) |
-| Tema e menu recolhido | cookie (lido no SSR) |
+| Tema, menu recolhido e cores das palavras | cookie (lido no SSR) |
 | Player e fila em reprodução | motor em `shared/audio`; fila no localStorage do aparelho |
 | Coisas passageiras (tradução revelada, menu aberto) | `useState` |
 
@@ -185,7 +185,7 @@ Cada tipo de estado tem um lugar só.
   e `ensureQueryData` nas outras; o componente lê com `useSuspenseQuery`.
   Proibido buscar dado com `useEffect` + `useState`.
 - Depois de salvar, o padrão é invalidar a consulta. Atualização otimista só no
-  contador de escutas e nos ajustes.
+  contador de escutas, nos ajustes e nas palavras (status, grupo e significado: a triagem e a leitura não esperam a rede).
 
 ### SSR
 

@@ -3,10 +3,10 @@ import { useState } from 'react';
 import type { DeckText } from '@/domain/review-queue';
 import type { ReviewScope } from '@/domain/review-scope';
 import { CHIP, CHIP_ON, FOREGROUND_COLOR } from '@/shared/components/filter-chip';
+import { useLazyModule } from '@/shared/lib/use-lazy-module';
 import { cn } from '@/shared/lib/utils';
 import type { ScopeDialogKind } from './scope-dialog';
 import { type CountFor, tagOptions } from './scope-options';
-import { useLazyModule } from './use-lazy-module';
 
 const TAGS_SHOWN = 5;
 const MORE_ID = 'escopo-mais-tags';

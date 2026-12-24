@@ -14,7 +14,7 @@ O porquê está em `arquitetura.md` §1 e §4.
   tema e menu em cookie, player no motor de `shared/audio`, passageiro em `useState`.
 - Dado do servidor: loader com `fetchQuery` e `staleTime: 0` nas telas que precisam da versão atual (Detalhe, estudo,
   edição), `ensureQueryData` nas outras; componente com `useSuspenseQuery`. Proibido buscar com
-  `useEffect` + `useState`. Depois de salvar, invalide a consulta (otimista só em escutas e ajustes).
+  `useEffect` + `useState`. Depois de salvar, invalide a consulta (otimista só em escutas, ajustes e palavras).
 - Chaves e opções de consulta ficam em `queries.ts` da feature. Uma entidade tem uma chave só; outra feature que lê a
   mesma entidade não cria chave própria. Chave de entidade lida por duas features mora em `shared/lib` (raiz da entidade e
   uma visão por formato, como `text-keys.ts`); as features importam dali.

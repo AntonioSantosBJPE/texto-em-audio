@@ -7,6 +7,7 @@ import type { TextDocument } from '@/domain/texts';
 import { getPlayer } from '@/shared/audio/player';
 import { textEntityKeys } from '@/shared/lib/text-keys';
 import { useTypedBeforeHydration } from '@/shared/lib/use-typed-before-hydration';
+import { wordKeys } from '@/shared/lib/word-keys';
 import {
   applyServerIds,
   clearSuggestions,
@@ -355,6 +356,8 @@ export function useTextEditor({ source, onSaved, step, onStepChange, initialVari
     );
     // Só a visão de estudo: a raiz inteira apagaria o que acabou de ser gravado na visão de edição.
     void queryClient.invalidateQueries({ queryKey: textEntityKeys.study(text.id) });
+    // As palavras deste texto e as contas do dicionário mudaram: sem retrato velho na próxima tela.
+    queryClient.removeQueries({ queryKey: wordKeys.all });
     void queryClient.invalidateQueries({ queryKey: textKeys.list() });
     void queryClient.invalidateQueries({ queryKey: textKeys.searches() });
     // Variante apagada leva o áudio junto: a consulta de áudios se refaz.

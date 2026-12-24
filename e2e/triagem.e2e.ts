@@ -1,0 +1,207 @@
+import type { Page } from '@playwright/test';
+import { login } from './support/auth';
+import { resetSettings, resetTexts } from './support/db';
+import { expect, test } from './support/fixtures';
+import { checkAxeAndScroll, smallTouchTargets } from './support/study';
+import { createText } from './support/texts';
+
+test.setTimeout(60_000);
+test.beforeEach(async () => {
+  await resetTexts();
+  await resetSettings();
+});
+test.afterEach(async () => {
+  await resetTexts();
+  await resetSettings();
+});
+
+// Sete palavras novas, na ordem: they, visit, wales (parece nome), the, nurse, was (forma de "be"), thin.
+const BODY = 'They visit Wales. The nurse was thin.';
+
+const term = (page: Page) => page.getByRole('heading', { level: 2 }).first();
+const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });
+const block = (page: Page) => page.locator('section', { has: page.getByRole('heading', { name: 'Vocabulário' }) });
+const review = (page: Page) => page.getByRole('link', { name: /revisar triagem/ });
+
+// Texto novo criado nesta sessão do editor: o "Concluir" do passo 3 leva ao passo 4 (D16).
+async function newTextToTriage(page: Page, title: string, body = BODY, first = 'they'): Promise<string> {
+  const id = await createText(page, title, { body });
+  await page.locator('#wizard-step-3').click();
+  await page.getByRole('button', { name: 'Concluir' }).click();
+  await expect(page).toHaveURL(new RegExp(`/textos/${id}/vocabulario$`));
+  await expect(term(page)).toHaveText(first);
+  return id;
+}
+
+// Um atalho por vez, esperando a palavra seguinte: é o ritmo de quem tria pelo teclado.
+async function press(page: Page, key: string, next: string) {
+  await page.keyboard.press(key);
+  await expect(term(page)).toHaveText(next);
+}
+
+// Faz a escolha e espera a releitura dos itens que a entrega dela provoca: antes disso a tela ainda é a de antes.
+async function deliverAndReread(page: Page, choose: () => Promise<unknown>) {
+  const reread = page.waitForResponse(
+    async (response) =>
+      response.request().method() === 'GET' &&
+      response.url().includes('/_serverFn/') &&
+      (await response.text()).includes('suggestIgnore'),
+  );
+  await choose();
+  await reread;
+  // A resposta ainda vira estado na tela, e o que se quer provar é que nada muda.
+  await page.waitForTimeout(500);
+}
+
+test('agrupar não desfaz a sessão: a lista, a posição e os atalhos continuam depois da releitura', async ({ page }) => {
+  await login(page);
+  await newTextToTriage(page, 'Agrupar com base nova', 'They went home. She goes out.');
+  await press(page, 'k', 'went');
+  await deliverAndReread(page, () => page.getByRole('button', { name: 'Agrupar com “go”' }).click());
+  await expect(term(page)).toHaveText('go');
+  await expect(page.getByText('2 / 6').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: /têm uma decisão/ })).toHaveCount(0);
+  await expect(page.locator('body')).not.toBeFocused();
+  await press(page, 'k', 'home');
+});
+
+test('a forma agrupada nesta visita continua na lista, decidida e com a base', async ({ page }) => {
+  await login(page);
+  await newTextToTriage(page, 'Voltar à forma agrupada', 'Cat cats dog home.', 'cat');
+  await press(page, 'k', 'cats');
+  await page.keyboard.press('g');
+  const base = page.getByRole('dialog').getByRole('textbox', { name: 'Buscar ou digitar a palavra base' });
+  await base.fill('cat');
+  await deliverAndReread(page, () => base.press('Enter'));
+  await expect(term(page)).toHaveText('dog');
+  await expect(page.getByText('1 já no seu dicionário')).toHaveCount(0);
+  await press(page, 'ArrowLeft', 'cats');
+  await expect(page.getByText('forma de “cat”')).toBeVisible();
+  await expect(page.locator('body')).not.toBeFocused();
+  await press(page, 'i', 'dog');
+  await expect(page.getByText('2 sem decisão')).toBeVisible();
+});
+
+test('a triagem inteira pelo teclado, do fim do cadastro ao detalhe', async ({ page }) => {
+  await login(page);
+  const id = await newTextToTriage(page, 'Triagem pelo teclado');
+  await expect(page.getByText('7 sem decisão')).toBeVisible();
+  await press(page, 'k', 'visit');
+  await press(page, 'a', 'wales');
+  await expect(page.getByText('Parece nome próprio. Sugestão: ignorar.')).toBeVisible();
+  await press(page, 'i', 'the');
+  await press(page, 'ArrowLeft', 'wales');
+  await press(page, 'ArrowRight', 'the');
+  await press(page, 'k', 'nurse');
+  await press(page, 'a', 'was');
+
+  await page.keyboard.press('g');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('textbox', { name: 'Buscar ou digitar a palavra base' })).toBeFocused();
+  await expect(dialog.getByRole('button', { name: /Criar “be”/ })).toBeVisible();
+  await page.keyboard.press('Enter');
+  // A base que ainda não existia toma o lugar da forma e pede a decisão na hora.
+  await expect(term(page)).toHaveText('be');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await press(page, 'k', 'thin');
+  await page.keyboard.press('k');
+
+  await expect(heading(page, 'Triagem concluída')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Marcar restantes como conhecidas' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Concluir triagem' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(new RegExp(`/textos/${id}$`));
+  await expect(block(page)).toContainText('66%');
+  await expect(block(page)).toContainText('6 palavras');
+  await expect(block(page)).toContainText('4 conhecidas');
+  await expect(block(page)).toContainText('2 aprendendo');
+  await expect(block(page)).toContainText('0 novas');
+  await expect(block(page)).toContainText('1 ignorada');
+  await expect(review(page)).toHaveCount(0);
+
+  // O que foi escolhido está no servidor, não só na fila do aparelho.
+  await page.reload();
+  await expect(block(page)).toContainText('4 conhecidas');
+  await expect(block(page)).toContainText('2 aprendendo');
+});
+
+test('sair no meio guarda o que foi decidido; o detalhe reabre só o que falta', async ({ page }) => {
+  await login(page);
+  const id = await newTextToTriage(page, 'Triagem pela metade');
+  await press(page, 'k', 'visit');
+  await press(page, 'a', 'wales');
+  await page.getByRole('button', { name: 'Deixar para depois' }).click();
+  await expect(page).toHaveURL(new RegExp(`/textos/${id}$`));
+  await expect(review(page)).toHaveText('5 novas · revisar triagem');
+
+  await page.reload();
+  await review(page).click();
+  await expect(term(page)).toHaveText('wales');
+  await expect(page.getByText('5 sem decisão')).toBeVisible();
+  await expect(page.getByText('2 já no seu dicionário')).toBeVisible();
+
+  // Voltar pelo histórico e reabrir não traz a lista de antes.
+  await press(page, 'i', 'the');
+  await page.goBack();
+  await expect(review(page)).toHaveText('4 novas · revisar triagem');
+  await page.goForward();
+  await expect(term(page)).toHaveText('the');
+  await expect(page.getByText('4 sem decisão')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Marcar restantes como conhecidas' }).click();
+  await expect(page.getByRole('alertdialog', { name: 'Marcar 4 palavras como conhecidas?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Marcar como conhecidas' }).click();
+  await expect(page).toHaveURL(new RegExp(`/textos/${id}$`));
+  await expect(block(page)).toContainText('0 novas');
+  await expect(review(page)).toHaveCount(0);
+});
+
+test('a tela, os diálogos e o bloco passam no axe nos dois temas e larguras, com alvos de toque', async ({ page }) => {
+  await login(page);
+  const id = await newTextToTriage(page, 'Triagem acessível');
+  await checkAxeAndScroll(page, 'triagem');
+  await press(page, 'k', 'visit');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole('navigation', { name: 'Menu inferior' })).toHaveCount(0);
+  expect(await smallTouchTargets(page)).toEqual([]);
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  await page.keyboard.press('g');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await checkAxeAndScroll(page, 'diálogo agrupar');
+  // Com diálogo aberto o atalho não decide nada.
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).focus();
+  await page.keyboard.press('k');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[role="dialog"], [role="alertdialog"]')).toHaveCount(0);
+  await expect(term(page)).toHaveText('visit');
+  await expect(page.getByText('6 sem decisão')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Marcar restantes como conhecidas' }).click();
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await checkAxeAndScroll(page, 'confirmar restantes');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[role="dialog"], [role="alertdialog"]')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Deixar para depois' }).click();
+  await expect(review(page)).toBeVisible();
+  await checkAxeAndScroll(page, 'detalhe com vocabulário');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect((await review(page).boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  await page.goto(`/textos/${id}/vocabulario`);
+  await page.getByRole('button', { name: 'ver quais' }).click();
+  await expect(page.getByRole('dialog', { name: /Já no seu dicionário/ })).toBeVisible();
+  await checkAxeAndScroll(page, 'já no dicionário');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[role="dialog"], [role="alertdialog"]')).toHaveCount(0);
+  for (let left = 6; left > 0; left -= 1) {
+    // biome-ignore lint/performance/noAwaitInLoops: uma decisão por vez, na ordem
+    await page.keyboard.press('k');
+    await expect(page.getByText(left === 1 ? 'todas decididas' : `${left - 1} sem decisão`)).toBeVisible();
+  }
+  await expect(heading(page, 'Triagem concluída')).toBeVisible();
+  await checkAxeAndScroll(page, 'triagem concluída');
+});

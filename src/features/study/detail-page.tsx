@@ -35,9 +35,10 @@ import { PhaseDialog } from './phase-dialog';
 import { PhaseHistory } from './phase-history';
 import { studyTextQueryOptions } from './queries';
 import { useCanonicalSearch } from './use-canonical-search';
-import { useCards } from './use-cards';
 import { usePhaseChange } from './use-phase-change';
 import { useRefreshStudyOnDelivery } from './use-refresh-study-on-delivery';
+import { useStudyCards } from './use-study-cards';
+import { VocabularyBlock } from './vocabulary-block';
 
 function needOf(variant: StudyVariant): Need | null {
   const reason = variantIncompleteReason(variant);
@@ -61,7 +62,7 @@ function sentenceViews(variant: StudyVariant): SentenceView[] {
   }));
 }
 
-function StudyDetail({ text, variante }: { text: StudyText; variante: string | undefined }) {
+function StudyDetail({ text, variante, userId }: { text: StudyText; variante: string | undefined; userId: string }) {
   const navigate = useNavigate();
   const router = useRouter();
   const ids = useMemo(() => text.variants.map((variant) => variant.id), [text.variants]);
@@ -75,7 +76,7 @@ function StudyDetail({ text, variante }: { text: StudyText; variante: string | u
   const changeLinkId = useId();
   const { notice, show } = useNotice();
   const changePhase = usePhaseChange(text.id);
-  const cards = useCards(text.id);
+  const cards = useStudyCards(text.id);
   const player = usePlayerState();
   // Uma escuta entregue enquanto o Detalhe está aberto (a fila reenvia em segundo plano): o total do servidor sobe.
   useRefreshStudyOnDelivery(text.id);
@@ -181,6 +182,7 @@ function StudyDetail({ text, variante }: { text: StudyText; variante: string | u
             onChangePhase={() => setPanelFrom(text.phase)}
             changeLinkId={changeLinkId}
           />
+          <VocabularyBlock textId={text.id} language={text.language} userId={userId} />
           {variant !== undefined && variant.sentences.length > 0 && (
             <Stats
               sentenceCount={variant.sentences.length}
@@ -230,8 +232,16 @@ function StudyDetail({ text, variante }: { text: StudyText; variante: string | u
   );
 }
 
-export function DetailPage({ textId, variante }: { textId: string; variante: string | undefined }) {
+export function DetailPage({
+  textId,
+  variante,
+  userId,
+}: {
+  textId: string;
+  variante: string | undefined;
+  userId: string;
+}) {
   const { data } = useSuspenseQuery(studyTextQueryOptions(textId));
   if (data.status === 'not-found') return <DetailNotFound />;
-  return <StudyDetail text={data.text} variante={variante} />;
+  return <StudyDetail text={data.text} variante={variante} userId={userId} />;
 }

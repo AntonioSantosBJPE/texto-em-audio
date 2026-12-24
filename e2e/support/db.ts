@@ -37,6 +37,9 @@ export async function resetTexts() {
     await client.query(`delete from card_review where user_id = ${owner}`);
     await client.query(`delete from text where user_id = ${owner}`);
     await client.query(`delete from tag where user_id = ${owner}`);
+    // O histórico segura a palavra (FK sem cascata): ele sai primeiro.
+    await client.query(`delete from word_status_change where user_id = ${owner}`);
+    await client.query(`delete from word where user_id = ${owner}`);
     await client.query('commit');
   } finally {
     // Falhou antes do `commit`: fechar a conexão desfaz a transação.

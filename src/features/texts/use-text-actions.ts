@@ -4,6 +4,7 @@ import type { TextSummary } from '@/domain/texts';
 import { getPlayer } from '@/shared/audio/player';
 import type { Notice } from '@/shared/components/notice-region';
 import { textEntityKeys } from '@/shared/lib/text-keys';
+import { wordKeys } from '@/shared/lib/word-keys';
 import { textKeys } from './queries';
 import { archiveText, deleteText, unarchiveText } from './texts.server';
 
@@ -106,6 +107,8 @@ export function useTextActions({ show, onLeave }: { show: Show; onLeave: (id: st
         }
         forget(id);
         queryClient.removeQueries({ queryKey: textEntityKeys.text(id) });
+        // As palavras e as contas mudaram em todas as telas.
+        queryClient.removeQueries({ queryKey: wordKeys.all });
         showRef.current({ kind: 'ok', message: 'Texto apagado' });
         return 'deleted';
       } catch {
