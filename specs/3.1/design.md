@@ -159,6 +159,13 @@ Furos da spec, com o que o desenho assume (quem decide pode trocar):
   cartão "dias com estudo" não estica.
 - T03: o aviso de falha no computador fica no canto, com 380 px (o protótipo o estica pela área do conteúdo, que muda com o
   menu recolhido).
+- T05: palavras, cards e mais ouvidos baixam num pedaço à parte, contra o "Nada tardio" do §3, pelo teto de tamanho da rota; se ele
+  falha, um aviso com "Tentar de novo" ocupa o lugar dos três.
+- T05/T06: as alturas do protótipo valem para o gráfico com o eixo (palavras 190 no computador e 170 no celular, cards 110); o
+  desenho sem o eixo é 164, 144 e 84.
+- Textos que o protótipo não tem: "Nenhuma palavra conhecida neste período.", "Nenhuma resposta neste período.", "Não foi possível
+  carregar palavras, cards e mais ouvidos." e "menos de 1min" (há segundos estudados e menos de um minuto; o número do topo
+  sai menor).
 
 ### Leitura (T04)
 - **Cards (§2.1 e §2.3):** contados direto no SQL, pela mesma regra, sem `readCandidates`; com 16.000 cards a leitura deles caiu de até 418 ms para cerca de

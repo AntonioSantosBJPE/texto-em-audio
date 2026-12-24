@@ -3,12 +3,14 @@ import { login } from './support/auth';
 import { animationsSettled, axeViolations } from './support/axe';
 import { expect, test } from './support/fixtures';
 import {
+  blocksLoaded,
   expectStudyTime,
   longDay,
   numbers,
   openProgress,
   progressTitle,
   resetHistory,
+  seedBlocksHistory,
   seedStandardHistory,
   tagChip,
 } from './support/progress';
@@ -43,11 +45,13 @@ async function checkScreen(page: Page, label: string) {
 
 test.describe('C-08: larguras, temas e leitura sem mouse', () => {
   test('axe e sem rolagem lateral em 320, 390 e 1280, claro e escuro, no Geral e com tag', async ({ page }) => {
-    await seedStandardHistory();
+    await seedBlocksHistory();
     await openProgress(page);
+    await blocksLoaded(page);
     await checkScreen(page, 'Geral');
     await tagChip(page, '#curso').click();
-    await expect(page.getByRole('region', { name: 'Tag curso' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Tag curso' })).toContainText('1/2 textos concluídos');
+    await blocksLoaded(page);
     await checkScreen(page, 'com tag');
   });
 

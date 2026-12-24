@@ -1,12 +1,15 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import {
+  block,
+  blocksLoaded,
   expectStudyTime,
   numbers,
   openProgress,
   periodButton,
   progressTitle,
   resetHistory,
+  seedBlocksHistory,
   seedStandardHistory,
   settled,
   tagChip,
@@ -65,6 +68,28 @@ test.describe('C-09: falha e rede lenta no Progresso', () => {
     await retry(page).click();
     await expect(staleNotice(page)).toHaveCount(0);
     await expectStudyTime(page, '1h05');
+  });
+
+  test('o pedaço dos três blocos não baixa: aviso, o resto da tela fica, e "Tentar de novo" os traz', async ({
+    page,
+    consoleGuard,
+  }) => {
+    consoleGuard.allow(/net::ERR_FAILED|extras-/);
+    await seedBlocksHistory();
+    const chunk = '**/assets/extras-*.js';
+    await page.route(chunk, (route) => route.abort());
+    await openProgress(page);
+    const failure = page
+      .getByRole('alert')
+      .filter({ hasText: 'Não foi possível carregar palavras, cards e mais ouvidos.' });
+    await expect(failure).toBeVisible();
+    await expectStudyTime(page, '1h05');
+    await expect(block(page, 'Textos mais ouvidos')).toHaveCount(0);
+
+    await page.unroute(chunk);
+    await retry(page).click();
+    await blocksLoaded(page);
+    await expect(failure).toHaveCount(0);
   });
 
   test('tag lenta: o chip marca na hora e os números de antes ficam esmaecidos', async ({ page }) => {

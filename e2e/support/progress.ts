@@ -44,7 +44,11 @@ export type SeedText = {
   phase?: 'new' | 'unraveling' | 'practicing' | 'mastering' | 'done';
   tags?: string[];
   archived?: boolean;
+  // Só a linha do arquivo, com a duração: o bastante para as horas de áudio, sem subir nada ao armazenamento.
+  audioMs?: number;
 };
+// Um card por item, cada um na própria frase. As respostas contam no acerto (nenhuma é a do card novo).
+export type SeedCard = { text: string; scheduledDays: number; answers: { daysAgo: number; rating: 1 | 2 | 3 | 4 }[] };
 // Sem `text`, é a sessão de revisão de cards. `daysAgo` 0 é hoje. A palavra é marcada uma vez, no dia dito; com `text`, ela
 // aparece nele (é o que a põe na tag).
 export type SeedHistory = {
@@ -52,15 +56,26 @@ export type SeedHistory = {
   sessions?: { daysAgo: number; minutes: number; text?: string }[];
   listens?: { daysAgo: number; text: string; count?: number }[];
   words?: { term: string; status: 'learning' | 'known' | 'ignored'; daysAgo: number; text?: string }[];
+  cards?: SeedCard[];
   goal?: number;
   goalChanges?: { daysAgo: number; from: number; to: number }[];
 };
 
 export type Seeded = { timezone: Zone; today: string; day: (daysAgo: number) => string };
 
+const SEED_AUDIO = 'progresso-semeado.mp3';
+
 export async function resetHistory() {
   await resetTexts();
   await resetSettings();
+  // O arquivo de áudio não sai em cascata com o texto.
+  const client = new Client({ connectionString: withDatabase(testDatabaseUrl(), E2E_DB_NAME) });
+  await client.connect();
+  try {
+    await client.query('delete from audio_file where file_name = $1', [SEED_AUDIO]);
+  } finally {
+    await client.end();
+  }
 }
 
 export async function seedHistory(history: SeedHistory, now = new Date()): Promise<Seeded> {
@@ -93,7 +108,19 @@ export async function seedHistory(history: SeedHistory, now = new Date()): Promi
          values ($1, $2, $3, $4, 'en', 'pt-BR', $5, case when $6 then now() end, now())`,
         [id, userId, index + 1, spec.title, phase, spec.archived === true],
       );
-      await client.query('insert into text_variant (id, text_id, position) values ($1, $2, 0)', [variantId, id]);
+      const audioId = spec.audioMs === undefined ? null : randomUUID();
+      if (audioId !== null) {
+        await client.query(
+          `insert into audio_file (id, user_id, storage_key, file_name, mime_type, size_bytes, duration_ms, status, peaks)
+           values ($1, $2, $3, $4, 'audio/mpeg', 1, $5, 'ready', '[]')`,
+          [audioId, userId, `audio/${userId}/${audioId}.mp3`, SEED_AUDIO, spec.audioMs],
+        );
+      }
+      await client.query('insert into text_variant (id, text_id, position, audio_file_id) values ($1, $2, 0, $3)', [
+        variantId,
+        id,
+        audioId,
+      ]);
       await client.query(`insert into sentence (id, variant_id, position, original) values ($1, $2, 0, 'One.')`, [
         sentenceId,
         variantId,
@@ -173,6 +200,31 @@ export async function seedHistory(history: SeedHistory, now = new Date()): Promi
       }
     }
 
+    for (const [index, spec] of (history.cards ?? []).entries()) {
+      const text = textNamed(spec.text);
+      const sentenceId = randomUUID();
+      const cardId = randomUUID();
+      // biome-ignore lint/performance/noAwaitInLoops: um cliente só: as consultas vão uma de cada vez
+      await client.query(`insert into sentence (id, variant_id, position, original) values ($1, $2, $3, 'Two.')`, [
+        sentenceId,
+        text.variantId,
+        index + 1,
+      ]);
+      await client.query(
+        `insert into card (id, user_id, sentence_id, kind, reps, scheduled_days, due_at, last_review_at)
+         values ($1, $2, $3, 'reading', $4, $5, now() + make_interval(days => $5), now())`,
+        [cardId, userId, sentenceId, spec.answers.length + 1, spec.scheduledDays],
+      );
+      for (const [position, answer] of spec.answers.entries()) {
+        // biome-ignore lint/performance/noAwaitInLoops: um cliente só: as consultas vão uma de cada vez
+        await client.query(
+          `insert into card_review (id, user_id, card_id, text_id, kind, rating, round, reviewed_at)
+           values ($1, $2, $3, $4, 'reading', $5, $6, $7::timestamp at time zone $8)`,
+          [randomUUID(), userId, cardId, text.id, answer.rating, position + 1, clock(answer.daysAgo), timezone],
+        );
+      }
+    }
+
     for (const change of history.goalChanges ?? []) {
       // biome-ignore lint/performance/noAwaitInLoops: um cliente só: as consultas vão uma de cada vez
       await client.query(
@@ -192,28 +244,57 @@ export async function seedHistory(history: SeedHistory, now = new Date()): Promi
 // O histórico dos três arquivos. Cada período e cada tag dá um total diferente:
 // Geral 35min (7d), 1h05 (30d), 1h45 (90d), 2h35 (Tudo); #curso 35min (7d e 30d) e 1h15 (90d e Tudo); #viagem 30min (30d).
 // Escutas no Geral: 2 (7d), 3 (30d), 6 (90d e Tudo). Meta: 15 min até 11 dias atrás, 20 min de 10 dias atrás em diante.
-export const seedStandardHistory = () =>
+const standardHistory = (audio = false): SeedHistory => ({
+  texts: [
+    { title: 'Prog Alfa', phase: 'done', tags: ['curso'], ...(audio && { audioMs: 252_000 }) },
+    { title: 'Prog Beta', phase: 'practicing', tags: ['curso'], ...(audio && { audioMs: 1_500_000 }) },
+    { title: 'Prog Gama', tags: ['viagem'], ...(audio && { audioMs: 180_000 }) },
+  ],
+  sessions: [
+    { daysAgo: 0, minutes: 10, text: 'Prog Alfa' },
+    { daysAgo: 3, minutes: 25, text: 'Prog Beta' },
+    { daysAgo: 20, minutes: 30, text: 'Prog Gama' },
+    { daysAgo: 60, minutes: 40, text: 'Prog Alfa' },
+    { daysAgo: 200, minutes: 50 },
+  ],
+  listens: [
+    { daysAgo: 0, text: 'Prog Alfa', count: 2 },
+    { daysAgo: 20, text: 'Prog Gama' },
+    { daysAgo: 60, text: 'Prog Beta', count: 3 },
+  ],
+  goal: 20,
+  goalChanges: [{ daysAgo: 10, from: 15, to: 20 }],
+});
+
+export const seedStandardHistory = () => seedHistory(standardHistory());
+
+// O mesmo, com o que os três blocos de baixo mostram. Conhecidas: 3 no Geral (1 há 30 dias) e 2 em #curso; `delta` está
+// aprendendo e `echo`, ignorada. Cards: Geral 50% de acerto e 1 / 2 maduros; #curso 100% e 1 / 1.
+export const seedBlocksHistory = () =>
   seedHistory({
-    texts: [
-      { title: 'Prog Alfa', phase: 'done', tags: ['curso'] },
-      { title: 'Prog Beta', phase: 'practicing', tags: ['curso'] },
-      { title: 'Prog Gama', tags: ['viagem'] },
+    ...standardHistory(true),
+    words: [
+      { term: 'alpha', status: 'known', daysAgo: 40, text: 'Prog Alfa' },
+      { term: 'bravo', status: 'known', daysAgo: 5, text: 'Prog Alfa' },
+      { term: 'charlie', status: 'known', daysAgo: 0, text: 'Prog Gama' },
+      { term: 'delta', status: 'learning', daysAgo: 3, text: 'Prog Beta' },
+      { term: 'echo', status: 'ignored', daysAgo: 2, text: 'Prog Gama' },
     ],
-    sessions: [
-      { daysAgo: 0, minutes: 10, text: 'Prog Alfa' },
-      { daysAgo: 3, minutes: 25, text: 'Prog Beta' },
-      { daysAgo: 20, minutes: 30, text: 'Prog Gama' },
-      { daysAgo: 60, minutes: 40, text: 'Prog Alfa' },
-      { daysAgo: 200, minutes: 50 },
+    cards: [
+      { text: 'Prog Alfa', scheduledDays: 30, answers: [{ daysAgo: 1, rating: 3 }] },
+      { text: 'Prog Gama', scheduledDays: 3, answers: [{ daysAgo: 1, rating: 1 }] },
     ],
-    listens: [
-      { daysAgo: 0, text: 'Prog Alfa', count: 2 },
-      { daysAgo: 20, text: 'Prog Gama' },
-      { daysAgo: 60, text: 'Prog Beta', count: 3 },
-    ],
-    goal: 20,
-    goalChanges: [{ daysAgo: 10, from: 15, to: 20 }],
   });
+
+export const block = (page: Page, name: 'Palavras conhecidas' | 'Cards' | 'Textos mais ouvidos') =>
+  page.getByRole('region', { name, exact: true });
+// Os três blocos chegam num pedaço à parte: medir antes disso mediria o lugar guardado.
+export async function blocksLoaded(page: Page) {
+  await expect(block(page, 'Textos mais ouvidos')).toBeVisible();
+  await expect(page.getByRole('status', { name: /^Carregando palavras/ })).toHaveCount(0);
+}
+export const lastKnownPoint = (page: Page) =>
+  page.getByRole('table', { name: 'Palavras conhecidas' }).getByRole('row').last();
 
 export const progressTitle = (page: Page) => page.getByRole('heading', { name: 'Progresso', level: 1 });
 export const numbers = (page: Page) => page.getByRole('list', { name: 'Números' });

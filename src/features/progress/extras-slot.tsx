@@ -26,9 +26,9 @@ export function ExtrasSlot({ summary, tagged }: { summary: ProgressSummary; tagg
       aria-busy="true"
       className="grid gap-x-3.5 desk:col-span-2 desk:grid-cols-2"
     >
-      <SkeletonBlock size="h-[248px] w-full desk:h-[281px]" />
-      <SkeletonBlock size="h-[295px] w-full desk:h-[281px]" />
-      <SkeletonBlock size="h-[395px] w-full desk:col-span-2 desk:h-[528px]" />
+      <SkeletonBlock size="h-[240px] w-full desk:h-[264px]" />
+      <SkeletonBlock size="h-[264px] w-full" />
+      <SkeletonBlock size="h-[394px] w-full desk:col-span-2 desk:h-[528px]" />
     </div>
   );
 }

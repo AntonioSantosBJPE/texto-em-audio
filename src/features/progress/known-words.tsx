@@ -19,7 +19,7 @@ export function KnownWords({ words }: { words: ProgressSummary['words'] }) {
     <Panel
       title="Palavras conhecidas"
       aside={aside !== undefined && <span className={ASIDE_TEXT}>{aside}</span>}
-      className="min-h-[248px] desk:min-h-[281px]"
+      className="min-h-[240px] desk:min-h-[264px]"
     >
       {historyStart === null ? (
         <Missing>Nenhuma palavra marcada ainda. Faça a triagem de um texto.</Missing>
@@ -33,7 +33,7 @@ export function KnownWords({ words }: { words: ProgressSummary['words'] }) {
       ) : (
         <LineChart
           label="Palavras conhecidas"
-          height="h-[150px] desk:h-[170px]"
+          height="h-[144px] desk:h-[164px]"
           points={series.map((point) => ({
             key: point.day,
             label: dayShort(point.day),

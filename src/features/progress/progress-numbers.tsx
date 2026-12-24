@@ -49,7 +49,7 @@ export function ProgressNumbers({ summary }: { summary: ProgressSummary }) {
       {tiles.map(([label, value, note, unit]) => (
         <li
           key={label}
-          className="min-h-24 min-w-0 rounded-[14px] border border-border bg-card px-3 pt-[11px] pb-2.5 max-desk:last:col-span-2 desk:h-[108px] desk:px-3.5 desk:pt-3.5"
+          className="min-h-24 min-w-0 rounded-[14px] border border-border bg-card px-3 pt-[11px] pb-2.5 max-desk:last:col-span-2 desk:min-h-[108px] desk:px-3.5 desk:pt-3.5"
         >
           <span className="block font-mono text-[10px] leading-[1.3] font-semibold tracking-[0.02em] text-muted-foreground uppercase desk:text-[11px] desk:tracking-[0.06em]">
             {label}
