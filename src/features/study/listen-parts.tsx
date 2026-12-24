@@ -1,6 +1,6 @@
 import { Link, useLocation } from '@tanstack/react-router';
 import { Headphones } from 'lucide-react';
-import { useRef } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { formatRate, PLAYBACK_RATES, type PlaybackRate } from '@/domain/practice';
 import { FocusHeading } from '@/shared/components/focus/focus-heading';
 import { originState } from '@/shared/lib/history-state';
@@ -50,6 +50,7 @@ export function ListenTopBar({
   language,
   variantLabel,
   count,
+  action,
 }: {
   mode: 'practice' | 'dominate';
   textId: string;
@@ -59,6 +60,8 @@ export function ListenTopBar({
   language: string;
   variantLabel: string;
   count: number | null;
+  // O que a tela acrescenta ao lado do contador (o botão das cores, no Praticar).
+  action?: ReactNode;
 }) {
   return (
     <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 border-b border-border bg-card py-1.5 pr-3 pl-2 desk:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] desk:gap-4 desk:px-[22px] desk:py-3.5">
@@ -71,7 +74,10 @@ export function ListenTopBar({
         layout="stacked"
         label={variantLabel === '' ? null : variantLabel}
       />
-      <div className="justify-self-end desk:order-last">{count === null ? null : <ListenCounter count={count} />}</div>
+      <div className="flex items-center justify-end gap-2 justify-self-end desk:order-last desk:gap-5">
+        {action}
+        {count === null ? null : <ListenCounter count={count} />}
+      </div>
       <ModeSwitch
         mode={mode}
         textId={textId}

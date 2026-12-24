@@ -1,0 +1,234 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import axe from 'axe-core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { StudySentence } from '@/domain/study';
+import type { Word } from '@/domain/words/ops';
+import { readWordColorsCookie, WORD_MARK } from '@/shared/lib/word-colors';
+import { Reading, type ReadingColors } from './practice-parts';
+import { tokensOf, wordsByTerm } from './reading-words';
+import { useWordColors, WordColorsToggle } from './word-colors-controls';
+import { WordPanel, type WordPanelProps } from './word-panel';
+
+// No teste não há o plugin que escolhe o lado: fica o do navegador.
+vi.mock('@/shared/lib/word-colors-state', () => ({
+  readWordColors: () => readWordColorsCookie(document.cookie),
+}));
+
+afterEach(() => {
+  cleanup();
+  // biome-ignore lint/suspicious/noDocumentCookie: limpa a preferência entre os testes
+  document.cookie = 'word-colors=; max-age=0; path=/';
+});
+
+function ColorsScreen() {
+  const [on, setOn] = useWordColors();
+  return <WordColorsToggle on={on} onChange={setOn} />;
+}
+
+const sentence = (n: number, original: string, timed = true): StudySentence => ({
+  id: `s${n}`,
+  original,
+  endsParagraph: true,
+  translation: '',
+  note: '',
+  startMs: timed ? n * 1000 : null,
+  endMs: timed ? n * 1000 + 900 : null,
+  inCards: false,
+});
+
+const SENTENCES = [sentence(1, 'The cat ran.'), sentence(2, 'A dog sat.'), sentence(3, 'No time here.', false)];
+
+const word = (term: string, status: Word['status'], baseTerm: string | null = null, meaning = ''): Word => ({
+  term,
+  status,
+  baseTerm,
+  meaning,
+});
+
+const WORDS = [
+  word('the', 'known'),
+  word('cat', 'new'),
+  word('ran', 'learning'),
+  word('a', 'known'),
+  word('dog', 'ignored'),
+  word('sat', 'new'),
+  word('no', 'new'),
+  word('time', 'new'),
+  word('here', 'new'),
+];
+
+function reading(colors: Partial<ReadingColors> | null, litIndex: number | null = null) {
+  const onPick = vi.fn();
+  const onWord = vi.fn();
+  const node = (lit: number | null, words: readonly Word[] = WORDS) => (
+    <Reading
+      sentences={SENTENCES}
+      language="en"
+      litIndex={lit}
+      loopIndex={null}
+      onPick={onPick}
+      scroller={{ current: null }}
+      colors={
+        colors === null
+          ? undefined
+          : {
+              tokens: tokensOf(SENTENCES, 'en'),
+              words: wordsByTerm(words),
+              shownIndex: lit ?? 0,
+              open: null,
+              onWord,
+              ...colors,
+            }
+      }
+    />
+  );
+  const view = render(node(litIndex));
+  return { ...view, node, onPick, onWord };
+}
+
+const el = (text: string) => screen.getByText(text, { selector: '[data-word]' });
+
+describe('Praticar com cores', () => {
+  it('desligadas, a frase é o botão de sempre e não há palavras', () => {
+    const { container } = reading(null);
+    expect(screen.getByRole('button', { name: 'The cat ran.' }).textContent).toBe('The cat ran.');
+    expect(container.querySelector('[data-word]')).toBeNull();
+  });
+
+  it('cada palavra leva a marca do status, e o texto continua o mesmo', () => {
+    const { container } = reading({});
+    for (const [text, status] of [
+      ['cat', 'new'],
+      ['ran', 'learning'],
+      ['dog', 'ignored'],
+    ] as const) {
+      for (const name of WORD_MARK[status].split(' ')) expect(el(text).className).toContain(name);
+    }
+    expect(el('The').className).not.toContain('underline');
+    expect(container.querySelector('[data-line="0"]')?.textContent).toBe('The cat ran. ');
+  });
+
+  it('clicar na palavra abre o quadro sem tocar; fora dela toca a frase', async () => {
+    const { onPick, onWord, container } = reading({});
+    await userEvent.click(el('cat'));
+    expect(onWord).toHaveBeenCalledWith(expect.objectContaining({ sentence: 0, at: 4, term: 'cat' }));
+    expect(onPick).not.toHaveBeenCalled();
+    fireEvent.click(container.querySelector('[data-sentence="1"]') as Element);
+    expect(onPick).toHaveBeenCalledWith(1);
+  });
+
+  it('o botão da frase mantém o nome, o Tab e a marca da atual, e toca', async () => {
+    const { onPick } = reading({}, 1);
+    const play = screen.getByRole('button', { name: 'A dog sat.' });
+    expect(play.getAttribute('aria-current')).toBe('true');
+    expect(screen.getByRole('button', { name: 'The cat ran.' }).getAttribute('aria-current')).toBeNull();
+    play.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(onPick).toHaveBeenCalledWith(1);
+  });
+
+  it('só a frase do rodapé dá Tab às palavras, e Enter abre o quadro', async () => {
+    const { onWord } = reading({ shownIndex: 1 });
+    expect(el('dog').tabIndex).toBe(0);
+    expect(el('cat').tabIndex).toBe(-1);
+    expect(el('time').tabIndex).toBe(-1);
+    el('dog').focus();
+    await userEvent.keyboard('{Enter}');
+    expect(onWord).toHaveBeenCalledWith(expect.objectContaining({ sentence: 1, term: 'dog' }));
+  });
+
+  it('frase sem tempo não toca, mas as palavras abrem', async () => {
+    const { onPick, onWord } = reading({});
+    await userEvent.click(el('time'));
+    expect(onWord).toHaveBeenCalledWith(expect.objectContaining({ sentence: 2, term: 'time' }));
+    fireEvent.click(document.querySelector('[data-line="2"]') as Element);
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it('trocar a frase que toca não troca os nós das palavras; trocar o status recolore', () => {
+    const { rerender, node } = reading({}, 0);
+    const cat = el('cat');
+    rerender(node(1));
+    expect(el('cat')).toBe(cat);
+    rerender(node(1, [...WORDS.filter((item) => item.term !== 'cat'), word('cat', 'ignored')]));
+    expect(el('cat').className).toContain('decoration-dotted');
+  });
+
+  it('passa no axe', async () => {
+    const { container } = reading({});
+    expect((await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations).toEqual([]);
+  });
+});
+
+describe('botão das cores', () => {
+  it('nasce ligado e é lembrado no aparelho', async () => {
+    const first = render(<ColorsScreen />);
+    const toggle = () => screen.getByRole('switch', { name: 'Cores das palavras' });
+    expect(toggle().getAttribute('aria-checked')).toBe('true');
+    await userEvent.click(toggle());
+    expect(toggle().getAttribute('aria-checked')).toBe('false');
+    first.unmount();
+    render(<ColorsScreen />);
+    expect(toggle().getAttribute('aria-checked')).toBe('false');
+    await userEvent.click(screen.getByRole('button', { name: 'Cores das palavras' }));
+    expect(toggle().getAttribute('aria-checked')).toBe('true');
+  });
+});
+
+describe('quadro da palavra', () => {
+  const props = (overrides: Partial<WordPanelProps> = {}): WordPanelProps => ({
+    word: word('am', 'known', 'be', 'sou'),
+    unit: word('be', 'known', null, 'ser'),
+    times: 9,
+    texts: 1,
+    onStatus: vi.fn(),
+    onMeaning: vi.fn(),
+    listenBlocked: null,
+    onListen: vi.fn(),
+    ...overrides,
+  });
+
+  async function open(phone: boolean, overrides: Partial<WordPanelProps> = {}) {
+    const anchor = document.createElement('button');
+    document.body.append(anchor);
+    const onClose = vi.fn();
+    const given = props(overrides);
+    const view = render(<WordPanel {...given} anchor={anchor} phone={phone} onClose={onClose} />);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    return { ...view, anchor, onClose, given };
+  }
+
+  it.each([
+    ['popover', false],
+    ['gaveta', true],
+  ])('%s: mostra a forma, o significado da base e as contagens, e Esc devolve o foco', async (_name, phone) => {
+    const { anchor, onClose, unmount } = await open(phone);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.textContent).toContain('am · forma de be');
+    expect(dialog.textContent).toContain('9 vezes neste texto · 1 texto');
+    expect((screen.getByLabelText('Significado') as HTMLInputElement).value).toBe('ser');
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalled();
+    unmount();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(document.activeElement).toBe(anchor);
+    anchor.remove();
+  });
+
+  it('muda o status, ouve a frase e diz por que não dá para ouvir', async () => {
+    const first = await open(false);
+    await userEvent.click(screen.getByRole('button', { name: 'Ignorada' }));
+    expect(first.given.onStatus).toHaveBeenCalledWith('ignored');
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvir desta frase' }));
+    expect(first.given.onListen).toHaveBeenCalled();
+    cleanup();
+    const second = await open(false, { listenBlocked: 'Esta frase ainda não tem tempo.' });
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvir desta frase' }));
+    expect(second.given.onListen).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog').textContent).toContain('Esta frase ainda não tem tempo.');
+    first.anchor.remove();
+    second.anchor.remove();
+  });
+});
