@@ -32,7 +32,7 @@ export function QuickLists({ quicks, onPick }: { quicks: readonly QuickList[]; o
                 className="size-9 shrink-0 rounded-[9px] border border-border bg-[repeating-linear-gradient(90deg,color-mix(in_oklab,var(--c)_75%,transparent)_0_3px,transparent_3px_6px)]"
               />
               <span className="min-w-0">
-                <b className="block truncate font-read text-[15px]/[1.2] font-medium">
+                <b className="line-clamp-3 font-read text-[15px]/[1.2] font-medium [overflow-wrap:anywhere] desk:line-clamp-1">
                   {quick.key.startsWith('tag:') ? `#${quick.label}` : quick.label}
                 </b>
                 <small className="block font-mono text-[11px] font-medium text-muted-foreground">
