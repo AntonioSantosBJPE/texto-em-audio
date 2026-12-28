@@ -14,7 +14,7 @@ const TAG_COLORS = ['[--c:var(--primary)]', '[--c:var(--phase-desvendar)]'];
 export function QuickLists({ quicks, onPick }: { quicks: readonly QuickList[]; onPick: (quick: QuickList) => void }) {
   let tagIndex = 0;
   return (
-    <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 desk:flex desk:flex-wrap">
+    <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 max-[23.5rem]:grid-cols-1 desk:flex desk:flex-wrap">
       {quicks.map((quick) => {
         const color = QUICK_COLORS[quick.key] ?? TAG_COLORS[tagIndex++ % TAG_COLORS.length];
         return (
