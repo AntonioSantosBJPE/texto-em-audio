@@ -1,0 +1,30 @@
+# 4.1: tarefas
+
+Spec: [spec.md](spec.md). Implementador: Sonnet, um commit por tarefa. Sem T00: usa a regra da fila que já existe.
+Verificação: completa, porque muda a leitura do servidor e números do usuário.
+
+- [ ] **T01** Contagem dos cards de hoje na leitura da Hoje, com `buildReviewQueue`, e medida com 16.000 cards.
+  · feito quando: bate com a aba Cards e cabe em 200 ms · prova: C-01, C-07. Se não couber, parar e relatar
+- [ ] **T02** Escolha do texto novo no domínio e na leitura.
+  · feito quando: segue D4 a D7 · prova: C-05
+- [ ] **T03** Seções "Revisar cards" e "Começar", ordem e títulos; releitura quando a resposta chega.
+  · feito quando: iguais ao protótipo · prova: C-02, C-03, C-04, C-06
+- [ ] **T04** Capturas (também com falha e textos longos), axe e tamanhos.
+  · feito quando: conferidas com o protótipo · prova: C-08
+
+## Checagens
+
+| Critério | Prova | Estado |
+|---|---|---|
+| C-01 a C-08 | ver spec | pendente |
+
+## Despachos
+
+- (vazio)
+
+## Tempo
+
+| Etapa | Início | Fim | Minutos |
+|---|---|---|---|
+| Spec e protótipo | | | |
+| **Total até o PR verde** | | | |

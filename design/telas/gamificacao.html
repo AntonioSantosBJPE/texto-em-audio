@@ -261,7 +261,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><path id="sealpath" d="M50,50 m-37,0 a37,37 0 1,1 74,0 a37,37 0 1,1 -74,0"/></defs></svg>
 <div class="wrap">
   <div class="topbar">
-    <span class="t">Texto em Áudio · Fase 3 · Gamificação · entrega 3.2</span>
+    <span class="t">Texto em Áudio · Hoje e gamificação · entregas 3.2 e 4.1</span>
     <button class="themebtn" id="themebtn">Tema: sistema</button>
   </div>
 
@@ -313,6 +313,11 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .x32 .sl{font:600 11px var(--font-code);letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground);margin:20px 0 10px}
 .x32 .mt{font-size:13px;color:var(--muted-foreground)}
 .x32 .mo{font:500 11.5px var(--font-code);color:var(--muted-foreground)}
+/* 4.1: cards do dia */
+.x32 .due{display:flex;align-items:center;gap:14px;padding:12px 14px}
+.x32 .due .num{font:500 34px/1 var(--font-read);min-width:44px;text-align:center}
+.x32 .due .grow{flex:1;min-width:0}
+.x32 .due h3{font:500 17px/1.25 var(--font-read)}
 /* card da meta */
 .x32 .goal{padding:14px 16px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 .x32 .gtop{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:14px}
@@ -439,6 +444,14 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .x32 .fail{text-align:center;display:grid;justify-items:center;gap:8px;padding:34px 20px;margin-top:14px}
 .x32 .warn{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 8px 6px 14px;margin-bottom:12px;font-size:14px}
 </style>
+<div class="x32" id="entrega-41">
+  <h2>Entrega 4.1 · Cards do dia e texto novo na Hoje</h2>
+  <p class="lead">“Revisar cards” mostra o mesmo número da aba Cards e abre a revisão direto; sem card para hoje, a seção some. “Começar” traz o texto cadastrado por último que ainda não foi estudado; ao começar, ele passa para “Continuar”. O resto da tela não muda.</p>
+  <div class="grp"><h3 class="s">Computador · 1280 px</h3><div id="q-41-desk" class="grp"></div></div>
+  <div class="grp"><h3 class="s">Celular · 390 px</h3><div id="q-41-cel" class="st"></div></div>
+  <div class="grp"><h3 class="s">320 px</h3><div id="q-41-320" class="st"></div></div>
+</div>
+
 <div class="x32" id="entrega-32">
   <h2>Entrega 3.2 · Meta diária, ofensiva e conquistas</h2>
   <p class="lead">A Hoje de agora (meta, Continuar, Outros em andamento, Revisar ouvindo) com o que a entrega acrescenta. Claro e escuro pelo botão de tema.</p>
@@ -572,6 +585,19 @@ const back=t=>'<a class="back">'+ic('left')+t+'</a><h1>Conquistas</h1>';
 const conqD=(mode,sel)=>desk('<div class="cm"><div>'+back('Hoje')+sum(mode)+gallery(mode,sel,84)+'</div><aside class="c det" style="margin-top:110px">'+det(sel,mode)+'</aside></div>','');
 const conqM=(mode)=>back('Hoje')+sum(mode)+gallery(mode,null,70);
 const sheet=(id,mode)=>'<div class="scr"></div><div class="sheet32 det" role="dialog" aria-label="'+by(id).name+'"><div class="grab"></div>'+det(id,mode)+'<button class="b">Fechar</button></div>';
+
+/* ---- entrega 4.1 ---- */
+const due41=(n,a,b)=>'<div class="sl">Revisar cards</div><div class="c due"><span class="num">'+n+'</span><div class="grow"><h3>'+(n===1?'card':'cards')+' para hoje</h3><p class="mo">'+[a?a+(a===1?' novo':' novos'):'',b?b+(b===1?' revisão':' revisões'):''].filter(Boolean).join(' · ')+'</p></div><button class="b">Revisar</button></div>';
+const new41='<div class="sl">Começar</div><div class="c row32"><span class="n">014</span><div class="grow"><h3>O café da esquina</h3><p class="mo">0:52 · 14 frases</p></div><span class="play">'+ic('play')+'</span></div>';
+const hoje41D=()=>htitle()+goalD('s12')+'<div class="cols"><div>'+hero()+due41(12,4,8)+review+'</div><div>'+new41+others()+'<div style="margin-top:20px">'+some+'</div></div></div>';
+const hoje41M=()=>htitle(true)+goalM('s12')+hero()+due41(12,4,8)+new41+others()+review;
+const put41=(id,h)=>document.getElementById(id).insertAdjacentHTML('beforeend',h);
+put41('q-41-desk',shot('1 · Hoje · com cards para hoje e um texto novo',desk(hoje41D(),'Hoje'),1));
+put41('q-41-cel',shot('2 · Com cards e texto novo',phone(hoje41M())));
+put41('q-41-cel',shot('3 · Sem card para hoje e sem texto novo: as duas seções somem',phone(htitle(true)+goalM('done')+hero()+others()+review)));
+put41('q-41-cel',shot('4 · Só concluídos, com 1 card',phone(htitle(true)+goalM('s12')+due41(1,0,1)+review)));
+put41('q-41-cel',shot('5 · Nenhum texto estudado: “Começar” no destaque, como hoje',phone(htitle(true)+goalM('new')+hero('Começar').replace('#012 · Praticando · 23 escutas','#001 · Desvendando · 0 escutas').replace('Praticar</button>','Desvendar</button>'))));
+put41('q-41-320',shot('6 · 320 px',phone(hoje41M(),{w:320})));
 
 /* ---- quadros ---- */
 const add=(id,h)=>document.getElementById(id).insertAdjacentHTML('beforeend',h);
