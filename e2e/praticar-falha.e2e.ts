@@ -17,6 +17,8 @@ test.afterEach(async () => {
 });
 
 const FAILED = /Failed to load resource|ERR_FAILED|Failed to fetch/;
+// Texto que rola nas duas larguras: a folga sob o aviso só se prova com frase no fim da rolagem.
+const LONG: [number, number][] = Array.from({ length: 150 }, (_, index) => [index * 50, index * 50 + 40]);
 const hasAudioUrl = (route: { request: () => { postData: () => string | null } }) =>
   route.request().postData()?.includes('variantIds') === true;
 
@@ -65,7 +67,7 @@ test.describe('C-12: o áudio do Praticar falhando e demorando', () => {
       await page.setViewportSize(viewport);
       await page.addInitScript(TRACK_SOUND);
       await login(page);
-      const id = await unravelText(page, 'Praticar aviso sem mover', CLIPS);
+      const id = await unravelText(page, 'Praticar aviso sem mover', LONG);
       const held: (() => Promise<void>)[] = [];
       let holding = true;
       await page.route('**/_serverFn/**', async (route) => {
@@ -92,11 +94,13 @@ test.describe('C-12: o áudio do Praticar falhando e demorando', () => {
       const track = await page.locator('[data-track="0"]').boundingBox();
       expect((notice?.y ?? 0) + (notice?.height ?? 0)).toBeLessThanOrEqual(Math.min(play?.y ?? 0, track?.y ?? 0));
       // Nenhuma frase fica presa atrás dele: rolando até o fim, a última passa para cima do aviso.
-      await sentenceBtn(page, CLIPS.length).evaluate((node) => {
+      const overflow = await sentenceBtn(page, LONG.length).evaluate((node) => {
         const scroller = node.closest('.overflow-y-auto') as HTMLElement;
         scroller.scrollTop = scroller.scrollHeight;
+        return scroller.scrollTop;
       });
-      const last = await sentenceBtn(page, CLIPS.length).boundingBox();
+      expect(overflow, 'o texto precisa rolar para a prova valer').toBeGreaterThan(0);
+      const last = await sentenceBtn(page, LONG.length).boundingBox();
       expect((last?.y ?? 0) + (last?.height ?? 0)).toBeLessThanOrEqual(notice?.y ?? 0);
       await sentenceBtn(page, 1).evaluate((node) => {
         (node.closest('.overflow-y-auto') as HTMLElement).scrollTop = 0;
