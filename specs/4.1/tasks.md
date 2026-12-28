@@ -20,11 +20,12 @@ Verificação: completa, porque muda a leitura do servidor e números do usuári
 
 ## Despachos
 
-- (vazio)
+- Dono aprovou protótipo, plano e as três escolhas em 28/12.
+- Lote 1 (T01 a T04): implementador Sonnet, 28/12 16:25.
 
 ## Tempo
 
 | Etapa | Início | Fim | Minutos |
 |---|---|---|---|
-| Spec e protótipo | | | |
+| Spec e protótipo | 16:15 | 16:25 | 10 |
 | **Total até o PR verde** | | | |
