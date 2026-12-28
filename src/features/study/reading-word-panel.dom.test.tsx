@@ -26,7 +26,12 @@ function reading(picked: boolean) {
 }
 
 const panel = (picked: boolean) => (
-  <ReadingWordPanel reading={reading(picked)} listenBlocked={() => null} onListen={() => {}} />
+  <ReadingWordPanel
+    reading={reading(picked)}
+    listenBlocked={() => null}
+    onListen={() => {}}
+    cards={() => ({ inCards: false, busy: false, failure: null, add: () => {} })}
+  />
 );
 
 afterEach(() => {

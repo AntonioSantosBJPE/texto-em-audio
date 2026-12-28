@@ -38,6 +38,8 @@ function text(number: number, phase: Phase = 'new', tags: string[] = [], duratio
     variantId: `variant-${number}`,
     durationMs,
     listens: 0,
+    lastListenedAt: null,
+    idleDays: null,
   };
 }
 const numbers = (items: readonly { number: number }[]) => items.map((item) => item.number);
@@ -125,17 +127,18 @@ describe('C-01: contagens e rápidas', () => {
     const quick = quickLists(texts);
     expect(quick.map((item) => [item.key, item.label, item.count, item.durationMs])).toEqual([
       ['phase:done', 'Concluídos', 2, 90_000],
+      ['oldest', 'Há mais tempo sem ouvir', 2, 90_000],
       ['phase:mastering', 'Dominando', 1, 10_000],
       ['tag:x', 'x', 2, 90_000],
       ['tag:y', 'y', 2, 70_000],
     ]);
-    expect(quick[2]?.criterion).toEqual(crit({ mode: 'tags', phases: ['mastering', 'done'], tags: ['x'] }));
+    expect(quick[3]?.criterion).toEqual(crit({ mode: 'tags', phases: ['mastering', 'done'], tags: ['x'] }));
     expect(quick[0]?.criterion).toEqual(crit({ mode: 'phase', phases: ['done'] }));
   });
 
   it('rápida sem texto não sai', () => {
     expect(quickLists([text(1, 'new')])).toEqual([]);
-    expect(quickLists([text(1, 'done')]).map((item) => item.key)).toEqual(['phase:done']);
+    expect(quickLists([text(1, 'done')]).map((item) => item.key)).toEqual(['phase:done', 'oldest']);
   });
 });
 
@@ -412,6 +415,7 @@ describe('C-04: URL de /ouvir', () => {
       criterion: { mode: 'tags', phases: ['practicing', 'mastering'], tags: ['a', 'b'], numbers: [1, 9, 14] },
       shuffle: false,
       repeat: true,
+      order: 'number',
     });
     expect(parse({ modo: 'textos' }).criterion.mode).toBe('texts');
     expect(parse({ modo: 'fase' }).criterion.mode).toBe('phase');
@@ -438,6 +442,7 @@ describe('C-04: URL de /ouvir', () => {
       criterion: { mode: 'phase', phases: ['done'], tags: ['a'], numbers: [3, 5] },
       shuffle: true,
       repeat: false,
+      order: 'number',
     });
     expect(parse({ fases: ['x'], modo: {}, textos: null, tags: true })).toEqual(DEFAULT_OUVIR_SEARCH);
   });
@@ -475,6 +480,7 @@ describe('C-04: URL de /ouvir', () => {
       criterion: { mode: 'texts', phases: ['done', 'new'], tags: ['b', 'a'], numbers: [14, 1, 9] },
       shuffle: false,
       repeat: true,
+      order: 'number',
     };
     expect(ouvirSearchParams(search)).toEqual({
       modo: 'textos',
@@ -496,6 +502,7 @@ describe('C-04: URL de /ouvir', () => {
       criterion: { mode: 'tags', phases: ['unraveling', 'done'], tags: ['b', 'a'], numbers: [3, 20] },
       shuffle: false,
       repeat: true,
+      order: 'number',
     };
     expect(parse(ouvirSearchParams(search))).toEqual({
       ...search,
@@ -550,5 +557,31 @@ describe('C-05: planPlaylist', () => {
     const plan = planPlaylist(many, base);
     expect(plan.variantIds).toHaveLength(PLAYABLE_MAX_VARIANTS);
     expect(plan.truncated).toBe(true);
+  });
+});
+
+describe('há mais tempo sem ouvir', () => {
+  const heard = (number: number, lastListenedAt: string | null): PlayableText => ({
+    ...text(number, 'done'),
+    lastListenedAt,
+  });
+  const items = [
+    heard(1, '2026-03-05T10:00:00.000Z'),
+    heard(2, null),
+    heard(3, '2026-01-02T10:00:00.000Z'),
+    heard(4, null),
+    heard(5, '2026-01-02T10:00:00.000Z'),
+  ];
+
+  it('nunca ouvido primeiro, depois a escuta mais antiga; empate pelo número', () => {
+    const options = { shuffle: false, seed: 1, order: 'oldest' as const };
+    expect(numbers(buildQueue(items, { removed: [], order: null }, options).items)).toEqual([2, 4, 3, 5, 1]);
+  });
+
+  it('a ordem vai e volta pela URL', () => {
+    const search: OuvirSearch = { ...DEFAULT_OUVIR_SEARCH, shuffle: false, order: 'oldest' };
+    expect(ouvirSearchParams(search)).toEqual({ embaralhar: 'nao', ordem: 'antigos' });
+    expect(parseOuvirSearch({ embaralhar: 'nao', ordem: 'antigos' })).toEqual(search);
+    expect(parseOuvirSearch({ ordem: 'outra' }).order).toBe('number');
   });
 });

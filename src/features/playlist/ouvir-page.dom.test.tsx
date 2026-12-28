@@ -567,3 +567,23 @@ describe('T08: Tocando', () => {
     expect(await axeViolations(phone.container)).toEqual([]);
   });
 });
+
+describe('4.9 D9: mudar o filtro', () => {
+  it('tira a ordem "há mais tempo" da URL e da fila, e Embaralhar segue desligado', async () => {
+    serve([
+      playable(1, 'done', [], { lastListenedAt: '2026-01-03T12:00:00.000Z', idleDays: 9 }),
+      playable(2, 'done', [], { lastListenedAt: '2026-01-02T12:00:00.000Z', idleDays: 10 }),
+      playable(3, 'mastering', []),
+    ]);
+    const user = userEvent.setup();
+    const { router } = await renderOuvir('/ouvir?fases=concluido&embaralhar=nao&ordem=antigos');
+    expect(queueTitles()).toEqual(['Texto 2', 'Texto 1']);
+
+    await user.click(chip('Dominando'));
+
+    await waitFor(() => expect(queueTitles()).toEqual(['Texto 1', 'Texto 2', 'Texto 3']));
+    expect(router.state.location.search).not.toHaveProperty('ordem');
+    expect(router.state.location.search).toMatchObject({ embaralhar: 'nao' });
+    expect(screen.queryByText(/há mais tempo primeiro/)).toBeNull();
+  });
+});

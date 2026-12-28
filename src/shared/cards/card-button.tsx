@@ -1,9 +1,10 @@
-import { Check, Plus } from 'lucide-react';
+import { Check, type LucideIcon, Plus } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { RetryButton } from '@/shared/components/retry-button';
 import { RetryNotice } from '@/shared/components/retry-notice';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
+import { Kbd } from '@/shared/ui/kbd';
 import type { CardsFailure } from './use-cards';
 
 // O botão dos cards da frase atual. Enviando, fica desligado sem perder o foco.
@@ -15,16 +16,26 @@ export function CardButton({
   onRemove,
   compact = false,
   describedBy,
+  labels,
+  icon,
+  shortcut,
+  className,
 }: {
   inCards: boolean;
   busy: boolean;
   failure: CardsFailure | null;
   onAdd: () => void;
-  onRemove: () => void;
+  // Sem ele o botão só adiciona: depois, fica como aviso no mesmo lugar (e o foco com ele).
+  onRemove?: (() => void) | undefined;
   // Numa lista de frases: "Cards" ao lado do resto, sem ocupar a largura.
   compact?: boolean;
   // Numa lista, o ID da frase de que o botão é.
   describedBy?: string;
+  // Na oferta depois de "Aprender": outros textos, o ícone de antes de adicionar (`null` para nenhum) e a tecla.
+  labels?: { add: string; added: string } | undefined;
+  icon?: LucideIcon | null;
+  shortcut?: string | undefined;
+  className?: string | undefined;
 }) {
   const button = useRef<HTMLButtonElement>(null);
   const retryFocused = useRef(false);
@@ -34,10 +45,12 @@ export function CardButton({
     retryFocused.current = false;
     if (document.activeElement === document.body) button.current?.focus();
   }, [failure]);
+  const done = inCards && onRemove === undefined;
   const toggle = inCards ? onRemove : onAdd;
-  const Icon = inCards ? Check : Plus;
+  const Icon = inCards ? Check : icon === undefined ? Plus : icon;
+  const label = inCards ? (labels?.added ?? 'Nos cards') : (labels?.add ?? (compact ? 'Cards' : 'Adicionar aos cards'));
   return (
-    <div className="mt-3.5 grid gap-3">
+    <div className={cn('mt-3.5 grid gap-3', className)}>
       <Button
         ref={button}
         type="button"
@@ -45,16 +58,24 @@ export function CardButton({
         aria-pressed={inCards}
         aria-describedby={describedBy}
         aria-busy={busy || undefined}
-        aria-disabled={busy || undefined}
+        aria-disabled={busy || done || undefined}
+        aria-keyshortcuts={inCards ? undefined : shortcut}
         className={cn(
           'justify-self-start max-desk:min-h-11 aria-disabled:cursor-progress aria-disabled:opacity-55',
+          done &&
+            'border-transparent bg-transparent hover:bg-transparent aria-disabled:cursor-default aria-disabled:opacity-100',
           !compact && 'max-desk:w-full',
           inCards && 'text-phase-dominar hover:text-phase-dominar',
         )}
         onClick={busy ? undefined : toggle}
       >
-        <Icon aria-hidden />
-        {inCards ? 'Nos cards' : compact ? 'Cards' : 'Adicionar aos cards'}
+        {Icon !== null && <Icon aria-hidden />}
+        {label}
+        {shortcut !== undefined && !inCards && (
+          <Kbd aria-hidden className="uppercase max-desk:hidden">
+            {shortcut}
+          </Kbd>
+        )}
       </Button>
       {failure !== null && (
         <RetryNotice role="status" className="mb-0">

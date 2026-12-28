@@ -211,3 +211,14 @@ export async function expectDetail(page: Page, title: string) {
   await expect(page.getByRole('button', { name: /^(Concluir|Próximo: .+)$/ })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
 }
+
+// ID da frase de posição `position` (0 é a primeira) da primeira variante, para conferir de qual frase saiu o card.
+export async function sentenceId(title: string, position: number): Promise<string> {
+  return withDb(async (client, owner) => {
+    const rows = await client.query(
+      `select id from sentence where variant_id = ${variantOf(owner)} and position = $3`,
+      [title, 0, position],
+    );
+    return rows.rows[0]?.id as string;
+  });
+}

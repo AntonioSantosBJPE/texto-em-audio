@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { longMp3 } from './support/audio-files';
 import { login } from './support/auth';
-import { resetSettings, resetTexts } from './support/db';
+import { addListens, readListens, resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
 import { makePlayables, panel, queueItem, queueTitles } from './support/playlist';
 
@@ -139,5 +139,88 @@ test.describe('C-04: a fila que toca volta depois de recarregar', () => {
     expect(after.playlist.origin).toBe(saved.playlist.origin);
     expect(after.index).toBe(1);
     expect(after.positionMs).toBeGreaterThanOrEqual(saved.positionMs - 500);
+  });
+});
+
+test.describe('há mais tempo sem ouvir', () => {
+  test('ordena pela última escuta, desliga Embaralhar e sobrevive ao recarregar', async ({ page }) => {
+    await login(page);
+    await makePlayables(page, [
+      { title: 'Ouvido agora', phase: 'done' },
+      { title: 'Nunca A', phase: 'done' },
+      { title: 'Ouvido antes', phase: 'done' },
+    ]);
+    await addListens('Ouvido agora', 1, 0);
+    await addListens('Ouvido antes', 1, 3 * 24 * 60);
+    await page.goto('/ouvir');
+    await page.getByRole('button', { name: /^Há mais tempo sem ouvir/ }).click();
+
+    const expected = ['Nunca A', 'Ouvido antes', 'Ouvido agora'];
+    await expect(queueTitles(page)).toHaveText(expected);
+    await expect.poll(() => search(page)).toContain('ordem=antigos');
+    expect(search(page)).toContain('embaralhar=nao');
+    await expect(queueItem(page, 'Nunca A').getByText('nunca ouvido')).toBeVisible();
+    await expect(queueItem(page, 'Ouvido antes').getByText('ouvido há 3 dias')).toBeVisible();
+    await expect(queueItem(page, 'Ouvido agora').getByText('ouvido hoje')).toBeVisible();
+    await expect(page.getByText('há mais tempo primeiro')).toBeVisible();
+
+    await page.reload();
+    await expect(queueTitles(page)).toHaveText(expected);
+    await expect(page.getByRole('button', { name: 'Embaralhar', pressed: false }).first()).toBeVisible();
+
+    await page.getByRole('button', { name: 'Embaralhar' }).first().click();
+    await expect.poll(() => search(page)).not.toContain('ordem=');
+    await expect(page.getByText('nunca ouvido')).toHaveCount(0);
+  });
+});
+
+async function playOldest(page: Page, audio?: ReturnType<typeof longMp3>) {
+  await login(page);
+  await makePlayables(
+    page,
+    [
+      { title: 'Ouvido agora', phase: 'done' },
+      { title: 'Nunca A', phase: 'done' },
+      { title: 'Ouvido antes', phase: 'done' },
+    ],
+    audio,
+  );
+  await addListens('Ouvido agora', 1, 0);
+  await addListens('Ouvido antes', 1, 3 * 24 * 60);
+  await page.goto('/ouvir');
+  await page.getByRole('button', { name: /^Há mais tempo sem ouvir/ }).click();
+  await expect(queueTitles(page)).toHaveText(['Nunca A', 'Ouvido antes', 'Ouvido agora']);
+  await page.getByRole('button', { name: 'Tocar fila' }).click();
+  await expect(panel(page).getByText('Tocando · 1 de 3')).toBeVisible();
+}
+
+test.describe('há mais tempo sem ouvir, com a fila tocando', () => {
+  test('a escuta que termina no meio atualiza a linha e não reordena a fila', async ({ page }) => {
+    await playOldest(page);
+    await expect.poll(async () => (await readListens()).length, { timeout: 30_000 }).toBeGreaterThanOrEqual(3);
+    // A linha já diz "hoje": a lista foi relida com a escuta nova, que a poria no fim.
+    await expect(queueItem(page, 'Nunca A').getByText('ouvido hoje')).toBeVisible();
+    await expect(queueTitles(page)).toHaveText(['Nunca A', 'Ouvido antes', 'Ouvido agora']);
+    await expect(panel(page).getByText(/· [23] de 3/)).toBeVisible();
+  });
+
+  test('ligar Embaralhar tira a ordem da URL e a fila segue tocando', async ({ page }) => {
+    await playOldest(page, longMp3('antigos.mp3', 40));
+    const shuffle = page.getByRole('button', { name: 'Embaralhar' }).first();
+    await expect(shuffle).toHaveAttribute('aria-pressed', 'false');
+    await shuffle.click();
+    await expect(shuffle).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => search(page)).not.toContain('ordem=');
+    expect(search(page)).not.toContain('embaralhar=nao');
+    await expect(panel(page).getByText('Tocando · 1 de 3')).toBeVisible();
+    await expect(queueTitles(page).first()).toHaveText('Nunca A');
+    await expect(queueTitles(page)).toHaveCount(3);
+    await expect(page.getByText('há mais tempo primeiro')).toHaveCount(0);
+    await expect(page.getByText(/· embaralhado/)).toBeVisible();
+    // Desligar de novo: a ordem do número nas seguintes, ainda a mesma fila.
+    await shuffle.click();
+    await expect(shuffle).toHaveAttribute('aria-pressed', 'false');
+    await expect(panel(page).getByText('Tocando · 1 de 3')).toBeVisible();
+    await expect(queueTitles(page)).toHaveText(['Nunca A', 'Ouvido agora', 'Ouvido antes']);
   });
 });

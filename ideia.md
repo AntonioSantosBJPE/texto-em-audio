@@ -77,6 +77,7 @@ Cada texto tem um status de fase:
 - Controle de **velocidade** (ex.: 0.75x, 1x).
 - **Clicar numa frase** pula o áudio para ela.
 - **Loop de uma frase** para repetir trechos difíceis.
+- Tradução **só da frase atual**, escondida até eu pedir.
 
 ### Dominar (só ouvir)
 - Apenas o player, sem texto nem tradução.
@@ -86,6 +87,7 @@ Cada texto tem um status de fase:
 - Toca áudios de **vários textos em sequência**.
 - Montada a partir de **tags**, de uma **seleção manual** de textos ou de um
   filtro por fase (ex.: todos os textos `concluídos` → revisão).
+- Playlist rápida **"Há mais tempo sem ouvir"**: os concluídos, dos nunca ouvidos aos ouvidos mais recentemente.
 - Opções: ordem fixa ou **embaralhada**, repetir a playlist.
 - Cada áudio que chega ao fim na playlist conta como escuta daquele texto.
 
@@ -132,6 +134,7 @@ Cada texto tem um status de fase:
 - Palavras já existentes no dicionário são **vinculadas** ao texto sem perguntar.
 - Palavras **inéditas** vão para uma **triagem de vocabulário**, com ações rápidas:
   **Conhecida**, **Aprender**, **Ignorar**, **Agrupar com…** (ex.: "is" → "be").
+- Ao marcar **Aprender** (na triagem ou na leitura), o app **oferece** adicionar a frase aos cards; nunca adiciona sozinho.
 - O que não for triado fica como `nova` e pode ser ajustado depois.
 - Regras de extração: minúsculas, sem pontuação; números ignorados;
   contrações (ex.: "I'm") contam como palavra própria no MVP.

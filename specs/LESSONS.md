@@ -10,6 +10,16 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 - **Aconteceu:** <fato, sem culpa>
 - **Mudar:** <o que fazer diferente; se repetir, regra ou script>
 
+### 2026-12-28 · 4.6 · Faixa medida só no caminho feliz
+
+- **Aconteceu:** a faixa flutuante da triagem cabia na tela, mas crescia com o aviso de falha e cobria controles; o teste só media sem falha.
+- **Mudar:** peça flutuante ou perto de rodapé fixo se mede também no maior estado (falha, texto longo), e no protótipo entra o quadro da falha.
+
+### 2026-12-28 · 4.6 · Teste que usava a primeira frase não provava qual frase
+
+- **Aconteceu:** a palavra tocada estava na primeira frase; trocar "a frase tocada" por "a primeira" deixava tudo verde.
+- **Mudar:** teste de "o item certo" escolhe um que não seja o primeiro, nem o atual, nem o único.
+
 ### 2026-12-28 · pendências · E2E que passa ou falha conforme a hora do dia
 
 - **Aconteceu:** o e2e da ofensiva em risco simula 19:59 no fuso semeado, que muda com a hora real. Em parte do dia isso caía perto do

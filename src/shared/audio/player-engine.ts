@@ -231,13 +231,14 @@ export class PlayerEngine {
 
   // Troca a ordem ou o conjunto da fila da playlist sem tocar de novo: `next` precisa conter o áudio da vez, senão é ignorada.
   // Com o áudio ainda carregando, a carga recomeça no lugar certo da fila nova.
-  setQueue(next: readonly string[], options: { shuffled?: boolean } = {}): void {
+  setQueue(next: readonly string[], options: { shuffled?: boolean; origin?: string } = {}): void {
     const init = this.mode.playlist.init;
     const current = this.queue[this.index];
     if (init === null || current === undefined || this.status === 'empty' || this.status === 'missing') return;
     const at = next.indexOf(current);
     if (at < 0) return;
-    if (options.shuffled !== undefined) this.mode.playlist.init = { ...init, shuffled: options.shuffled };
+    if (options.shuffled !== undefined)
+      this.mode.playlist.init = { ...init, shuffled: options.shuffled, origin: options.origin ?? init.origin };
     this.queue = [...next];
     this.index = at;
     if (this.item === null && this.status === 'loading') {

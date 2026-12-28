@@ -13,7 +13,15 @@ export type PlayableText = {
   variantId: string;
   durationMs: number;
   listens: number;
+  // A última escuta de qualquer fase (ISO 8601) e há quantos dias de calendário foi; `null` se nunca.
+  lastListenedAt: string | null;
+  idleDays: number | null;
 };
+
+// `oldest` é a playlist "Há mais tempo sem ouvir" (spec 4.9, D8); a ordem normal é a do número do texto.
+export type QueueOrder = 'number' | 'oldest';
+
+type Orderable = Pick<PlayableText, 'number'> & Partial<Pick<PlayableText, 'lastListenedAt'>>;
 
 export type CriterionMode = 'phase' | 'tags' | 'texts';
 
@@ -72,7 +80,14 @@ export function tagCounts(texts: readonly Pick<PlayableText, 'tags'>[]): { tag: 
     .sort((a, b) => b.count - a.count || (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0));
 }
 
-export type QuickList = { key: string; label: string; criterion: Criterion; count: number; durationMs: number };
+export type QuickList = {
+  key: string;
+  label: string;
+  criterion: Criterion;
+  order: QueueOrder;
+  count: number;
+  durationMs: number;
+};
 
 export function summarize(items: readonly Pick<PlayableText, 'durationMs'>[]): { count: number; durationMs: number } {
   return { count: items.length, durationMs: items.reduce((sum, item) => sum + item.durationMs, 0) };
@@ -80,8 +95,10 @@ export function summarize(items: readonly Pick<PlayableText, 'durationMs'>[]): {
 
 // D4: Concluídos e Dominando, mais as duas tags com mais textos. A que não tem texto não sai.
 export function quickLists(texts: readonly PlayableText[]): QuickList[] {
-  const candidates: Omit<QuickList, 'count' | 'durationMs'>[] = [
-    { key: 'phase:done', label: 'Concluídos', criterion: { ...DEFAULT_CRITERION, mode: 'phase', phases: ['done'] } },
+  const done: Criterion = { ...DEFAULT_CRITERION, mode: 'phase', phases: ['done'] };
+  const candidates: (Omit<QuickList, 'count' | 'durationMs' | 'order'> & { order?: QueueOrder })[] = [
+    { key: 'phase:done', label: 'Concluídos', criterion: done },
+    { key: 'oldest', label: 'Há mais tempo sem ouvir', criterion: done, order: 'oldest' },
     {
       key: 'phase:mastering',
       label: 'Dominando',
@@ -96,7 +113,11 @@ export function quickLists(texts: readonly PlayableText[]): QuickList[] {
       })),
   ];
   return candidates
-    .map((candidate) => ({ ...candidate, ...summarize(selectTexts(texts, candidate.criterion)) }))
+    .map((candidate) => ({
+      order: 'number' as const,
+      ...candidate,
+      ...summarize(selectTexts(texts, candidate.criterion)),
+    }))
     .filter((quick) => quick.count > 0);
 }
 
@@ -126,12 +147,18 @@ export const NO_EDIT: QueueEdit = { removed: [], order: null };
 
 // Embaralhado, a ordem manual é descartada (D8: cada "Tocar fila" sorteia de novo). Senão vale `edit.order` e, no que ela não
 // cita, o número ascendente. Passa de 500: corta nos primeiros, depois do sorteio, e avisa.
-export function buildQueue<T extends Pick<PlayableText, 'number'>>(
+export function buildQueue<T extends Orderable>(
   selected: readonly T[],
   edit: QueueEdit,
-  options: { shuffle: boolean; seed: number },
+  options: { shuffle: boolean; seed: number; order?: QueueOrder },
 ): { items: T[]; truncated: boolean } {
-  const sorted = [...selected].sort(byNumber);
+  // Nunca ouvido (sem data) vem primeiro; o empate fica na ordem do número, porque o `sort` é estável.
+  const heard = (item: T) => item.lastListenedAt ?? '';
+  const byNumbers = [...selected].sort(byNumber);
+  const sorted =
+    options.order === 'oldest'
+      ? byNumbers.sort((a, b) => (heard(a) < heard(b) ? -1 : heard(a) > heard(b) ? 1 : 0))
+      : byNumbers;
   const isKept = (item: T) => !edit.removed.includes(item.number);
   let ordered: T[];
   if (options.shuffle) {
@@ -156,7 +183,9 @@ export type PlaylistPlan = {
 
 // A fila que "Tocar" entrega ao motor, de Ouvir e da Hoje: seleção pelo critério, ordem (sorteada pela semente ou a
 // manual) e a ordem-base de antes do sorteio. Vazia quando nada casa.
-export function planPlaylist<T extends Pick<PlayableText, 'textId' | 'number' | 'phase' | 'tags' | 'variantId'>>(
+export function planPlaylist<
+  T extends Pick<PlayableText, 'textId' | 'number' | 'phase' | 'tags' | 'variantId'> & Orderable,
+>(
   texts: readonly T[],
   options: {
     criterion: Criterion;
@@ -165,16 +194,17 @@ export function planPlaylist<T extends Pick<PlayableText, 'textId' | 'number' | 
     repeat: boolean;
     seed: number;
     rate: number;
+    order?: QueueOrder;
   },
 ): PlaylistPlan {
-  const { criterion, edit, shuffle, repeat, seed, rate } = options;
+  const { criterion, edit, shuffle, repeat, seed, rate, order = 'number' } = options;
   const selected = selectTexts(texts, criterion);
-  const queue = buildQueue(selected, edit, { shuffle, seed });
-  const base = buildQueue(selected, edit, { shuffle: false, seed });
+  const queue = buildQueue(selected, edit, { shuffle, seed, order });
+  const base = buildQueue(selected, edit, { shuffle: false, seed, order });
   return {
     variantIds: queue.items.map((item) => item.variantId),
     init: {
-      origin: criterionKey(criterion),
+      origin: queueKey(criterion, order),
       repeat,
       shuffled: shuffle,
       baseOrder: base.items.map((item) => item.variantId),
@@ -237,6 +267,12 @@ export function criterionKey(criterion: Criterion): string {
   return `texts:${sortedNumbers(criterion.numbers).join(',')}`;
 }
 
+// O `origin` da fila: a mesma seleção em outra ordem é outra fila.
+export function queueKey(criterion: Criterion, order: QueueOrder): string {
+  const key = criterionKey(criterion);
+  return order === 'oldest' ? `${key}|antigos` : key;
+}
+
 // Há próxima faixa? O mini-player e o motor leem a mesma regra: repetir com mais de uma faixa volta à primeira.
 export function canGoNext(state: {
   index: number;
@@ -249,7 +285,7 @@ export function canGoNext(state: {
 
 // ---- URL de /ouvir (spec 1.10, design 3.1): `?modo=fase|tags|textos` `fases=` `tags=` `textos=` `embaralhar=nao` `repetir=sim`.
 
-export type OuvirSearch = { criterion: Criterion; shuffle: boolean; repeat: boolean };
+export type OuvirSearch = { criterion: Criterion; shuffle: boolean; repeat: boolean; order: QueueOrder };
 export type OuvirSearchParams = {
   modo?: string;
   fases?: string;
@@ -258,13 +294,19 @@ export type OuvirSearchParams = {
   textos?: string | number;
   embaralhar?: string;
   repetir?: string;
+  ordem?: string;
 };
 
 // Sem `fases` na URL, a montagem começa em Dominando e Concluídos, como o protótipo. Escolher nenhuma fase escreve `fases=`
 // (vazio): é diferente de a URL não dizer nada.
 export const DEFAULT_PHASES: readonly Phase[] = ['mastering', 'done'];
 export const DEFAULT_CRITERION: Criterion = { ...EMPTY_CRITERION, phases: DEFAULT_PHASES };
-export const DEFAULT_OUVIR_SEARCH: OuvirSearch = { criterion: DEFAULT_CRITERION, shuffle: true, repeat: false };
+export const DEFAULT_OUVIR_SEARCH: OuvirSearch = {
+  criterion: DEFAULT_CRITERION,
+  shuffle: true,
+  repeat: false,
+  order: 'number',
+};
 
 const MODE_PARAMS: Record<CriterionMode, string> = { phase: 'fase', tags: 'tags', texts: 'textos' };
 
@@ -283,6 +325,7 @@ export function parseOuvirSearch(raw: Record<string, unknown>): OuvirSearch {
     criterion: { mode: mode ?? 'phase', phases, tags, numbers },
     shuffle: asText(raw.embaralhar) !== 'nao',
     repeat: asText(raw.repetir) === 'sim',
+    order: asText(raw.ordem) === 'antigos' ? 'oldest' : 'number',
   };
 }
 
@@ -299,5 +342,6 @@ export function ouvirSearchParams(search: OuvirSearch): OuvirSearchParams {
   if (only !== undefined) params.textos = others.length === 0 ? only : [only, ...others].join(',');
   if (!search.shuffle) params.embaralhar = 'nao';
   if (search.repeat) params.repetir = 'sim';
+  if (search.order === 'oldest') params.ordem = 'antigos';
   return params;
 }

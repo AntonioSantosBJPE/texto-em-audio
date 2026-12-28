@@ -25,6 +25,8 @@ export function playable(number: number, phase: Phase, tags: string[] = [], over
     variantId: id,
     durationMs: 60_000,
     listens: number,
+    lastListenedAt: null,
+    idleDays: null,
     ...overrides,
   } satisfies PlayableText;
 }

@@ -106,6 +106,20 @@ describe('2.1c: números dos cards (banco)', () => {
     expect((await stats()).nextDays).toEqual([2, 0, 0, 0, 0, 1]);
   });
 
+  it('4.6 C-11: Escuta e Leitura da mesma frase no mesmo dia contam uma vez; em dias diferentes, uma em cada', async () => {
+    await six();
+    const all = await cards();
+    const bySentence = [...new Set(all.map((item) => item.sentenceId))].map((sentenceId) =>
+      all.filter((item) => item.sentenceId === sentenceId).map((item) => item.id),
+    );
+    const [first, second, third] = bySentence as [string[], string[], string[]];
+    // Amanhã: as duas faces da primeira e as duas da segunda. A terceira se divide entre depois de amanhã e o dia seguinte.
+    await schedule([...first, ...second], '2027-01-11T12:00:00.000Z');
+    await schedule(third[0] ?? '', '2027-01-12T12:00:00.000Z');
+    await schedule(third[1] ?? '', '2027-01-13T12:00:00.000Z');
+    expect((await stats()).nextDays).toEqual([2, 1, 1, 0, 0, 0]);
+  });
+
   it('D20: hoje conta uma por frase, como o "Revisar", com o irmão já respondido', async () => {
     const all = await six();
     await schedule(all, '2027-01-10T12:00:00.000Z');

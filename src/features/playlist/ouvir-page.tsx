@@ -70,6 +70,7 @@ export function OuvirPage() {
   const phases = useMemo(() => phaseCounts(data.texts), [data.texts]);
   const tags = useMemo(() => tagCounts(data.texts), [data.texts]);
   const summary = summarize(queue.items);
+  const oldestFirst = search.order === 'oldest' && !queue.shuffleOn;
 
   // A URL do primeiro áudio já em mãos: o toque em "Tocar fila" a encontra pronta (o Safari recusa tocar depois de uma espera).
   const firstVariant = queue.linked ? null : (queue.items[0]?.variantId ?? null);
@@ -84,6 +85,7 @@ export function OuvirPage() {
         <span className="block font-mono text-[11.5px] font-medium text-muted-foreground">
           {textsLabel(summary.count)}
           {queue.shuffleOn ? ' · embaralhado' : ''}
+          {oldestFirst ? ' · há mais tempo primeiro' : ''}
           {queue.repeatOn ? ' · repetindo' : ''}
         </span>
       </div>
@@ -139,7 +141,12 @@ export function OuvirPage() {
         {quicks.length > 0 && (
           <>
             <SectionLabel>Playlists rápidas</SectionLabel>
-            <QuickLists quicks={quicks} onPick={(next) => change({ criterion: next })} />
+            <QuickLists
+              quicks={quicks}
+              onPick={({ criterion: next, order }) =>
+                change(order === 'oldest' ? { criterion: next, order, shuffle: false } : { criterion: next, order })
+              }
+            />
           </>
         )}
 
@@ -149,7 +156,7 @@ export function OuvirPage() {
           texts={data.texts}
           phaseCounts={phases}
           tagCounts={tags}
-          onChange={(next) => change({ criterion: next })}
+          onChange={(next) => change({ criterion: next, order: 'number' })}
         />
         <PlayOptions
           shuffle={queue.shuffleOn}
@@ -189,6 +196,7 @@ export function OuvirPage() {
               reorderable={queue.reorderable}
               phone={phone}
               editing={editing}
+              showIdle={oldestFirst}
               onRemove={queue.remove}
               onMove={queue.move}
               onNoNeighbor={() => document.getElementById(QUEUE_TITLE_ID)?.focus()}

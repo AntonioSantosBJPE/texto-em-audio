@@ -23,6 +23,8 @@ const server = vi.hoisted(() => ({
   applyWordOp: vi.fn(),
 }));
 vi.mock('@/shared/words/words.server', () => server);
+const cardServer = vi.hoisted(() => ({ addCards: vi.fn(), removeCards: vi.fn(), addAllCards: vi.fn() }));
+vi.mock('@/shared/cards/cards.server', () => cardServer);
 // Os pedaços dos diálogos que não chegam: o resto da tela usa o carregamento de verdade.
 const chunk = vi.hoisted(() => ({ broken: false, pending: false, load: vi.fn() }));
 vi.mock('@/shared/lib/use-lazy-module', async (original) => {
@@ -78,7 +80,7 @@ const word = (term: string, extra: Partial<ServerWord> = {}): ServerWord => ({
   ...extra,
 });
 
-function serve(items: TriageItem[], words: ServerWord[]) {
+function serve(items: TriageItem[], words: ServerWord[], cardedSentenceIds: string[] = []) {
   server.getTriage.mockResolvedValue({
     status: 'found',
     number: 1,
@@ -86,6 +88,7 @@ function serve(items: TriageItem[], words: ServerWord[]) {
     language: 'en',
     translationLanguage: 'pt-BR',
     items,
+    cardedSentenceIds,
   });
   server.getTextWords.mockResolvedValue({ status: 'found', language: 'en', words });
   server.getDictionary.mockResolvedValue({ language: 'en', languages: ['en'], tags: [], words });
@@ -143,6 +146,8 @@ beforeEach(() => {
   chunk.load.mockReset();
   resetWordQueue();
   for (const mock of Object.values(server)) mock.mockReset();
+  for (const mock of Object.values(cardServer)) mock.mockReset();
+  cardServer.addCards.mockResolvedValue({ status: 'ok' });
   // Nunca responde: a escolha fica na fila, e a tela mostra o que foi escolhido (D28).
   server.applyWordOp.mockReturnValue(new Promise(() => {}));
 });
@@ -550,5 +555,75 @@ describe('triagem (C-05)', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('Não foi possível carregar o vocabulário');
     await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     await waitFor(() => expect(term()).toBe('wales'));
+  });
+});
+
+describe('4.7: a oferta da frase depois de "Aprender" (C-04)', () => {
+  const offered = () => document.querySelector('[data-card-offer]');
+  const addButton = () => screen.getByRole('button', { name: 'Adicionar a frase aos cards' });
+  const sent = () => cardServer.addCards.mock.calls.map(([call]) => call.data.sentenceId);
+  const items = () => [item('old'), item('nurse'), item('thin'), item('calm')];
+  const words = [word('old'), word('nurse'), word('thin'), word('calm')];
+  // O servidor de verdade: depois de adicionar, a releitura já traz a frase nos cards.
+  const serveCards = (all: TriageItem[]) => {
+    serve(all, words);
+    const carded: string[] = [];
+    cardServer.addCards.mockImplementation(async ({ data }: { data: { sentenceId: string } }) => {
+      carded.push(data.sentenceId);
+      serve(all, words, [...carded]);
+      return { status: 'ok' };
+    });
+  };
+
+  it('oferece a frase da palavra anterior; o clique e o C criam os cards dela; outra decisão tira a oferta', async () => {
+    const all = items();
+    serveCards(all);
+    const { user } = await open();
+    await user.keyboard('k');
+    expect(offered()).toBeNull();
+    await user.keyboard('a');
+    expect(term()).toBe('thin');
+    expect(offered()?.textContent).toContain('nurse marcada para aprender');
+    expect(offered()?.textContent).toContain('Say nurse.');
+    await user.click(addButton());
+    await screen.findByRole('button', { name: 'Frase nos cards' });
+    expect(sent()).toEqual([all[1]?.sentence.id]);
+    // Já está nos cards: C não manda de novo.
+    await user.keyboard('c');
+    expect(sent()).toHaveLength(1);
+    await user.keyboard('a');
+    expect(offered()?.textContent).toContain('thin marcada para aprender');
+    await user.keyboard('c');
+    await screen.findByRole('button', { name: 'Frase nos cards' });
+    expect(sent()).toEqual([all[1]?.sentence.id, all[2]?.sentence.id]);
+    await user.keyboard('i');
+    expect(offered()).toBeNull();
+    await user.keyboard('c');
+    expect(sent()).toHaveLength(2);
+  });
+
+  it('frase que já está nos cards não gera oferta', async () => {
+    const carded = item('nurse');
+    serve([carded, item('thin')], words, [carded.sentence.id]);
+    const { user } = await open();
+    await user.keyboard('a');
+    expect(term()).toBe('thin');
+    expect(offered()).toBeNull();
+    await user.keyboard('c');
+    expect(sent()).toEqual([]);
+  });
+
+  it('falha ao adicionar: a palavra segue em Aprender e dá para tentar de novo (C-07)', async () => {
+    serveCards(items());
+    cardServer.addCards.mockRejectedValueOnce(new Error('rede'));
+    const { user } = await open();
+    await user.keyboard('a');
+    await user.click(addButton());
+    await screen.findByText('Não foi possível adicionar.');
+    expect(listed()[0]).toBe('oldaprendendo');
+    await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    await screen.findByRole('button', { name: 'Frase nos cards' });
+    expect(sent()).toHaveLength(2);
+    expect(await axeViolations(document.body)).toEqual([]);
   });
 });

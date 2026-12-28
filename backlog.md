@@ -74,10 +74,10 @@ escolhe por onde começar. Tela nova ou mudada passa antes pelo protótipo.
 | 4.3 | Marcação sugerida pelas pausas do áudio: o navegador propõe os tempos e o usuário confere e ajusta (PoC positiva: `specs/4.3/poc.md`) | grande | – | ⬜ |
 | 4.4 | Frases difíceis: lista das frases que mais erro nos cards, com ouvir, abrir no texto e treinar só elas | médio | – | ⬜ |
 | 4.5 | Revisão de cards: desfazer a última resposta e abrir a frase no texto de origem | médio | – | ⬜ |
-| 4.6 | Praticar: mostrar a tradução só da frase atual | pequeno | – | ⬜ |
-| 4.7 | Ao marcar uma palavra como "Aprender", oferecer "Adicionar esta frase aos cards" | pequeno | – | ⬜ |
+| 4.6 | Praticar: mostrar a tradução só da frase atual | pequeno | – | ✅ |
+| 4.7 | Ao marcar uma palavra como "Aprender", oferecer "Adicionar esta frase aos cards" | pequeno | – | ✅ |
 | 4.8 | Próximo texto pelo vocabulário: porcentagem de palavras conhecidas no cartão e ordem "mais fáceis primeiro" (PoC positiva: `specs/4.8/poc.md`) | médio | – | ⬜ |
-| 4.9 | Ouvir: playlist rápida "Há mais tempo sem ouvir", com os textos concluídos | pequeno | – | ⬜ |
+| 4.9 | Ouvir: playlist rápida "Há mais tempo sem ouvir", com os textos concluídos | pequeno | – | ✅ |
 | 4.10 | Backup do banco e dos áudios, com restauração testada | pequeno | 1.12 | ⬜ |
 
 ## Depois do MVP: praticidade

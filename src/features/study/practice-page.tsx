@@ -31,6 +31,7 @@ import { useCurrentSentence, usePractice } from './use-practice';
 import { useReadingWords } from './use-reading-words';
 import { useRefreshStudyOnDelivery } from './use-refresh-study-on-delivery';
 import { listenBlockReason } from './use-sentence-audio';
+import { sentenceCards, useStudyCards } from './use-study-cards';
 import { useStudyTime } from './use-study-time';
 import { useWordColors, WordColorsToggle, WordLegend } from './word-colors-controls';
 
@@ -67,10 +68,14 @@ function Session({
   text,
   variant,
   variante,
+  translated,
+  onTranslated,
 }: {
   text: StudyText;
   variant: StudyVariant;
   variante: string | undefined;
+  translated: boolean;
+  onTranslated: () => void;
 }) {
   const sentences = variant.sentences;
   const scroller = useRef<HTMLDivElement>(null);
@@ -80,6 +85,7 @@ function Session({
   });
   const practice = usePractice({ variant, initialRate: text.defaultPlaybackRate, onListen });
   useRefreshStudyOnDelivery(text.id);
+  const cards = useStudyCards(text.id);
   useStudyTime({ textId: text.id, variantId: variant.id, mode: 'practice' });
   const current = useCurrentSentence(sentences);
   // Antes do primeiro toque nada está aceso (o áudio parado no começo não é "tocando a frase 1").
@@ -115,6 +121,7 @@ function Session({
       '-': slower,
       '+': faster,
       '=': faster,
+      t: onTranslated,
     },
     { extraBlockSelector: '[role="menu"]' },
   );
@@ -185,9 +192,17 @@ function Session({
         reading={reading}
         className="mx-5 mt-0 mb-2.5 desk:mx-auto desk:w-[calc(100%-48px)] desk:max-w-[62ch]"
       />
-      {colored && <ReadingWordPanel reading={reading} listenBlocked={listenBlocked} onListen={pick} />}
+      {colored && (
+        <ReadingWordPanel
+          reading={reading}
+          listenBlocked={listenBlocked}
+          onListen={pick}
+          cards={(index) => sentenceCards(cards, sentences[index] as StudySentence)}
+        />
+      )}
       <Dock
         sentences={sentences}
+        translationLanguage={text.translationLanguage}
         litIndex={lit}
         shownIndex={shown}
         loopIndex={practice.loopIndex}
@@ -201,6 +216,8 @@ function Session({
         onNext={practice.next}
         onLoop={practice.toggleLoop}
         onRate={practice.changeRate}
+        translated={translated}
+        onTranslated={onTranslated}
       />
     </div>
   );
@@ -211,6 +228,9 @@ function StudyPractice({ text, variante }: { text: StudyText; variante: string |
   const index = resolveVariantIndex(ids, variante);
   const variant = index === null ? undefined : text.variants[index];
   const canonical = variant === undefined ? undefined : variantParam(ids, variant.id);
+  // Fica aqui, acima da sessão (que recomeça a cada variante): a escolha vale até sair da tela.
+  const [translated, setTranslated] = useState(false);
+  const toggleTranslation = useStableCallback(() => setTranslated((shown) => !shown));
 
   useCanonicalSearch({
     to: '/textos/$textId/praticar',
@@ -243,7 +263,16 @@ function StudyPractice({ text, variante }: { text: StudyText; variante: string |
       </div>
     );
   }
-  return <Session key={variant.id} text={text} variant={variant} variante={canonical} />;
+  return (
+    <Session
+      key={variant.id}
+      text={text}
+      variant={variant}
+      variante={canonical}
+      translated={translated}
+      onTranslated={toggleTranslation}
+    />
+  );
 }
 
 export function PracticePage({ textId, variante }: { textId: string; variante: string | undefined }) {

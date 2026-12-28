@@ -509,6 +509,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
       <div class="slabel" style="margin-top:12px"><span>Rápidas</span></div>
       <div class="quick">
         <button class="qp" style="--c:var(--phase-concluido)"><span class="art"></span><span><b>Concluídos</b><small>10 textos · 7 min</small></span></button>
+        <button class="qp" style="--c:var(--phase-concluido)"><span class="art"></span><span><b>Há mais tempo sem ouvir</b><small>10 textos · 7 min</small></span></button>
         <button class="qp" style="--c:var(--phase-dominar)"><span class="art"></span><span><b>Dominando</b><small>2 · 1 min</small></span></button>
       </div>
       <div class="slabel"><span>Montar</span></div>
@@ -623,20 +624,25 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
   ].map(r=>({n:r[0],t:r[1],ph:r[2],dur:r[3],tags:r[4],lis:r[5]}));
   const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
   const fmtMin=s=>s<90?Math.round(s)+' s':Math.round(s/60)+' min';
-  const st={mode:'fase',phases:new Set(['dom','con']),tags:new Set(['viagem']),sel:new Set(['001','009','014']),shuffle:true,repeat:false,queue:[],removed:new Set()};
+  const st={mode:'fase',phases:new Set(['dom','con']),tags:new Set(['viagem']),sel:new Set(['001','009','014']),old:false,shuffle:true,repeat:false,queue:[],removed:new Set()};
   let seed=7;const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
 
+  // 4.9: dias desde a última escuta de cada concluído (null = nunca ouvido)
+  const AGO={'003':12,'004':41,'005':3,'006':null,'007':27,'008':1};
+  const ago=x=>AGO[x.n]===undefined?8:AGO[x.n];
+  const agoTx=x=>ago(x)===null?'nunca ouvido':ago(x)===0?'ouvido hoje':ago(x)===1?'ouvido ontem':'ouvido há '+ago(x)+' dias';
   // quick playlists
   const Q=[['Concluídos','--phase-concluido',()=>{st.mode='fase';st.phases=new Set(['con'])}],
+           ['Há mais tempo sem ouvir','--phase-concluido',()=>{st.mode='fase';st.phases=new Set(['con'])},true],
            ['Dominando','--phase-dominar',()=>{st.mode='fase';st.phases=new Set(['dom'])}],
            ['#curso-exemplo','--primary',()=>{st.mode='tags';st.tags=new Set(['curso-exemplo'])}],
            ['#viagem','--phase-desvendar',()=>{st.mode='tags';st.tags=new Set(['viagem'])}]];
   const qEl=document.getElementById('quick');
-  Q.forEach(([name,c,fn])=>{const b=document.createElement('button');b.className='qp';b.style.setProperty('--c','var('+c+')');
+  Q.forEach(([name,c,fn,old])=>{const b=document.createElement('button');b.className='qp';b.style.setProperty('--c','var('+c+')');
     const prev=JSON.stringify([st.mode,[...st.phases],[...st.tags]]);
     const tmp={mode:st.mode,phases:st.phases,tags:st.tags};fn();const list=compute(true);st.mode=tmp.mode;st.phases=tmp.phases;st.tags=tmp.tags;
     b.innerHTML='<span class="art"></span><span><b>'+name+'</b><small>'+list.length+' textos · '+fmtMin(list.reduce((a,x)=>a+x.dur,0))+'</small></span>';
-    b.onclick=()=>{fn();st.removed.clear();build();};qEl.appendChild(b)});
+    b.onclick=()=>{fn();st.old=!!old;if(old)st.shuffle=false;syncOpts();st.removed.clear();build();};qEl.appendChild(b)});
 
   function compute(raw){let l;
     if(st.mode==='fase') l=T.filter(x=>st.phases.has(x.ph));
@@ -644,6 +650,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
     else l=T.filter(x=>st.sel.has(x.n));
     if(raw) return l;
     l=l.filter(x=>!st.removed.has(x.n));
+    if(st.old)l=[...l].sort((a,b)=>(ago(b)??1e9)-(ago(a)??1e9)||a.n.localeCompare(b.n));
     if(st.shuffle){seed=7;l=l.map(x=>[rnd(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}
     return l}
 
@@ -653,7 +660,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
     if(st.mode==='fase'){const w=document.createElement('div');w.className='chips';
       ['pra','dom','con','des','novo'].forEach(k=>{const n=T.filter(x=>x.ph===k).length;const b=document.createElement('button');b.className='chip';b.style.setProperty('--c','var('+PH[k][2]+')');
         b.setAttribute('aria-pressed',st.phases.has(k));b.innerHTML='<span class="dt"></span>'+(k==='con'?'Concluídos':PH[k][0])+' <span class="cnt">'+n+'</span>';
-        b.onclick=()=>{st.phases.has(k)?st.phases.delete(k):st.phases.add(k);st.removed.clear();build()};w.appendChild(b)});picker.appendChild(w)}
+        b.onclick=()=>{st.phases.has(k)?st.phases.delete(k):st.phases.add(k);st.old=false;st.removed.clear();build()};w.appendChild(b)});picker.appendChild(w)}
     else if(st.mode==='tags'){const w=document.createElement('div');w.className='chips';const all=[...new Set(T.flatMap(x=>x.tags))];
       all.forEach(g=>{const n=T.filter(x=>x.tags.includes(g)).length;const b=document.createElement('button');b.className='chip tg';b.setAttribute('aria-pressed',st.tags.has(g));
         b.innerHTML=g+' <span class="cnt">'+n+'</span>';b.onclick=()=>{st.tags.has(g)?st.tags.delete(g):st.tags.add(g);st.removed.clear();build()};w.appendChild(b)});picker.appendChild(w)}
@@ -666,17 +673,17 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
   function renderQueue(){st.queue=compute();qu.innerHTML='';
     if(!st.queue.length){qu.innerHTML='<div class="empty">Nenhum texto nessa seleção. Escolha uma fase, tag ou textos acima.</div>'}
     st.queue.forEach((x,i)=>{const r=document.createElement('div');r.className='qi'+(cur&&cur.n===x.n?' cur':'');
-      r.innerHTML='<span class="grip" title="Arraste para reordenar"><svg class="i"><use href="#i-grip"/></svg></span><span class="num">'+x.n+'</span><div class="grow"><h4>'+x.t+'</h4><span class="badge '+PH[x.ph][1]+'">'+PH[x.ph][0]+'</span></div><span class="tm">'+fmt(x.dur)+'</span><button class="rm" aria-label="Tirar da fila"><svg class="i"><use href="#i-x"/></svg></button>';
+      r.innerHTML='<span class="grip" title="Arraste para reordenar"><svg class="i"><use href="#i-grip"/></svg></span><span class="num">'+x.n+'</span><div class="grow"><h4>'+x.t+'</h4><span class="badge '+PH[x.ph][1]+'">'+PH[x.ph][0]+'</span>'+(st.old?' <span class="note" style="font-size:12px">'+agoTx(x)+'</span>':'')+'</div><span class="tm">'+fmt(x.dur)+'</span><button class="rm" aria-label="Tirar da fila"><svg class="i"><use href="#i-x"/></svg></button>';
       r.querySelector('.rm').onclick=()=>{st.removed.add(x.n);build()};qu.appendChild(r)});
     const tot=st.queue.reduce((a,x)=>a+x.dur,0);
     document.getElementById('qtotal').textContent=fmtMin(tot);
-    document.getElementById('qsub').textContent=st.queue.length+' textos'+(st.shuffle?' · embaralhado':'')+(st.repeat?' · repetindo':'');
+    document.getElementById('qsub').textContent=st.queue.length+' textos'+(st.shuffle?' · embaralhado':st.old?' · há mais tempo primeiro':'')+(st.repeat?' · repetindo':'');
     document.getElementById('qcount').textContent=st.queue.length+' textos';
     document.getElementById('playAll').disabled=!st.queue.length;
     document.getElementById('playAll').style.opacity=st.queue.length?1:.5;}
   function build(){renderPicker();renderQueue();renderNP()}
 
-  document.querySelectorAll('#src button').forEach(b=>b.onclick=()=>{st.mode=b.dataset.m;st.removed.clear();build()});
+  document.querySelectorAll('#src button').forEach(b=>b.onclick=()=>{st.mode=b.dataset.m;st.old=false;st.removed.clear();build()});
   const oS=document.getElementById('optShuffle'),oR=document.getElementById('optRepeat'),nS=document.getElementById('npShuffle'),nR=document.getElementById('npRepeat');
   function syncOpts(){oS.setAttribute('aria-pressed',st.shuffle);oR.setAttribute('aria-pressed',st.repeat);nS.classList.toggle('on',st.shuffle);nR.classList.toggle('on',st.repeat)}
   oS.onclick=nS.onclick=()=>{st.shuffle=!st.shuffle;syncOpts();renderQueue();renderNP()};

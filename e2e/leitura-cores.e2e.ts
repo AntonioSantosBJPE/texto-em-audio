@@ -3,10 +3,10 @@ import type { Page } from '@playwright/test';
 import { longMp3 } from './support/audio-files';
 import { login } from './support/auth';
 import { animationsSettled, axeViolations } from './support/axe';
-import { resetSettings, resetTexts } from './support/db';
+import { readCardRows, resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
 import { audioState, expectReady, playBtn, practiceUrl, sentenceBtn } from './support/practice';
-import { checkAxeAndScroll, patchSentences, uploadAudio } from './support/study';
+import { checkAxeAndScroll, patchSentences, sentenceId, uploadAudio } from './support/study';
 import { createText } from './support/texts';
 import { TRACK_SOUND, unravelUrl } from './support/unravel';
 
@@ -261,4 +261,86 @@ test('C-11: com 500 frases, o karaokê com cores não engasga e as palavras não
   expect(results.on?.medianaMs, 'mediana do pulo com cores').toBeLessThan(220);
   expect(results.on?.p95Ms, 'p95 do pulo com cores').toBeLessThan(350);
   expect(results.on?.maiorTarefaMs, 'maior tarefa longa com cores').toBeLessThan(300);
+});
+
+const cardSentences = async () => [
+  ...new Set(((await readCardRows()) as { sentence_id: string }[]).map((row) => row.sentence_id)),
+];
+// O que não pode andar quando a oferta aparece: o quadro e os botões dele.
+const places = async (page: Page) => ({
+  panel: await panel(page).boundingBox(),
+  learning: await panel(page).getByRole('button', { name: 'Aprendendo' }).boundingBox(),
+  listen: await panel(page).getByRole('button', { name: 'Ouvir desta frase' }).boundingBox(),
+});
+
+for (const size of [
+  { width: 1280, height: 800 },
+  { width: 390, height: 844 },
+]) {
+  test(`4.7 C-06: a ${size.width}px, "Aprendendo" oferece a frase tocada, e não a que soa`, async ({
+    page,
+    consoleGuard,
+  }) => {
+    consoleGuard.allow(/Failed to load resource|Failed to fetch|net::ERR/);
+    await page.setViewportSize(size);
+    await page.addInitScript(TRACK_SOUND);
+    await login(page);
+    const title = `Oferta na leitura ${size.width}`;
+    const id = await createText(page, title, { body: BODY });
+    await uploadAudio(page, id);
+    await patchSentences(
+      title,
+      0,
+      Array.from({ length: 5 }, (_, index) => ({ timing: [index * 1500, index * 1500 + 1400] })),
+    );
+    await page.goto(practiceUrl(id));
+    await expectReady(page);
+    await expect(word(page, 'Oliver')).toHaveClass(/decoration-solid/);
+    // Toca a terceira frase e abre uma palavra da quarta: nem a primeira, nem a que soa.
+    await page.locator('[data-track="2"]').click();
+    await word(page, 'Wales').click();
+    await expect(panel(page)).toBeVisible();
+    await animationsSettled(page);
+    const add = panel(page).getByRole('button', { name: 'Adicionar a frase aos cards' });
+    await expect(add).toHaveCount(0);
+    const before = await places(page);
+    await panel(page).getByRole('button', { name: 'Aprendendo' }).click();
+    await expect(add).toBeVisible();
+    await animationsSettled(page);
+    expect(await places(page)).toEqual(before);
+    expect((await add.boundingBox())?.height).toBeGreaterThanOrEqual(size.width < 621 ? 44 : 30);
+
+    // C-07: sem rede a palavra continua "Aprendendo" e dá para tentar de novo.
+    await page.route('**/_serverFn/**', (route) =>
+      route.request().postData()?.includes('sentenceId') ? route.abort() : route.continue(),
+    );
+    await add.click();
+    await expect(panel(page).getByText('Não foi possível adicionar.')).toBeVisible();
+    await expect(panel(page).getByRole('button', { name: 'Aprendendo' })).toHaveAttribute('aria-pressed', 'true');
+    await page.unroute('**/_serverFn/**');
+    await panel(page).getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(panel(page).getByRole('button', { name: 'Frase nos cards' })).toBeFocused();
+    expect(await cardSentences()).toEqual([await sentenceId(title, 3)]);
+    await capture(page, `quadro-nos-cards-${size.width}`);
+
+    // Já nos cards: reabrir e escolher de novo não oferece.
+    await page.keyboard.press('Escape');
+    await expect(panel(page)).toHaveCount(0);
+    await word(page, 'Welsh').click();
+    await panel(page).getByRole('button', { name: 'Aprendendo' }).click();
+    await expect(panel(page).getByRole('button', { name: 'Aprendendo' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(add).toHaveCount(0);
+  });
+}
+
+test('4.7 C-06: no Desvendar a oferta vale para a frase da tela', async ({ page }) => {
+  await login(page);
+  const title = 'Oferta no Desvendar';
+  const id = await createText(page, title, { body: BODY });
+  await page.goto(unravelUrl(id, 4));
+  await word(page, 'Wales').click();
+  await panel(page).getByRole('button', { name: 'Aprendendo' }).click();
+  await panel(page).getByRole('button', { name: 'Adicionar a frase aos cards' }).click();
+  await expect(panel(page).getByRole('button', { name: 'Frase nos cards' })).toBeFocused();
+  expect(await cardSentences()).toEqual([await sentenceId(title, 3)]);
 });

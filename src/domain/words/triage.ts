@@ -34,4 +34,7 @@ export type TriageResult =
       language: Language;
       translationLanguage: Language;
       items: TriageItem[];
+      // Todas as frases do texto que já estão nos cards, e não só as dos itens: agrupar tira itens, e a frase da oferta
+      // pode não ser mais a de nenhum (spec 4.7, D4).
+      cardedSentenceIds: string[];
     };

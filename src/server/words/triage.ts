@@ -5,7 +5,7 @@ import { sentenceKey } from '@/domain/words/count';
 import { extractWords } from '@/domain/words/extract';
 import { suggestBase, suggestIgnore, type WordOccurrence } from '@/domain/words/suggest';
 import type { TriageItem, TriageResult } from '@/domain/words/triage';
-import { audioFile, sentence, textTable, textVariant, word } from '../db/schema';
+import { audioFile, card, sentence, textTable, textVariant, word } from '../db/schema';
 import type { Executor } from '../texts/texts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -43,6 +43,14 @@ export async function readTriage(db: Executor, userId: string, textId: string): 
     .leftJoin(audioFile, and(eq(audioFile.id, textVariant.audioFileId), eq(audioFile.userId, userId)))
     .where(eq(textVariant.textId, textId))
     .orderBy(asc(textVariant.position), asc(sentence.position));
+
+  // As frases já nos cards não geram oferta (spec 4.7, D4).
+  const carded = await db
+    .select({ sentenceId: card.sentenceId })
+    .from(card)
+    .innerJoin(sentence, eq(sentence.id, card.sentenceId))
+    .innerJoin(textVariant, eq(textVariant.id, sentence.variantId))
+    .where(and(eq(card.userId, userId), eq(textVariant.textId, textId)));
 
   const base = alias(word, 'base');
   const known = await db
@@ -85,6 +93,7 @@ export async function readTriage(db: Executor, userId: string, textId: string): 
     title: text.title,
     language,
     translationLanguage,
+    cardedSentenceIds: [...new Set(carded.map((row) => row.sentenceId))],
     items: [...units.values()].map((item) => ({
       ...item,
       times: times.get(item.term) ?? 0,

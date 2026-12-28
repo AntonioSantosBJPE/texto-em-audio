@@ -4,6 +4,7 @@ import { useLazyModule } from '@/shared/lib/use-lazy-module';
 import { useIsPhone } from '@/shared/lib/use-phone';
 import { marksOf } from './reading-words';
 import type { useReadingWords } from './use-reading-words';
+import type { SentenceCards } from './use-study-cards';
 import { pickedWord, WordText } from './word-text';
 
 type ReadingWords = ReturnType<typeof useReadingWords>;
@@ -16,11 +17,14 @@ export function ReadingWordPanel({
   reading,
   listenBlocked,
   onListen,
+  cards,
 }: {
   reading: ReadingWords;
   // Por que não dá para ouvir a frase da palavra, se não dá.
   listenBlocked: (sentence: number) => string | null;
   onListen: (sentence: number) => void;
+  // Os cards da frase em que a palavra foi tocada.
+  cards: (sentence: number) => SentenceCards;
 }) {
   const phone = useIsPhone();
   const { module, failed, load } = useLazyModule(importPanel);
@@ -44,6 +48,7 @@ export function ReadingWordPanel({
       phone={phone}
       listenBlocked={listenBlocked(pick.sentence)}
       onListen={() => onListen(pick.sentence)}
+      cards={cards(pick.sentence)}
     />
   );
 }

@@ -13,6 +13,7 @@ import {
   sentenceBtn,
   speedBtn,
 } from './support/practice';
+import { patchSentences } from './support/study';
 import { CLIPS, TRACK_SOUND, unravelText } from './support/unravel';
 
 test.beforeEach(async ({ page }) => colorsOff(page));
@@ -192,3 +193,103 @@ test.describe('C-10: modos e saída', () => {
     expect(await centerOffset()).toBeLessThan(2);
   });
 });
+
+const toggleTranslation = (page: Page) => page.getByRole('button', { name: /^(Mostrar|Esconder) tradução$/ });
+const strip = (page: Page) => page.getByRole('region', { name: 'Tradução da frase' });
+// Curta (1 linha), longa (4 ou mais linhas no celular), curta e sem tradução.
+const LONG = 'Uma tradução bem comprida que precisa de várias linhas para caber na faixa estreita do celular. '.repeat(
+  4,
+);
+const TRANSLATIONS = ['Primeira tradução.', LONG.trim(), 'Terceira tradução.', ''];
+
+async function openTranslated(page: Page, title: string) {
+  await page.addInitScript(TRACK_SOUND);
+  await login(page);
+  const id = await unravelText(page, title, CLIPS);
+  await patchSentences(
+    title,
+    0,
+    TRANSLATIONS.map((translation) => ({ translation })),
+  );
+  await page.goto(practiceUrl(id));
+  await expectReady(page);
+}
+
+test.describe('4.6 C-01: tradução da frase atual', () => {
+  test('abre escondida; o botão e a tecla T mostram e escondem, e a faixa acompanha a frase', async ({ page }) => {
+    await openTranslated(page, 'Praticar tradução');
+    await expect(toggleTranslation(page)).toHaveText('Mostrar tradução');
+    await expect(strip(page)).toHaveCount(0);
+
+    await toggleTranslation(page).click();
+    await expect(strip(page)).toHaveText('Primeira tradução.');
+    await expect(toggleTranslation(page)).toHaveAttribute('aria-expanded', 'true');
+
+    await sentenceBtn(page, 3).click();
+    await expect(strip(page)).toHaveText('Terceira tradução.');
+    // Pular e repetir.
+    await page.getByRole('button', { name: 'Frase anterior' }).click();
+    await expect(strip(page)).toHaveText(LONG.trim());
+    await loopBtn(page).click();
+    await expect(strip(page)).toHaveText(LONG.trim());
+    await page.getByRole('button', { name: 'Próxima frase' }).click();
+    await expect(strip(page)).toHaveText('Terceira tradução.');
+    await page.getByRole('button', { name: 'Próxima frase' }).click();
+    await expect(strip(page)).toHaveText('Esta frase não tem tradução.');
+
+    await page.keyboard.press('t');
+    await expect(strip(page)).toHaveCount(0);
+    await page.keyboard.press('t');
+    await expect(strip(page)).toHaveText('Esta frase não tem tradução.');
+    await toggleTranslation(page).click();
+    await expect(strip(page)).toHaveCount(0);
+
+    // Cada abertura da tela começa escondida.
+    await toggleTranslation(page).click();
+    await page.reload();
+    await expectReady(page);
+    await expect(strip(page)).toHaveCount(0);
+  });
+});
+
+for (const size of [
+  { width: 1280, height: 800 },
+  { width: 390, height: 844 },
+  { width: 320, height: 640 },
+]) {
+  test(`4.6 C-02: a ${size.width}px, trocar de frase não move o texto nem os controles`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await openTranslated(page, `Praticar faixa ${size.width}`);
+    const playBefore = await playBtn(page).boundingBox();
+    const textBefore = await sentenceBtn(page, 1).boundingBox();
+    await toggleTranslation(page).click();
+    await expect(strip(page)).toBeVisible();
+    // Abrir a faixa não empurra o texto nem os controles.
+    expect(await playBtn(page).boundingBox()).toEqual(playBefore);
+    expect(await sentenceBtn(page, 1).boundingBox()).toEqual(textBefore);
+
+    const places = async () => ({
+      strip: (await strip(page).boundingBox())?.height,
+      text: await sentenceBtn(page, 1).boundingBox(),
+      play: await playBtn(page).boundingBox(),
+      toggle: await toggleTranslation(page).boundingBox(),
+      next: await page.getByRole('button', { name: 'Próxima frase' }).boundingBox(),
+    });
+    const first = await places();
+    const next = page.getByRole('button', { name: 'Próxima frase' });
+    await next.click();
+    await expect(strip(page)).toHaveText(LONG.trim());
+    // A tradução longa não cabe em duas linhas: a faixa rola por dentro em vez de crescer.
+    const overflow = await strip(page).evaluate((element) => element.scrollHeight > element.clientHeight);
+    expect(overflow).toBe(true);
+    expect(await places()).toEqual(first);
+    await next.click();
+    await next.click();
+    await expect(strip(page)).toHaveText('Esta frase não tem tradução.');
+    expect(await places()).toEqual(first);
+
+    const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(width).toBeLessThanOrEqual(size.width);
+    expect((await toggleTranslation(page).boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  });
+}

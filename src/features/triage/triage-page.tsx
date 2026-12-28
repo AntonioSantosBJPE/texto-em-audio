@@ -1,10 +1,11 @@
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { WordStatus } from '@/domain/words/count';
 import { applyWordOps, type Word, type WordOp } from '@/domain/words/ops';
 import type { TriageResult } from '@/domain/words/triage';
+import { useCards } from '@/shared/cards/use-cards';
 import { RetryButton } from '@/shared/components/retry-button';
 import { RetryNotice } from '@/shared/components/retry-notice';
 import { StatusBar } from '@/shared/components/status-bar';
@@ -18,6 +19,7 @@ import { textWordsQueryOptions, triageQueryOptions } from '@/shared/words/querie
 import { useLiveWords, useWordActions } from '@/shared/words/use-words';
 import { startWordDelivery } from '@/shared/words/word-delivery';
 import { WordNotices } from '@/shared/words/word-notices';
+import { CardOffer, type Offer } from './card-offer';
 import { keepShown, move, nextUndecided, type Pending, pendingItems, sessionEntries, tally } from './session';
 import { Header, TextNotFound } from './triage-frame';
 import { TriageSkeleton } from './triage-states';
@@ -86,6 +88,25 @@ function Triage({ textId, triage, textWords }: { textId: string; triage: TriageD
     .filter((each) => !pending.some((open) => [open.origin, open.term, open.shown].includes(each.term)))
     .map((each) => ({ term: each.term, label: statusName(byTerm.get(each.term)?.status ?? 'new') }));
 
+  // As frases já nos cards vêm da consulta, que a resposta do "adicionar" atualiza.
+  const carded = new Set(triage.cardedSentenceIds);
+  const queryClient = useQueryClient();
+  const [offer, setOffer] = useState<Offer | null>(null);
+  const cards = useCards(
+    (_textId, sentenceIds) => {
+      queryClient.setQueryData(triageQueryOptions(textId).queryKey, (data: TriageResult | undefined) =>
+        data?.status !== 'found' ? data : { ...data, cardedSentenceIds: [...data.cardedSentenceIds, ...sentenceIds] },
+      );
+      // Uma releitura que saiu antes dos cards (a das escolhas entregues) voltaria sem eles: esta a cancela.
+      void queryClient.invalidateQueries({ queryKey: triageQueryOptions(textId).queryKey });
+    },
+    // A frase sumiu noutra aba: nada a oferecer.
+    () => setOffer(null),
+  );
+  const addOffered = () => {
+    if (offer !== null) void cards.add(textId, offer.sentenceId);
+  };
+
   // O botão que tinha o foco pode sumir com a troca de palavra (a sugestão, o cartão): o foco vai para o termo.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a troca do que o cartão mostra é o que dispara
   useEffect(() => {
@@ -94,7 +115,10 @@ function Triage({ textId, triage, textWords }: { textId: string; triage: TriageD
 
   // Escolher avança para a próxima sem decisão; a base que continua nova fica no lugar da forma e espera a dela.
   function advanceAfter(op: { kind: 'status'; status: WordStatus } | { kind: 'group'; baseTerm: string }) {
-    if (entry === undefined) return;
+    if (entry === undefined || item === undefined) return;
+    // Toda decisão troca ou tira a oferta; só "Aprender" numa frase que ainda não está nos cards faz uma nova.
+    const learning = op.kind === 'status' && op.status === 'learning' && !carded.has(item.sentence.id);
+    setOffer(learning ? { term: entry.term, sentenceId: item.sentence.id, original: item.sentence.original } : null);
     const head = { id: '', at: '', source: 'triage', language } as const;
     const change: WordOp =
       op.kind === 'status'
@@ -153,7 +177,21 @@ function Triage({ textId, triage, textWords }: { textId: string; triage: TriageD
     g: unlessHeld(openGroup),
     arrowleft: unlessHeld(() => go(-1)),
     arrowright: unlessHeld(() => go(1)),
+    ...(offer !== null && !carded.has(offer.sentenceId) ? { c: unlessHeld(addOffered) } : {}),
   });
+
+  const offered = offer !== null && (
+    <CardOffer
+      offer={offer}
+      inCards={carded.has(offer.sentenceId)}
+      busy={cards.pending.has(offer.sentenceId)}
+      failure={cards.failures.get(offer.sentenceId) ?? null}
+      onAdd={addOffered}
+      // No celular vem logo abaixo do cartão, no fluxo; no computador, também, mas fora do fluxo: a grade não muda de
+      // altura com ela.
+      className="mt-3 shadow-card desk:absolute desk:inset-x-0 desk:top-3 desk:mt-0"
+    />
+  );
 
   const already = known.length > 0 && (
     <p className="text-[13.5px] text-muted-foreground">
@@ -171,6 +209,13 @@ function Triage({ textId, triage, textWords }: { textId: string; triage: TriageD
     <div className="flex flex-1 flex-col">
       <Header textId={textId} title={triage.title} heading={heading} />
       <WordNotices />
+      {/* Sempre montado: um aviso que nasce já com texto o leitor de tela não lê. */}
+      <p aria-live="polite" className="sr-only">
+        {offer !== null &&
+          (carded.has(offer.sentenceId)
+            ? `A frase de “${offer.term}” está nos cards.`
+            : `Dá para adicionar a frase de “${offer.term}” aos cards.`)}
+      </p>
       {dialog === 'group' && groupFailed && groupModule === null && (
         <RetryNotice role="alert" className="mt-3 mb-0">
           <span>Não foi possível abrir o “Agrupar”.</span>
@@ -256,6 +301,7 @@ function Triage({ textId, triage, textWords }: { textId: string; triage: TriageD
                 </Button>
               </div>
             )}
+            <div className="desk:relative desk:h-0">{offered}</div>
           </div>
           <div className="desk:col-start-2 desk:row-start-3 desk:rounded-b-2xl desk:border desk:border-t-0 desk:border-border desk:bg-card desk:px-4 desk:pt-3 desk:pb-3.5 desk:shadow-card">
             <h2 className="mb-2 font-mono text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase desk:sr-only">

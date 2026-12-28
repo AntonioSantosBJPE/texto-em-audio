@@ -1,13 +1,13 @@
 import { useCallback, useMemo, useState } from 'react';
 import {
   buildQueue,
-  criterionKey,
   moveItem,
   NO_EDIT,
   type OuvirSearch,
   type PlayableText,
   planPlaylist,
   type QueueEdit,
+  queueKey,
   removeAt,
   reorderRest,
   selectTexts,
@@ -30,15 +30,18 @@ type Options = {
 export function usePlaylistQueue({ texts, playbackRate, search, change }: Options) {
   const player = usePlayer();
   const state = usePlayerState();
-  const { criterion, shuffle, repeat } = search;
-  const key = criterionKey(criterion);
+  const { criterion, shuffle, repeat, order } = search;
+  const key = queueKey(criterion, order);
   const [edited, setEdited] = useState<{ key: string; edit: QueueEdit }>({ key, edit: NO_EDIT });
   const edit = edited.key === key ? edited.edit : NO_EDIT;
   const [seed, setSeed] = useState(FIRST_SEED);
 
   const selected = useMemo(() => selectTexts(texts, criterion), [texts, criterion]);
   const byVariant = useMemo(() => new Map(texts.map((text) => [text.variantId, text])), [texts]);
-  const built = useMemo(() => buildQueue(selected, edit, { shuffle, seed }), [selected, edit, shuffle, seed]);
+  const built = useMemo(
+    () => buildQueue(selected, edit, { shuffle, seed, order }),
+    [selected, edit, shuffle, seed, order],
+  );
 
   const linked = state.playlist?.origin === key && state.queue.length > 0;
   // Texto apagado ou arquivado depois de montada a fila não está na consulta: sai da lista (o motor o pula se faltar áudio).
@@ -69,10 +72,10 @@ export function usePlaylistQueue({ texts, playbackRate, search, change }: Option
     if (!player || selected.length === 0) return;
     const fresh = newSeed();
     setSeed(fresh);
-    const plan = planPlaylist(selected, { criterion, edit, shuffle, repeat, seed: fresh, rate: playbackRate });
+    const plan = planPlaylist(selected, { criterion, edit, shuffle, repeat, seed: fresh, rate: playbackRate, order });
     if (plan.variantIds.length === 0) return;
     player.play(plan.variantIds, 0, { playlist: plan.init });
-  }, [player, selected, criterion, edit, shuffle, repeat, playbackRate]);
+  }, [player, selected, criterion, edit, shuffle, repeat, playbackRate, order]);
 
   const remove = useCallback(
     (index: number) => {
@@ -98,14 +101,18 @@ export function usePlaylistQueue({ texts, playbackRate, search, change }: Option
 
   const toggleShuffle = useCallback(() => {
     const on = !(linked ? (state.playlist?.shuffled ?? shuffle) : shuffle);
-    change({ shuffle: on });
+    // Ligar Embaralhar desfaz a ordem "há mais tempo" (spec 4.9, D9).
+    change(on ? { shuffle: on, order: 'number' } : { shuffle: on });
     if (!linked || !player) return;
     // D8: a faixa atual e as anteriores ficam; só as seguintes mudam, sem recarregar o áudio.
     const fresh = newSeed();
     setSeed(fresh);
     const base = buildQueue(selected, edit, { shuffle: false, seed: fresh }).items.map((item) => item.variantId);
-    player.setQueue(reorderRest(state.queue, state.index, base, { shuffle: on, seed: fresh }), { shuffled: on });
-  }, [linked, state.playlist, state.queue, state.index, shuffle, change, player, selected, edit]);
+    player.setQueue(reorderRest(state.queue, state.index, base, { shuffle: on, seed: fresh }), {
+      shuffled: on,
+      origin: on ? queueKey(criterion, 'number') : key,
+    });
+  }, [linked, state.playlist, state.queue, state.index, shuffle, change, player, selected, edit, criterion, key]);
 
   const toggleRepeat = useCallback(() => {
     const on = !(linked ? (state.playlist?.repeat ?? repeat) : repeat);
