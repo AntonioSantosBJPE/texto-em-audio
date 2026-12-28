@@ -558,6 +558,12 @@ document.querySelectorAll('[data-h]').forEach(el=>{
 .x17 .spmenu button:hover{background:var(--muted)}
 .x17 .spmenu button svg.i{width:15px;height:15px;visibility:hidden}
 .x17 .spmenu button[aria-checked=true] svg.i{visibility:visible}
+.x17 .tmeta{align-items:center}
+.x17 .trb{min-height:44px;padding:0 12px;border:0;background:none;border-radius:10px;font:600 13px var(--font-ui);color:var(--foreground);cursor:pointer;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--border)}
+.x17 .trb:hover{background:var(--muted)}
+.x17 .trs{height:calc(2 * 1.45em + 20px);margin:10px 0 0;padding:10px 4px;overflow-y:auto;font:italic 400 17px/1.45 var(--font-read);color:var(--foreground);text-align:center;display:grid;align-items:center;border-bottom:1px solid var(--border)}
+.x17 .desk .trs{font-size:19px}
+.x17 .trs.none{color:var(--muted-foreground);font:400 14px/1.45 var(--font-ui)}
 .x17 .keys{justify-content:center;margin-top:12px}
 .x17 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:13.5px;margin:10px 20px 0;background:var(--card)}
 .x17 .desk .bar{max-width:62ch;margin:14px auto 0;width:calc(100% - 48px)}
@@ -588,6 +594,14 @@ document.querySelectorAll('[data-h]').forEach(el=>{
   <div class="shot"><span class="cap">Celular · velocidade aberta</span><div class="ds phone" data-pr='{"t":8.9,"speedOpen":1,"rate":0.75}'></div></div>
   <div class="shot"><span class="cap">Celular · repetindo a frase 2</span><div class="ds phone" data-pr='{"t":4.1,"loop":1}'></div></div>
 </div>
+<div class="grp" id="entrega-46">Entrega 4.6 · Tradução da frase atual<small>começa escondida · fica aberta até esconder ou sair da tela · acompanha a frase que toca<br>faixa de altura fixa acima da barra de frases: o texto não se move quando a frase muda · tecla T</small></div>
+<div class="shot" style="width:100%"><span class="cap">Desktop · tradução aberta (interativo)</span>
+<div class="deskwrap"><div class="ds desk" data-pr='{"layout":"desk","t":5.2,"trad":1}'></div></div></div>
+<div class="stage" style="margin-top:18px">
+  <div class="shot"><span class="cap">Celular · escondida (como abre)</span><div class="ds phone" data-pr='{"t":4.1}'></div></div>
+  <div class="shot"><span class="cap">Celular · aberta (interativo)</span><div class="ds phone" data-pr='{"t":4.1,"trad":1}'></div></div>
+  <div class="shot"><span class="cap">Frase sem tradução</span><div class="ds phone" data-pr='{"t":4.1,"trad":1,"notr":1}'></div></div>
+</div>
 <div class="grp">Estados</div>
 <div class="stage">
   <div class="shot"><span class="cap">Marcação pela metade · sem tempo não acende nem pula</span><div class="ds phone" data-pr='{"t":3.1,"partial":1}'></div></div>
@@ -605,6 +619,7 @@ document.querySelectorAll('[data-h]').forEach(el=>{
 (function(){
 const I=id=>'<svg class="i"><use href="#'+id+'"/></svg>';
 const S=[["It is raining, so we are staying home.",2.6],["I am reading a book and my brother is playing chess.",3.8],["We do not mind the weather.",2.1,1],["It is a good day for soup!",2.4],["My mother is cutting the carrots,",2.5],["and she is singing an old song.",2.4,1],["The soup is not ready yet.",2.5],["I am hungry, but I can wait.",2.9]];
+const TR=["Está chovendo, então vamos ficar em casa.","Eu estou lendo um livro e meu irmão está jogando xadrez.","Nós não nos importamos com o tempo.","É um bom dia para sopa!","Minha mãe está cortando as cenouras,","e ela está cantando uma música antiga.","A sopa ainda não está pronta.","Estou com fome, mas posso esperar."];
 const st=[];let acc=0;S.forEach(s=>{st.push(acc);acc+=s[1]});const TOT=acc;
 const RATES=[0.5,0.75,0.9,1,1.25];
 const fr=r=>String(r).replace('.',',')+'×';
@@ -612,7 +627,7 @@ const fmt=x=>{x=Math.max(0,x);return Math.floor(x/60)+':'+String(Math.floor(x%60
 const idxAt=x=>{let k=0;for(let i=0;i<st.length;i++)if(x>=st[i])k=i;return k};
 document.querySelectorAll('[data-pr]').forEach(el=>{
  const o=JSON.parse(el.dataset.pr),desk=o.layout==='desk';
- let t=o.t||0,playing=false,rate=o.rate||1,loop=o.loop??null,open=!!o.speedOpen,listens=o.listens??23,last=0,cov=new Uint8Array(Math.ceil(TOT*10)+1),msg='';
+ let t=o.t||0,playing=false,rate=o.rate||1,loop=o.loop??null,open=!!o.speedOpen,trad=!!o.trad,listens=o.listens??23,last=0,cov=new Uint8Array(Math.ceil(TOT*10)+1),msg='';
  const untimed=i=>o.partial&&i>=5;
  const top=()=>{const L='<span class="listens'+(o.bump?' bump':'')+'" role="status" aria-label="'+listens+' escutas">'+I('i-head')+'<b>'+listens+'</b>'+(desk?'<span class="w">escutas</span>':'')+'</span>';
   const M='<nav class="modes '+(o.des?'m-des':'m-pra')+'" aria-label="Modo"><button'+(o.des?' aria-current="page"':'')+'>Desvendar</button><button'+(o.des?'':' aria-current="page"')+'>Praticar</button></nav>';
@@ -633,7 +648,7 @@ document.querySelectorAll('[data-pr]').forEach(el=>{
   const track=S.map((s,i)=>{const f=i<k?1:i>k?0:Math.min(1,(t-st[i])/s[1]);return '<i data-j="'+i+'" class="'+(untimed(i)?'nt':'')+(i===k?' cur':'')+(i===loop?' lp':'')+'" style="--d:'+s[1]+';--f:'+f+'" title="'+s[0].replace(/"/g,'')+'"></i>'}).join('');
   const play=o.loading?'<button class="btn btn-play" aria-label="Carregando" aria-busy="true"><span class="spin"></span></button>':'<button class="btn btn-play" data-a="play" aria-label="'+(playing?'Pausar':'Tocar')+'">'+I(playing?'i-pause':'i-play')+'</button>';
   const menu=open?'<div class="spmenu" role="menu" aria-label="Velocidade"><b>VELOCIDADE</b>'+RATES.map(r=>'<button role="menuitemradio" aria-checked="'+(r===rate)+'" data-r="'+r+'">'+fr(r)+I('i-check')+'</button>').join('')+'</div>':'';
-  el.innerHTML=top()+bars+'<div class="rd"><div class="reading" lang="en">'+paras+html+'</p></div></div>'+floating+'<div class="dock"><div class="in"><div class="track">'+track+'</div><div class="tmeta"><span>'+fmt(t)+' / '+fmt(TOT)+'</span><span>frase '+(k+1)+'/'+S.length+'</span></div><div class="controls"><button class="btn btn-ghost btn-icon'+(loop!==null?' on':'')+'" data-a="loop" aria-pressed="'+(loop!==null)+'" aria-label="Repetir a frase">'+I('i-loop')+'</button><button class="btn btn-ghost btn-icon" data-a="prev" aria-label="Frase anterior">'+I('i-prev')+'</button>'+play+'<button class="btn btn-ghost btn-icon" data-a="next" aria-label="Próxima frase">'+I('i-next')+'</button><button class="spd" data-a="spd" aria-haspopup="menu" aria-expanded="'+open+'" aria-label="Velocidade '+fr(rate)+'">'+fr(rate)+'</button></div>'+(desk?'<div class="keys"><span><span class="kbd">espaço</span> tocar</span><span><span class="kbd">←</span> <span class="kbd">→</span> frase</span><span><span class="kbd">R</span> repetir a frase</span><span><span class="kbd">-</span> <span class="kbd">+</span> velocidade</span></div>':'')+'</div>'+menu+'</div><span class="sr" role="status">'+msg+'</span>';
+  el.innerHTML=top()+bars+'<div class="rd"><div class="reading" lang="en">'+paras+html+'</p></div></div>'+floating+'<div class="dock"><div class="in">'+(trad?(o.notr?'<div class="trs none">Esta frase não tem tradução.</div>':'<div class="trs" lang="pt-BR">'+TR[k]+'</div>'):'')+'<div class="track">'+track+'</div><div class="tmeta"><span>'+fmt(t)+' / '+fmt(TOT)+'</span><button class="trb" data-a="trad" aria-expanded="'+trad+'">'+(trad?'Esconder tradução':'Mostrar tradução')+'</button><span>frase '+(k+1)+'/'+S.length+'</span></div><div class="controls"><button class="btn btn-ghost btn-icon'+(loop!==null?' on':'')+'" data-a="loop" aria-pressed="'+(loop!==null)+'" aria-label="Repetir a frase">'+I('i-loop')+'</button><button class="btn btn-ghost btn-icon" data-a="prev" aria-label="Frase anterior">'+I('i-prev')+'</button>'+play+'<button class="btn btn-ghost btn-icon" data-a="next" aria-label="Próxima frase">'+I('i-next')+'</button><button class="spd" data-a="spd" aria-haspopup="menu" aria-expanded="'+open+'" aria-label="Velocidade '+fr(rate)+'">'+fr(rate)+'</button></div>'+(desk?'<div class="keys"><span><span class="kbd">espaço</span> tocar</span><span><span class="kbd">←</span> <span class="kbd">→</span> frase</span><span><span class="kbd">R</span> repetir a frase</span><span><span class="kbd">-</span> <span class="kbd">+</span> velocidade</span><span><span class="kbd">T</span> tradução</span></div>':'')+'</div>'+menu+'</div><span class="sr" role="status">'+msg+'</span>';
   el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a));
   el.querySelectorAll('.s[data-i],.track i[data-j]').forEach(s=>{const i=+(s.dataset.i??s.dataset.j);if(untimed(i))return;s.onclick=()=>{t=st[i];if(loop!==null)loop=i;if(!playing)act('play');else draw()}});
   el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{rate=+b.dataset.r;open=false;draw()});
@@ -650,11 +665,12 @@ document.querySelectorAll('[data-pr]').forEach(el=>{
   else if(a==='loop')loop=loop===null?idxAt(t):null;
   else if(a==='prev'||a==='next'){let k=idxAt(t),d=a==='next'?1:-1;do{k+=d}while(k>=0&&k<S.length&&untimed(k));if(k<0||k>=S.length)return;t=st[k];if(loop!==null)loop=k}
   else if(a==='spd')open=!open;
+  else if(a==='trad')trad=!trad;
   else if(a==='slower'||a==='faster'){const i=RATES.indexOf(rate)+(a==='faster'?1:-1);if(i<0||i>=RATES.length)return;rate=RATES[i]}
   draw()}
  if(desk){let here=false;document.addEventListener('pointerdown',e=>{here=el.contains(e.target)},true);
   document.addEventListener('keydown',e=>{if(!here||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='Escape'&&open){open=false;draw();return}
-   const a={' ':'play',ArrowLeft:'prev',ArrowRight:'next',r:'loop',R:'loop','-':'slower','+':'faster','=':'faster'}[e.key];if(a){e.preventDefault();e.stopImmediatePropagation();act(a)}},true)}
+   const a={' ':'play',ArrowLeft:'prev',ArrowRight:'next',r:'loop',R:'loop',t:'trad',T:'trad','-':'slower','+':'faster','=':'faster'}[e.key];if(a){e.preventDefault();e.stopImmediatePropagation();act(a)}},true)}
  draw()});
 })();
 </script>
