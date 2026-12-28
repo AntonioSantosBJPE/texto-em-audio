@@ -2,6 +2,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
 import { formatTodayHeading } from '@/domain/today';
+import { useLazyModule } from '@/shared/lib/use-lazy-module';
 import { cn } from '@/shared/lib/utils';
 import { buttonVariants } from '@/shared/ui/button';
 import { FocusCard } from './focus-card';
@@ -26,9 +27,13 @@ function FirstText() {
   );
 }
 
-export function TodayPage() {
+const importNotices = () => import('./today-notices');
+
+export function TodayPage({ userId }: { userId: string }) {
   const { data, isRefetchError, isFetching, refetch } = useSuspenseQuery(todayQueryOptions());
   useRefreshToday();
+  // Falhando o pedaço, a Hoje segue sem os avisos (D9).
+  const { module: notices } = useLazyModule(importNotices);
   return (
     <div>
       <p className="m-0 font-mono text-[11.5px] font-medium tracking-[0.05em] text-muted-foreground uppercase">
@@ -36,7 +41,14 @@ export function TodayPage() {
       </p>
       <TodayTitle className="mt-1 mb-4 desk:mb-[18px]" />
       {isRefetchError && <StaleNotice retrying={isFetching} onRetry={() => refetch()} />}
-      <GoalCard minutes={data.minutes} goalMinutes={data.goalMinutes} />
+      {notices && <notices.TodayNotices data={data} userId={userId} />}
+      <GoalCard
+        minutes={data.minutes}
+        goalMinutes={data.goalMinutes}
+        streak={data.streak}
+        wave={data.wave}
+        week={data.week}
+      />
       {data.hasTexts ? (
         // Celular: destaque, outros e revisão em fila. Computador: Continuar e Revisar à esquerda, Outros à direita.
         <div className="desk:grid desk:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] desk:grid-rows-[auto_1fr] desk:items-start desk:gap-x-7">

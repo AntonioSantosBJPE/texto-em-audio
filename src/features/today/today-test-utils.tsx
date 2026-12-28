@@ -59,6 +59,7 @@ export async function renderToday(
   queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } }),
   // Peças do casco que a Hoje não desenha (o mini-player), ao lado da tela.
   extra: ReactNode = null,
+  userId = 'u1',
 ) {
   const { Route } = await import('@/routes/_authed/index');
   const root = createRootRoute({
@@ -76,7 +77,7 @@ export async function renderToday(
       ...DESTINATIONS.map((path) => createRoute({ getParentRoute: () => root, path, component: () => <p>{path}</p> })),
     ]),
     history: createMemoryHistory({ initialEntries: ['/'] }),
-    context: { queryClient },
+    context: { queryClient, user: { id: userId } },
   } as never);
   await router.load();
   return {
