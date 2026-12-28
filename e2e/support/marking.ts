@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { audioFixture, TRACK_AUDIO_ELEMENTS } from './audio-files';
 import { login } from './auth';
 import { setTimings } from './db';
-import { expect } from './fixtures';
+import { expect, waitForHydration } from './fixtures';
 import { createText } from './texts';
 
 // Blocos com som de seed/audio/exemplo-1.mp3 (8,3 s): 0–1,2 · 1,8–3,6 · 4,2–5,7 · 6,3–8,3. O silêncio entre eles é onde o
@@ -61,11 +61,7 @@ export async function openSecondTab(page: Page, url: string): Promise<Page> {
   const other = await page.context().newPage();
   await other.addInitScript(TRACK_AUDIO_ELEMENTS);
   await other.goto(url);
-  await other.waitForFunction(() =>
-    [...document.body.querySelectorAll('*')].some((node) =>
-      Object.keys(node).some((key) => key.startsWith('__reactFiber')),
-    ),
-  );
+  await waitForHydration(other);
   return other;
 }
 
