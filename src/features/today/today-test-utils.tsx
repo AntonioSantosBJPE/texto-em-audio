@@ -50,6 +50,7 @@ export function todayData(overrides: Partial<TodayData> = {}): TodayData {
 
 const DESTINATIONS = [
   '/ouvir',
+  '/cards/revisar',
   '/conquistas',
   '/textos/novo',
   '/textos/$textId',

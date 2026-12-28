@@ -69,7 +69,8 @@ test.describe('C-01, C-02, C-04: minutos, Continuar e Outros em andamento', () =
     await expect(others(page).nth(1)).toContainText('Dominando');
     await expect(page.getByText('Hoje Zeta')).toHaveCount(0);
     await expect(page.getByText('Hoje Arquivado')).toHaveCount(0);
-    await expect(page.getByText('Hoje Sem Estudo')).toHaveCount(0);
+    // Sem estudo, aparece só na seção "Começar" (spec 4.1, D4).
+    await expect(section(page, 'Começar').getByRole('heading', { level: 3 })).toHaveText(['Hoje Sem Estudo']);
   });
 
   test('o botão do destaque abre o modo da fase; a linha abre o Detalhe e o círculo o modo', async ({ page }) => {

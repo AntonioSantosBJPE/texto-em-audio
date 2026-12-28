@@ -7,7 +7,7 @@ Verificação: completa, porque muda a leitura do servidor e números do usuári
   · feito quando: bate com a aba Cards e cabe em 200 ms · prova: C-01, C-07. Se não couber, parar e relatar
 - [x] **T02** Escolha do texto novo no domínio e na leitura.
   · feito quando: segue D4 a D7 · prova: C-05
-- [ ] **T03** Seções "Revisar cards" e "Começar", ordem e títulos; releitura quando a resposta chega.
+- [x] **T03** Seções "Revisar cards" e "Começar", ordem e títulos; releitura quando a resposta chega.
   · feito quando: iguais ao protótipo · prova: C-02, C-03, C-04, C-06
 - [ ] **T04** Capturas (também com falha e textos longos), axe e tamanhos.
   · feito quando: conferidas com o protótipo · prova: C-08

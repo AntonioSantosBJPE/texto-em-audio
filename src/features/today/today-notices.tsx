@@ -1,11 +1,11 @@
 import { Check, Headphones, Pause } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { goalProgress, isAtRisk, modeOf, type TodayData } from '@/domain/today';
-import { MAIN_CONTENT_ID } from '@/shared/components/mini-player';
 import { ModeLink } from '@/shared/components/mode-link';
 import { NO_ORIGIN } from '@/shared/lib/history-state';
 import { plural, pluralWord } from '@/shared/lib/labels';
 import { MODE_LABEL } from '@/shared/lib/phases';
+import { useKeepFocus } from '@/shared/lib/use-keep-focus';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { isDayMarked, markDay } from './device-day';
 import { useReviewPlayback } from './use-review-playback';
@@ -123,13 +123,8 @@ function RiskAction({ data, minutes }: { data: TodayData; minutes: number }) {
 function RiskNotice({ data, userId }: { data: TodayData; userId: string }) {
   const [now, setNow] = useState(() => Date.now());
   const [dismissed, setDismissed] = useState<string | null>(null);
-  // O aviso some com o foco dentro ("Hoje não", meta batida): o foco vai para o conteúdo, não para o `body`. A limpeza do
-  // `ref` roda antes de o nó sair da página.
-  const keepFocus = useCallback((section: HTMLElement | null) => {
-    return () => {
-      if (section?.contains(document.activeElement)) document.getElementById(MAIN_CONTENT_ID)?.focus();
-    };
-  }, []);
+  // "Hoje não" ou a meta batida tiram o aviso com o foco dentro.
+  const keepFocus = useKeepFocus();
 
   useEffect(() => {
     const tick = () => setNow(Date.now());
