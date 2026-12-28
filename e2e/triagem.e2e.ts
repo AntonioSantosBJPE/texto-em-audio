@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { login } from './support/auth';
 import { readCardRows, resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
@@ -363,55 +363,106 @@ const controls = (page: Page) =>
     });
   });
 
-for (const size of [
+const SIZES = [
   { width: 1280, height: 800 },
   { width: 390, height: 844 },
+  { width: 390, height: 940 },
   { width: 320, height: 640 },
-]) {
-  test(`4.7 C-05: a ${size.width}px, a oferta não move o cartão nem os botões e não cobre controle`, async ({
-    page,
-  }) => {
+];
+
+const places = async (page: Page) => (await controls(page)).map(({ name, x, y }) => ({ name, x, y }));
+
+// A faixa na posição dela: abaixo do cartão, sem passar por cima das setas e do campo; no celular, parte da página.
+async function expectBelowCard(page: Page, phone: boolean) {
+  const boxes = await page.evaluate(() => {
+    const rect = (element: Element | null) => element?.getBoundingClientRect() ?? new DOMRect();
+    const strip = document.querySelector('[data-card-offer]');
+    const card = document.querySelector('[aria-label="Próxima palavra"]');
+    return {
+      offer: rect(strip).top,
+      offerBottom: rect(strip).bottom,
+      arrows: rect(card).bottom,
+      field: rect(document.querySelector('[placeholder^="Significado"]')).bottom,
+      position: strip === null ? '' : getComputedStyle(strip).position,
+      list: rect([...document.querySelectorAll('h2')].find((h) => h.textContent === 'Palavras do texto') ?? null).top,
+    };
+  });
+  expect(boxes.offer, 'abaixo das setas').toBeGreaterThanOrEqual(boxes.arrows);
+  expect(boxes.offer, 'abaixo do campo').toBeGreaterThanOrEqual(boxes.field);
+  if (!phone) return;
+  expect(boxes.position).toBe('static');
+  expect(boxes.list, 'a lista vem depois da faixa').toBeGreaterThanOrEqual(boxes.offerBottom);
+}
+
+// O ponteiro chega no botão depois de rolado até o meio.
+const reachable = (button: Locator) =>
+  button.evaluate((element) => {
+    element.scrollIntoView({ block: 'center' });
+    const box = element.getBoundingClientRect();
+    return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+  });
+
+for (const size of SIZES) {
+  const phone = size.width < 621;
+  const at = `${size.width}x${size.height}`;
+
+  test(`4.7 C-05: a ${at}, a oferta vem abaixo do cartão sem mover nada dele`, async ({ page }) => {
     await login(page);
-    await newTextToTriage(page, `Oferta a ${size.width}`);
+    await newTextToTriage(page, `Oferta a ${at}`);
     await page.setViewportSize(size);
-    // A mesma palavra na tela, sem a oferta e com ela.
     await press(page, 'a', 'visit');
     await expect(offer(page)).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
-    const withOffer = await controls(page);
-    // Sem a faixa na tela: se ela ocupasse espaço, cartão e botões andariam ao tirá-la (e ao voltar).
+    await expectBelowCard(page, phone);
+    // A mesma palavra na tela, sem a faixa e com ela. No celular o rodapé preso não sai do lugar.
+    const withOffer = await places(page);
     await offer(page).evaluate((element) => {
       element.style.display = 'none';
     });
-    const without = await controls(page);
+    expect(await places(page)).toEqual(withOffer);
     await offer(page).evaluate((element) => {
       element.style.display = '';
     });
-    expect(withOffer.map(({ name, x, y }) => ({ name, x, y }))).toEqual(
-      without.map(({ name, x, y }) => ({ name, x, y })),
-    );
-    // E o que estava livre continua livre (o rodapé preso já cobre o seu, com ou sem faixa).
-    expect(withOffer.filter((each) => each.covered)).toEqual(without.filter((each) => each.covered));
-    // Nenhum controle fica sem como ser tocado: rolado até o meio, o ponteiro chega nele.
-    for (const each of withOffer) {
-      const button = page
-        .locator('main button')
-        .filter({ hasText: each.name })
-        .or(page.getByRole('button', { name: each.name, exact: true }))
-        .first();
+    for (const { name } of withOffer) {
       // biome-ignore lint/performance/noAwaitInLoops: um botão por vez, rolando a mesma página
-      await button.evaluate((element) => element.scrollIntoView({ block: 'center' }));
-      expect(
-        await button.evaluate((element) => {
-          const box = element.getBoundingClientRect();
-          return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
-        }),
-        each.name,
-      ).toBe(true);
+      expect(await reachable(page.locator('main').getByRole('button', { name }).first()), name).toBe(true);
     }
-    expect((await addOffered(page).boundingBox())?.height).toBeGreaterThanOrEqual(size.width < 621 ? 44 : 30);
+    expect((await addOffered(page).boundingBox())?.height).toBeGreaterThanOrEqual(phone ? 44 : 30);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-    await page.screenshot({ path: `test-results/oferta-${size.width}.png` });
+  });
+
+  test(`4.7 C-05: a ${at}, com a falha ao adicionar a faixa não cobre nada`, async ({ page, consoleGuard }) => {
+    consoleGuard.allow(/Failed to load resource|Failed to fetch|net::ERR/);
+    await login(page);
+    await newTextToTriage(page, `Falha a ${at}`, 'Red fox. Big dog. Old cat sat. Tiny bird flew away today.', 'red');
+    await page.setViewportSize(size);
+    await press(page, 'a', 'fox');
+    await page.route('**/_serverFn/**', (route) =>
+      route.request().postData()?.includes('sentenceId') ? route.abort() : route.continue(),
+    );
+    await addOffered(page).click();
+    await expect(page.getByText('Não foi possível adicionar.')).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expectBelowCard(page, phone);
+    const retry = page.getByRole('button', { name: 'Tentar de novo' });
+    expect(await reachable(retry)).toBe(true);
+    for (const name of ['Palavra anterior', 'Próxima palavra', 'Marcar restantes como conhecidas']) {
+      // biome-ignore lint/performance/noAwaitInLoops: um botão por vez
+      expect(await reachable(page.getByRole('button', { name })), name).toBe(true);
+    }
+    expect(await reachable(page.getByRole('textbox', { name: /Significado/ }))).toBe(true);
+    if (phone) {
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const footerTop = await page
+        .getByRole('button', { name: 'Marcar restantes como conhecidas' })
+        .evaluate((button) => button.parentElement?.getBoundingClientRect().top ?? 0);
+      const last = await page.getByRole('listitem').filter({ hasText: 'today' }).boundingBox();
+      expect((last?.y ?? 0) + (last?.height ?? 0)).toBeLessThanOrEqual(footerTop);
+    }
+    await page.unroute('**/_serverFn/**');
+    await retry.click();
+    await expect(page.getByRole('button', { name: 'Frase nos cards' })).toBeFocused();
+    expect(await cardCount()).toBe(2);
   });
 }
 
@@ -441,38 +492,31 @@ test('4.7: na última palavra marcada como Aprender a oferta continua, sem cobri
   expect(await hit()).toBe(true);
 });
 
-test('4.7: sem espaço no celular, a oferta abaixo do cartão é anunciada, alcançada pelo teclado e não muda de lugar', async ({
-  page,
-}) => {
-  await login(page);
-  await newTextToTriage(page, 'Oferta sem espaço');
-  await page.setViewportSize({ width: 390, height: 600 });
-  const region = page.locator('p[aria-live="polite"]', { hasText: /aos cards|nos cards/ });
-  await press(page, 'a', 'visit');
-  await expect(region).toHaveText('Dá para adicionar a frase de “they” aos cards.');
-  const footer = page.getByRole('button', { name: 'Marcar restantes como conhecidas' }).locator('..');
-  await expect(footer.locator('[data-card-offer]')).toHaveCount(0);
-
-  await page.getByRole('button', { name: 'Próxima palavra' }).focus();
-  await page.keyboard.press('Tab');
-  await expect(addOffered(page)).toBeFocused();
-  const reachable = () =>
-    addOffered(page).evaluate((element) => {
-      const box = element.getBoundingClientRect();
-      return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
-    });
-  expect(await reachable(), 'o botão focado não fica sob o rodapé').toBe(true);
-
-  const top = () => offer(page).evaluate((element) => Math.round(element.getBoundingClientRect().top + window.scrollY));
-  const before = await top();
-  for (const y of [10_000, 0, 200, 0]) {
-    // biome-ignore lint/performance/noAwaitInLoops: rolagens em sequência
-    await page.evaluate((to) => window.scrollTo(0, to), y);
-    expect(await top()).toBe(before);
-  }
-  await page.keyboard.press('c');
-  await expect(region).toHaveText('A frase de “they” está nos cards.');
-});
+for (const height of [600, 844, 940]) {
+  test(`4.7: a 390x${height}, a oferta é anunciada e alcançada pelo teclado sem ficar sob o rodapé`, async ({
+    page,
+  }) => {
+    await login(page);
+    await newTextToTriage(page, `Oferta pelo teclado ${height}`);
+    await page.setViewportSize({ width: 390, height });
+    const region = page.locator('p[aria-live="polite"]');
+    await expect(region).toHaveText('');
+    await press(page, 'a', 'visit');
+    await expect(region).toHaveText('Dá para adicionar a frase de “they” aos cards.');
+    await page.getByRole('button', { name: 'Próxima palavra' }).focus();
+    await page.keyboard.press('Tab');
+    await expect(addOffered(page)).toBeFocused();
+    expect(
+      await addOffered(page).evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(box.x + box.width / 2, box.bottom - 4));
+      }),
+      'o botão focado não fica sob o rodapé',
+    ).toBe(true);
+    await page.keyboard.press('c');
+    await expect(region).toHaveText('A frase de “they” está nos cards.');
+  });
+}
 
 const GROUPED = 'Dogs run. Cat sleeps. Cats run.';
 

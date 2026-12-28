@@ -1,50 +1,8 @@
-import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import { CardButton } from '@/shared/cards/card-button';
 import type { CardsFailure } from '@/shared/cards/use-cards';
 import { cn } from '@/shared/lib/utils';
 
 export type Offer = { term: string; sentenceId: string; original: string };
-
-// No celular a faixa flutua acima do rodapé só se ali não cobrir controle do cartão (tela alta o bastante); senão vai
-// para logo abaixo dele. A conta é com a página no alto: rolando, o cartão só sobe.
-export function useOfferFloats(
-  phone: boolean,
-  column: RefObject<HTMLElement | null>,
-  footer: RefObject<HTMLElement | null>,
-  // O que muda a altura do cartão ou a faixa: palavra, status e frase oferecida.
-  changes: string | null,
-): boolean {
-  const [floats, setFloats] = useState(true);
-  // Trocar de lugar remonta a faixa: se o foco estava nela, volta para o botão.
-  const refocus = useRef(false);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a troca de lugar é o que dispara
-  useLayoutEffect(() => {
-    if (!refocus.current) return;
-    refocus.current = false;
-    document.querySelector<HTMLElement>('[data-card-offer] button')?.focus({ preventScroll: true });
-  }, [floats]);
-  useLayoutEffect(() => {
-    if (!phone || changes === null) return;
-    const measure = () => {
-      const root = column.current;
-      const offer = document.querySelector<HTMLElement>('[data-card-offer]');
-      // A última linha de controles do cartão; sem cartão (fim da triagem), o quadro inteiro.
-      const last = root?.querySelector('[aria-label="Próxima palavra"]') ?? root?.firstElementChild;
-      if (!last || offer === null || footer.current === null) return;
-      // `clientHeight`, e não `innerHeight`: no celular ele não muda quando a barra do navegador recolhe na rolagem nem
-      // quando o teclado abre, então a faixa não troca de lugar sozinha.
-      const height = document.documentElement.clientHeight;
-      const limit = height - footer.current.offsetHeight - offer.offsetHeight - 10;
-      const next = last.getBoundingClientRect().bottom + window.scrollY <= limit;
-      refocus.current = offer.contains(document.activeElement);
-      setFloats(next);
-    };
-    measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, [phone, column, footer, changes]);
-  return floats;
-}
 
 // A frase da palavra que acabou de virar "Aprender", para mandar aos cards (spec 4.7). Fica até a próxima decisão.
 export function CardOffer({
