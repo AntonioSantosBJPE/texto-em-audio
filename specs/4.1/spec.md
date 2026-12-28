@@ -17,10 +17,10 @@ Porte: médio (uma tela, sem tabela nova) · Cumpre: backlog 4.1 · Muda: 2.1b (
 
 | id | Tema | Decisão |
 |---|---|---|
-| D1 | Número | O mesmo total da aba Cards em "Todos": novos + revisões, com o limite diário, uma vez por frase. Mesma regra de domínio (`buildReviewQueue`), sem segunda conta |
+| D1 | Número | O mesmo total da aba Cards em "Todos": novos + revisões, com o limite diário, uma vez por frase. Mesma regra de domínio: a escolha dos cards do dia é um passo só, usado por `buildReviewQueue` (aba Cards) e por `countReviewQueue` (Hoje, só os números) |
 | D2 | Botão | "Revisar" abre a revisão direto, sem escopo |
 | D3 | Sem card para hoje | A seção some, também com o limite alcançado e com tudo respondido |
-| D4 | Texto novo | Seção "Começar" com um texto: o cadastrado por último entre os não arquivados, sem estudo e com frases. Abre o modo da fase dele |
+| D4 | Texto novo | Seção "Começar" com um texto: o cadastrado por último entre os não arquivados, sem estudo, com frases e não concluído. Abre o modo da fase dele |
 | D5 | Quando some | Ao ser estudado, o texto passa a "Continuar" pela regra que já existe, e "Começar" mostra o próximo sem estudo, se houver |
 | D6 | Nenhum texto estudado | Como hoje: "Começar" no destaque escuro, sem repetir na seção nova. Texto sem frases também não vai ao destaque se houver outro com frases |
 | D7 | Só concluídos | "Começar" não tem candidato; os cards aparecem, porque frase de texto concluído também tem card |
@@ -31,6 +31,9 @@ Porte: médio (uma tela, sem tabela nova) · Cumpre: backlog 4.1 · Muda: 2.1b (
 ## Limites aceitos
 
 - Resposta de card ainda não enviada (sem rede) só sai do número quando chegar ao servidor.
+- Voltando à Hoje sem rede, o aviso de falha fica até "Tentar de novo", mesmo depois de a rede voltar.
+- Com 16.000 cards todos para hoje, a leitura fica no limite: medianas de 130 a 197 ms, pior caso 206 ms e primeira chamada até 270 ms.
+  Com 30% de novos: 106 a 139 ms, pior 155 ms. Quem acrescentar outra leitura à Hoje mede antes.
 
 ## Critérios
 

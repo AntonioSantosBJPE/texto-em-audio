@@ -32,10 +32,18 @@ No fim: `pnpm e2e:lanes` (20 arquivos, 113 testes) e `pnpm gate:all` verdes.
 - Dono aprovou protótipo, plano e as três escolhas em 28/12.
 - Lote 1 (T01 a T04): implementador Sonnet, 28/12 16:25. Fez T01 e T02: `8edc531`, `30f71b3`. Hoje com 16.000 cards: de 79 para cerca de 160 ms.
 - Lote 2 (T03 e T04): mesmo implementador, 28/12 16:41.
+- Verificação completa (muda leitura do servidor): aprovada no `eb1614c`, 5 mutações pegas, 60 cenários iguais à aba Cards. Conformance: sem bloqueio.
+- Lote 3 (acabamentos): `391452f`, `241247b`, `d1954fe`, `c0754fa`, `d080a91`; diff revisto pelo orquestrador.
 
 ## Tempo
 
 | Etapa | Início | Fim | Minutos |
 |---|---|---|---|
 | Spec e protótipo | 16:15 | 16:25 | 10 |
-| **Total até o PR verde** | | | |
+| Lotes 1 e 2 | 16:25 | 17:02 | 37 |
+| Verificação e conformance | 17:03 | 17:15 | 12 |
+| Acabamentos | 17:15 | 17:24 | 9 |
+| Fechamento e CI | 17:24 | | |
+| **Total até o PR verde** | 16:15 | | cerca de 1h20 (referência: 75 min) |
+
+Horários de 28/12; as divisas entre verificação e acabamentos são aproximadas.
