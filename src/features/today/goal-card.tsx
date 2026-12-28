@@ -18,7 +18,7 @@ function streakText(current: number): string {
 export function GoalCard({ minutes, goalMinutes, streak, wave, week }: Omit<GoalPanel, 'today'>) {
   const goal = goalProgress(minutes, goalMinutes);
   return (
-    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3.5 gap-y-3 rounded-[14px] border border-border bg-card px-4 py-3.5 shadow-card md:grid-cols-[minmax(0,1fr)_auto] md:items-stretch md:gap-x-[26px] md:px-6 md:py-5 min-[1100px]:grid-cols-[220px_minmax(0,1fr)_240px]">
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3.5 gap-y-3 rounded-[14px] border border-border bg-card px-4 py-3.5 shadow-card md:grid-cols-[minmax(0,1fr)_auto] md:items-stretch md:gap-x-[26px] md:px-6 md:py-5 min-[68.75rem]:grid-cols-[220px_minmax(0,1fr)_240px]">
       <div className="contents md:flex md:flex-col md:justify-end md:gap-2.5">
         <p className="col-start-1 row-start-1 m-0 font-read text-[34px] leading-none font-medium whitespace-nowrap md:text-[44px] md:tracking-[-0.02em]">
           {goal.minutes}
@@ -45,11 +45,11 @@ export function GoalCard({ minutes, goalMinutes, streak, wave, week }: Omit<Goal
           )}
         </p>
       </div>
-      <div className="col-span-2 row-start-4 min-w-0 md:row-start-2 min-[1100px]:col-span-1 min-[1100px]:col-start-2 min-[1100px]:row-start-1 min-[1100px]:self-end">
+      <div className="col-span-2 row-start-4 min-w-0 md:row-start-2 min-[68.75rem]:col-span-1 min-[68.75rem]:col-start-2 min-[68.75rem]:row-start-1 min-[68.75rem]:self-end">
         <GoalWave days={wave.slice(-PHONE_DAYS)} minutes={minutes} goalMinutes={goalMinutes} className="md:hidden" />
         <GoalWave days={wave} minutes={minutes} goalMinutes={goalMinutes} className="max-md:hidden" />
       </div>
-      <div className="contents md:col-start-2 md:row-start-1 md:flex md:flex-col md:justify-between md:gap-3 md:border-l min-[1100px]:col-start-3 md:border-border md:pl-[22px]">
+      <div className="contents md:col-start-2 md:row-start-1 md:flex md:flex-col md:justify-between md:gap-3 md:border-l min-[68.75rem]:col-start-3 md:border-border md:pl-[22px]">
         <div className="col-start-2 row-span-2 row-start-1 grid justify-items-end text-right md:justify-items-start md:text-left">
           <p className="m-0 font-read text-[34px] leading-none font-medium whitespace-nowrap md:text-[44px]">
             {streak.current}{' '}

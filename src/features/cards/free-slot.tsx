@@ -29,10 +29,12 @@ export function FreeSlot({ texts, className }: { texts: readonly DeckText[]; cla
           ) : (
             <>
               <SkeletonBlock size="hidden h-10 w-full desk:block" />
-              {ready.slice(0, 5).map((text) => (
-                <SkeletonBlock key={text.textId} size="h-11 w-full" />
-              ))}
-              {ready.length > 5 && <SkeletonBlock size="h-11 w-full" />}
+              <div className="mb-2.5 grid gap-1.5">
+                {ready.slice(0, 5).map((text) => (
+                  <SkeletonBlock key={text.textId} size="mb-0! h-11 w-full" />
+                ))}
+                {ready.length > 5 && <SkeletonBlock size="mb-0! h-11 w-full" />}
+              </div>
               <SkeletonBlock size="h-[60px] w-full desk:h-[55px]" />
               <SkeletonBlock size="mb-0! h-11 w-full" />
             </>

@@ -133,26 +133,50 @@ test.describe('3.2 C-07: janela do carimbo novo', () => {
     await expect(page.getByRole('main').getByRole('link', { name: 'Conquistas', exact: true })).toBeVisible();
   });
 
-  test('em 1280 os dois cartões ficam na coluna da direita, um sobre o outro', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await seedHistory(threeStampsHistory());
+  // A partir de 1024 os cartões ficam ao lado, com "Outros em andamento"; abaixo, na fila, entre o destaque e o resto.
+  test('os dois cartões ficam na coluna de "Outros" a partir de 1024 e na fila antes disso, sem rolagem lateral', async ({
+    page,
+  }) => {
+    const history = threeStampsHistory();
+    await seedHistory({
+      ...history,
+      // Estudado antes do outro: fica em "Outros em andamento".
+      sessions: [...(history.sessions ?? []), { daysAgo: 5, minutes: 1, text: 'Carimbo Outro' }],
+      texts: [
+        { title: 'Carimbo Base', phase: 'practicing' },
+        { title: 'Carimbo Outro', phase: 'practicing' },
+      ],
+    });
     await login(page);
     await stampDialog(page, SEVEN).getByRole('button', { name: 'Continuar' }).click({ timeout: 10_000 });
     await expect(anyDialog(page)).toHaveCount(0);
-    await animationsSettled(page);
     const box = async (target: ReturnType<typeof lastStamp>) => {
       const found = await target.boundingBox();
       if (found === null) throw new Error('fora da tela');
       return found;
     };
-    const focus = await box(page.locator('section').filter({ has: page.getByText('Continuar', { exact: true }) }));
-    const last = await box(lastStamp(page));
-    const next = await box(nextStamp(page));
-    expect(last.x).toBeGreaterThan(focus.x + focus.width);
-    expect(Math.abs(next.x - last.x)).toBeLessThanOrEqual(1);
-    expect(Math.abs(next.width - last.width)).toBeLessThanOrEqual(1);
-    expect(next.y).toBeGreaterThanOrEqual(last.y + last.height);
-    // Ao lado do destaque, não embaixo da tela toda.
-    expect(last.y).toBeLessThan(focus.y + focus.height);
+    for (const width of [621, 768, 1024, 1280]) {
+      const where = `em ${width}`;
+      // biome-ignore lint/performance/noAwaitInLoops: a mesma tela, medida largura por largura
+      await page.setViewportSize({ width, height: 800 });
+      await animationsSettled(page);
+      const focus = await box(page.locator('section').filter({ has: page.getByText('Continuar', { exact: true }) }));
+      const others = await box(page.locator('section').filter({ has: page.getByText('Outros em andamento') }));
+      const last = await box(lastStamp(page));
+      const next = await box(nextStamp(page));
+      if (width >= 1024) {
+        expect(last.x, where).toBeGreaterThan(focus.x + focus.width);
+        expect(Math.abs(others.x - last.x), where).toBeLessThanOrEqual(1);
+      } else {
+        expect(Math.abs(last.x - focus.x), where).toBeLessThanOrEqual(1);
+        expect(last.y, where).toBeGreaterThanOrEqual(focus.y + focus.height);
+      }
+      expect(last.y, where).toBeGreaterThanOrEqual(others.y + others.height);
+      expect(Math.abs(next.x - last.x), where).toBeLessThanOrEqual(1);
+      expect(Math.abs(next.width - last.width), where).toBeLessThanOrEqual(1);
+      expect(next.y, where).toBeGreaterThanOrEqual(last.y + last.height);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow, `${where}: rolagem lateral`).toBeLessThanOrEqual(0);
+    }
   });
 });

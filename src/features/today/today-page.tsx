@@ -56,21 +56,21 @@ export function TodayPage({ userId, stamps }: { userId: string; stamps?: TodaySt
         week={data.week}
       />
       {data.hasTexts ? (
-        // Celular: destaque, outros e revisão em fila. Computador: Continuar e Revisar à esquerda, Outros à direita.
-        <div className="desk:grid desk:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] desk:grid-rows-[auto_1fr] desk:items-start desk:gap-x-7">
+        // Estreito: destaque, outros e revisão em fila (a lista não cabe ao lado). Computador: Continuar e Revisar à esquerda, Outros à direita.
+        <div className="lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-7">
           {data.focus && (
-            <div className="desk:col-start-1 desk:row-start-1">
+            <div className="lg:col-start-1 lg:row-start-1">
               <FocusCard kind={data.focus.kind} text={data.focus.text} />
             </div>
           )}
           {(data.others.length > 0 || stamps) && (
-            <div className="desk:col-start-2 desk:row-span-2 desk:row-start-1">
+            <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
               {data.others.length > 0 && <OthersList others={data.others} />}
               {stamps?.cards}
             </div>
           )}
           {data.review && (
-            <div className="desk:col-start-1 desk:row-start-2">
+            <div className="lg:col-start-1 lg:row-start-2">
               <ReviewCard review={data.review} />
             </div>
           )}

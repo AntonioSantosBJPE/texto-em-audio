@@ -39,18 +39,18 @@ export function TodaySkeleton() {
       <SkeletonStatus label="Carregando a Hoje">
         <SkeletonBlock size="h-[260px] w-full md:h-[180px]" />
         {/* A mesma grade da tela: no celular destaque, outros e revisão em fila; no computador, outros ao lado. */}
-        <div className="desk:grid desk:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] desk:grid-rows-[auto_1fr] desk:items-start desk:gap-x-7">
-          <div className="grid content-start pt-3 desk:col-start-1 desk:row-start-1">
+        <div className="lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-7">
+          <div className="grid content-start pt-3 lg:col-start-1 lg:row-start-1">
             <SkeletonBlock size="h-3 w-24" />
             <SkeletonBlock size="h-[130px] w-full desk:h-[150px]" />
           </div>
-          <div className="grid content-start pt-1 desk:col-start-2 desk:row-span-2 desk:row-start-1 desk:pt-3">
+          <div className="grid content-start pt-1 lg:col-start-2 lg:row-span-2 lg:row-start-1 desk:pt-3">
             <SkeletonBlock size="h-3 w-36 max-desk:hidden" />
             <SkeletonBlock size="h-[62px] w-full" />
             <SkeletonBlock size="h-[62px] w-full" />
             <SkeletonBlock size="h-[62px] w-full max-desk:hidden" />
           </div>
-          <div className="grid content-start pt-3 desk:col-start-1 desk:row-start-2">
+          <div className="grid content-start pt-3 lg:col-start-1 lg:row-start-2">
             <SkeletonBlock size="h-3 w-32" />
             <SkeletonBlock size="h-[76px] w-full" />
           </div>

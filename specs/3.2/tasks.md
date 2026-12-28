@@ -23,7 +23,7 @@ Verificação: completa nas duas fases, porque são contas sobre o progresso do 
   · feito quando: capturas iguais ao protótipo · prova: C-08, C-09, C-12
 - [x] **T05** Hoje: último carimbo, próximo, ícone e janela do carimbo novo (D14, D17, D18).
   · feito quando: verdes · prova: C-07, C-10
-- [ ] **T06** E2E, capturas e fechamento.
+- [x] **T06** E2E, capturas e fechamento.
   · feito quando: verdes e comparadas com o protótipo · prova: C-07 a C-10
 
 ## Despachos
