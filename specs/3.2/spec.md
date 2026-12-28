@@ -70,3 +70,10 @@ carimbos que não se perdem.
 - **C-10** Falha de rede e de leitura dos carimbos: D9 e D18. Prova: DOM e e2e.
 - **C-11** Com o volume da C-10 da 3.1 e 16.000 cards, a leitura da Hoje leva até 200 ms no servidor e a das Conquistas até 500 ms. Prova: medida em banco.
 - **C-12** Nenhum teto de tamanho existente aumenta; `/conquistas` tem o seu. Prova: `check-bundle-size`.
+
+## Decisões do protótipo (28/12/2026, por delegação)
+
+- "Cards de hoje" do rascunho não existe na Hoje do app e fica fora. No aviso de risco sem botão de ação, "Hoje não" continua.
+- Conta sem carimbo: "Rumo ao próximo" leva "Ver conquistas". Recorde zero não aparece. O número da ofensiva não pulsa.
+- O ponto do ícone fica enquanto houver carimbo ainda não mostrado. Sem carimbo escolhido, o painel mostra o ganho mais recente ou, sem
+  nenhum, o mais próximo. No Progresso, a entrada é um botão no topo.

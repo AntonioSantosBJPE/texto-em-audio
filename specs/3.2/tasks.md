@@ -5,7 +5,7 @@ Verificação: completa nas duas fases, porque são contas sobre o progresso do 
 
 - [x] **T00** Design técnico das duas fases, sem código.
   · feito quando: o orquestrador revisou · prova: `design.md`
-- [ ] **T00b** Protótipo: seção "Entrega 3.2" em `gamificacao.html`, sobre a Hoje como ela é agora.
+- [x] **T00b** Protótipo: seção "Entrega 3.2" em `gamificacao.html`, sobre a Hoje como ela é agora.
   · feito quando: o orquestrador aprovou as capturas · prova: capturas
 
 ## Fase 1: meta e ofensiva na Hoje
