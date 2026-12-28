@@ -10,6 +10,7 @@ export type TriageSentence = {
   startMs: number | null;
   endMs: number | null;
   hasAudio: boolean;
+  inCards: boolean;
 };
 
 export type TriageItem = {

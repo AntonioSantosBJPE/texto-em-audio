@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { login } from './support/auth';
-import { resetSettings, resetTexts } from './support/db';
+import { readCardRows, resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
 import { checkAxeAndScroll, smallTouchTargets } from './support/study';
 import { createText } from './support/texts';
@@ -288,3 +288,129 @@ test('a tela, os diálogos e o bloco passam no axe nos dois temas e larguras, co
   await expect(heading(page, 'Triagem concluída')).toBeVisible();
   await checkAxeAndScroll(page, 'triagem concluída');
 });
+
+const offer = (page: Page) => page.locator('[data-card-offer]');
+const addOffered = (page: Page) => page.getByRole('button', { name: 'Adicionar a frase aos cards' });
+const cardCount = async () => (await readCardRows()).length;
+
+test('4.7 C-04: "Aprender" oferece a frase da palavra anterior; clique e C criam os cards; outra decisão a tira', async ({
+  page,
+}) => {
+  await login(page);
+  await newTextToTriage(page, 'Oferta de cards');
+  await press(page, 'k', 'visit');
+  await expect(offer(page)).toHaveCount(0);
+  await press(page, 'a', 'wales');
+  await expect(offer(page)).toContainText('visit marcada para aprender');
+  await expect(offer(page)).toContainText('They visit Wales.');
+  expect(await cardCount()).toBe(0);
+  await addOffered(page).click();
+  await expect(page.getByRole('button', { name: 'Frase nos cards' })).toBeFocused();
+  expect(await cardCount()).toBe(2);
+  await press(page, 'i', 'the');
+  await expect(offer(page)).toHaveCount(0);
+  await press(page, 'k', 'nurse');
+  await press(page, 'a', 'was');
+  await expect(offer(page)).toContainText('The nurse was thin.');
+  await page.keyboard.press('c');
+  await expect(page.getByRole('button', { name: 'Frase nos cards' })).toBeVisible();
+  expect(await cardCount()).toBe(4);
+  // A frase de "was" já entrou: não há o que oferecer.
+  await press(page, 'a', 'thin');
+  await expect(offer(page)).toHaveCount(0);
+});
+
+test('4.7 C-07: sem conseguir adicionar, a palavra segue em Aprender e dá para tentar de novo', async ({
+  page,
+  consoleGuard,
+}) => {
+  consoleGuard.allow(/Failed to load resource|Failed to fetch|net::ERR/);
+  await login(page);
+  await newTextToTriage(page, 'Oferta sem rede');
+  await press(page, 'a', 'visit');
+  await page.route('**/_serverFn/**', (route) =>
+    route.request().postData()?.includes('sentenceId') ? route.abort() : route.continue(),
+  );
+  await addOffered(page).click();
+  await expect(page.getByText('Não foi possível adicionar.')).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'they' })).toContainText('aprendendo');
+  expect(await cardCount()).toBe(0);
+  await page.unroute('**/_serverFn/**');
+  await page.getByRole('button', { name: 'Tentar de novo' }).click();
+  await expect(page.getByRole('button', { name: 'Frase nos cards' })).toBeFocused();
+  expect(await cardCount()).toBe(2);
+});
+
+// Os botões do cartão e do rodapé: posição na tela e se o ponteiro chega neles (nada por cima).
+const controls = (page: Page) =>
+  page.evaluate(() => {
+    const names = ['Conhecida', 'Aprender', 'Ignorar', 'Agrupar', 'Palavra anterior', 'Próxima palavra'];
+    const footer = ['Marcar restantes como conhecidas', 'Deixar para depois'];
+    return [...document.querySelectorAll<HTMLButtonElement>('main button')].flatMap((button) => {
+      const name = button.getAttribute('aria-label') ?? button.textContent?.trim().replace(/[KAIG]$/i, '') ?? '';
+      if (!(names.includes(name) || footer.includes(name))) return [];
+      const box = button.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      const inside = box.y >= 0 && box.bottom <= window.innerHeight;
+      return [
+        {
+          name,
+          x: Math.round(box.x),
+          y: Math.round(box.y + window.scrollY),
+          covered: inside && hit !== null && !button.contains(hit),
+        },
+      ];
+    });
+  });
+
+for (const size of [
+  { width: 1280, height: 800 },
+  { width: 390, height: 844 },
+  { width: 320, height: 640 },
+]) {
+  test(`4.7 C-05: a ${size.width}px, a oferta não move o cartão nem os botões e não cobre controle`, async ({
+    page,
+  }) => {
+    await login(page);
+    await newTextToTriage(page, `Oferta a ${size.width}`);
+    await page.setViewportSize(size);
+    // A mesma palavra na tela, sem a oferta e com ela.
+    await press(page, 'a', 'visit');
+    await expect(offer(page)).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const withOffer = await controls(page);
+    // Sem a faixa na tela: se ela ocupasse espaço, cartão e botões andariam ao tirá-la (e ao voltar).
+    await offer(page).evaluate((element) => {
+      element.style.display = 'none';
+    });
+    const without = await controls(page);
+    await offer(page).evaluate((element) => {
+      element.style.display = '';
+    });
+    expect(withOffer.map(({ name, x, y }) => ({ name, x, y }))).toEqual(
+      without.map(({ name, x, y }) => ({ name, x, y })),
+    );
+    // E o que estava livre continua livre (o rodapé preso já cobre o seu, com ou sem faixa).
+    expect(withOffer.filter((each) => each.covered)).toEqual(without.filter((each) => each.covered));
+    // Nenhum controle fica sem como ser tocado: rolado até o meio, o ponteiro chega nele.
+    for (const each of withOffer) {
+      const button = page
+        .locator('main button')
+        .filter({ hasText: each.name })
+        .or(page.getByRole('button', { name: each.name, exact: true }))
+        .first();
+      // biome-ignore lint/performance/noAwaitInLoops: um botão por vez, rolando a mesma página
+      await button.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+      expect(
+        await button.evaluate((element) => {
+          const box = element.getBoundingClientRect();
+          return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+        }),
+        each.name,
+      ).toBe(true);
+    }
+    expect((await addOffered(page).boundingBox())?.height).toBeGreaterThanOrEqual(size.width < 621 ? 44 : 30);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: `test-results/oferta-${size.width}.png` });
+  });
+}

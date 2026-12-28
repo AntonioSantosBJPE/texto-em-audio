@@ -1,10 +1,11 @@
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { WordStatus } from '@/domain/words/count';
 import { applyWordOps, type Word, type WordOp } from '@/domain/words/ops';
 import type { TriageResult } from '@/domain/words/triage';
+import { useCards } from '@/shared/cards/use-cards';
 import { RetryButton } from '@/shared/components/retry-button';
 import { RetryNotice } from '@/shared/components/retry-notice';
 import { StatusBar } from '@/shared/components/status-bar';
@@ -12,12 +13,15 @@ import { plural, pluralWord } from '@/shared/lib/labels';
 import { askTitleFocus } from '@/shared/lib/title-focus';
 import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { useLazyModule } from '@/shared/lib/use-lazy-module';
+import { useIsPhone } from '@/shared/lib/use-phone';
+import { cn } from '@/shared/lib/utils';
 import { statusName } from '@/shared/lib/word-colors';
 import { Button } from '@/shared/ui/button';
 import { textWordsQueryOptions, triageQueryOptions } from '@/shared/words/queries';
 import { useLiveWords, useWordActions } from '@/shared/words/use-words';
 import { startWordDelivery } from '@/shared/words/word-delivery';
 import { WordNotices } from '@/shared/words/word-notices';
+import { CardOffer, type Offer, useOfferFloats } from './card-offer';
 import { keepShown, move, nextUndecided, type Pending, pendingItems, sessionEntries, tally } from './session';
 import { Header, TextNotFound } from './triage-frame';
 import { TriageSkeleton } from './triage-states';
@@ -86,6 +90,34 @@ function Triage({ textId, triage, textWords }: { textId: string; triage: TriageD
     .filter((each) => !pending.some((open) => [open.origin, open.term, open.shown].includes(each.term)))
     .map((each) => ({ term: each.term, label: statusName(byTerm.get(each.term)?.status ?? 'new') }));
 
+  // As frases já nos cards vêm da consulta, que a resposta do "adicionar" atualiza.
+  const carded = new Set(triage.items.filter((each) => each.sentence.inCards).map((each) => each.sentence.id));
+  const queryClient = useQueryClient();
+  const [offer, setOffer] = useState<Offer | null>(null);
+  const cards = useCards(
+    (_textId, sentenceIds) => {
+      const added = new Set(sentenceIds);
+      queryClient.setQueryData(triageQueryOptions(textId).queryKey, (data: TriageResult | undefined) =>
+        data?.status !== 'found'
+          ? data
+          : {
+              ...data,
+              items: data.items.map((each) =>
+                added.has(each.sentence.id) ? { ...each, sentence: { ...each.sentence, inCards: true } } : each,
+              ),
+            },
+      );
+      // Uma releitura que saiu antes dos cards (a das escolhas entregues) voltaria sem eles: esta a cancela.
+      void queryClient.invalidateQueries({ queryKey: triageQueryOptions(textId).queryKey });
+    },
+    // A frase sumiu noutra aba: nada a oferecer.
+    () => setOffer(null),
+  );
+  const addOffered = () => {
+    if (offer !== null) void cards.add(textId, offer.sentenceId);
+  };
+  const phone = useIsPhone();
+
   // O botão que tinha o foco pode sumir com a troca de palavra (a sugestão, o cartão): o foco vai para o termo.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a troca do que o cartão mostra é o que dispara
   useEffect(() => {
@@ -94,7 +126,10 @@ function Triage({ textId, triage, textWords }: { textId: string; triage: TriageD
 
   // Escolher avança para a próxima sem decisão; a base que continua nova fica no lugar da forma e espera a dela.
   function advanceAfter(op: { kind: 'status'; status: WordStatus } | { kind: 'group'; baseTerm: string }) {
-    if (entry === undefined) return;
+    if (entry === undefined || item === undefined) return;
+    // Toda decisão troca ou tira a oferta; só "Aprender" numa frase que ainda não está nos cards faz uma nova.
+    const learning = op.kind === 'status' && op.status === 'learning' && !carded.has(item.sentence.id);
+    setOffer(learning ? { term: entry.term, sentenceId: item.sentence.id, original: item.sentence.original } : null);
     const head = { id: '', at: '', source: 'triage', language } as const;
     const change: WordOp =
       op.kind === 'status'
@@ -153,7 +188,35 @@ function Triage({ textId, triage, textWords }: { textId: string; triage: TriageD
     g: unlessHeld(openGroup),
     arrowleft: unlessHeld(() => go(-1)),
     arrowright: unlessHeld(() => go(1)),
+    ...(offer !== null && !carded.has(offer.sentenceId) ? { c: unlessHeld(addOffered) } : {}),
   });
+
+  const columnRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLDivElement>(null);
+  const floats = useOfferFloats(
+    phone,
+    columnRef,
+    footerRef,
+    offer === null ? null : `${offer.sentenceId} ${entry?.term} ${entry?.status}`,
+  );
+  const inFooter = phone && floats;
+  const offered = offer !== null && (
+    <CardOffer
+      offer={offer}
+      inCards={carded.has(offer.sentenceId)}
+      busy={cards.pending.has(offer.sentenceId)}
+      failure={cards.failures.get(offer.sentenceId) ?? null}
+      onAdd={addOffered}
+      // No celular flutua acima do rodapé preso (ou fica abaixo do cartão); no computador vem depois dele.
+      // No computador e no rodapé fica fora do fluxo: a grade e o rodapé não mudam de altura com ela.
+      className={cn(
+        'shadow-card',
+        inFooter && 'absolute inset-x-3.5 bottom-full mb-2.5',
+        !phone && 'absolute inset-x-0 top-3',
+        phone && !floats && 'mt-3',
+      )}
+    />
+  );
 
   const already = known.length > 0 && (
     <p className="text-[13.5px] text-muted-foreground">
@@ -218,7 +281,7 @@ function Triage({ textId, triage, textWords }: { textId: string; triage: TriageD
             </p>
           </div>
           <div className="desk:col-span-2 desk:row-start-1 desk:mb-3.5">{already}</div>
-          <div className="min-w-0 desk:col-start-1 desk:row-span-3 desk:row-start-2">
+          <div ref={columnRef} className="min-w-0 desk:col-start-1 desk:row-span-3 desk:row-start-2">
             {entry !== undefined && item !== undefined ? (
               <WordCard
                 item={item}
@@ -256,6 +319,11 @@ function Triage({ textId, triage, textWords }: { textId: string; triage: TriageD
                 </Button>
               </div>
             )}
+            {!inFooter && (
+              <div aria-live="polite" className={cn('relative', !phone && 'h-0')}>
+                {offered}
+              </div>
+            )}
           </div>
           <div className="desk:col-start-2 desk:row-start-3 desk:rounded-b-2xl desk:border desk:border-t-0 desk:border-border desk:bg-card desk:px-4 desk:pt-3 desk:pb-3.5 desk:shadow-card">
             <h2 className="mb-2 font-mono text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase desk:sr-only">
@@ -269,7 +337,11 @@ function Triage({ textId, triage, textWords }: { textId: string; triage: TriageD
               }))}
             />
           </div>
-          <div className="grid gap-1.5 max-desk:sticky max-desk:bottom-0 max-desk:z-10 max-desk:mt-auto max-desk:-mx-4 max-desk:border-t max-desk:border-border max-desk:bg-card max-desk:px-[18px] max-desk:pt-2.5 max-desk:pb-5 desk:col-start-2 desk:row-start-4 desk:mt-3">
+          <div
+            ref={footerRef}
+            className="grid gap-1.5 max-desk:sticky max-desk:bottom-0 max-desk:z-10 max-desk:mt-auto max-desk:-mx-4 max-desk:border-t max-desk:border-border max-desk:bg-card max-desk:px-[18px] max-desk:pt-2.5 max-desk:pb-5 desk:col-start-2 desk:row-start-4 desk:mt-3"
+          >
+            {inFooter && <div aria-live="polite">{offered}</div>}
             {allDone ? (
               <Button type="button" className="h-11" onClick={leave}>
                 Concluir triagem

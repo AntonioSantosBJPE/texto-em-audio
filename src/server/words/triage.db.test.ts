@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { TextInput } from '@/domain/texts';
 import { newId } from '@/shared/lib/id';
+import { addCards } from '../cards/cards';
 import { user, word } from '../db/schema';
 import { useTestDb } from '../db/test-db';
 import { saveText } from '../texts/texts';
@@ -82,6 +83,21 @@ describe('itens da triagem (banco)', () => {
     expect(am?.suggestBase).toBe('be');
     expect(list[2]?.suggestIgnore).toBe(true);
     expect(list[0]?.suggestIgnore).toBe(false);
+  });
+
+  it('diz se a frase de cada item já está nos cards (spec 4.7, D4)', async () => {
+    const text = await save(me, { variants: [variant('', sentence('Nurse here.'), sentence('Thin now.'))] });
+    const before = await items(me, text.id);
+    expect(before.map((item) => item.sentence.inCards)).toEqual([false, false, false, false]);
+    const [first] = before;
+    await addCards(getDb(), me, first?.sentence.id ?? '');
+    const after = await items(me, text.id);
+    expect(after.map((item) => [item.term, item.sentence.inCards])).toEqual([
+      ['nurse', true],
+      ['here', true],
+      ['thin', false],
+      ['now', false],
+    ]);
   });
 
   it('a forma agrupada entra como a base, com a frase em que a forma apareceu', async () => {
