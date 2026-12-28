@@ -194,7 +194,7 @@ export function SettingsPage({ email, initialTheme, onSignOut }: SettingsPagePro
             }
           >
             <RowTitle>Velocidade padrão</RowTitle>
-            <RowHint>Com que velocidade o Praticar começa. Mudar lá não muda aqui.</RowHint>
+            <RowHint>Com que velocidade o Praticar e o Ouvir começam. Mudar no Praticar não muda aqui.</RowHint>
           </SettingsRow>
           <SettingsRow
             setting="timezone"
