@@ -11,7 +11,7 @@ Verificação: completa, porque cria cards do usuário e muda consulta no servid
   · feito quando: adiciona a frase em que a palavra foi tocada · prova: C-06, C-07
 - [ ] **T04** Ouvir: última escuta na consulta, ordem no domínio e na URL, playlist rápida.
   · feito quando: a fila sai na ordem da D8 · prova: C-08, C-09
-- [ ] **T05** Barra dos 7 dias: uma vez por frase nos dias seguintes.
+- [x] **T05** Barra dos 7 dias: uma vez por frase nos dias seguintes.
   · feito quando: as duas faces no mesmo dia somam 1 · prova: C-11
 - [ ] **T06** Capturas, axe e tamanhos.
   · feito quando: capturas conferidas com o protótipo · prova: C-10

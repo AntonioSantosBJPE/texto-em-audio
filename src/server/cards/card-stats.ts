@@ -62,12 +62,17 @@ export async function readCardStats(db: Executor, userId: string, now: Date = ne
 
   const scheduled = cards
     .filter((item) => item.reps > 0 && item.dueAt !== null && isCardReady(item.kind, item))
-    .map((item) => Date.parse(item.dueAt ?? ''));
+    .map((item) => ({ sentenceId: item.sentenceId, due: Date.parse(item.dueAt ?? '') }));
   return {
     status: 'ok',
     total: cards.length,
     mature: cards.filter((item) => item.scheduledDays >= MATURE_DAYS).length,
     retention: retentionPercent(answers.filter((row) => row.rating >= 2).length, answers.length),
-    nextDays: ahead.map((day) => scheduled.filter((due) => due >= day.startMs && due < day.endMs).length),
+    // Uma vez por frase em cada dia, como "hoje" (`scheduledToday`); faces em dias diferentes contam em cada um.
+    nextDays: ahead.map(
+      (day) =>
+        new Set(scheduled.filter(({ due }) => due >= day.startMs && due < day.endMs).map((item) => item.sentenceId))
+          .size,
+    ),
   };
 }
