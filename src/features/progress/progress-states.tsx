@@ -1,5 +1,5 @@
 import { Link, useRouter } from '@tanstack/react-router';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, Stamp } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useMobileMiniVisible } from '@/shared/audio/use-mini-player-visible';
 import { LoadFailure } from '@/shared/components/load-failure';
@@ -27,6 +27,14 @@ export function ProgressTitle({ subtitle, children }: { subtitle?: string | unde
           <p className="mt-1.5 font-mono text-xs font-medium text-muted-foreground">{subtitle}</p>
         )}
       </div>
+      <Link
+        to="/conquistas"
+        state={{ achievementsFrom: 'progresso' }}
+        className={cn(buttonVariants({ variant: 'outline' }), 'max-desk:h-11 desk:ml-auto')}
+      >
+        <Stamp aria-hidden className="size-4" />
+        Conquistas
+      </Link>
       {children}
     </div>
   );

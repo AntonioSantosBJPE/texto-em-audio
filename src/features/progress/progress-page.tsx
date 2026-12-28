@@ -3,6 +3,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useCallback, useEffect, useState } from 'react';
 import { type ProgressFilters, parseProgressSearch, progressSearchParams } from '@/domain/progress/search';
 import { summarize } from '@/domain/progress/summary';
+import { preloadScreens } from '@/shared/lib/route-chunks';
 import { cn } from '@/shared/lib/utils';
 import { ExtrasSlot } from './extras-slot';
 import { dayRange } from './format';
@@ -24,6 +25,8 @@ export function ProgressPage() {
     [navigate],
   );
   useRefreshProgress();
+  // Conquistas não está no menu, então o app não a adianta: sem o pedaço dela, abri-la sem rede recarregaria a página.
+  useEffect(() => preloadScreens(['/conquistas']), []);
 
   const query = useQuery(progressQueryOptions(filters.tag));
   // D20: os números de antes ficam até os novos chegarem, também quando a nova tag falha.
