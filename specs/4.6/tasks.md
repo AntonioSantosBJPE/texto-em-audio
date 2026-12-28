@@ -37,6 +37,9 @@ Verificação: completa, porque cria cards do usuário e muda consulta no servid
 - Dono aprovou protótipos, plano, T05 e as linhas da `ideia.md` em 28/12.
 - Lote 1 (T01 a T06): implementador Sonnet, 28/12 14:31. Fez T01 a T05: `999b496`, `d9b9604`, `ea801fb`, `bb4b01a`, `86575cb`.
 - Lote 2 (T06 e lacunas da C-09): mesmo implementador, 28/12 14:54.
+- Verificação completa (toca dados e servidor): reprovou no `5c63423` (faixa com falha cobria controles; prova fraca da C-06). Conformance: sem divergência.
+- Lotes 3 e 4 (correções): `1065682`, `de7f965`, `e7d5a5d`, `573e0d4`, `7fc600f`.
+- Reverificação do diff das correções: 28/12 15:49.
 
 ## Tempo
 
