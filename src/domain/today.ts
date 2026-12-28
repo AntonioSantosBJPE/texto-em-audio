@@ -138,27 +138,35 @@ export function formatTodayHeading(nowIso: string, timezone: Timezone): string {
 
 export type TodayCandidate = Pick<
   TextSummary,
-  'number' | 'title' | 'phase' | 'archived' | 'createdAt' | 'lastStudiedAt'
+  'number' | 'title' | 'phase' | 'archived' | 'createdAt' | 'lastStudiedAt' | 'incompleteReason'
 >;
 
 export type TodayPick<T extends TodayCandidate> = {
   focus: { kind: 'continue' | 'start'; text: T } | null;
   others: T[];
+  // Seção "Começar": o cadastrado por último sem estudo e com frases, quando o destaque é "continue" ou não há destaque.
+  fresh: T | null;
 };
 
+const hasSentences = (text: Pick<TodayCandidate, 'incompleteReason'>) => text.incompleteReason !== 'sentences';
+
 // D5 a D7: o mais recente por "Estudados recentemente", fora arquivados e concluídos. Sem estudo nenhum, "start" com o
-// mais novo; os outros só existem quando o destaque é "continue" e têm estudo.
+// mais novo que tenha frases (spec 4.1, D6); os outros só existem quando o destaque é "continue" e têm estudo.
 export function pickToday<T extends TodayCandidate>(texts: readonly T[]): TodayPick<T> {
   const candidates = sortTexts(
     texts.filter((text) => !text.archived && text.phase !== 'done'),
     'studied',
   );
   const [first, ...rest] = candidates;
-  if (first === undefined) return { focus: null, others: [] };
-  if (first.lastStudiedAt === null) return { focus: { kind: 'start', text: first }, others: [] };
+  if (first === undefined) return { focus: null, others: [], fresh: null };
+  // Sem estudo, a ordem é a do cadastro: o primeiro com frases é o mais novo deles.
+  if (first.lastStudiedAt === null) {
+    return { focus: { kind: 'start', text: candidates.find(hasSentences) ?? first }, others: [], fresh: null };
+  }
   return {
     focus: { kind: 'continue', text: first },
     others: rest.filter((text) => text.lastStudiedAt !== null).slice(0, OTHERS_LIMIT),
+    fresh: rest.find((text) => text.lastStudiedAt === null && hasSentences(text)) ?? null,
   };
 }
 
@@ -187,6 +195,8 @@ export type TodayText = {
 
 export type TodayOther = Pick<TodayText, 'textId' | 'number' | 'title' | 'phase' | 'listens'>;
 
+export type TodayFresh = Pick<TodayText, 'textId' | 'number' | 'title' | 'phase' | 'sentenceCount' | 'durationMs'>;
+
 export type TodayReviewItem = { textId: string; number: number; variantId: string; durationMs: number };
 
 export type TodayData = GoalPanel & {
@@ -196,6 +206,8 @@ export type TodayData = GoalPanel & {
   hasTexts: boolean;
   focus: { kind: 'continue' | 'start'; text: TodayText } | null;
   others: TodayOther[];
+  // O texto novo da seção "Começar" (spec 4.1, D4); `null` sem candidato ou quando ele já é o destaque.
+  fresh: TodayFresh | null;
   // Os cards para hoje, como "Todos" na aba Cards; `null` sem nenhum (spec 4.1, D1 e D3).
   cards: { newCount: number; reviewCount: number } | null;
   review: { items: TodayReviewItem[]; playbackRate: number } | null;

@@ -1,10 +1,12 @@
 import { selectTexts } from '@/domain/playlist';
+import type { TextSummary } from '@/domain/texts';
 import { localDay } from '@/domain/timezones';
 import {
   goalPanel,
   pickToday,
   REVIEW_CRITERION,
   type TodayData,
+  type TodayFresh,
   type TodayOther,
   type TodayReviewItem,
   type TodayText,
@@ -30,17 +32,17 @@ export async function readToday(db: Executor, userId: string, now: Date = new Da
   const durationByText = new Map(playable.texts.map((text) => [text.textId, text.durationMs]));
 
   const pick = pickToday(texts);
+  const summary = (text: TextSummary) => ({
+    textId: text.id,
+    number: text.number,
+    title: text.title,
+    phase: text.phase,
+    sentenceCount: text.sentenceCount,
+    durationMs: durationByText.get(text.id) ?? null,
+  });
   const focus = pick.focus && {
     kind: pick.focus.kind,
-    text: {
-      textId: pick.focus.text.id,
-      number: pick.focus.text.number,
-      title: pick.focus.text.title,
-      phase: pick.focus.text.phase,
-      listens: pick.focus.text.listens,
-      sentenceCount: pick.focus.text.sentenceCount,
-      durationMs: durationByText.get(pick.focus.text.id) ?? null,
-    } satisfies TodayText,
+    text: { ...summary(pick.focus.text), listens: pick.focus.text.listens } satisfies TodayText,
   };
   const others = pick.others.map(
     (text): TodayOther => ({
@@ -68,6 +70,7 @@ export async function readToday(db: Executor, userId: string, now: Date = new Da
     hasTexts: texts.some((text) => !text.archived),
     focus: focus ?? null,
     others,
+    fresh: pick.fresh === null ? null : (summary(pick.fresh) satisfies TodayFresh),
     cards: cards.newCount + cards.reviewCount === 0 ? null : cards,
     review: items.length === 0 ? null : { items, playbackRate: playable.playbackRate },
   };

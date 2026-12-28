@@ -6,7 +6,7 @@ import type { Timezone } from '@/domain/timezones';
 import { goalPanel } from '@/domain/today';
 import { newId } from '@/shared/lib/id';
 import { uploadAudio } from '../audio/audio.fixtures';
-import { dailyGoalChange, listen, studySession, textTable, user, userSettings } from '../db/schema';
+import { dailyGoalChange, listen, sentence, studySession, textTable, user, userSettings } from '../db/schema';
 import { type TestDb, useTestDb } from '../db/test-db';
 import { readProgress } from '../progress/progress';
 import { createMemoryStorage, type MemoryStorage } from '../storage/memory-storage';
@@ -101,6 +101,7 @@ describe('C-01 a C-05: leitura da Hoje (banco)', () => {
         ...goalPanel([], { current: 20, changes: [] }, '2026-12-10'),
         hasTexts: false,
         cards: null,
+        fresh: null,
         focus: null,
         others: [],
         review: null,
@@ -262,6 +263,38 @@ describe('C-01 a C-05: leitura da Hoje (banco)', () => {
       await createText(me, 'Concluído', { phase: 'done' });
       await createText(me, 'Arquivado', { archived: true });
       expect(await read()).toMatchObject({ hasTexts: true, focus: null, others: [] });
+    });
+
+    it('4.1 C-05: o texto novo é o cadastrado por último sem estudo, só do usuário, não arquivado e com frases', async () => {
+      const studied = await createText(me, 'Estudado', { audio: true });
+      await session(studied.id, '2026-12-09T10:00:00.000Z', 60);
+      await createText(me, 'Sem estudo antigo');
+      const fresh = await createText(me, 'Sem estudo', { phase: 'practicing', audio: true });
+      await createText(me, 'Arquivado', { archived: true });
+      await createText(me, 'Concluído', { phase: 'done' });
+      const empty = await createText(me, 'Sem frases');
+      await getDb().delete(sentence).where(eq(sentence.variantId, empty.variantId));
+      await createText(other, 'Dele');
+      expect((await read()).fresh).toEqual({
+        textId: fresh.id,
+        number: fresh.number,
+        title: 'Sem estudo',
+        phase: 'practicing',
+        sentenceCount: 3,
+        durationMs: 8300,
+      });
+    });
+
+    it('4.1 C-04: estudado o texto novo, ele vira o destaque e a seção passa ao próximo', async () => {
+      const first = await createText(me, 'Primeiro');
+      await session(first.id, '2026-12-08T10:00:00.000Z', 60);
+      const second = await createText(me, 'Segundo');
+      const third = await createText(me, 'Terceiro');
+      expect((await read()).fresh?.textId).toBe(third.id);
+      await session(third.id, '2026-12-09T10:00:00.000Z', 60);
+      const today = await read();
+      expect(today.focus?.text.textId).toBe(third.id);
+      expect(today.fresh?.textId).toBe(second.id);
     });
 
     it('só arquivados: não há textos', async () => {
