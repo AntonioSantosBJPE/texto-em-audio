@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { browserStorage, createPlayerStore, PLAYER_STORAGE_KEY } from './player-store';
+import { createPlayerStore, PLAYER_STORAGE_KEY } from './player-store';
 import { FakeStorage, variantId } from './player-test-kit';
 
 const USER = 'usuario-1';
@@ -79,9 +79,5 @@ describe('C-08: o que o aparelho guarda', () => {
     store.save(saved);
     store.clear();
     expect(raw(storage)).toBeUndefined();
-  });
-
-  it('sem localStorage no ambiente, o navegador não tem onde guardar', () => {
-    expect(browserStorage()).toBeNull();
   });
 });

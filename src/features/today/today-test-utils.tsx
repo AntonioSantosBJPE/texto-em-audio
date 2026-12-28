@@ -9,7 +9,7 @@ import {
 } from '@tanstack/react-router';
 import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import type { TodayData, TodayOther, TodayText } from '@/domain/today';
+import { goalPanel, type TodayData, type TodayOther, type TodayText } from '@/domain/today';
 
 // A Hoje montada pela rota de verdade (loader, esqueleto e erro) num roteador de teste. O módulo que importa este precisa
 // de `vi.mock('./today.server')` com `getToday`.
@@ -37,8 +37,7 @@ export function todayData(overrides: Partial<TodayData> = {}): TodayData {
     status: 'ok',
     nowIso: NOW_ISO,
     timezone: 'America/Recife',
-    goalMinutes: 20,
-    minutes: 14,
+    ...goalPanel([{ day: '2026-12-09', seconds: 14 * 60 }], { current: 20, changes: [] }, '2026-12-09'),
     hasTexts: true,
     focus: { kind: 'continue', text: focusText() },
     others: [],
@@ -60,6 +59,7 @@ export async function renderToday(
   queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } }),
   // Peças do casco que a Hoje não desenha (o mini-player), ao lado da tela.
   extra: ReactNode = null,
+  userId = 'u1',
 ) {
   const { Route } = await import('@/routes/_authed/index');
   const root = createRootRoute({
@@ -77,7 +77,7 @@ export async function renderToday(
       ...DESTINATIONS.map((path) => createRoute({ getParentRoute: () => root, path, component: () => <p>{path}</p> })),
     ]),
     history: createMemoryHistory({ initialEntries: ['/'] }),
-    context: { queryClient },
+    context: { queryClient, user: { id: userId } },
   } as never);
   await router.load();
   return {

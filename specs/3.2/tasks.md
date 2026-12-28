@@ -5,14 +5,14 @@ Verificação: completa nas duas fases, porque são contas sobre o progresso do 
 
 - [x] **T00** Design técnico das duas fases, sem código.
   · feito quando: o orquestrador revisou · prova: `design.md`
-- [ ] **T00b** Protótipo: seção "Entrega 3.2" em `gamificacao.html`, sobre a Hoje como ela é agora.
+- [x] **T00b** Protótipo: seção "Entrega 3.2" em `gamificacao.html`, sobre a Hoje como ela é agora.
   · feito quando: o orquestrador aprovou as capturas · prova: capturas
 
 ## Fase 1: meta e ofensiva na Hoje
 
-- [ ] **T01** Servidor e domínio: ofensiva, recorde, onda, semana e risco na leitura da Hoje (D1 a D4, D6 a D8).
+- [x] **T01** Servidor e domínio: ofensiva, recorde, onda, semana e risco na leitura da Hoje (D1 a D4, D6 a D8).
   · feito quando: banco e unidade verdes, com mutação · prova: C-01, C-04, C-11
-- [ ] **T02** Tela: card da meta, faixa e aviso de risco (D2 a D5, D7, D9).
+- [x] **T02** Tela: card da meta, faixa e aviso de risco (D2 a D5, D7, D9).
   · feito quando: capturas iguais ao protótipo · prova: C-02, C-03, C-04, C-09, C-12
 
 ## Fase 2: conquistas

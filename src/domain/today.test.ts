@@ -5,7 +5,9 @@ import type { Timezone } from './timezones';
 import {
   dayWindow,
   formatTodayHeading,
+  goalPanel,
   goalProgress,
+  isAtRisk,
   minutesFromSeconds,
   modeOf,
   OTHERS_LIMIT,
@@ -217,5 +219,76 @@ describe('C-05: revisão e modo da fase', () => {
     expect(modeOf('unraveling')).toBe('unravel');
     expect(modeOf('practicing')).toBe('practice');
     expect(modeOf('mastering')).toBe('dominate');
+  });
+});
+
+const at = (day: string, minutes: number) => ({ day, seconds: minutes * 60 });
+const GOAL = { current: 20, changes: [] };
+// 9/12/2026 é uma quarta.
+const TODAY = '2026-12-09';
+
+describe('3.2 C-01: card da meta', () => {
+  it('conta sem estudo: zeros, 30 dias até hoje e a semana de segunda a domingo', () => {
+    const panel = goalPanel([], GOAL, TODAY);
+    expect(panel).toMatchObject({ today: TODAY, minutes: 0, goalMinutes: 20, streak: { current: 0, longest: 0 } });
+    expect(panel.wave).toHaveLength(30);
+    expect(panel.wave[0]).toEqual({ day: '2026-11-10', minutes: 0, goalMinutes: 20, met: false });
+    expect(panel.wave[29]?.day).toBe(TODAY);
+    expect(panel.week.map((item) => [item.day, item.when])).toEqual([
+      ['2026-12-07', 'past'],
+      ['2026-12-08', 'past'],
+      ['2026-12-09', 'today'],
+      ['2026-12-10', 'future'],
+      ['2026-12-11', 'future'],
+      ['2026-12-12', 'future'],
+      ['2026-12-13', 'future'],
+    ]);
+  });
+
+  it('hoje por bater não quebra a ofensiva; o recorde guarda a maior; bater hoje soma', () => {
+    const before = [at('2026-11-01', 20), at('2026-11-02', 20), at('2026-11-03', 20), at('2026-12-07', 25)];
+    const pending = goalPanel([...before, at('2026-12-08', 20), at(TODAY, 19)], GOAL, TODAY);
+    expect(pending.streak).toEqual({ current: 2, longest: 3 });
+    expect(pending.minutes).toBe(19);
+    expect(pending.week.map((item) => item.met)).toEqual([true, true, false, false, false, false, false]);
+    const done = goalPanel([...before, at('2026-12-08', 20), at(TODAY, 20)], GOAL, TODAY);
+    expect(done.streak).toEqual({ current: 3, longest: 3 });
+    expect(done.wave[29]).toEqual({ day: TODAY, minutes: 20, goalMinutes: 20, met: true });
+  });
+
+  it('cada dia vale a meta que tinha no fim dele', () => {
+    const history = { current: 10, changes: [{ day: '2026-12-08', from: 30, to: 10 }] };
+    const panel = goalPanel([at('2026-12-07', 15), at('2026-12-08', 15), at(TODAY, 15)], history, TODAY);
+    expect(panel.wave.slice(-3).map((item) => [item.goalMinutes, item.met])).toEqual([
+      [30, false],
+      [10, true],
+      [10, true],
+    ]);
+    expect(panel.goalMinutes).toBe(10);
+    expect(panel.streak.current).toBe(2);
+  });
+});
+
+describe('3.2 C-04: ofensiva em risco', () => {
+  const risk = { today: TODAY, timezone: 'America/Manaus' as const, current: 2, done: false };
+  // Manaus é UTC-4: 19h59 e 20h de 9/12.
+  const before = iso('2026-12-09T23:59:59Z');
+  const eight = iso('2026-12-10T00:00:00Z');
+
+  it('começa às 20h no fuso de Ajustes', () => {
+    expect(isAtRisk({ ...risk, nowMs: before })).toBe(false);
+    expect(isAtRisk({ ...risk, nowMs: eight })).toBe(true);
+    // O mesmo instante em Noronha (UTC-2) já é 22h; em Rio Branco (UTC-5), 19h.
+    expect(isAtRisk({ ...risk, timezone: 'America/Noronha', nowMs: before })).toBe(true);
+    expect(isAtRisk({ ...risk, timezone: 'America/Rio_Branco', nowMs: eight })).toBe(false);
+  });
+
+  it('pede ofensiva de 2 dias e meta por bater', () => {
+    expect(isAtRisk({ ...risk, nowMs: eight, current: 1 })).toBe(false);
+    expect(isAtRisk({ ...risk, nowMs: eight, done: true })).toBe(false);
+  });
+
+  it('virado o dia da leitura, não avisa', () => {
+    expect(isAtRisk({ ...risk, nowMs: eight + 24 * HOUR })).toBe(false);
   });
 });

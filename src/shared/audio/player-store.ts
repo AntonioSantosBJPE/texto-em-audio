@@ -86,12 +86,3 @@ export function createPlayerStore(storage: StorageLike | null): PlayerStore {
     clear,
   };
 }
-
-// `localStorage` pode lançar só de ser lido (cookies bloqueados).
-export function browserStorage(): StorageLike | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
-}

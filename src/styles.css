@@ -223,6 +223,26 @@
   }
 }
 
+/* A faixa da meta desce do topo, fica e sobe (spec 3.2, D5); os 4 s são os da faixa. */
+@keyframes goal-band {
+  0%,
+  100% {
+    transform: translateY(-160%);
+    opacity: 0;
+  }
+  10%,
+  88% {
+    transform: none;
+    opacity: 1;
+  }
+}
+@utility animate-goal-band {
+  animation: goal-band 4s ease both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 /*
  * Quem pede menos movimento não vê animação nenhuma (os `animate-in`/`animate-out` do shadcn não tratam isso).
  * Fora de `@layer`, vence qualquer utilitário sem `!important`.

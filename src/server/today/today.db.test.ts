@@ -1,11 +1,14 @@
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { summarize } from '@/domain/progress/summary';
 import type { Phase } from '@/domain/texts';
 import type { Timezone } from '@/domain/timezones';
+import { goalPanel } from '@/domain/today';
 import { newId } from '@/shared/lib/id';
 import { uploadAudio } from '../audio/audio.fixtures';
-import { listen, studySession, textTable, user, userSettings } from '../db/schema';
+import { dailyGoalChange, listen, studySession, textTable, user, userSettings } from '../db/schema';
 import { type TestDb, useTestDb } from '../db/test-db';
+import { readProgress } from '../progress/progress';
 import { createMemoryStorage, type MemoryStorage } from '../storage/memory-storage';
 import { saveText } from '../texts/texts';
 import { draft } from '../texts/texts.fixtures';
@@ -95,8 +98,7 @@ describe('C-01 a C-05: leitura da Hoje (banco)', () => {
         status: 'ok',
         nowIso: NOW.toISOString(),
         timezone: 'America/Recife',
-        goalMinutes: 20,
-        minutes: 0,
+        ...goalPanel([], { current: 20, changes: [] }, '2026-12-10'),
         hasTexts: false,
         focus: null,
         others: [],
@@ -140,11 +142,13 @@ describe('C-01 a C-05: leitura da Hoje (banco)', () => {
       expect((await read()).minutes).toBe(2);
     });
 
-    it('sessão de hoje no fuso que em UTC já é amanhã conta; o início do dia seguinte não', async () => {
+    it('sessão de hoje no fuso que em UTC já é amanhã conta; a datada depois de hoje entra em hoje (3.2, D1)', async () => {
       const text = await createText(me, 'A');
       await session(text.id, '2026-12-11T01:00:00.000Z', 180);
       await session(text.id, '2026-12-11T03:00:00.000Z', 600);
-      expect((await read(new Date('2026-12-11T01:30:00.000Z'))).minutes).toBe(3);
+      // Relógio adiantado: como no Progresso, soma no dia de hoje; no dia seguinte ela volta ao dia dela.
+      expect((await read(new Date('2026-12-11T01:30:00.000Z'))).minutes).toBe(13);
+      expect((await read(new Date('2026-12-11T12:00:00.000Z'))).minutes).toBe(10);
     });
 
     it('sessão que cruza a meia-noite conta inteira no dia em que começou', async () => {
@@ -293,6 +297,81 @@ describe('C-01 a C-05: leitura da Hoje (banco)', () => {
       await createText(me, 'Dominando', { phase: 'mastering', audio: true });
       await createText(me, 'Concluído sem áudio', { phase: 'done' });
       expect((await read()).review).toBeNull();
+    });
+  });
+
+  describe('3.2 C-01: ofensiva, onda e semana iguais às do Progresso', () => {
+    const goalChange = (from: number, to: number, changedAt: string) =>
+      getDb()
+        .insert(dailyGoalChange)
+        .values({ id: newId(), userId: me, fromMinutes: from, toMinutes: to, changedAt: new Date(changedAt) });
+
+    // O que as duas telas mostram, lido no mesmo instante: a Hoje e as 30 colunas do Progresso.
+    async function expectSameAsProgress(now: Date) {
+      const today = await read(now);
+      const progress = await readProgress(getDb(), me, {}, now);
+      const summary = summarize(progress, '30d', null);
+      expect(today.today).toBe(progress.today);
+      expect(today.streak).toEqual(summary.streak);
+      expect(today.minutes).toBe(Math.floor((summary.time.columns.at(-1)?.seconds ?? 0) / 60));
+      expect(today.wave.map((item) => [item.day, item.minutes, item.goalMinutes, item.met])).toEqual(
+        summary.time.columns.map((item) => [item.start, Math.floor(item.seconds / 60), item.goalMinutes, item.met]),
+      );
+      const heat = new Map(summary.heat.days.map((item) => [item.day, item.met]));
+      expect(today.week.map((item) => item.met)).toEqual(today.week.map((item) => heat.get(item.day) ?? false));
+      return today;
+    }
+
+    it.each([
+      ['America/Noronha', 2],
+      ['America/Recife', 3],
+      ['America/Manaus', 4],
+      ['America/Rio_Branco', 5],
+    ] as const)('%s: na virada do dia, com meta que mudou e sessão atrasada', async (timezone, offset) => {
+      const text = await createText(me, 'A');
+      await settings({ timezone, dailyGoalMinutes: 10 });
+      // Meia-noite local de 10/12; a meta era 20 até o dia 8.
+      const midnight = Date.parse('2026-12-10T00:00:00Z') + offset * 3_600_000;
+      await goalChange(20, 10, '2026-12-08T12:00:00Z');
+      const studyOn = (days: number, minutes: number) =>
+        session(text.id, new Date(midnight - days * 86_400_000 + 12 * 3_600_000).toISOString(), minutes * 60);
+      await studyOn(3, 15);
+      await studyOn(2, 15);
+      await studyOn(1, 15);
+      // Um segundo antes e no instante da virada.
+      await session(text.id, new Date(midnight - 1000).toISOString(), 60);
+      await session(text.id, new Date(midnight).toISOString(), 600);
+      const eve = await expectSameAsProgress(new Date(midnight - 1000));
+      expect(eve.streak).toEqual({ current: 2, longest: 2 });
+      const next = await expectSameAsProgress(new Date(midnight + 60_000));
+      expect(next).toMatchObject({ today: '2026-12-10', minutes: 10, streak: { current: 3, longest: 3 } });
+      // A sessão atrasada fecha o dia 7, que não batia a meta de 20: a ofensiva refaz.
+      await studyOn(3, 5);
+      expect((await expectSameAsProgress(new Date(midnight + 60_000))).streak).toEqual({ current: 4, longest: 4 });
+    });
+
+    it('a ofensiva vem de todo o histórico, além dos 30 dias da onda, e só da própria conta', async () => {
+      const text = await createText(me, 'A');
+      const theirs = await createText(other, 'B');
+      await getDb()
+        .insert(studySession)
+        .values(
+          Array.from({ length: 45 }, (_, index) => {
+            const startedAt = new Date(NOW.getTime() - index * 86_400_000);
+            return {
+              id: newId(),
+              userId: me,
+              textId: text.id,
+              mode: 'unravel',
+              startedAt,
+              endedAt: startedAt,
+              activeSeconds: 1200,
+            };
+          }),
+        );
+      await session(theirs.id, '2026-10-20T12:00:00.000Z', 1200, { userId: other });
+      expect((await expectSameAsProgress(NOW)).streak).toEqual({ current: 45, longest: 45 });
+      expect((await read(NOW, other)).streak).toEqual({ current: 0, longest: 1 });
     });
   });
 });
