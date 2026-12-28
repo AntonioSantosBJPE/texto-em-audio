@@ -100,9 +100,13 @@ export function StampWindow({ userId, bandClear }: { userId: string; bandClear: 
   return (
     <Dialog open={item !== null && item !== undefined} onOpenChange={(open) => !open && close()}>
       {item && (
-        // Sem quem a tenha aberto, o foco volta ao conteúdo, não ao `body`.
+        // Sem quem a tenha aberto, o foco volta ao conteúdo, não ao `body`. Devolvido à mão: entregue o elemento, a
+        // janela focaria o primeiro link dentro dele.
         <DialogContent
-          finalFocus={() => document.getElementById(MAIN_CONTENT_ID)}
+          finalFocus={() => {
+            document.getElementById(MAIN_CONTENT_ID)?.focus({ preventScroll: true });
+            return false;
+          }}
           className="max-w-[320px] justify-items-center gap-0 rounded-[20px] px-[22px] pt-[22px] pb-3 text-center"
         >
           <p className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">

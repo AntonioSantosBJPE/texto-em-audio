@@ -3,8 +3,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
+import { useEffect } from 'react';
 import { ACHIEVEMENTS, type Achievement, lastAchievement, nextAchievement } from '@/domain/achievements';
 import { ProgressBar } from '@/shared/components/progress-bar';
+import { preloadScreens } from '@/shared/lib/route-chunks';
 import { cn } from '@/shared/lib/utils';
 import { categoryOf, formatCount, formatStampDay, STAMPS, stampProgress } from './catalog';
 import { achievementsQueryOptions } from './queries';
@@ -32,6 +34,8 @@ function SeeAll() {
 // Só no computador: no celular a entrada é o ícone do topo.
 export function StampCards() {
   const { data } = useQuery(achievementsQueryOptions());
+  // Sem a tela toda na memória, a troca confere a sessão antes e, sem rede, cai na falha em vez de mostrar o que há.
+  useEffect(() => preloadScreens(['/conquistas']), []);
   if (!data) return null;
   const last = lastAchievement(data.earned);
   const lastItem = last && ACHIEVEMENTS.find((item) => item.key === last.key);

@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { Client } from 'pg';
 import { login } from './auth';
 import { animationsSettled } from './axe';
-import { resetSettings, resetTexts } from './db';
+import { markAllStampsSeen, resetSettings, resetTexts } from './db';
 import { E2E_DB_NAME, E2E_USER, testDatabaseUrl, withDatabase } from './env';
 import { expect } from './fixtures';
 
@@ -59,6 +59,9 @@ export type SeedHistory = {
   cards?: SeedCard[];
   goal?: number;
   goalChanges?: { daysAgo: number; from: number; to: number }[];
+  // Por padrão os carimbos ficam já vistos, para a janela não cobrir a tela; `computed` deixa a conferência do app
+  // ganhá-los pelo histórico, como numa conta de verdade.
+  stamps?: 'computed';
 };
 
 export type Seeded = { timezone: Zone; today: string; day: (daysAgo: number) => string };
@@ -238,6 +241,7 @@ export async function seedHistory(history: SeedHistory, now = new Date()): Promi
     // Falhou antes do `commit`: fechar a conexão desfaz a transação.
     await client.end();
   }
+  if (history.stamps !== 'computed') await markAllStampsSeen();
   return { timezone, today, day };
 }
 

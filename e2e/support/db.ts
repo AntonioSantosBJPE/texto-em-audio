@@ -1,4 +1,5 @@
 import { Client } from 'pg';
+import { ACHIEVEMENT_KEYS } from '../../src/domain/achievements';
 import { E2E_DB_NAME, E2E_USER, testDatabaseUrl, withDatabase } from './env';
 
 // Devolve os ajustes da conta do e2e ao estado de conta nova, para um teste não mexer nos outros.
@@ -12,6 +13,19 @@ export async function resetSettings() {
   } finally {
     await client.end();
   }
+}
+
+// Os 16 carimbos já vistos: para o teste que estuda ou semeia histórico e depois usa a Hoje, onde a janela do carimbo
+// novo cobriria a tela. Sem o `seen_at`, a janela abriria; sem a linha, a conferência gravaria e abriria também.
+export async function markAllStampsSeen() {
+  await withClient((client, owner) =>
+    client.query(
+      `insert into achievement (id, user_id, key, earned_on, seen_at)
+       select gen_random_uuid(), ${owner}, key, current_date, now() from unnest($1::text[]) as key
+       on conflict (user_id, key) do update set seen_at = now()`,
+      [ACHIEVEMENT_KEYS],
+    ),
+  );
 }
 
 // Apaga os textos e as tags da conta do e2e (variantes, frases e ligações saem em cascata).
