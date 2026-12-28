@@ -151,7 +151,6 @@ export function CardsPage() {
     <div className={cn('max-w-[520px]', hasCards && 'lg:max-w-[920px]')}>
       <h1 className="t-page mb-4 desk:mb-[18px]">Cards</h1>
       <WaitingNotice />
-      <AnswersStorageNotice />
       {isRefetchError && (
         <div className="mb-3.5">
           <LoadFailure heading="Não foi possível carregar os cards." onRetry={() => refetch()} />
@@ -193,6 +192,8 @@ export function CardsPage() {
           </div>
         )}
       </div>
+      {/* Depois de tudo, como na sessão: chega 2 s depois de a tela abrir e não pode empurrar os botões. */}
+      <AnswersStorageNotice className="mt-3.5" />
     </div>
   );
 }
