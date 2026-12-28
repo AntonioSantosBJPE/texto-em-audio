@@ -54,6 +54,8 @@ carimbos que não se perdem.
 
 - A faixa da meta e o "Hoje não" são por aparelho: em dois aparelhos aparecem duas vezes.
 - O carimbo só é conferido quando a Hoje ou as Conquistas abrem; a data é sempre a do marco.
+- O marco de palavras segue a curva do Progresso no fim de cada dia. Um agrupamento feito sem internet, que chega depois de outra mudança na
+  mesma palavra, pode contar a palavra e a base juntas nos dias entre as duas, e o marco sai por esse número, como na curva.
 - "Estudo livre", em Cards, ainda salta cerca de 18 px ao chegar, a 621 px de largura.
 
 ## Critérios

@@ -36,6 +36,7 @@ Verificação: completa nas duas fases, porque são contas sobre o progresso do 
 - Fase 2 (T03 a T06; `ec18728` a `ac56943`, PR 51): verificação completa em `8b6edc7`, 5 de 5 mutações pegas e um bloqueio (foco ao fechar
   a janela do carimbo), corrigido em `588d964`; data do marco de palavras, recarga das Conquistas e nome da janela em `277888e` a `294c180`.
 - CI da Fase 2: um e2e vermelho em `ac56943`, porque a espera de hidratação estourava com a página ainda sem `<body>`; corrigido em `04a0d84`.
+- Reverificação do diff `8b6edc7..04a0d84`: sem bloqueio, 3 de 3 mutações pegas; o caso que sobrou no marco de palavras está nos limites da spec.
 
 ## Tempo por etapa (28/12/2026)
 
