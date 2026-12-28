@@ -346,14 +346,26 @@ export function SentenceTrack({
 }
 
 // "0:05 / 0:36": a posição andando de segundo em segundo, sem redesenhar o resto da tela.
-function TimeMeta({ durationMs, shownIndex, total }: { durationMs: number; shownIndex: number; total: number }) {
+function TimeMeta({
+  durationMs,
+  shownIndex,
+  total,
+  children,
+}: {
+  durationMs: number;
+  shownIndex: number;
+  total: number;
+  children: ReactNode;
+}) {
   const position = usePlayerPosition(1000);
   return (
-    <div className="flex justify-between font-mono text-xs font-medium text-muted-foreground">
-      <span>
+    // Colunas laterais iguais: o botão do meio não anda quando o número da frase ganha um algarismo.
+    <div className="grid grid-cols-[1fr_auto_1fr] items-center font-mono text-xs font-medium text-muted-foreground max-[23.5rem]:grid-cols-2">
+      <span className="whitespace-nowrap">
         {formatDuration(position)} / {formatDuration(durationMs)}
       </span>
-      <span>
+      {children}
+      <span className="justify-self-end whitespace-nowrap">
         frase {shownIndex + 1}/{total}
       </span>
     </div>
@@ -362,6 +374,7 @@ function TimeMeta({ durationMs, shownIndex, total }: { durationMs: number; shown
 
 export type DockProps = {
   sentences: readonly StudySentence[];
+  translationLanguage: string;
   litIndex: number | null;
   shownIndex: number;
   loopIndex: number | null;
@@ -375,16 +388,61 @@ export type DockProps = {
   onNext: () => void;
   onLoop: () => void;
   onRate: (rate: PlaybackRate) => void;
+  translated: boolean;
+  onTranslated: () => void;
 };
+
+// A tradução da frase atual, numa faixa de altura fixa (duas linhas, rola por dentro): trocar de frase não move nada.
+function TranslationStrip({ sentence, language }: { sentence: StudySentence; language: string }) {
+  const ref = useRef<HTMLElement>(null);
+  const missing = sentence.translation.trim() === '';
+  // Cada frase começa do alto, mesmo que a anterior tenha sido rolada.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a troca de frase é o que dispara
+  useEffect(() => {
+    if (ref.current !== null) ref.current.scrollTop = 0;
+  }, [sentence.id]);
+  return (
+    <section
+      ref={ref}
+      aria-label="Tradução da frase"
+      // Rola por dentro: o teclado precisa alcançá-la.
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: idem
+      tabIndex={0}
+      lang={missing ? undefined : language}
+      // A altura sai da fonte da faixa, igual com ou sem tradução; o aviso só muda a fonte do texto dele.
+      className="mt-2.5 grid h-[calc(2*1.45em+20px)] items-center overflow-y-auto border-b border-border px-1 py-2.5 text-center font-read text-[17px] leading-[1.45] [overflow-wrap:anywhere] [overscroll-behavior:contain] desk:text-[19px]"
+    >
+      {missing ? (
+        <span className="font-sans text-sm text-muted-foreground">Esta frase não tem tradução.</span>
+      ) : (
+        <span className="italic">{sentence.translation}</span>
+      )}
+    </section>
+  );
+}
 
 // A base da tela: trilha, tempo, controles e, no computador, as teclas.
 export function Dock(props: DockProps) {
-  const { sentences, litIndex, shownIndex, loopIndex, durationMs, playing, busy, rate } = props;
+  const { sentences, litIndex, shownIndex, loopIndex, durationMs, playing, busy, rate, translated } = props;
+  const shown = sentences[shownIndex];
   return (
     <div className="border-t border-border bg-card px-4 pt-0.5 pb-5 max-desk:rounded-t-[22px] desk:pt-1.5 desk:pb-[18px]">
       <div className="mx-auto max-w-[760px] desk:px-6">
+        {translated && shown !== undefined && (
+          <TranslationStrip sentence={shown} language={props.translationLanguage} />
+        )}
         <SentenceTrack sentences={sentences} litIndex={litIndex} loopIndex={loopIndex} onPick={props.onPick} />
-        <TimeMeta durationMs={durationMs} shownIndex={shownIndex} total={sentences.length} />
+        <TimeMeta durationMs={durationMs} shownIndex={shownIndex} total={sentences.length}>
+          <button
+            type="button"
+            aria-expanded={translated}
+            aria-keyshortcuts="t"
+            className="min-h-11 cursor-pointer whitespace-nowrap rounded-[10px] px-3 font-sans text-[13px] font-semibold text-foreground underline decoration-border underline-offset-4 hover:bg-muted max-[23.5rem]:order-last max-[23.5rem]:col-span-2 max-[23.5rem]:justify-self-center"
+            onClick={props.onTranslated}
+          >
+            {translated ? 'Esconder tradução' : 'Mostrar tradução'}
+          </button>
+        </TimeMeta>
         <div className="mt-2.5 flex items-center justify-center gap-2">
           <Button
             type="button"
@@ -451,6 +509,9 @@ export function Dock(props: DockProps) {
           </span>
           <span>
             <Kbd>-</Kbd> <Kbd>+</Kbd> velocidade
+          </span>
+          <span>
+            <Kbd>T</Kbd> tradução
           </span>
         </p>
       </div>
