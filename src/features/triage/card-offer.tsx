@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { CardButton } from '@/shared/cards/card-button';
 import type { CardsFailure } from '@/shared/cards/use-cards';
 import { cn } from '@/shared/lib/utils';
@@ -20,11 +21,26 @@ export function CardOffer({
   onAdd: () => void;
   className?: string;
 }) {
+  const strip = useRef<HTMLDivElement>(null);
+  const sending = useRef<string | null>(null);
+  // No celular o aviso de falha nasce sob o rodapé fixo. Só a resposta de um envio rola: a oferta que aparece, não.
+  useEffect(() => {
+    if (busy) {
+      sending.current = offer.sentenceId;
+      return;
+    }
+    const answered = sending.current === offer.sentenceId;
+    sending.current = null;
+    if (!answered || failure === null) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    strip.current?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+  }, [busy, failure, offer.sentenceId]);
   return (
     <div
+      ref={strip}
       data-card-offer=""
       className={cn(
-        'flex min-h-[62px] items-center justify-between gap-3 rounded-xl border border-border bg-card py-2.5 pr-2.5 pl-3.5 text-sm max-desk:min-h-0 max-desk:gap-2 max-desk:py-1.5 max-desk:text-[13px]',
+        'flex min-h-[62px] items-center justify-between gap-3 rounded-xl border border-border bg-card py-2.5 pr-2.5 pl-3.5 text-sm max-desk:min-h-0 max-desk:gap-2 max-desk:py-1.5 max-desk:text-[13px] max-desk:scroll-mb-32',
         className,
       )}
     >

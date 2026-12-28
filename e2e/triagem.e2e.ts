@@ -562,3 +562,67 @@ test('4.7 C-04: depois de agrupar, a frase que já está nos cards não é ofere
   await expect(page.getByRole('listitem').filter({ hasText: /^cat/ }).first()).toContainText('aprendendo');
   await expect(offer(page)).toHaveCount(0);
 });
+
+for (const size of [
+  { width: 390, height: 844 },
+  { width: 390, height: 660 },
+  { width: 320, height: 640 },
+]) {
+  const at = `${size.width}x${size.height}`;
+  test(`4.7 C-05: a ${at}, a falha ao adicionar rola até a faixa ficar acima do rodapé`, async ({
+    page,
+    consoleGuard,
+  }) => {
+    consoleGuard.allow(/Failed to load resource|Failed to fetch|net::ERR/);
+    await login(page);
+    await newTextToTriage(page, `Rolar ${at}`, 'Red fox. Big dog. Old cat sat. Tiny bird flew away today.', 'red');
+    await page.setViewportSize(size);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await press(page, 'a', 'fox');
+    await expect(addOffered(page)).toBeAttached();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+    let attempts = 0;
+    await page.route('**/_serverFn/**', (route) => {
+      if (!route.request().postData()?.includes('sentenceId')) return route.continue();
+      attempts += 1;
+      return route.abort();
+    });
+    const retry = page.getByRole('button', { name: 'Tentar de novo' });
+    // Por medida: o `click` do Playwright rolaria a página sozinho.
+    const hidden = () =>
+      page.evaluate(() => {
+        const strip = document.querySelector('[data-card-offer]');
+        const retrying = [...(strip?.querySelectorAll('button') ?? [])].find((b) => b.textContent === 'Tentar de novo');
+        const footer = [...document.querySelectorAll('button')].find(
+          (b) => b.textContent === 'Marcar restantes como conhecidas',
+        )?.parentElement;
+        if (!(strip && retrying && footer)) return 'sem aviso';
+        const floor = footer.getBoundingClientRect().top;
+        const { top, bottom } = strip.getBoundingClientRect();
+        return top >= 0 && bottom <= floor && retrying.getBoundingClientRect().bottom <= floor
+          ? 'à vista'
+          : `${top}..${bottom}, rodapé em ${floor}`;
+      });
+
+    // Pelo botão, sem levar o foco.
+    await addOffered(page).evaluate((button: HTMLElement) => button.click());
+    await expect.poll(hidden).toBe('à vista');
+
+    // Segunda falha, pelo "Tentar de novo".
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await retry.evaluate((button: HTMLElement) => button.click());
+    await expect.poll(hidden).toBe('à vista');
+    expect(attempts).toBe(2);
+
+    // Pela tecla C, com o foco onde estava.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    const focused = await page.evaluate(() => document.activeElement?.outerHTML);
+    await page.keyboard.press('c');
+    await expect.poll(hidden).toBe('à vista');
+    expect(attempts).toBe(3);
+    expect(await page.evaluate(() => document.activeElement?.outerHTML)).toBe(focused);
+  });
+}
