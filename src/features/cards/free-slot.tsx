@@ -33,7 +33,7 @@ export function FreeSlot({ texts, className }: { texts: readonly DeckText[]; cla
                 <SkeletonBlock key={text.textId} size="h-11 w-full" />
               ))}
               {ready.length > 5 && <SkeletonBlock size="h-11 w-full" />}
-              <SkeletonBlock size="h-[58px] w-full desk:h-[62px]" />
+              <SkeletonBlock size="h-[60px] w-full desk:h-[55px]" />
               <SkeletonBlock size="mb-0! h-11 w-full" />
             </>
           )}
