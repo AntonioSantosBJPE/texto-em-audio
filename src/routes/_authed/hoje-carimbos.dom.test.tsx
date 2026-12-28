@@ -54,7 +54,10 @@ async function open(earned: EarnedAchievement[], value: TodayData = todayData())
   stamps.syncAchievements.mockResolvedValue(achievements(earned));
   const rendered = await renderToday(
     new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } }),
-    <main id={MAIN_CONTENT_ID} tabIndex={-1} />,
+    // Com um link dentro, como a tela de verdade: o foco é do conteúdo, não do primeiro link dele.
+    <main id={MAIN_CONTENT_ID} tabIndex={-1}>
+      <a href="/textos">primeiro link</a>
+    </main>,
     userId,
   );
   await settle();
@@ -91,7 +94,7 @@ afterEach(() => {
 describe('C-07: a janela do carimbo novo', () => {
   it('vários de uma vez abrem uma janela só, com o mais recente; fechar devolve o foco ao conteúdo', async () => {
     await open([stamp('texts-1', '2026-12-01'), stamp('words-100', '2026-12-08'), stamp('cards-1', '2026-12-02')]);
-    const window_ = within(screen.getByRole('dialog', { name: 'Cem palavras' }));
+    const window_ = within(screen.getByRole('dialog', { name: 'Carimbo novo: Cem palavras' }));
     expect(window_.getByText('e mais 2 carimbos')).toBeTruthy();
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
     expect(await axeViolations(document.body)).toEqual([]);
@@ -113,6 +116,7 @@ describe('C-07: a janela do carimbo novo', () => {
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     await settle();
     expect(dialog()).toBeNull();
+    expect(document.activeElement?.id).toBe(MAIN_CONTENT_ID);
   });
 
   it('"Ver conquistas" da janela leva à tela, sem largar o foco no body', async () => {
@@ -175,7 +179,7 @@ describe('C-07: a janela do carimbo novo', () => {
     await act(async () => answer());
     // Na volta o servidor já diz que foi visto.
     await open([stamp('texts-1', '2026-12-01', true)]);
-    expect(screen.getByRole('dialog', { name: 'Primeiro texto concluído' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Carimbo novo: Primeiro texto concluído' })).toBeTruthy();
     expect(stamps.claimAchievements).toHaveBeenCalledTimes(1);
   });
 

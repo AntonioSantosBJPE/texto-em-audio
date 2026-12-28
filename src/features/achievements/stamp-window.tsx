@@ -109,11 +109,17 @@ export function StampWindow({ userId, bandClear }: { userId: string; bandClear: 
           }}
           className="max-w-[320px] justify-items-center gap-0 rounded-[20px] px-[22px] pt-[22px] pb-3 text-center"
         >
-          <p className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+          <p
+            aria-hidden="true"
+            className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.08em] text-muted-foreground uppercase"
+          >
             Carimbo novo
           </p>
           <StampSeal item={item} earned ring className="animate-stamp mt-3 mb-2 size-[150px]" />
-          <DialogTitle className="mt-1 mb-1.5 text-2xl leading-[1.2]">{STAMPS[item.key].name}</DialogTitle>
+          <DialogTitle className="mt-1 mb-1.5 text-2xl leading-[1.2]">
+            <span className="sr-only">Carimbo novo: </span>
+            {STAMPS[item.key].name}
+          </DialogTitle>
           <p className="m-0 text-[13.5px] text-muted-foreground">{STAMPS[item.key].description}</p>
           {more > 0 && (
             <p className="mt-2.5 mb-0 font-mono text-[12.5px] font-semibold">

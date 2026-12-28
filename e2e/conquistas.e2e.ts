@@ -91,6 +91,19 @@ test.describe('3.2 C-08: Conquistas', () => {
     await expect(page).toHaveURL(/\/progresso\?periodo=7d$/);
   });
 
+  test('recarregar tendo vindo do Progresso: console limpo e o voltar continua sendo Progresso', async ({ page }) => {
+    await seedHistory(seen);
+    await login(page, '/login?redirect=%2Fprogresso');
+    await page.getByRole('main').getByRole('link', { name: 'Conquistas' }).click();
+    await expect(title(page)).toBeVisible();
+    // O `consoleGuard` reprova o erro de hidratação.
+    await page.reload();
+    await expect(page.getByText('de 16 carimbos')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await page.getByRole('main').getByRole('link', { name: 'Progresso' }).click();
+    await expect(page.getByRole('heading', { name: 'Progresso', level: 1 })).toBeVisible();
+  });
+
   test('celular: a gaveta abre, fica no recarregar, fecha devolvendo o foco e o voltar a fecha', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openAchievements(page);

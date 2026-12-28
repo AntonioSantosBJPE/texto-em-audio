@@ -1,4 +1,4 @@
-import { Link, useRouter, useRouterState } from '@tanstack/react-router';
+import { Link, useHydrated, useRouter, useRouterState } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { LoadFailure } from '@/shared/components/load-failure';
@@ -7,7 +7,9 @@ import { SkeletonBlock, SkeletonStatus } from '@/shared/components/skeleton';
 // Conquistas não está no menu: o "voltar" leva à tela de onde se veio, e sem ela à Hoje.
 export function AchievementsTitle() {
   const router = useRouter();
-  const { achievementsFrom: from, stampOpen } = useRouterState({ select: (state) => state.location.state });
+  const { achievementsFrom, stampOpen } = useRouterState({ select: (state) => state.location.state });
+  // O servidor não tem o `history.state`: na hidratação vale o que ele desenhou, e a origem entra logo depois.
+  const from = useHydrated() ? achievementsFrom : undefined;
   // Voltando pelo histórico, o período e a tag do Progresso ficam como estavam.
   const back = (event: MouseEvent) => {
     if (from === undefined || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
