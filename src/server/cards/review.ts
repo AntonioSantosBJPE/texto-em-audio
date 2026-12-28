@@ -181,8 +181,7 @@ export async function countTodayCards(
   `);
   const enabled = candidates.filter((item) => isKindEnabled(item, settings));
   const facts = await readDayFacts(db, userId, window);
-  const counted = countReviewQueue(enabled, facts, window, { limits: limitsOf(settings) });
-  return counted;
+  return countReviewQueue(enabled, facts, window, { limits: limitsOf(settings) });
 }
 
 // O que pode entrar hoje no fuso de Ajustes, com os limites e os tipos do usuário (spec 2.1c, D8 e D10). O corte pelos
