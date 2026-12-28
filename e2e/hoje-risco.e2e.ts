@@ -7,7 +7,9 @@ test.beforeEach(resetHistory);
 test.afterEach(resetHistory);
 
 test.describe('3.2 C-04: ofensiva em risco', () => {
-  test('aparece quando dá 20h com a tela aberta, sem releitura', async ({ page, context }) => {
+  test('aparece quando dá 20h com a tela aberta, sem releitura', async ({ page, context, consoleGuard }) => {
+    // Conforme a hora do dia real, o relógio simulado cai perto do vencimento do endereço do áudio e o app tenta renová-lo.
+    consoleGuard.allow(/ERR_INTERNET_DISCONNECTED/);
     await openTodayAt(page, goalHistory({ streak: 2, today: 12 }), '19:59');
     await expect(riskNotice(page)).toHaveCount(0);
     // Sem rede nenhuma: o que aparecer vem só do relógio do aparelho.

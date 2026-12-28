@@ -14,11 +14,13 @@ type Timers = { setTimeout: (callback: () => void, ms: number) => unknown; clear
 // temporizador armado por `arm` faz o mesmo.
 export class PlaybackWatch {
   private handle: unknown = null;
+  private readonly timers: Timers;
+  private readonly host: WatchHost;
 
-  constructor(
-    private readonly timers: Timers,
-    private readonly host: WatchHost,
-  ) {}
+  constructor(timers: Timers, host: WatchHost) {
+    this.timers = timers;
+    this.host = host;
+  }
 
   clear(): void {
     if (this.handle === null) return;

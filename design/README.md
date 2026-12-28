@@ -56,9 +56,11 @@ Referência visual: `design-system.html`.
   Nos gráficos, além da cor, usar rótulos/números e legenda.
 
 ### Tipografia
-- **Literata:** textos de estudo e títulos editoriais (leitura 20px / 1.8).
+- **Literata:** textos de estudo, títulos editoriais (leitura 20px / 1.8) e os
+  números de destaque (os grandes de Hoje, Cards, Progresso e afins).
 - **Instrument Sans:** interface.
-- **JetBrains Mono:** tempos, contadores, números e rótulos.
+- **JetBrains Mono:** tempos (inclusive o relógio grande do Dominar e da
+  marcação), contadores e rótulos.
 - **Título das telas do menu** (Hoje, Textos, Ouvir, Ajustes e, depois, Cards,
   Palavras e Progresso): Literata 40px no desktop e 32px no celular (`t-page`).
 
