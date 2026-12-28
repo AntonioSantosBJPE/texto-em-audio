@@ -29,3 +29,22 @@ Verificação: completa nas duas fases, porque são contas sobre o progresso do 
 ## Despachos
 
 - 28/12/2026, 09:09: início. T00 e T00b em paralelo.
+- Regras, design e protótipo aprovados por delegação do dono. Valem os quadros da seção "Entrega 3.2" do protótipo.
+- Fase 1 (T01, T02; `c572a9e` a `77ecbf5`, PR 50): verificação completa e duas reverificações do diff, 5 de 5 mutações pegas. Corrigidos: botão
+  de ouvir atrás do mini-player, faixa gasta com a aba escondida, foco do aviso, card da meta quebrado a partir de 1100 px e rolagem
+  lateral em larguras médias.
+- Fase 2 (T03 a T06; `ec18728` a `ac56943`, PR 51): verificação completa em `8b6edc7`, 5 de 5 mutações pegas e um bloqueio (foco ao fechar
+  a janela do carimbo), corrigido em `588d964`; data do marco de palavras, recarga das Conquistas e nome da janela em `277888e` a `294c180`.
+- CI da Fase 2: um e2e vermelho em `ac56943`, porque a espera de hidratação estourava com a página ainda sem `<body>`; corrigido em `04a0d84`.
+
+## Tempo por etapa (28/12/2026)
+
+| Etapa | Horário |
+|---|---|
+| Spec, design e protótipo | 09:09 a 09:12 |
+| Fase 1: lotes | 09:12 a 09:27 |
+| Fase 1: verificação, correções e CI | 09:27 a 10:12 |
+| Fase 2: lotes (em paralelo) | 09:12 a 10:25 |
+| Fase 2: verificação, correções e CI | desde 10:02 |
+
+As fases correram em paralelo, por isso os horários se cruzam.
