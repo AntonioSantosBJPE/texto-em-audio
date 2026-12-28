@@ -1,5 +1,5 @@
 import { focusManager } from '@tanstack/react-query';
-import { act, cleanup, screen } from '@testing-library/react';
+import { act, cleanup, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { deferred } from '@/shared/audio/player-test-kit';
 import { newId } from '@/shared/lib/id';
@@ -168,7 +168,7 @@ describe('4.1 D10: a Hoje relê quando as respostas de card chegam ao servidor',
     expect(server.getToday).toHaveBeenCalledTimes(1);
     await send(sends[2] as (typeof sends)[number]);
     await act(() => queue.flush());
-    expect(screen.queryByRole('heading', { name: 'Revisar cards' })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Revisar cards' })).toBeNull());
     expect(server.getToday).toHaveBeenCalledTimes(2);
   });
 
@@ -196,8 +196,7 @@ describe('4.1 D10: a Hoje relê quando as respostas de card chegam ao servidor',
     });
     server.getToday.mockResolvedValue(due(0));
     await renderToday();
-    await act(() => new Promise((done) => setTimeout(done, 0)));
-    expect(screen.queryByRole('heading', { name: 'Revisar cards' })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Revisar cards' })).toBeNull());
     expect(server.getToday).toHaveBeenCalledTimes(2);
   });
 });
