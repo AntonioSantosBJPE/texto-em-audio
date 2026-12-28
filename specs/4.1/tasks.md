@@ -9,14 +9,23 @@ Verificação: completa, porque muda a leitura do servidor e números do usuári
   · feito quando: segue D4 a D7 · prova: C-05
 - [x] **T03** Seções "Revisar cards" e "Começar", ordem e títulos; releitura quando a resposta chega.
   · feito quando: iguais ao protótipo · prova: C-02, C-03, C-04, C-06
-- [ ] **T04** Capturas (também com falha e textos longos), axe e tamanhos.
+- [x] **T04** Capturas (também com falha e textos longos), axe e tamanhos.
   · feito quando: conferidas com o protótipo · prova: C-08
 
 ## Checagens
 
 | Critério | Prova | Estado |
 |---|---|---|
-| C-01 a C-08 | ver spec | pendente |
+| C-01 número igual ao da aba Cards | `today-cards.db.test.ts`; e2e `hoje-cards` | passou |
+| C-02 revisar, voltar, seção some | e2e `hoje-cards` (sem recarregar; também antes de a resposta chegar) | passou |
+| C-03 sem card, sem seção | `today-cards.db.test.ts`; `today-page.dom.test.tsx` | passou |
+| C-04 texto novo vira "Continuar" | `today.db.test.ts`; e2e `hoje-cards` | passou |
+| C-05 escolha do texto novo | `today.test.ts`; `today.db.test.ts` | passou |
+| C-06 só concluídos, nenhum estudado, nenhum texto | `today-page.dom.test.tsx` | passou |
+| C-07 até 200 ms com 16.000 cards | medida no banco de teste: de 72–79 ms para 159–173 ms (uma rodada com a máquina carregada: 237 ms) | passou |
+| C-08 telas, axe, alvos e tamanho | 36 capturas (6 estados, 3 larguras, 2 temas): axe limpo, sem estouro; rota Hoje de 244,6 para 245,7 KB, 15 arquivos | passou |
+
+No fim: `pnpm e2e:lanes` (20 arquivos, 113 testes) e `pnpm gate:all` verdes.
 
 ## Despachos
 
