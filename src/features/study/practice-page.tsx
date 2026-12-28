@@ -31,6 +31,7 @@ import { useCurrentSentence, usePractice } from './use-practice';
 import { useReadingWords } from './use-reading-words';
 import { useRefreshStudyOnDelivery } from './use-refresh-study-on-delivery';
 import { listenBlockReason } from './use-sentence-audio';
+import { sentenceCards, useStudyCards } from './use-study-cards';
 import { useStudyTime } from './use-study-time';
 import { useWordColors, WordColorsToggle, WordLegend } from './word-colors-controls';
 
@@ -84,6 +85,7 @@ function Session({
   });
   const practice = usePractice({ variant, initialRate: text.defaultPlaybackRate, onListen });
   useRefreshStudyOnDelivery(text.id);
+  const cards = useStudyCards(text.id);
   useStudyTime({ textId: text.id, variantId: variant.id, mode: 'practice' });
   const current = useCurrentSentence(sentences);
   // Antes do primeiro toque nada está aceso (o áudio parado no começo não é "tocando a frase 1").
@@ -190,7 +192,14 @@ function Session({
         reading={reading}
         className="mx-5 mt-0 mb-2.5 desk:mx-auto desk:w-[calc(100%-48px)] desk:max-w-[62ch]"
       />
-      {colored && <ReadingWordPanel reading={reading} listenBlocked={listenBlocked} onListen={pick} />}
+      {colored && (
+        <ReadingWordPanel
+          reading={reading}
+          listenBlocked={listenBlocked}
+          onListen={pick}
+          cards={(index) => sentenceCards(cards, sentences[index] as StudySentence)}
+        />
+      )}
       <Dock
         sentences={sentences}
         translationLanguage={text.translationLanguage}

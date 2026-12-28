@@ -7,7 +7,7 @@ Verificação: completa, porque cria cards do usuário e muda consulta no servid
   · feito quando: a faixa acompanha a frase sem mover o texto · prova: C-01, C-02, C-03
 - [x] **T02** Triagem: faixa da oferta depois de Aprender, clique e tecla C.
   · feito quando: a frase da palavra anterior vai aos cards sem mover o cartão · prova: C-04, C-05, C-07
-- [ ] **T03** Quadro da palavra na leitura: botão ao escolher Aprendendo.
+- [x] **T03** Quadro da palavra na leitura: botão ao escolher Aprendendo.
   · feito quando: adiciona a frase em que a palavra foi tocada · prova: C-06, C-07
 - [ ] **T04** Ouvir: última escuta na consulta, ordem no domínio e na URL, playlist rápida.
   · feito quando: a fila sai na ordem da D8 · prova: C-08, C-09

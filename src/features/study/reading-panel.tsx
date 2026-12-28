@@ -1,9 +1,13 @@
 import { Link } from '@tanstack/react-router';
+import { Copy } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { suggestBase } from '@/domain/words/suggest';
+import { CardButton } from '@/shared/cards/card-button';
+import { cn } from '@/shared/lib/utils';
 import { buttonVariants } from '@/shared/ui/button';
 import { GroupDialog } from '@/shared/words/group-dialog';
 import type { useReadingWords } from './use-reading-words';
+import type { SentenceCards } from './use-study-cards';
 import { WordPanel } from './word-panel';
 import type { WordPick } from './word-text';
 
@@ -17,6 +21,7 @@ export function ReadingPanel({
   phone,
   listenBlocked,
   onListen,
+  cards,
 }: {
   reading: ReadingWords;
   pick: WordPick;
@@ -24,9 +29,14 @@ export function ReadingPanel({
   phone: boolean;
   listenBlocked: string | null;
   onListen: () => void;
+  cards: SentenceCards;
 }) {
   const { actions, language, byTerm } = reading;
   const [grouping, setGrouping] = useState(false);
+  // A oferta nasce da escolha de "Aprendendo" neste quadro, e só numa frase que ainda não estava nos cards (D4).
+  const [offered, setOffered] = useState(false);
+  // O lugar dela é guardado desde a abertura: nada no quadro se move quando ela aparece.
+  const [slot] = useState(() => !cards.inCards);
   const anchor = useMemo(() => ({ current: pick.element }), [pick.element]);
   const { term } = entry.word;
   if (grouping) {
@@ -50,7 +60,24 @@ export function ReadingPanel({
       unit={entry.unit}
       times={entry.times}
       texts={entry.texts}
-      onStatus={(status) => actions.setStatus(term, status)}
+      onStatus={(status) => {
+        actions.setStatus(term, status);
+        setOffered(status === 'learning' && (offered || !cards.inCards));
+      }}
+      cards={
+        slot ? (
+          // Invisível até a escolha: ocupa exatamente o lugar que o botão vai ter.
+          <CardButton
+            inCards={cards.inCards}
+            busy={cards.busy}
+            failure={cards.failure}
+            onAdd={cards.add}
+            labels={{ add: 'Adicionar a frase aos cards', added: 'Frase nos cards' }}
+            icon={Copy}
+            className={cn('mt-2.5 [&>button]:w-full', !offered && 'invisible')}
+          />
+        ) : undefined
+      }
       onMeaning={(value) => actions.setMeaning(term, value)}
       listenBlocked={listenBlocked}
       onListen={onListen}

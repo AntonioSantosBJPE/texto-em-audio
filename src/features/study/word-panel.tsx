@@ -22,6 +22,8 @@ export type WordPanelProps = {
   onListen: () => void;
   onGroup?: (() => void) | undefined;
   dictionary?: ReactNode;
+  // A oferta da frase para os cards, depois de "Aprendendo".
+  cards?: ReactNode;
 };
 
 const count = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`;
@@ -44,6 +46,7 @@ function Card({ title, whyId, ...props }: WordPanelProps & { title: ReactNode; w
         className="mb-2.5"
       />
       <StatusChoice value={word.status} onChange={props.onStatus} />
+      {props.cards}
       <Button
         type="button"
         variant="outline"

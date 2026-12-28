@@ -36,7 +36,7 @@ import { SentencePanel } from './unravel-sentence';
 import { useCanonicalSearch } from './use-canonical-search';
 import { useReadingWords } from './use-reading-words';
 import { useSentenceAudio } from './use-sentence-audio';
-import { useStudyCards } from './use-study-cards';
+import { sentenceCards, useStudyCards } from './use-study-cards';
 import { useStudyTime } from './use-study-time';
 import { useWordColors, WordColorsToggle, WordLegend } from './word-colors-controls';
 
@@ -248,7 +248,12 @@ function Session({
         </div>
       </div>
       {colored && !ended && (
-        <ReadingWordPanel reading={reading} listenBlocked={() => audio.reason} onListen={audio.listen} />
+        <ReadingWordPanel
+          reading={reading}
+          listenBlocked={() => audio.reason}
+          onListen={audio.listen}
+          cards={(at) => sentenceCards(cards, variant.sentences[at] as StudyVariant['sentences'][number])}
+        />
       )}
       <RemoveCardsDialog open={cards.confirming} onConfirm={cards.confirmRemoval} onCancel={cards.cancelRemoval} />
       <SentenceSheet
