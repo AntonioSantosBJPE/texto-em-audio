@@ -147,6 +147,13 @@ Playlist e `readProgress` não mudam. Escuta apagada sai do que falta ganhar, nu
 4. **D8:** sessão com relógio adiantado passa a contar em hoje na Hoje (antes ficava fora).
 5. **C-12:** `cards/` não tem folga nem para a rota (§3).
 
-## Revisão do orquestrador
+## Desvios aceitos
+
+- Conquistas: abaixo de 900 px o detalhe abre em gaveta, não em painel.
+- Data do carimbo sem o ano quando é o ano corrente.
+- Hoje: a coluna da direita (e nela os carimbos) só existe a partir de 1024 px.
+- Janela do carimbo novo: o carimbo tem a inclinação própria de cada um.
+- A janela pode abrir com a Hoje já montada, quando a releitura por foco traz o carimbo (vale sobre o furo 3 do §7).
+
 28/12/2026: aprovado por delegação do dono, com os cinco furos do §7 como assumidos. A folga de `cards/` (§3) sai em tarefa própria, antes da T04.
 A tabela nova não está em `arquitetura.md` §2: o dono decide no relatório final se ela entra lá.

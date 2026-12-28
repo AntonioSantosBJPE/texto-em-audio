@@ -54,6 +54,7 @@ carimbos que não se perdem.
 
 - A faixa da meta e o "Hoje não" são por aparelho: em dois aparelhos aparecem duas vezes.
 - O carimbo só é conferido quando a Hoje ou as Conquistas abrem; a data é sempre a do marco.
+- "Estudo livre", em Cards, ainda salta cerca de 18 px ao chegar, a 621 px de largura.
 
 ## Critérios
 

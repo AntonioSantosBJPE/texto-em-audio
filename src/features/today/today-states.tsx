@@ -1,5 +1,5 @@
 import { Link, useRouter } from '@tanstack/react-router';
-import { ChartColumn, SlidersHorizontal, Stamp } from 'lucide-react';
+import { Award, ChartColumn, SlidersHorizontal } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { LoadFailure } from '@/shared/components/load-failure';
 import { SkeletonBlock, SkeletonStatus } from '@/shared/components/skeleton';
@@ -16,7 +16,7 @@ export function TodayTitle({ className, dot }: { className?: string | undefined;
       <h1 className="t-page">Hoje</h1>
       <div className="flex desk:hidden">
         <Link to="/conquistas" state={{ achievementsFrom: 'hoje' }} className={cn(ICON_LINK, 'relative')}>
-          <Stamp aria-hidden className="size-5" />
+          <Award aria-hidden className="size-5" />
           <span className="sr-only">Conquistas</span>
           {dot}
         </Link>
