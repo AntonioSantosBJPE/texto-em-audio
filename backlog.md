@@ -69,7 +69,7 @@ escolhe por onde começar. Tela nova ou mudada passa antes pelo protótipo.
 
 | id | Item | Porte | Depende | Estado |
 |---|---|---|---|---|
-| 4.1 | Hoje com os cards do dia ("N cards para revisar", com botão) e com o texto recém-cadastrado em "Continuar" ou "Começar" | médio | – | ⬜ |
+| 4.1 | Hoje com os cards do dia ("N cards para revisar", com botão) e com o texto recém-cadastrado em "Continuar" ou "Começar" | médio | – | ✅ |
 | 4.2 | Desvendar continua na última frase vista e, no fim, oferece Praticar com a mudança de fase ali mesmo. A posição fica no servidor; onde exatamente sai do estudo técnico do fluxo, que abre a entrega e volta ao dono | médio | – | ⬜ |
 | 4.3 | Marcação sugerida pelas pausas do áudio: o navegador propõe os tempos e o usuário confere e ajusta (PoC positiva: `specs/4.3/poc.md`) | grande | – | ⬜ |
 | 4.4 | Frases difíceis: lista das frases que mais erro nos cards, com ouvir, abrir no texto e treinar só elas | médio | – | ⬜ |

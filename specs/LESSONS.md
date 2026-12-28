@@ -10,6 +10,12 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 - **Aconteceu:** <fato, sem culpa>
 - **Mudar:** <o que fazer diferente; se repetir, regra ou script>
 
+### 2026-12-28 · 4.1 · Medir antes de desenhar a leitura
+
+- **Aconteceu:** ler o baralho inteiro para contar os cards levaria cerca de 300 ms com 16.000 cards; a medida veio antes da tela, e a leitura
+  enxuta coube sem retrabalho.
+- **Mudar:** número novo em tela com teto de tempo começa pela medida com volume, no pior estado (tudo para hoje) e na primeira chamada.
+
 ### 2026-12-28 · 4.6 · Faixa medida só no caminho feliz
 
 - **Aconteceu:** a faixa flutuante da triagem cabia na tela, mas crescia com o aviso de falha e cobria controles; o teste só media sem falha.

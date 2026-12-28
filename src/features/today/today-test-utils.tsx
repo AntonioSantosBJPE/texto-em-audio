@@ -41,6 +41,8 @@ export function todayData(overrides: Partial<TodayData> = {}): TodayData {
     hasTexts: true,
     focus: { kind: 'continue', text: focusText() },
     others: [],
+    fresh: null,
+    cards: null,
     review: null,
     ...overrides,
   };
@@ -48,6 +50,7 @@ export function todayData(overrides: Partial<TodayData> = {}): TodayData {
 
 const DESTINATIONS = [
   '/ouvir',
+  '/cards/revisar',
   '/conquistas',
   '/textos/novo',
   '/textos/$textId',

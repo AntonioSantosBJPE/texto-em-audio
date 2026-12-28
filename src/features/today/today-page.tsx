@@ -6,7 +6,9 @@ import { formatTodayHeading } from '@/domain/today';
 import { useLazyModule } from '@/shared/lib/use-lazy-module';
 import { cn } from '@/shared/lib/utils';
 import { buttonVariants } from '@/shared/ui/button';
+import { DueCards } from './due-cards';
 import { FocusCard } from './focus-card';
+import { FreshText } from './fresh-text';
 import { GoalCard } from './goal-card';
 import { OthersList } from './others-list';
 import { todayQueryOptions } from './queries';
@@ -35,7 +37,7 @@ export type TodayStamps = { cards: ReactNode; dot: ReactNode; window: (bandClear
 
 export function TodayPage({ userId, stamps }: { userId: string; stamps?: TodayStamps | undefined }) {
   const { data, isRefetchError, isFetching, refetch } = useSuspenseQuery(todayQueryOptions());
-  useRefreshToday();
+  useRefreshToday(data.pendingAtRead);
   // Falhando o pedaço, a Hoje segue sem os avisos (D9).
   const { module: notices, failed: noNotices } = useLazyModule(importNotices);
   // A janela do carimbo espera a faixa da meta sair; sem os avisos, não há faixa.
@@ -56,21 +58,28 @@ export function TodayPage({ userId, stamps }: { userId: string; stamps?: TodaySt
         week={data.week}
       />
       {data.hasTexts ? (
-        // Estreito: destaque, outros e revisão em fila (a lista não cabe ao lado). Computador: Continuar e Revisar à esquerda, Outros à direita.
-        <div className="lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-7">
+        // Estreito: destaque, cards, texto novo, outros e revisão em fila. Computador: destaque, cards e revisão à esquerda; texto
+        // novo, outros e carimbos à direita.
+        <div className="lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-7">
           {data.focus && (
             <div className="lg:col-start-1 lg:row-start-1">
               <FocusCard kind={data.focus.kind} text={data.focus.text} />
             </div>
           )}
-          {(data.others.length > 0 || stamps) && (
-            <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          {data.cards && (
+            <div className="lg:col-start-1 lg:row-start-2">
+              <DueCards cards={data.cards} />
+            </div>
+          )}
+          {(data.fresh || data.others.length > 0 || stamps) && (
+            <div className="lg:col-start-2 lg:row-span-3 lg:row-start-1">
+              {data.fresh && <FreshText text={data.fresh} />}
               {data.others.length > 0 && <OthersList others={data.others} />}
               {stamps?.cards}
             </div>
           )}
           {data.review && (
-            <div className="lg:col-start-1 lg:row-start-2">
+            <div className="lg:col-start-1 lg:row-start-3">
               <ReviewCard review={data.review} />
             </div>
           )}

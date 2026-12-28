@@ -1,20 +1,23 @@
-import { and, asc, eq, gte, inArray, isNotNull, lt } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, or, type SQL, sql } from 'drizzle-orm';
 import { isCardReady } from '@/domain/cards';
 import { LISTEN_FUTURE_TOLERANCE_MS } from '@/domain/listen';
 import { findNextReview } from '@/domain/review-next';
 import {
+  countReviewQueue,
   type DeckCard,
   type DeckText,
   isEligible,
+  type QueueCandidate,
   type RecordReviewResult,
   type ReviewAnswer,
   type ReviewDeck,
   type ReviewFact,
+  type ReviewLimits,
 } from '@/domain/review-queue';
 import { type CardState, type FsrsState, scheduleReview } from '@/domain/review-schedule';
 import type { Settings } from '@/domain/settings';
 import type { Phase } from '@/domain/texts';
-import { dayWindow } from '@/domain/today';
+import { type DayWindow, dayWindow } from '@/domain/today';
 import { audioFile, card, cardReview, sentence, tag, textTable, textTag, textVariant } from '../db/schema';
 import { readSettings } from '../settings/settings';
 import { lockUser } from '../texts/lock';
@@ -42,6 +45,10 @@ export const isKindEnabled = (
   settings: Pick<Settings, 'listeningCards' | 'readingCards'>,
 ) => (item.kind === 'listening' ? settings.listeningCards : settings.readingCards);
 
+// As condições das junções do card ao texto e ao áudio, sempre do próprio usuário.
+const ownText = (userId: string) => and(eq(textTable.id, textVariant.textId), eq(textTable.userId, userId));
+const ownAudio = (userId: string) => and(eq(audioFile.id, textVariant.audioFileId), eq(audioFile.userId, userId));
+
 export async function readCandidates(db: Executor, userId: string): Promise<DeckCard[]> {
   const rows = await db
     .select({
@@ -66,8 +73,8 @@ export async function readCandidates(db: Executor, userId: string): Promise<Deck
     .from(card)
     .innerJoin(sentence, eq(sentence.id, card.sentenceId))
     .innerJoin(textVariant, eq(textVariant.id, sentence.variantId))
-    .innerJoin(textTable, and(eq(textTable.id, textVariant.textId), eq(textTable.userId, userId)))
-    .leftJoin(audioFile, and(eq(audioFile.id, textVariant.audioFileId), eq(audioFile.userId, userId)))
+    .innerJoin(textTable, ownText(userId))
+    .leftJoin(audioFile, ownAudio(userId))
     .where(eq(card.userId, userId));
   return rows.map((row) => ({
     ...stateOf(row.card),
@@ -117,18 +124,14 @@ async function readDeckTexts(db: Executor, userId: string, cards: readonly DeckC
   return [...texts.values()].sort((a, b) => a.number - b.number);
 }
 
-// O que pode entrar hoje no fuso de Ajustes, com os limites e os tipos do usuário (spec 2.1c, D8 e D10). O corte pelos
-// limites e pelo escopo é da tela. Em série: no teste a conexão é uma só.
-export async function readReviewDeck(db: Executor, userId: string, now: Date = new Date()): Promise<ReviewDeck> {
-  const settings = await readSettings(db, userId);
-  const window = dayWindow(now.getTime(), settings.timezone);
-  const limits = {
-    newPerDay: settings.newCardsPerDay,
-    reviewsPerDay: settings.reviewsPerDay,
-    newOrder: settings.newCardOrder,
-  };
-  const all = await readCandidates(db, userId);
-  const enabled = all.filter((item) => isKindEnabled(item, settings));
+const limitsOf = (settings: Settings): ReviewLimits => ({
+  newPerDay: settings.newCardsPerDay,
+  reviewsPerDay: settings.reviewsPerDay,
+  newOrder: settings.newCardOrder,
+});
+
+// As respostas da revisão dadas no dia: o que gasta o limite e segura o irmão.
+async function readDayFacts(db: Executor, userId: string, window: DayWindow): Promise<ReviewFact[]> {
   const rows = await db
     .select({
       id: cardReview.id,
@@ -147,11 +150,70 @@ export async function readReviewDeck(db: Executor, userId: string, now: Date = n
         lt(cardReview.reviewedAt, new Date(window.endMs)),
       ),
     );
-  const facts: ReviewFact[] = rows.map((row) => ({
-    ...row,
-    round: row.round ?? 0,
-    reviewedAt: row.reviewedAt.toISOString(),
-  }));
+  return rows.map((row) => ({ ...row, round: row.round ?? 0, reviewedAt: row.reviewedAt.toISOString() }));
+}
+
+// As colunas que a regra da fila usa. O `satisfies` cobra uma por campo de `QueueCandidate`: o `db.execute` só declara o
+// tipo da linha, não o confere. `to_json` escreve o horário em ISO.
+const CANDIDATE_COLUMNS = {
+  cardId: sql`${card.id}`,
+  sentenceId: sql`${card.sentenceId}`,
+  kind: sql`${card.kind}`,
+  createdAt: sql`to_json(${card.createdAt}) #>> '{}'`,
+  dueAt: sql`to_json(${card.dueAt}) #>> '{}'`,
+  lastReviewAt: sql`to_json(${card.lastReviewAt}) #>> '{}'`,
+  state: sql`${card.state}`,
+  reps: sql`${card.reps}`,
+  sentencePosition: sql`${sentence.position}`,
+  translation: sql`${sentence.translation}`,
+  startMs: sql`${sentence.startMs}`,
+  endMs: sql`${sentence.endMs}`,
+  textId: sql`${textVariant.textId}`,
+  hasAudio: sql`${audioFile.status} is not distinct from 'ready'`,
+  archived: sql`false`,
+} satisfies Record<keyof QueueCandidate, SQL>;
+
+// Sem o arquivado nem o que vence depois de hoje, que `isEligible` já excluiria. Sem o mapeamento de linhas do Drizzle,
+// que sozinho levava um quarto do teto da tela (C-07).
+export async function readTodayCandidates(db: Executor, userId: string, dayEndMs: number): Promise<QueueCandidate[]> {
+  const columns = Object.entries(CANDIDATE_COLUMNS).map(([name, value]) => sql`${value} as ${sql.identifier(name)}`);
+  const dueToday = and(isNull(textTable.archivedAt), or(eq(card.reps, 0), lt(card.dueAt, new Date(dayEndMs))));
+  const { rows } = await db.execute<QueueCandidate>(sql`
+    select ${sql.join(columns, sql`, `)}
+    from ${card}
+    inner join ${sentence} on ${eq(sentence.id, card.sentenceId)}
+    inner join ${textVariant} on ${eq(textVariant.id, sentence.variantId)}
+    inner join ${textTable} on ${ownText(userId)}
+    left join ${audioFile} on ${ownAudio(userId)}
+    where ${and(eq(card.userId, userId), dueToday)}
+  `);
+  return rows;
+}
+
+// Os dois números da Hoje (spec 4.1, D1): a fila de "Todos" da aba Cards, sem mandar o baralho. Só as colunas que a
+// regra usa: com 16.000 cards, ler tudo custaria o teto da tela (C-07).
+export async function countTodayCards(
+  db: Executor,
+  userId: string,
+  settings: Settings,
+  now: Date,
+): Promise<{ newCount: number; reviewCount: number }> {
+  const window = dayWindow(now.getTime(), settings.timezone);
+  const candidates = await readTodayCandidates(db, userId, window.endMs);
+  const enabled = candidates.filter((item) => isKindEnabled(item, settings));
+  const facts = await readDayFacts(db, userId, window);
+  return countReviewQueue(enabled, facts, window, { limits: limitsOf(settings) });
+}
+
+// O que pode entrar hoje no fuso de Ajustes, com os limites e os tipos do usuário (spec 2.1c, D8 e D10). O corte pelos
+// limites e pelo escopo é da tela. Em série: no teste a conexão é uma só.
+export async function readReviewDeck(db: Executor, userId: string, now: Date = new Date()): Promise<ReviewDeck> {
+  const settings = await readSettings(db, userId);
+  const window = dayWindow(now.getTime(), settings.timezone);
+  const limits = limitsOf(settings);
+  const all = await readCandidates(db, userId);
+  const enabled = all.filter((item) => isKindEnabled(item, settings));
+  const facts = await readDayFacts(db, userId, window);
   return {
     status: 'ok',
     day: window.day,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { criterionKey, ouvirSearchParams } from './playlist';
+import type { IncompleteReason } from './text-list';
 import type { Phase } from './texts';
 import type { Timezone } from './timezones';
 import {
@@ -116,6 +117,7 @@ type Candidate = {
   archived: boolean;
   createdAt: string;
   lastStudiedAt: string | null;
+  incompleteReason: IncompleteReason | null;
 };
 const candidate = (number: number, overrides: Partial<Candidate> = {}): Candidate => ({
   number,
@@ -124,6 +126,7 @@ const candidate = (number: number, overrides: Partial<Candidate> = {}): Candidat
   archived: false,
   createdAt: `2026-01-${String(number).padStart(2, '0')}T00:00:00.000Z`,
   lastStudiedAt: null,
+  incompleteReason: null,
   ...overrides,
 });
 const studied = (day: number) => `2026-12-${String(day).padStart(2, '0')}T10:00:00.000Z`;
@@ -189,8 +192,9 @@ describe('C-02, C-03 e C-04: escolha do destaque e dos outros', () => {
     expect(pickToday([candidate(1, { phase: 'done' }), candidate(2, { archived: true })])).toEqual({
       focus: null,
       others: [],
+      fresh: null,
     });
-    expect(pickToday([])).toEqual({ focus: null, others: [] });
+    expect(pickToday([])).toEqual({ focus: null, others: [], fresh: null });
   });
 
   it('não muda a lista recebida', () => {
@@ -198,6 +202,40 @@ describe('C-02, C-03 e C-04: escolha do destaque e dos outros', () => {
     const copy = [...list];
     pickToday(list);
     expect(list).toEqual(copy);
+  });
+});
+
+describe('4.1 C-05: o texto novo da seção "Começar"', () => {
+  const old = candidate(1, { lastStudiedAt: studied(5) });
+
+  it('o cadastrado por último sem estudo, fora arquivado, concluído e sem frases', () => {
+    const pick = pickToday([
+      old,
+      candidate(2),
+      candidate(3),
+      candidate(4, { archived: true }),
+      candidate(5, { phase: 'done' }),
+      candidate(6, { incompleteReason: 'sentences' }),
+      candidate(7, { lastStudiedAt: studied(1) }),
+    ]);
+    expect(pick.fresh?.number).toBe(3);
+    expect(pick.focus?.text.number).toBe(1);
+  });
+
+  it('falta de áudio ou de marcação não tira o texto', () => {
+    expect(pickToday([old, candidate(2, { incompleteReason: 'audio' })]).fresh?.number).toBe(2);
+    expect(pickToday([old, candidate(2, { incompleteReason: 'marking' })]).fresh?.number).toBe(2);
+  });
+
+  it('sem nenhum estudado, o destaque é "Começar" no mais novo com frases, sem repetir na seção', () => {
+    const pick = pickToday([candidate(1), candidate(2), candidate(3, { incompleteReason: 'sentences' })]);
+    expect(pick).toMatchObject({ focus: { kind: 'start', text: { number: 2 } }, fresh: null });
+  });
+
+  it('só textos sem frases: o destaque continua sendo o mais novo', () => {
+    const list = [1, 2].map((number) => candidate(number, { incompleteReason: 'sentences' }));
+    expect(pickToday(list).focus?.text.number).toBe(2);
+    expect(pickToday(list).fresh).toBeNull();
   });
 });
 

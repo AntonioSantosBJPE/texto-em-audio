@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { deferred } from '@/shared/audio/player-test-kit';
@@ -150,6 +150,99 @@ describe('C-05: o cartão Revisar ouvindo', () => {
     server.getToday.mockResolvedValue(todayData({ review: null }));
     await renderToday();
     expect(screen.queryByRole('heading', { name: 'Revisar ouvindo' })).toBeNull();
+  });
+});
+
+describe('4.1 C-03 e C-06: cards de hoje e texto novo', () => {
+  const fresh = {
+    textId: 't14',
+    number: 14,
+    title: 'O café da esquina',
+    phase: 'new' as const,
+    sentenceCount: 14,
+    durationMs: 52_000,
+  };
+  const review = { items: [{ textId: 't9', number: 9, variantId: 'v9', durationMs: 60_000 }], playbackRate: 1 };
+  const headings = () => screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
+
+  it('número, divisão e o botão que abre a revisão sem escopo', async () => {
+    server.getToday.mockResolvedValue(todayData({ cards: { newCount: 4, reviewCount: 8 } }));
+    await renderToday();
+    expect(screen.getByRole('heading', { level: 3, name: 'cards para hoje' })).toBeTruthy();
+    expect(screen.getByText('12')).toBeTruthy();
+    expect(screen.getByText('4 novos · 8 revisões')).toBeTruthy();
+    expect(href('Revisar')).toBe('/cards/revisar');
+  });
+
+  it.each([
+    [{ newCount: 0, reviewCount: 1 }, 'card para hoje', '1 revisão'],
+    [{ newCount: 1, reviewCount: 0 }, 'card para hoje', '1 novo'],
+    [{ newCount: 120, reviewCount: 0 }, 'cards para hoje', '120 novos'],
+  ])('%o: singular, plural e sem a parte vazia', async (cards, name, detail) => {
+    server.getToday.mockResolvedValue(todayData({ cards }));
+    await renderToday();
+    expect(screen.getByRole('heading', { level: 3, name })).toBeTruthy();
+    expect(screen.getByText(detail)).toBeTruthy();
+  });
+
+  it('sem card para hoje e sem texto novo, as duas seções não aparecem', async () => {
+    server.getToday.mockResolvedValue(todayData({ cards: null, fresh: null, others: [other(2, 'unraveling')] }));
+    await renderToday();
+    expect(headings()).toEqual(['Continuar', 'Outros em andamento']);
+    expect(screen.queryByRole('link', { name: 'Revisar' })).toBeNull();
+  });
+
+  it('a linha do texto novo leva número, duração e frases; abre o Detalhe e o modo da fase', async () => {
+    server.getToday.mockResolvedValue(todayData({ fresh }));
+    await renderToday();
+    expect(screen.getByText('014')).toBeTruthy();
+    expect(screen.getByText('0:52 · 14 frases')).toBeTruthy();
+    expect(href('O café da esquina')).toBe('/textos/t14');
+    expect(href('Desvendar O café da esquina')).toBe('/textos/t14/desvendar');
+  });
+
+  it('texto novo sem áudio mostra só as frases', async () => {
+    server.getToday.mockResolvedValue(todayData({ fresh: { ...fresh, durationMs: null } }));
+    await renderToday();
+    expect(screen.getByText('14 frases')).toBeTruthy();
+  });
+
+  it('a ordem: destaque, cards, texto novo, outros e revisão ouvindo, sem violações', async () => {
+    server.getToday.mockResolvedValue(
+      todayData({ cards: { newCount: 4, reviewCount: 8 }, fresh, others: [other(2, 'unraveling')], review }),
+    );
+    const { container } = await renderToday();
+    expect(headings()).toEqual(['Continuar', 'Revisar cards', 'Começar', 'Outros em andamento', 'Revisar ouvindo']);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('só concluídos: cards e revisão ouvindo, sem "Começar"', async () => {
+    server.getToday.mockResolvedValue(todayData({ focus: null, cards: { newCount: 0, reviewCount: 1 }, review }));
+    await renderToday();
+    expect(headings()).toEqual(['Revisar cards', 'Revisar ouvindo']);
+  });
+
+  it('nenhum texto estudado: "Começar" aparece uma vez, no destaque', async () => {
+    server.getToday.mockResolvedValue(todayData({ focus: { kind: 'start', text: focusText() }, fresh: null }));
+    await renderToday();
+    expect(headings()).toEqual(['Começar']);
+  });
+
+  it('a seção que some com o foco dentro leva o foco ao conteúdo, não ao body', async () => {
+    server.getToday.mockResolvedValueOnce(todayData({ cards: { newCount: 1, reviewCount: 0 }, fresh }));
+    const main = <main id="conteudo" tabIndex={-1} />;
+    const { queryClient } = await renderToday(undefined, main);
+    for (const [name, next] of [
+      ['Revisar', { fresh }],
+      ['Desvendar O café da esquina', {}],
+    ] as const) {
+      screen.getByRole('link', { name }).focus();
+      server.getToday.mockResolvedValueOnce(todayData(next));
+      // biome-ignore lint/performance/noAwaitInLoops: uma releitura por vez
+      await act(() => queryClient.invalidateQueries({ queryKey: ['today'] }));
+      await waitFor(() => expect(screen.queryByRole('link', { name })).toBeNull());
+      expect((document.activeElement as HTMLElement).id).toBe('conteudo');
+    }
   });
 });
 

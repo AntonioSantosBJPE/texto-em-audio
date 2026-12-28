@@ -130,6 +130,13 @@ export function useReviewQueueState(): DeviceQueueState {
   return sumStates(useQueueState(getReviewQueue()), useQueueState(getFreeReviewQueue()));
 }
 
+// Lê o que depende das respostas de card levando junto as que esperavam envio antes de ler: saindo da fila, a leitura
+// pode já estar velha.
+export async function readWithPendingReviews<T>(read: () => Promise<T>) {
+  const pendingAtRead: readonly QueuedReview[] = getReviewQueue()?.items() ?? [];
+  return { ...(await read()), pendingAtRead };
+}
+
 // O servidor confirmou uma resposta: o baralho dele mudou, quem o mostra relê.
 export function useOnReviewDelivered(onDelivered: () => void): void {
   const latest = useRef(onDelivered);
