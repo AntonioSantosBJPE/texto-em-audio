@@ -35,3 +35,15 @@ declare module '@tanstack/react-router' {
     stampOpen?: boolean;
   }
 }
+
+// Quem chega ao Detalhe vindo de uma tela que some por inteiro (a triagem) pede o foco no título, que senão iria ao body.
+declare module '@tanstack/react-router' {
+  interface HistoryState {
+    focusTitle?: boolean;
+  }
+}
+
+export const FOCUS_TITLE_STATE = { focusTitle: true };
+
+export const asksTitleFocus = (state: unknown): boolean =>
+  typeof state === 'object' && state !== null && 'focusTitle' in state && state.focusTitle === true;
