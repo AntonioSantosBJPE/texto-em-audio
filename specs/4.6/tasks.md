@@ -25,7 +25,8 @@ Verificação: completa, porque cria cards do usuário e muda consulta no servid
 ## Despachos
 
 - Dono aprovou protótipos, plano, T05 e as linhas da `ideia.md` em 28/12.
-- Lote 1 (T01 a T06): implementador Sonnet, 28/12 14:31.
+- Lote 1 (T01 a T06): implementador Sonnet, 28/12 14:31. Fez T01 a T05: `999b496`, `d9b9604`, `ea801fb`, `bb4b01a`, `86575cb`.
+- Lote 2 (T06 e lacunas da C-09): mesmo implementador, 28/12 14:54.
 
 ## Tempo
 
