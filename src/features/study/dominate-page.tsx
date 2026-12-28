@@ -119,7 +119,7 @@ function Session({
         <div className="relative flex flex-col items-center px-0 pt-1.5 pb-6 text-center desk:row-span-2 desk:justify-center desk:p-10">
           {/* Sobre o topo do anel, que não é controle: os botões ficam onde estavam e à vista. */}
           <FloatingNotice edge="top">
-            <StorageNotice className="mx-4 mt-2 bg-card text-left desk:mx-auto desk:w-[calc(100%-48px)] desk:max-w-[62ch]" />
+            <StorageNotice className="pointer-events-auto mx-4 mt-2 bg-card text-left desk:mx-auto desk:w-[calc(100%-48px)] desk:max-w-[62ch]" />
           </FloatingNotice>
           <DominateRing durationMs={durationMs} playing={session.playing} atEnd={repeat.done} />
           <RepeatDots mode={mode} run={repeat.run} done={repeat.done} />

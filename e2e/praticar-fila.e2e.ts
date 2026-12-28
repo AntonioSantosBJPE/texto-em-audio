@@ -2,7 +2,8 @@ import type { Page } from '@playwright/test';
 import { login } from './support/auth';
 import { countListens, resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
-import { audioState, counter, expectReady, playBtn, practiceUrl, sentenceBtn } from './support/practice';
+import { fillQueueStorage, storageNotice } from './support/notice';
+import { audioState, colorsOff, counter, expectReady, playBtn, practiceUrl, sentenceBtn } from './support/practice';
 import { createSecondUser, removeSecondUser, SECOND_USER } from './support/second-user';
 import { CLIPS, TRACK_SOUND, unravelText } from './support/unravel';
 
@@ -26,10 +27,10 @@ const restoreListens = (page: Page) => page.unroute('**/_serverFn/**');
 const comesBack = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('online')));
 
 // O áudio de seed tem 8,3 s: a passada inteira a 1,25× leva ~7 s.
-async function openAndFinishPass(page: Page, title: string) {
+async function openAndFinishPass(page: Page, title: string, clips = CLIPS) {
   await page.addInitScript(TRACK_SOUND);
   await login(page);
-  const id = await unravelText(page, title, CLIPS);
+  const id = await unravelText(page, title, clips);
   await cutListens(page);
   await page.goto(practiceUrl(id));
   await expectReady(page);
@@ -51,16 +52,9 @@ test.describe('C-03: a fila de escutas no aparelho', () => {
     }) => {
       consoleGuard.allow(FAILED);
       await page.setViewportSize(viewport);
-      // Só as filas do aparelho não cabem: o resto do app grava como sempre.
-      await page.addInitScript(() => {
-        const original = Storage.prototype.setItem;
-        Storage.prototype.setItem = function setItem(key: string, value: string) {
-          if (key.startsWith('tea.')) throw new DOMException('cheio', 'QuotaExceededError');
-          original.call(this, key, value);
-        };
-      });
+      await fillQueueStorage(page);
       await openAndFinishPass(page, 'Fila sem espaço');
-      const notice = page.getByRole('status').filter({ hasText: 'O armazenamento do navegador está cheio.' });
+      const notice = storageNotice(page);
       await expect(notice).toContainText('as escutas');
       const withNotice = await sentenceBtn(page, 1).boundingBox();
 
@@ -71,6 +65,34 @@ test.describe('C-03: a fila de escutas no aparelho', () => {
       expect(await countListens('Fila sem espaço')).toBe(1);
     });
   }
+
+  test('a faixa ao lado do aviso de armazenamento deixa clicar na frase', async ({ page, consoleGuard }) => {
+    consoleGuard.allow(FAILED);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await fillQueueStorage(page);
+    // Sem as cores, o clique é no botão da frase (com elas, o meio da frase abre a palavra).
+    await colorsOff(page);
+    // Texto longo o bastante para haver frase na altura do aviso, que só ocupa o meio da largura.
+    const long: [number, number][] = Array.from({ length: 150 }, (_, index) => [index * 50, index * 50 + 40]);
+    await openAndFinishPass(page, 'Fila sem espaço e texto longo', long);
+    const box = await storageNotice(page).locator('> div').boundingBox();
+    if (!box) throw new Error('aviso sem caixa');
+    const beside = await page.locator('[data-sentence]').evaluateAll((nodes, notice) => {
+      for (const [index, node] of nodes.entries()) {
+        const rect = node.getClientRects()[0];
+        if (!rect) continue;
+        const [x, y] = [rect.x + rect.width / 2, rect.y + rect.height / 2];
+        const outside = rect.x + rect.width < notice.x || rect.x > notice.x + notice.width;
+        if (outside && y > notice.y && y < notice.y + notice.height) return { index, x, y };
+      }
+      return null;
+    }, box);
+    if (!beside) throw new Error('precisa haver uma frase ao lado do aviso');
+    // Clique no ponto, como o de uma pessoa: o `click` do localizador rola a frase até sair de trás do que a tampa.
+    await page.mouse.click(beside.x, beside.y);
+    await expect(page.locator('[data-sentence]').nth(beside.index)).toHaveAttribute('aria-current', 'true');
+    await expect(playBtn(page)).toHaveAccessibleName('Pausar');
+  });
 
   test('sem rede a escuta sobe no contador, sobrevive a recarregar e vai uma vez só quando a rede volta', async ({
     page,

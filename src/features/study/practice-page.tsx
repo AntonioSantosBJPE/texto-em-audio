@@ -60,7 +60,7 @@ function useFollowSentence(scroller: RefObject<HTMLDivElement | null>, lit: numb
   }, [scroller, lit]);
 }
 
-const FLOATING = 'mx-5 mb-2.5 bg-card desk:mx-auto desk:w-[calc(100%-48px)] desk:max-w-[62ch]';
+const FLOATING = 'pointer-events-auto mx-5 mb-2.5 bg-card desk:mx-auto desk:w-[calc(100%-48px)] desk:max-w-[62ch]';
 const CARD = 'desk:rounded-xl desk:border desk:border-border desk:bg-card desk:p-4';
 
 function Session({
