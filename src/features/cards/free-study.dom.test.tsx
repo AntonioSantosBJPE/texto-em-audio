@@ -48,7 +48,15 @@ afterEach(() => {
 });
 
 describe('2.1c C-05: cartão "Estudo livre"', () => {
-  const panel = async () => within(await screen.findByRole('region', { name: 'Estudo livre' }));
+  // O bloco chega à parte: antes dele há o lugar reservado, com o mesmo nome.
+  const panel = async () =>
+    within(
+      await waitFor(() => {
+        const region = screen.getByRole('region', { name: 'Estudo livre' });
+        expect(region.getAttribute('aria-busy')).toBeNull();
+        return region;
+      }),
+    );
   const serve = (texts: DeckText[]) => server.getReviewDeck.mockResolvedValue(reviewDeck([first], { texts }));
 
   it('soma os marcados, 5 à vista do que tem mais cards, e "Ver todos" leva o foco ao sexto', async () => {
