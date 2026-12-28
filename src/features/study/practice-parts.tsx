@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { Pause, Play, Repeat, SkipBack, SkipForward } from 'lucide-react';
-import { memo, type ReactNode, type RefObject, useEffect, useRef } from 'react';
+import { memo, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
 import { isTimed, type PlaybackRate, paragraphsOf, untimedCount } from '@/domain/practice';
 import type { StudySentence } from '@/domain/study';
 import type { ExtractedWord } from '@/domain/words/extract';
@@ -393,8 +393,23 @@ export type DockProps = {
 };
 
 // A tradução da frase atual, numa faixa de altura fixa (duas linhas, rola por dentro): trocar de frase não move nada.
-function TranslationStrip({ sentence, language }: { sentence: StudySentence; language: string }) {
+function TranslationStrip({
+  sentence,
+  language,
+  toggle,
+}: {
+  sentence: StudySentence;
+  language: string;
+  toggle: RefObject<HTMLButtonElement | null>;
+}) {
   const ref = useRef<HTMLElement>(null);
+  // Fechada pela tecla T com o foco nela, o foco iria para o `body`: vai para o botão que a reabre.
+  useLayoutEffect(() => {
+    const strip = ref.current;
+    return () => {
+      if (strip?.contains(document.activeElement)) toggle.current?.focus();
+    };
+  }, [toggle]);
   const missing = sentence.translation.trim() === '';
   // Cada frase começa do alto, mesmo que a anterior tenha sido rolada.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a troca de frase é o que dispara
@@ -425,15 +440,17 @@ function TranslationStrip({ sentence, language }: { sentence: StudySentence; lan
 export function Dock(props: DockProps) {
   const { sentences, litIndex, shownIndex, loopIndex, durationMs, playing, busy, rate, translated } = props;
   const shown = sentences[shownIndex];
+  const toggle = useRef<HTMLButtonElement>(null);
   return (
     <div className="border-t border-border bg-card px-4 pt-0.5 pb-5 max-desk:rounded-t-[22px] desk:pt-1.5 desk:pb-[18px]">
       <div className="mx-auto max-w-[760px] desk:px-6">
         {translated && shown !== undefined && (
-          <TranslationStrip sentence={shown} language={props.translationLanguage} />
+          <TranslationStrip sentence={shown} language={props.translationLanguage} toggle={toggle} />
         )}
         <SentenceTrack sentences={sentences} litIndex={litIndex} loopIndex={loopIndex} onPick={props.onPick} />
         <TimeMeta durationMs={durationMs} shownIndex={shownIndex} total={sentences.length}>
           <button
+            ref={toggle}
             type="button"
             aria-expanded={translated}
             aria-keyshortcuts="t"
