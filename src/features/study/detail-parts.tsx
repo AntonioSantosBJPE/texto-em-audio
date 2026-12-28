@@ -1,4 +1,4 @@
-import { Link, useLocation } from '@tanstack/react-router';
+import { Link, useLocation, useRouter } from '@tanstack/react-router';
 import { ChevronDown, ExternalLink, Pencil, Play, Volume2 } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import type { IncompleteReason } from '@/domain/text-list';
@@ -111,9 +111,14 @@ export function DetailHeader({
   const sourceHost = text.sourceUrl === null ? null : safeHost(text.sourceUrl);
   const title = useRef<HTMLHeadingElement>(null);
   const wantsFocus = useLocation({ select: (location) => asksTitleFocus(location.state) });
+  const router = useRouter();
   useEffect(() => {
-    if (wantsFocus) title.current?.focus();
-  }, [wantsFocus]);
+    if (!wantsFocus) return;
+    title.current?.focus();
+    // O pedido vale uma vez: se ficasse na entrada, voltar ou recarregar roubaria o foco e a rolagem.
+    const { href, state } = router.state.location;
+    router.history.replace(href, { ...state, focusTitle: undefined });
+  }, [wantsFocus, router]);
   return (
     <header className="min-w-0">
       <div className="mb-2 flex items-center justify-between gap-2.5">
