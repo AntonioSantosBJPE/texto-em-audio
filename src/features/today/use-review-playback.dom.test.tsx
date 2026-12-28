@@ -68,6 +68,26 @@ describe('C-05: tocar a revisão na Hoje', () => {
     expect(within(screen.getByRole('region', { name: 'Player' })).getByText(/^Concluído \d+$/)).toBeTruthy();
   });
 
+  it('o botão tocado volta à vista quando o player surge; pausar ou voltar à Hoje não rola a tela', async () => {
+    setup();
+    const shown: Element[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      shown.push(this);
+    };
+    const user = userEvent.setup();
+    await renderToday();
+    await user.click(playButton());
+    await settle();
+    expect(shown).toEqual([pauseButton()]);
+    await user.click(pauseButton());
+    expect(shown).toHaveLength(1);
+    cleanup();
+    getPlayer()?.resume();
+    await renderToday();
+    await settle();
+    expect(shown).toHaveLength(1);
+  });
+
   it('a URL da primeira faixa fica em mãos antes do toque', async () => {
     const rig = setup();
     await renderToday();

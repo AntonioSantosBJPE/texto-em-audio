@@ -9,7 +9,7 @@ import { preloadScreens } from '@/shared/lib/route-chunks';
 import { useLazyModule } from '@/shared/lib/use-lazy-module';
 import { cn } from '@/shared/lib/utils';
 import { Button, buttonVariants } from '@/shared/ui/button';
-import { FreePanel } from './free-panel';
+import { FreeSlot } from './free-slot';
 import { cardsLabel, nextReviewWhen } from './next-review';
 import { NumbersError } from './numbers-error';
 import { ScopeChips } from './scope-chips';
@@ -173,7 +173,7 @@ export function CardsPage() {
               <TodayPanel deck={deck} queueFor={queueFor} loaded={!isRefetchError} />
             )}
           </section>
-          {deck.texts.length > 0 && <FreePanel texts={deck.texts} className={cn(PANEL, 'mt-3.5')} />}
+          {deck.texts.length > 0 && <FreeSlot texts={deck.texts} className={cn(PANEL, 'mt-3.5')} />}
         </div>
         {hasCards && (
           <div ref={side} className="grid min-w-0 content-start gap-3.5">

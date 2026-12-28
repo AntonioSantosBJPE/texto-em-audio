@@ -20,7 +20,7 @@ export function FreePanel({ texts, className }: { texts: readonly DeckText[]; cl
   const chosen = ready.filter((text) => marked.includes(text.number)).slice(0, SCOPE_MAX_TEXTS);
   const total = chosen.reduce((sum, text) => sum + text.free, 0);
   return (
-    <section className={className} aria-labelledby={`${LIST}-titulo`}>
+    <section className={className} tabIndex={-1} aria-labelledby={`${LIST}-titulo`}>
       <div className="flex items-center justify-between gap-2">
         <h2 id={`${LIST}-titulo`} className="m-0 font-sans text-[15px] font-semibold">
           Estudo livre
