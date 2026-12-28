@@ -21,7 +21,8 @@ Verificação: completa, porque muda a leitura do servidor e números do usuári
 ## Despachos
 
 - Dono aprovou protótipo, plano e as três escolhas em 28/12.
-- Lote 1 (T01 a T04): implementador Sonnet, 28/12 16:25.
+- Lote 1 (T01 a T04): implementador Sonnet, 28/12 16:25. Fez T01 e T02: `8edc531`, `30f71b3`. Hoje com 16.000 cards: de 79 para cerca de 160 ms.
+- Lote 2 (T03 e T04): mesmo implementador, 28/12 16:41.
 
 ## Tempo
 
