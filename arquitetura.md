@@ -120,7 +120,8 @@ i18n, RLS/multi-tenant, prova de plano de consulta, camadas por módulo de API.
 
 - Fase 2: `card` (frase, tipo `listening` | `reading`, estado FSRS), `card_review`,
   `word` (termo, idioma, status, `base_word_id` para agrupar), `word_occurrence`, `word_status_change`.
-- Fase 3: `achievement_unlock` (`achievement_key`, `unlocked_at`).
+- Fase 3 (criada na 3.2): `achievement`: `id`, `user_id`, `key`, `earned_on` (dia em que o marco foi alcançado, não o da gravação),
+  `seen_at` (vazio até a janela do carimbo novo aparecer), `created_at`; único por `user_id` e `key`. Carimbo gravado não se perde.
 
 ## 3. Áudio
 
