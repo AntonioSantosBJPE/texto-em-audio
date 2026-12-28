@@ -53,10 +53,10 @@ describe('4.1 C-01 e C-03: os cards de hoje na leitura da Hoje', () => {
       .update(card)
       .set({ reps: 2, state, dueAt: new Date(dueAt), lastReviewAt: new Date('2027-01-01T12:00:00Z') })
       .where(eq(card.id, id));
-  const answered = (textId: string, cardId: string | null, round: number, at = NOW) =>
+  const answered = (textId: string, cardId: string | null, round: number, at = NOW, userId = me) =>
     getDb()
       .insert(cardReview)
-      .values({ id: newId(), userId: me, cardId, textId, kind: 'reading', rating: 3, round, reviewedAt: at });
+      .values({ id: newId(), userId, cardId, textId, kind: 'reading', rating: 3, round, reviewedAt: at });
   const seed = (userId = me) => seedCards(getDb(), userId, { audio: true });
 
   it('uma vez por frase, sem arquivado nem card de outro usuário', async () => {
@@ -103,6 +103,21 @@ describe('4.1 C-01 e C-03: os cards de hoje na leitura da Hoje', () => {
     // O de ontem não gasta o limite de hoje.
     await answered(one.textId, b?.id ?? '', 0, new Date('2027-01-10T02:00:00Z'));
     expect(await both()).toEqual({ newCount: 2, reviewCount: 1 });
+  });
+
+  it('as respostas de hoje de outro usuário não gastam o meu limite nem mudam o meu número', async () => {
+    const mine = await seed();
+    const [a] = await cardsOf(getDb(), mine.textId);
+    await review(a?.id ?? '', '2027-01-09T12:00:00Z');
+    await settings({ newCardsPerDay: 5, reviewsPerDay: 25 });
+    const other = await createCardsUser(getDb());
+    const theirs = await seed(other);
+    for (let at = 0; at < 25; at += 1) {
+      // biome-ignore lint/performance/noAwaitInLoops: conexão única no teste
+      await answered(theirs.textId, null, 0, NOW, other);
+      await answered(theirs.textId, null, 1, NOW, other);
+    }
+    expect(await today()).toEqual({ newCount: 2, reviewCount: 1 });
   });
 
   it('tipo desligado em Ajustes não conta', async () => {
