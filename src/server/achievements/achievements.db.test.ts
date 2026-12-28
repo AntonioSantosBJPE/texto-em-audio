@@ -1,7 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
+import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACHIEVEMENTS, type AchievementMetric } from '@/domain/achievements';
 import { addDays } from '@/domain/progress/days';
 import { newId } from '@/shared/lib/id';
@@ -263,46 +265,70 @@ describe('carimbos no banco', () => {
   });
 });
 
+// Os commits ficam num banco só deste teste, para não aparecer nos outros que rodam em paralelo.
+const DB_NAME = `app_test_achievements_${randomUUID().replaceAll('-', '')}`;
+
+function urlOf(database: string) {
+  const url = new URL(process.env.TEST_DATABASE_URL ?? '');
+  url.pathname = `/${database}`;
+  return url.toString();
+}
+
+async function asAdmin(statement: string) {
+  const admin = new Pool({ connectionString: urlOf('postgres'), max: 1 });
+  try {
+    await admin.query(statement);
+  } finally {
+    await admin.end();
+  }
+}
+
 describe('C-06: duas conexões conferindo ao mesmo tempo', () => {
+  let pool: Pool;
+  let db: ReturnType<typeof drizzle<typeof schema, Pool>>;
+
+  beforeAll(async () => {
+    await asAdmin(`create database ${DB_NAME}`);
+    pool = new Pool({ connectionString: urlOf(DB_NAME), max: 3 });
+    db = drizzle(pool, { schema, casing: 'snake_case' });
+    await migrate(db, { migrationsFolder: 'src/server/db/migrations' });
+  });
+  afterAll(async () => {
+    await pool.end();
+    await asAdmin(`drop database if exists ${DB_NAME}`);
+  });
+
   it('a segunda espera a primeira gravar, não duplica e devolve o mesmo', async () => {
-    const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL, max: 3 });
-    const db = drizzle(pool, { schema, casing: 'snake_case' });
     const me = await createUser(db);
-    try {
-      await SEEDS.streak(db, me, 1, 7);
-      let release = () => {};
-      const held = new Promise<void>((resolve) => {
-        release = resolve;
-      });
-      let inserted = () => {};
-      const firstInserted = new Promise<void>((resolve) => {
-        inserted = resolve;
-      });
-      // A primeira grava e não confirma: a segunda não vê a linha e chega à gravação dela.
-      const first = db.transaction(async (tx) => {
-        const data = await checkAchievements(tx, me, NOW);
-        inserted();
-        await held;
-        return data;
-      });
-      await firstInserted;
-      const second = db.transaction((tx) => checkAchievements(tx, me, NOW));
-      await vi.waitFor(async () => {
-        const { rows } = await db.execute<{ total: number }>(sql`
+    await SEEDS.streak(db, me, 1, 7);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let inserted = () => {};
+    const firstInserted = new Promise<void>((resolve) => {
+      inserted = resolve;
+    });
+    // A primeira grava e não confirma: a segunda não vê a linha e chega à gravação dela.
+    const first = db.transaction(async (tx) => {
+      const data = await checkAchievements(tx, me, NOW);
+      inserted();
+      await held;
+      return data;
+    });
+    await firstInserted;
+    const second = db.transaction((tx) => checkAchievements(tx, me, NOW));
+    await vi.waitFor(async () => {
+      const { rows } = await db.execute<{ total: number }>(sql`
           select count(*)::int as total from pg_stat_activity
           where datname = current_database() and wait_event_type = 'Lock' and query ilike 'insert into "achievement"%'
         `);
-        expect(rows[0]?.total).toBe(1);
-      });
-      release();
-      const [a, b] = await Promise.all([first, second]);
-      expect(b.earned).toEqual(a.earned);
-      expect(a.earned).toEqual([{ key: 'streak-7', day: dayOfItem(7), seen: false }]);
-      expect(await db.select().from(achievement).where(eq(achievement.userId, me))).toHaveLength(1);
-    } finally {
-      // Apagar a conta leva tudo dela.
-      await db.delete(user).where(eq(user.id, me));
-      await pool.end();
-    }
+      expect(rows[0]?.total).toBe(1);
+    });
+    release();
+    const [a, b] = await Promise.all([first, second]);
+    expect(b.earned).toEqual(a.earned);
+    expect(a.earned).toEqual([{ key: 'streak-7', day: dayOfItem(7), seen: false }]);
+    expect(await db.select().from(achievement).where(eq(achievement.userId, me))).toHaveLength(1);
   });
 });
