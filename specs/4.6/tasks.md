@@ -39,11 +39,18 @@ Verificação: completa, porque cria cards do usuário e muda consulta no servid
 - Lote 2 (T06 e lacunas da C-09): mesmo implementador, 28/12 14:54.
 - Verificação completa (toca dados e servidor): reprovou no `5c63423` (faixa com falha cobria controles; prova fraca da C-06). Conformance: sem divergência.
 - Lotes 3 e 4 (correções): `1065682`, `de7f965`, `e7d5a5d`, `573e0d4`, `7fc600f`.
-- Reverificação do diff das correções: 28/12 15:49.
+- Reverificação do diff das correções: aprovada no `93b700d`. Sobrou o aviso de falha sob o rodapé no celular: `62a815f`, diff revisto pelo orquestrador.
 
 ## Tempo
 
 | Etapa | Início | Fim | Minutos |
 |---|---|---|---|
-| Spec e protótipo | 28/12 14:20 | | |
-| **Total até o PR verde** | | | |
+| Spec, protótipo e ok do dono | 14:20 | 14:31 | 11 |
+| Lotes 1 e 2 | 14:31 | 15:18 | 47 |
+| Verificação e conformance | 15:18 | 15:35 | 17 |
+| Correções (lotes 3 e 4) | 15:35 | 15:50 | 15 |
+| Reverificação e última correção | 15:50 | 16:02 | 12 |
+| Fechamento e CI | 16:02 | | |
+| **Total até o PR verde** | 14:20 | | cerca de 1h50 (referência: 75 min) |
+
+Horários de 28/12, tirados dos commits; as divisas entre verificação e correção são aproximadas.
