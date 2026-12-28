@@ -6,6 +6,8 @@ import { ModeLink } from '@/shared/components/mode-link';
 import { NO_ORIGIN } from '@/shared/lib/history-state';
 import { numberLabel } from '@/shared/lib/labels';
 import { MODE_LABEL } from '@/shared/lib/phases';
+import { ROUND_ACTION, STRETCHED_LINK } from '@/shared/lib/row-classes';
+import { cn } from '@/shared/lib/utils';
 
 type RowText = Pick<TodayOther, 'textId' | 'number' | 'title' | 'phase'>;
 
@@ -17,11 +19,7 @@ export function TextRow({ text, children }: { text: RowText; children: ReactNode
       <span className="font-mono text-xs font-semibold text-muted-foreground">{numberLabel(text.number)}</span>
       <div className="min-w-0 flex-1">
         <h3 className="m-0 mb-1 font-read text-base leading-[1.2] font-medium [overflow-wrap:anywhere]">
-          <Link
-            to="/textos/$textId"
-            params={{ textId: text.textId }}
-            className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-[inherit] after:content-['']"
-          >
+          <Link to="/textos/$textId" params={{ textId: text.textId }} className={STRETCHED_LINK}>
             {text.title}
           </Link>
         </h3>
@@ -32,7 +30,7 @@ export function TextRow({ text, children }: { text: RowText; children: ReactNode
         textId={text.textId}
         variante={undefined}
         origin={NO_ORIGIN}
-        className="relative z-10 grid size-[34px] shrink-0 place-items-center rounded-full border border-border text-foreground outline-none after:absolute after:-inset-[6px] after:content-[''] hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className={cn(ROUND_ACTION, 'text-foreground')}
       >
         <Play aria-hidden className="size-3.5 fill-current" />
         <span className="sr-only">

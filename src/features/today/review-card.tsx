@@ -4,6 +4,7 @@ import { ouvirSearchParams } from '@/domain/playlist';
 import { REVIEW_CRITERION, type TodayData } from '@/domain/today';
 import { SectionLabel } from '@/shared/components/section-label';
 import { textsLabel, totalLabel } from '@/shared/lib/labels';
+import { ROUND_ACTION, STRETCHED_LINK } from '@/shared/lib/row-classes';
 import { cn } from '@/shared/lib/utils';
 import { useReviewPlayback } from './use-review-playback';
 
@@ -27,11 +28,7 @@ export function ReviewCard({ review }: { review: NonNullable<TodayData['review']
         />
         <div className="min-w-0 flex-1">
           <h3 className="m-0 font-read text-base font-medium">
-            <Link
-              to="/ouvir"
-              search={OUVIR_SEARCH}
-              className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-[inherit] after:content-['']"
-            >
+            <Link to="/ouvir" search={OUVIR_SEARCH} className={STRETCHED_LINK}>
               Concluídos
             </Link>
           </h3>
@@ -46,7 +43,8 @@ export function ReviewCard({ review }: { review: NonNullable<TodayData['review']
           aria-label={playing ? 'Pausar a revisão' : 'Tocar a revisão'}
           onClick={toggle}
           className={cn(
-            'relative z-10 grid size-[34px] shrink-0 scroll-mb-40 desk:scroll-mb-0 cursor-pointer place-items-center rounded-full border border-border outline-none after:absolute after:-inset-[6px] after:content-[""] hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring',
+            ROUND_ACTION,
+            'scroll-mb-40 desk:scroll-mb-0 cursor-pointer',
             playing && 'border-foreground bg-foreground text-background hover:bg-foreground',
           )}
         >

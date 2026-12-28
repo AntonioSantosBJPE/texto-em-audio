@@ -6,6 +6,7 @@ import { PhaseBars } from '@/shared/components/phase-bars';
 import { FROM_LIST_STATE } from '@/shared/lib/history-state';
 import { listensLabel, numberLabel, sentencesLabel } from '@/shared/lib/labels';
 import { PHASE_INFO } from '@/shared/lib/phases';
+import { STRETCHED_LINK } from '@/shared/lib/row-classes';
 import { useListenCount, useStudyQueueState } from '@/shared/listen/use-listen-queue';
 import { useReviewQueueState } from '@/shared/review/review-queue';
 import { Badge } from '@/shared/ui/badge';
@@ -124,7 +125,7 @@ export const TextCard = memo(function TextCard({
           to="/textos/$textId"
           params={{ textId: text.id }}
           {...(fromList ? { state: FROM_LIST_STATE } : {})}
-          className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-[inherit] after:content-['']"
+          className={STRETCHED_LINK}
         >
           {text.title}
         </Link>
