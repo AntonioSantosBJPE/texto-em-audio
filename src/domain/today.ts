@@ -1,8 +1,10 @@
-// Regra pura da Hoje (spec 1.11, design 3.1): a janela do dia no fuso, os minutos, a meta, o destaque e a revisão.
-// Sem relógio: quem chama passa o instante.
+// Regra pura da Hoje (spec 1.11, design 3.1; spec 3.2): a janela do dia no fuso, os minutos, a meta, a ofensiva, o
+// destaque e a revisão. Sem relógio: quem chama passa o instante.
 
 import { primaryMode, type StudyMode } from './phase';
 import { type Criterion, criterionKey, EMPTY_CRITERION } from './playlist';
+import type { GoalHistory } from './progress/contract';
+import { addDays, goalMet, goalOn, streaks, weekStart } from './progress/days';
 import { sortTexts } from './text-list';
 import type { Phase, TextSummary } from './texts';
 import { localDay, type Timezone, timezoneOffsetMinutes } from './timezones';
@@ -48,6 +50,77 @@ export function goalProgress(minutes: number, goalMinutes: number): GoalProgress
     done: minutes >= goalMinutes,
     percent,
   };
+}
+
+// Os dias da onda (D3): o computador mostra todos, o celular os 14 últimos.
+export const WAVE_DAYS = 30;
+
+export type WaveDay = { day: string; minutes: number; goalMinutes: number; met: boolean };
+
+export type WeekDay = { day: string; met: boolean; when: 'past' | 'today' | 'future' };
+
+// O card da meta: os minutos de hoje, a ofensiva atual e a maior, a onda (hoje no fim) e a semana de segunda a domingo.
+export type GoalPanel = {
+  // O dia no fuso de Ajustes (AAAA-MM-DD).
+  today: string;
+  minutes: number;
+  goalMinutes: number;
+  streak: { current: number; longest: number };
+  wave: WaveDay[];
+  week: WeekDay[];
+};
+
+// D1: dia, meta de cada dia e ofensiva são as contas do Progresso (spec 3.1, D7 e D8).
+export function goalPanel(
+  days: readonly { day: string; seconds: number }[],
+  history: GoalHistory,
+  today: string,
+): GoalPanel {
+  const secondsByDay = new Map(days.map((item) => [item.day, item.seconds]));
+  const read = (day: string): WaveDay => {
+    const seconds = secondsByDay.get(day) ?? 0;
+    const goalMinutes = goalOn(day, history);
+    return { day, minutes: minutesFromSeconds(seconds), goalMinutes, met: goalMet(seconds, goalMinutes) };
+  };
+  const monday = weekStart(today);
+  const { minutes, goalMinutes } = read(today);
+  return {
+    today,
+    minutes,
+    goalMinutes,
+    streak: streaks(days, history, today),
+    wave: Array.from({ length: WAVE_DAYS }, (_, index) => read(addDays(today, index + 1 - WAVE_DAYS))),
+    week: Array.from({ length: 7 }, (_, index): WeekDay => {
+      const day = addDays(monday, index);
+      let when: WeekDay['when'] = 'today';
+      if (day < today) when = 'past';
+      if (day > today) when = 'future';
+      return { day, met: day <= today && read(day).met, when };
+    }),
+  };
+}
+
+export const RISK_HOUR = 20;
+export const RISK_MIN_STREAK = 2;
+
+export type RiskInput = {
+  // O instante do aparelho; o fuso é o de Ajustes.
+  nowMs: number;
+  // O dia da leitura que está na tela: virou o dia, o aviso espera a próxima.
+  today: string;
+  timezone: Timezone;
+  current: number;
+  done: boolean;
+};
+
+// D7: a partir das 20h, com ofensiva de 2 dias ou mais e a meta de hoje por bater.
+export function isAtRisk({ nowMs, today, timezone, current, done }: RiskInput): boolean {
+  if (done || current < RISK_MIN_STREAK) return false;
+  if (localDay(new Date(nowMs).toISOString(), timezone) !== today) return false;
+  const hour = new Intl.DateTimeFormat('en-GB', { timeZone: timezone, hour: '2-digit', hourCycle: 'h23' }).format(
+    nowMs,
+  );
+  return Number(hour) >= RISK_HOUR;
 }
 
 // "Quarta · 9 de dezembro", no fuso (C-08).
@@ -116,12 +189,10 @@ export type TodayOther = Pick<TodayText, 'textId' | 'number' | 'title' | 'phase'
 
 export type TodayReviewItem = { textId: string; number: number; variantId: string; durationMs: number };
 
-export type TodayData = {
+export type TodayData = GoalPanel & {
   status: 'ok';
   nowIso: string;
   timezone: Timezone;
-  goalMinutes: number;
-  minutes: number;
   hasTexts: boolean;
   focus: { kind: 'continue' | 'start'; text: TodayText } | null;
   others: TodayOther[];

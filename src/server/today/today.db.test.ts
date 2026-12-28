@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Phase } from '@/domain/texts';
 import type { Timezone } from '@/domain/timezones';
+import { goalPanel } from '@/domain/today';
 import { newId } from '@/shared/lib/id';
 import { uploadAudio } from '../audio/audio.fixtures';
 import { listen, studySession, textTable, user, userSettings } from '../db/schema';
@@ -95,8 +96,7 @@ describe('C-01 a C-05: leitura da Hoje (banco)', () => {
         status: 'ok',
         nowIso: NOW.toISOString(),
         timezone: 'America/Recife',
-        goalMinutes: 20,
-        minutes: 0,
+        ...goalPanel([], { current: 20, changes: [] }, '2026-12-10'),
         hasTexts: false,
         focus: null,
         others: [],
@@ -140,11 +140,13 @@ describe('C-01 a C-05: leitura da Hoje (banco)', () => {
       expect((await read()).minutes).toBe(2);
     });
 
-    it('sessão de hoje no fuso que em UTC já é amanhã conta; o início do dia seguinte não', async () => {
+    it('sessão de hoje no fuso que em UTC já é amanhã conta; a datada depois de hoje entra em hoje (3.2, D1)', async () => {
       const text = await createText(me, 'A');
       await session(text.id, '2026-12-11T01:00:00.000Z', 180);
       await session(text.id, '2026-12-11T03:00:00.000Z', 600);
-      expect((await read(new Date('2026-12-11T01:30:00.000Z'))).minutes).toBe(3);
+      // Relógio adiantado: como no Progresso, soma no dia de hoje; no dia seguinte ela volta ao dia dela.
+      expect((await read(new Date('2026-12-11T01:30:00.000Z'))).minutes).toBe(13);
+      expect((await read(new Date('2026-12-11T12:00:00.000Z'))).minutes).toBe(10);
     });
 
     it('sessão que cruza a meia-noite conta inteira no dia em que começou', async () => {

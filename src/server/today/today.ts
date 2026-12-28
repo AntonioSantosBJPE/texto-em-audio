@@ -1,8 +1,7 @@
-import { and, eq, gte, lt, sum } from 'drizzle-orm';
 import { selectTexts } from '@/domain/playlist';
+import { localDay } from '@/domain/timezones';
 import {
-  dayWindow,
-  minutesFromSeconds,
+  goalPanel,
   pickToday,
   REVIEW_CRITERION,
   type TodayData,
@@ -10,28 +9,20 @@ import {
   type TodayReviewItem,
   type TodayText,
 } from '@/domain/today';
-import { studySession } from '../db/schema';
 import { readPlayableTexts } from '../playlist/playable';
+import { readGoalHistory, readStudyDays } from '../progress/days';
 import { readSettings } from '../settings/settings';
 import { type Executor, listTexts } from '../texts/texts';
 
-// A Hoje de uma leitura só (spec 1.11, design 2.1): minutos do dia no fuso de Ajustes, meta, o texto para continuar, os
-// outros em andamento e os concluídos tocáveis da revisão. O relógio entra por parâmetro para o teste fixar a virada do
-// dia. Em série: no teste a conexão é uma só (a transação) e o `pg` recusa consultas simultâneas nela.
+// A Hoje de uma leitura só (spec 1.11, design 2.1; spec 3.2): a meta do dia com a ofensiva, a onda e a semana, o texto
+// para continuar, os outros em andamento e os concluídos tocáveis da revisão. O relógio entra por parâmetro para o teste
+// fixar a virada do dia. Em série: no teste a conexão é uma só (a transação) e o `pg` recusa consultas simultâneas nela.
 export async function readToday(db: Executor, userId: string, now: Date = new Date()): Promise<TodayData> {
   const settings = await readSettings(db, userId);
-  const window = dayWindow(now.getTime(), settings.timezone);
-  // O fuso nunca vai ao SQL: a janela é calculada em instantes e a sessão vale no dia em que começou (arquitetura §5).
-  const [total] = await db
-    .select({ seconds: sum(studySession.activeSeconds) })
-    .from(studySession)
-    .where(
-      and(
-        eq(studySession.userId, userId),
-        gte(studySession.startedAt, new Date(window.startMs)),
-        lt(studySession.startedAt, new Date(window.endMs)),
-      ),
-    );
+  const today = localDay(now.toISOString(), settings.timezone);
+  // D1: a mesma leitura e a mesma conta do Progresso, sobre todo o histórico (a ofensiva precisa dele).
+  const history = await readGoalHistory(db, userId, settings.timezone);
+  const days = await readStudyDays(db, userId, settings.timezone, today);
   const texts = await listTexts(db, userId);
   const playable = await readPlayableTexts(db, userId);
   const durationByText = new Map(playable.texts.map((text) => [text.textId, text.durationMs]));
@@ -71,8 +62,7 @@ export async function readToday(db: Executor, userId: string, now: Date = new Da
     status: 'ok',
     nowIso: now.toISOString(),
     timezone: settings.timezone,
-    goalMinutes: settings.dailyGoalMinutes,
-    minutes: minutesFromSeconds(Number(total?.seconds ?? 0)),
+    ...goalPanel(days, history, today),
     hasTexts: texts.some((text) => !text.archived),
     focus: focus ?? null,
     others,
