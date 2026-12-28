@@ -2,7 +2,7 @@ import type { Page, Request } from '@playwright/test';
 import { TRANSLATION_MAX } from '../src/domain/texts';
 import { login } from './support/auth';
 import { countArchived, countTexts, resetSettings, resetTexts } from './support/db';
-import { expect, test } from './support/fixtures';
+import { expect, test, waitForHydration } from './support/fixtures';
 import { isSamePage, markPage, menu, openFromMenu } from './support/session';
 
 test.beforeEach(async () => {
@@ -79,11 +79,7 @@ async function createText(page: Page, title: string, options: { loggedIn?: boole
 async function openSecondTab(page: Page, id: string): Promise<Page> {
   const other = await page.context().newPage();
   await other.goto(`/textos/${id}/editar`);
-  await other.waitForFunction(() =>
-    [...document.body.querySelectorAll('*')].some((node) =>
-      Object.keys(node).some((k) => k.startsWith('__reactFiber')),
-    ),
-  );
+  await waitForHydration(other);
   await expect(other.getByRole('textbox', { name: 'Título' })).toBeVisible();
   return other;
 }

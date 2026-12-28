@@ -77,6 +77,8 @@ test.describe('C-09: teclado', () => {
     await seed(page);
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Axe Alfa', level: 3 })).toBeVisible();
+    // Os cartões de carimbo chegam à parte: o percurso começa com eles na tela.
+    await expect(page.getByRole('region', { name: 'Rumo ao próximo carimbo' })).toBeVisible();
 
     const stops: string[] = [];
     const unseen: string[] = [];
@@ -99,7 +101,14 @@ test.describe('C-09: teclado', () => {
       if (!stop.ringed) unseen.push(stop.name);
       if (stop.name === 'Tocar a revisão') break;
     }
-    expect(stops).toEqual(['Praticar', 'Axe Beta', 'Desvendar Axe Beta', 'Concluídos', 'Tocar a revisão']);
+    expect(stops).toEqual([
+      'Praticar',
+      'Axe Beta',
+      'Desvendar Axe Beta',
+      'Ver conquistas',
+      'Concluídos',
+      'Tocar a revisão',
+    ]);
     expect(unseen, 'controles sem anel de foco').toEqual([]);
 
     // O play da revisão responde ao teclado e vira Pausar.

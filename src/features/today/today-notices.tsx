@@ -22,7 +22,9 @@ const ACTION = 'h-11 gap-2 px-4';
 // D5: desce do topo por cima da página (não a empurra), não toma o foco e some sozinha. A região já está montada antes
 // de o texto entrar, para o leitor de tela anunciar. A marca do dia só é gasta com a aba à vista (quem toca em ouvir e
 // bloqueia o celular ainda a vê na volta); escondida depois disso, conta como vista.
-function GoalBand({ data, userId }: { data: TodayData; userId: string }) {
+type OnBand = ((busy: boolean) => void) | undefined;
+
+function GoalBand({ data, userId, onBand }: { data: TodayData; userId: string; onBand: OnBand }) {
   const [band, setBand] = useState<{ goal: number; streak: number } | null>(null);
   const { done } = goalProgress(data.minutes, data.goalMinutes);
 
@@ -55,6 +57,10 @@ function GoalBand({ data, userId }: { data: TodayData; userId: string }) {
     const timer = setTimeout(() => setBand(null), BAND_MS);
     return () => clearTimeout(timer);
   }, [band]);
+
+  // Ainda por mostrar ou na tela: quem vem depois dela espera.
+  const busy = done && (band !== null || !isDayMarked('goal-banner', userId, data.today));
+  useEffect(() => onBand?.(busy), [busy, onBand]);
 
   return (
     <div
@@ -179,10 +185,10 @@ function RiskNotice({ data, userId }: { data: TodayData; userId: string }) {
   );
 }
 
-export function TodayNotices({ data, userId }: { data: TodayData; userId: string }) {
+export function TodayNotices({ data, userId, onBand }: { data: TodayData; userId: string; onBand?: OnBand }) {
   return (
     <>
-      <GoalBand data={data} userId={userId} />
+      <GoalBand data={data} userId={userId} onBand={onBand} />
       <RiskNotice data={data} userId={userId} />
     </>
   );

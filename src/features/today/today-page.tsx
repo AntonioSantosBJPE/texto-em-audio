@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
 import { formatTodayHeading } from '@/domain/today';
 import { useLazyModule } from '@/shared/lib/use-lazy-module';
 import { cn } from '@/shared/lib/utils';
@@ -29,19 +30,24 @@ function FirstText() {
 
 const importNotices = () => import('./today-notices');
 
-export function TodayPage({ userId }: { userId: string }) {
+// O que a Hoje mostra dos carimbos. Vem pela rota: uma feature não importa outra.
+export type TodayStamps = { cards: ReactNode; dot: ReactNode; window: (bandClear: boolean) => ReactNode };
+
+export function TodayPage({ userId, stamps }: { userId: string; stamps?: TodayStamps | undefined }) {
   const { data, isRefetchError, isFetching, refetch } = useSuspenseQuery(todayQueryOptions());
   useRefreshToday();
   // Falhando o pedaço, a Hoje segue sem os avisos (D9).
-  const { module: notices } = useLazyModule(importNotices);
+  const { module: notices, failed: noNotices } = useLazyModule(importNotices);
+  // A janela do carimbo espera a faixa da meta sair; sem os avisos, não há faixa.
+  const [bandBusy, setBandBusy] = useState(true);
   return (
     <div>
       <p className="m-0 font-mono text-[11.5px] font-medium tracking-[0.05em] text-muted-foreground uppercase">
         {formatTodayHeading(data.nowIso, data.timezone)}
       </p>
-      <TodayTitle className="mt-1 mb-4 desk:mb-[18px]" />
+      <TodayTitle className="mt-1 mb-4 desk:mb-[18px]" dot={stamps?.dot} />
       {isRefetchError && <StaleNotice retrying={isFetching} onRetry={() => refetch()} />}
-      {notices && <notices.TodayNotices data={data} userId={userId} />}
+      {notices && <notices.TodayNotices data={data} userId={userId} onBand={setBandBusy} />}
       <GoalCard
         minutes={data.minutes}
         goalMinutes={data.goalMinutes}
@@ -57,9 +63,10 @@ export function TodayPage({ userId }: { userId: string }) {
               <FocusCard kind={data.focus.kind} text={data.focus.text} />
             </div>
           )}
-          {data.others.length > 0 && (
+          {(data.others.length > 0 || stamps) && (
             <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
-              <OthersList others={data.others} />
+              {data.others.length > 0 && <OthersList others={data.others} />}
+              {stamps?.cards}
             </div>
           )}
           {data.review && (
@@ -69,8 +76,12 @@ export function TodayPage({ userId }: { userId: string }) {
           )}
         </div>
       ) : (
-        <FirstText />
+        <>
+          <FirstText />
+          {stamps?.cards}
+        </>
       )}
+      {stamps?.window(noNotices || (notices !== null && !bandBusy))}
     </div>
   );
 }

@@ -13,6 +13,7 @@ import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
 import { Route as AuthedAjustesRouteImport } from './routes/_authed/ajustes'
+import { Route as AuthedConquistasRouteImport } from './routes/_authed/conquistas'
 import { Route as AuthedOuvirRouteImport } from './routes/_authed/ouvir'
 import { Route as AuthedPalavrasRouteImport } from './routes/_authed/palavras'
 import { Route as AuthedProgressoRouteImport } from './routes/_authed/progresso'
@@ -51,6 +52,11 @@ const AuthedIndexRoute = AuthedIndexRouteImport.update({
 const AuthedAjustesRoute = AuthedAjustesRouteImport.update({
   id: '/ajustes',
   path: '/ajustes',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedConquistasRoute = AuthedConquistasRouteImport.update({
+  id: '/conquistas',
+  path: '/conquistas',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedOuvirRoute = AuthedOuvirRouteImport.update({
@@ -163,6 +169,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
   '/login': typeof LoginRoute
   '/ajustes': typeof AuthedAjustesRoute
+  '/conquistas': typeof AuthedConquistasRoute
   '/ouvir': typeof AuthedOuvirRoute
   '/palavras': typeof AuthedPalavrasRouteWithChildren
   '/progresso': typeof AuthedProgressoRoute
@@ -187,6 +194,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/ajustes': typeof AuthedAjustesRoute
+  '/conquistas': typeof AuthedConquistasRoute
   '/ouvir': typeof AuthedOuvirRoute
   '/progresso': typeof AuthedProgressoRoute
   '/_dev/ui': typeof DevUiRoute
@@ -212,6 +220,7 @@ export interface FileRoutesById {
   '/_authed': typeof AuthedRouteWithChildren
   '/login': typeof LoginRoute
   '/_authed/ajustes': typeof AuthedAjustesRoute
+  '/_authed/conquistas': typeof AuthedConquistasRoute
   '/_authed/ouvir': typeof AuthedOuvirRoute
   '/_authed/palavras': typeof AuthedPalavrasRouteWithChildren
   '/_authed/progresso': typeof AuthedProgressoRoute
@@ -240,6 +249,7 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/ajustes'
+    | '/conquistas'
     | '/ouvir'
     | '/palavras'
     | '/progresso'
@@ -264,6 +274,7 @@ export interface FileRouteTypes {
   to:
     | '/login'
     | '/ajustes'
+    | '/conquistas'
     | '/ouvir'
     | '/progresso'
     | '/_dev/ui'
@@ -288,6 +299,7 @@ export interface FileRouteTypes {
     | '/_authed'
     | '/login'
     | '/_authed/ajustes'
+    | '/_authed/conquistas'
     | '/_authed/ouvir'
     | '/_authed/palavras'
     | '/_authed/progresso'
@@ -346,6 +358,13 @@ declare module '@tanstack/react-router' {
       path: '/ajustes'
       fullPath: '/ajustes'
       preLoaderRoute: typeof AuthedAjustesRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/conquistas': {
+      id: '/_authed/conquistas'
+      path: '/conquistas'
+      fullPath: '/conquistas'
+      preLoaderRoute: typeof AuthedConquistasRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/ouvir': {
@@ -535,6 +554,7 @@ const AuthedTextosRouteWithChildren = AuthedTextosRoute._addFileChildren(
 
 interface AuthedRouteChildren {
   AuthedAjustesRoute: typeof AuthedAjustesRoute
+  AuthedConquistasRoute: typeof AuthedConquistasRoute
   AuthedOuvirRoute: typeof AuthedOuvirRoute
   AuthedPalavrasRoute: typeof AuthedPalavrasRouteWithChildren
   AuthedProgressoRoute: typeof AuthedProgressoRoute
@@ -547,6 +567,7 @@ interface AuthedRouteChildren {
 
 const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedAjustesRoute: AuthedAjustesRoute,
+  AuthedConquistasRoute: AuthedConquistasRoute,
   AuthedOuvirRoute: AuthedOuvirRoute,
   AuthedPalavrasRoute: AuthedPalavrasRouteWithChildren,
   AuthedProgressoRoute: AuthedProgressoRoute,

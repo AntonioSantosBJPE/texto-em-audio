@@ -19,7 +19,12 @@ type Scope = { timezone: Timezone; today: string; tag: string | null };
 
 const dayOf = (column: unknown, timezone: Timezone) => sql<string>`${localDaySql(column, timezone)}`;
 
-async function readWordEvents(db: Executor, userId: string, timezone: Timezone): Promise<WordEvent[]> {
+// `op`: os eventos de uma operação têm o mesmo `received_at`; em texto, para não perder os microssegundos.
+export async function readWordEvents(
+  db: Executor,
+  userId: string,
+  timezone: Timezone,
+): Promise<(WordEvent & { op: string })[]> {
   return db
     .select({
       wordId: wordStatusChange.wordId,
@@ -27,6 +32,7 @@ async function readWordEvents(db: Executor, userId: string, timezone: Timezone):
       to: sql<WordEvent['to']>`${wordStatusChange.toStatus}`,
       baseWordId: wordStatusChange.baseWordId,
       day: dayOf(wordStatusChange.changedAt, timezone),
+      op: sql<string>`${wordStatusChange.receivedAt}::text`,
     })
     .from(wordStatusChange)
     .where(eq(wordStatusChange.userId, userId))
@@ -44,7 +50,7 @@ async function readTagWords(db: Executor, userId: string, name: string): Promise
 
 // A situação de agora, na conta da D12 da 2.2: o grupo é a base (a conta junta as repetidas) e o status é o dela, que
 // as formas espelham.
-async function readVocabulary(db: Executor, userId: string, name: string | null) {
+export async function readVocabulary(db: Executor, userId: string, name: string | null) {
   const inTag =
     name === null
       ? undefined

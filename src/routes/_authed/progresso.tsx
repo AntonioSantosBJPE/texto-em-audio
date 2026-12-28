@@ -18,4 +18,6 @@ export const Route = createFileRoute('/_authed/progresso')({
   component: ProgressPage,
   pendingComponent: ProgressSkeleton,
   errorComponent: ProgressError,
+  // O esqueleto e a falha vão com a tela: fora do que toda rota baixa.
+  codeSplitGroupings: [['component', 'pendingComponent', 'errorComponent']],
 });

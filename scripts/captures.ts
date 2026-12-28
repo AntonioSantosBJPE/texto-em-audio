@@ -188,6 +188,7 @@ type TodaySnapshot = {
   listen: unknown;
   studySession: unknown;
   phaseChange: unknown;
+  achievement: unknown;
   texts: { id: string; phase: string; archived_at: string | null }[];
 };
 let todaySnapshot: TodaySnapshot | undefined;
@@ -212,8 +213,9 @@ async function restoreToday() {
       ['listen', saved.listen],
       ['study_session', saved.studySession],
       ['phase_change', saved.phaseChange],
+      ['achievement', saved.achievement],
     ] as const) {
-      // biome-ignore lint/performance/noAwaitInLoops: três tabelas, em sequência
+      // biome-ignore lint/performance/noAwaitInLoops: quatro tabelas, em sequência
       await client.query(`delete from ${table} where user_id = $1`, [userId]);
       await client.query(`insert into ${table} select * from json_populate_recordset(null::${table}, $1::json)`, [
         JSON.stringify(rows),
@@ -299,6 +301,7 @@ async function setupToday(name: string) {
       listen: await all('listen'),
       studySession: await all('study_session'),
       phaseChange: await all('phase_change'),
+      achievement: await all('achievement'),
       texts: (await client.query('select id, phase, archived_at from text where user_id = $1', [userId])).rows,
     };
     const api: TodayApi = {

@@ -52,6 +52,7 @@ O porquê está em `arquitetura.md` §1 (Testes) e §7 (Verificação).
   | Cards e revisão (`src/features/cards`, `src/server/cards`, `src/shared/review`, `src/domain/cards.ts`, `src/domain/review-*`, rotas `cards`) | `cards`, `cards-revisao`, `revisao-escopo`, `revisao-falha`, `estudo-livre`, `estudo-livre-falha`, `cards-numeros`, `desvendar`, `desvendar-foco`, `detalhe-estados`, `tempo-estudo`, `shell` |
   | Cadastro e edição de texto, variantes | `cadastro`, `fluxo`, `traducoes`, `audio` |
   | Progresso (`src/features/progress`, `src/domain/progress`, `src/server/progress`, `src/shared/components/chart`, rota `progresso`) | `progresso`, `progresso-blocos`, `progresso-celular`, `progresso-falha`, `shell` |
+  | Conquistas e carimbos (`src/features/achievements`, `src/domain/achievements.ts`, `src/server/achievements`, rota `conquistas`, os carimbos na Hoje) | `carimbos`, `conquistas`, `conquistas-falha`, `hoje-meta`, `hoje-risco`, e os de Hoje |
   | Ajustes | `ajustes`, `ajustes-velocidade`, `ajustes-fuso` (fuso horário), `fluxo` |
   | Autenticação, `_authed`, `src/server/auth` | `login`, `rede-fora`, `cadastro`, `shell`, `ouvir-escuta` (o rastreio da playlist mora no `_authed`) |
   | Casca do app (menu, rotas, tema, `__root`) | `shell`, `rede-fora`, `player-shell`, `login`, `lista`, `ajustes`, `hoje-celular` |

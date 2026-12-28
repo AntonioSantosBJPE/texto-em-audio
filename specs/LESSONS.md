@@ -10,6 +10,17 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 - **Aconteceu:** <fato, sem culpa>
 - **Mudar:** <o que fazer diferente; se repetir, regra ou script>
 
+### 2026-12-28 · 3.2 · Verificador aplicou a migração no banco de desenvolvimento
+
+- **Aconteceu:** `pnpm db:migrate` usa o `DATABASE_URL` do `.env`, que é o banco de desenvolvimento do dono. A migração só criava uma tabela e
+  nada se perdeu, mas entrou antes do merge.
+- **Mudar:** o despacho de quem verifica dá o banco próprio e proíbe `db:migrate` sem o endereço dele na mesma linha.
+
+### 2026-12-28 · 3.2 · Corte em `min-[px]` perdeu para o `md:`
+
+- **Aconteceu:** `min-[1100px]:` ficou antes de `md:` no CSS gerado, e o card da meta quebrou no computador. O teste DOM não mede disposição.
+- **Mudar:** corte próprio em rem (`min-[68.75rem]:`), como os do Tailwind, e e2e que mede a posição na tela real.
+
 ### 2026-12-24 · 2.2 · Medida boa com texto pequeno escondeu a lentidão
 
 - **Aconteceu:** o e2e de cores usava frases curtas. Com 500 frases de 12 palavras, o pulo de frase ficou quase três vezes mais
