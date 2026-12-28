@@ -83,6 +83,40 @@ describe('2.1b C-05: o envio das respostas carregado depois', () => {
     expect(window.localStorage.getItem(`${FREE_REVIEW_QUEUE_KEY_PREFIX}${me}`)).toBe('[]');
   });
 
+  it('com o armazenamento cheio, o que só está na memória soma as duas filas', async () => {
+    const me = newId();
+    const item = {
+      id: newId(),
+      cardId: newId(),
+      textId: newId(),
+      kind: 'reading',
+      rating: 1,
+      reviewedAt: NOW,
+    } as const;
+    const review = {
+      ...item,
+      id: newId(),
+      sentenceId: newId(),
+      round: 0,
+      previousReviewAt: null,
+      next: { ...NEW_CARD_STATE, dueAt: NOW, lastReviewAt: NOW, state: 1, reps: 1 } as const,
+    };
+    vi.mocked(recordReview).mockRejectedValue(new Error('rede'));
+    vi.mocked(recordFreeReview).mockRejectedValue(new Error('rede'));
+    const full = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('cheio', 'QuotaExceededError');
+    });
+    const { result, rerender } = renderHook(() => useReviewQueueState());
+
+    const stop = startReviewDelivery(me);
+    getReviewQueue()?.put(review);
+    getFreeReviewQueue()?.put(item);
+    rerender();
+    expect(result.current).toMatchObject({ pending: 2, unsaved: 2 });
+    full.mockRestore();
+    stop();
+  });
+
   it('2.2: a escolha de palavra presa no aparelho sai sem abrir a Triagem nem as Palavras', async () => {
     const me = newId();
     const op = {

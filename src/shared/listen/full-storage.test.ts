@@ -24,8 +24,9 @@ function device() {
 // Servidor falso que conta os envios; passa a recusar depois de muitos, para um laço não travar o teste.
 function server() {
   const sent: string[] = [];
-  const state = { online: true };
+  const state = { online: true, hanging: false };
   const send = async (id: string): Promise<SendResult> => {
+    if (state.hanging) return new Promise(() => undefined);
     if (!state.online || sent.length >= 50) throw new Error('rede fora');
     sent.push(id);
     return { status: 'recorded' };
@@ -205,6 +206,22 @@ describe.each(kinds)('aparelho sem espaço: $name', ({ prefix, create, item }) =
     expect(remote.sent).toHaveLength(4);
     // Quem mostra o aviso é chamado quando ele muda.
     expect(seen.at(-1)).toBe(0);
+  });
+
+  it('voltou a caber: o aviso some já, com o envio ainda pendente', async () => {
+    const { disk, remote, open, put } = setup();
+    remote.state.online = false;
+    disk.state.full = true;
+    const queue = open();
+    put(queue);
+    await queue.flush();
+    const seen: number[] = [];
+    queue.subscribe(() => seen.push(queue.getSnapshot().unsaved));
+    disk.state.full = false;
+    remote.state.hanging = true;
+    void queue.flush();
+    expect(queue.getSnapshot()).toMatchObject({ pending: 1, unsaved: 0 });
+    expect(seen).toEqual([0]);
   });
 
   it('armazenamento bloqueado: tudo o que espera está só na memória', async () => {
