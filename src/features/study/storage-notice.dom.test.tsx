@@ -37,15 +37,18 @@ describe('armazenamento cheio: aviso do Praticar e do Dominar', () => {
     resetStudyQueue();
     configureListenQueue(send);
     configureStudyQueue(send);
-    vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+    full = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
       throw new DOMException('cheio', 'QuotaExceededError');
     });
     getListenQueue()?.signIn(USER);
     getStudyQueue()?.signIn(USER);
   });
+  // O `restoreAllMocks` não devolve o `setItem` do happy-dom: restaura pelo próprio espião.
+  let full: { mockRestore: () => void } | undefined;
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
+    full?.mockRestore();
     vi.restoreAllMocks();
   });
 

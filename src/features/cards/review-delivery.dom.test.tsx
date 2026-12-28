@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NEW_CARD_STATE } from '@/domain/review-schedule';
 import { newId } from '@/shared/lib/id';
 import { FREE_REVIEW_QUEUE_KEY_PREFIX, getFreeReviewQueue } from '@/shared/review/free-review-queue';
@@ -20,6 +20,9 @@ const NOW = '2026-12-23T12:00:00.000Z';
 
 describe('2.1b C-05: o envio das respostas carregado depois', () => {
   beforeEach(() => window.localStorage.clear());
+  // O `restoreAllMocks` não devolve o `setItem` do happy-dom: restaura pelo próprio espião, mesmo se o teste falhar.
+  let full: { mockRestore: () => void } | undefined;
+  afterEach(() => full?.mockRestore());
 
   it('quem já acompanhava a fila vê o que ficou guardado, e a entrega envia com a conta que entrou', async () => {
     const me = newId();
@@ -103,7 +106,7 @@ describe('2.1b C-05: o envio das respostas carregado depois', () => {
     };
     vi.mocked(recordReview).mockRejectedValue(new Error('rede'));
     vi.mocked(recordFreeReview).mockRejectedValue(new Error('rede'));
-    const full = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+    full = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
       throw new DOMException('cheio', 'QuotaExceededError');
     });
     const { result, rerender } = renderHook(() => useReviewQueueState());
@@ -113,7 +116,6 @@ describe('2.1b C-05: o envio das respostas carregado depois', () => {
     getFreeReviewQueue()?.put(item);
     rerender();
     expect(result.current).toMatchObject({ pending: 2, unsaved: 2 });
-    full.mockRestore();
     stop();
   });
 
