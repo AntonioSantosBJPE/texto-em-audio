@@ -91,21 +91,13 @@ function Triage({ textId, triage, textWords }: { textId: string; triage: TriageD
     .map((each) => ({ term: each.term, label: statusName(byTerm.get(each.term)?.status ?? 'new') }));
 
   // As frases já nos cards vêm da consulta, que a resposta do "adicionar" atualiza.
-  const carded = new Set(triage.items.filter((each) => each.sentence.inCards).map((each) => each.sentence.id));
+  const carded = new Set(triage.cardedSentenceIds);
   const queryClient = useQueryClient();
   const [offer, setOffer] = useState<Offer | null>(null);
   const cards = useCards(
     (_textId, sentenceIds) => {
-      const added = new Set(sentenceIds);
       queryClient.setQueryData(triageQueryOptions(textId).queryKey, (data: TriageResult | undefined) =>
-        data?.status !== 'found'
-          ? data
-          : {
-              ...data,
-              items: data.items.map((each) =>
-                added.has(each.sentence.id) ? { ...each, sentence: { ...each.sentence, inCards: true } } : each,
-              ),
-            },
+        data?.status !== 'found' ? data : { ...data, cardedSentenceIds: [...data.cardedSentenceIds, ...sentenceIds] },
       );
       // Uma releitura que saiu antes dos cards (a das escolhas entregues) voltaria sem eles: esta a cancela.
       void queryClient.invalidateQueries({ queryKey: triageQueryOptions(textId).queryKey });

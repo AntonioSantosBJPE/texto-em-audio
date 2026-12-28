@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { TextInput } from '@/domain/texts';
 import { newId } from '@/shared/lib/id';
 import { addCards } from '../cards/cards';
-import { user, word } from '../db/schema';
+import { sentence as sentenceTable, user, word } from '../db/schema';
 import { useTestDb } from '../db/test-db';
 import { saveText } from '../texts/texts';
 import { draft } from '../texts/texts.fixtures';
@@ -85,19 +85,23 @@ describe('itens da triagem (banco)', () => {
     expect(list[0]?.suggestIgnore).toBe(false);
   });
 
-  it('diz se a frase de cada item já está nos cards (spec 4.7, D4)', async () => {
-    const text = await save(me, { variants: [variant('', sentence('Nurse here.'), sentence('Thin now.'))] });
-    const before = await items(me, text.id);
-    expect(before.map((item) => item.sentence.inCards)).toEqual([false, false, false, false]);
-    const [first] = before;
-    await addCards(getDb(), me, first?.sentence.id ?? '');
-    const after = await items(me, text.id);
-    expect(after.map((item) => [item.term, item.sentence.inCards])).toEqual([
-      ['nurse', true],
-      ['here', true],
-      ['thin', false],
-      ['now', false],
-    ]);
+  it('diz quais frases do texto já estão nos cards, também as que nenhum item mostra (spec 4.7, D4)', async () => {
+    const text = await save(me, { variants: [variant('', sentence('Nurse here.'), sentence('Here nurse.'))] });
+    const read = async () => {
+      const result = await readTriage(getDb(), me, text.id);
+      if (result.status !== 'found') throw new Error('sem triagem');
+      return result;
+    };
+    expect((await read()).cardedSentenceIds).toEqual([]);
+    const rows = await getDb()
+      .select({ id: sentenceTable.id })
+      .from(sentenceTable)
+      .where(eq(sentenceTable.original, 'Here nurse.'));
+    const second = rows[0]?.id ?? '';
+    await addCards(getDb(), me, second);
+    const after = await read();
+    expect(after.cardedSentenceIds).toEqual([second]);
+    expect(after.items.map((item) => item.sentence.id)).not.toContain(second);
   });
 
   it('a forma agrupada entra como a base, com a frase em que a forma apareceu', async () => {

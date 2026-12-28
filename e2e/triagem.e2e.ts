@@ -473,3 +473,48 @@ test('4.7: sem espaço no celular, a oferta abaixo do cartão é anunciada, alca
   await page.keyboard.press('c');
   await expect(region).toHaveText('A frase de “they” está nos cards.');
 });
+
+const GROUPED = 'Dogs run. Cat sleeps. Cats run.';
+
+// "cats" como forma de "cat", que já é conhecida: nenhum item relido aponta mais para "Cats run.".
+async function groupCats(page: Page) {
+  await page.keyboard.press('g');
+  const base = page.getByRole('dialog').getByRole('textbox', { name: 'Buscar ou digitar a palavra base' });
+  await base.fill('cat');
+  await deliverAndReread(page, () => base.press('Enter'));
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
+async function toCats(page: Page, title: string) {
+  await login(page);
+  await newTextToTriage(page, title, GROUPED, 'dogs');
+  for (const next of ['run', 'cat', 'sleeps', 'cats']) {
+    // biome-ignore lint/performance/noAwaitInLoops: uma palavra por vez
+    await press(page, 'k', next);
+  }
+}
+
+test('4.7 C-04: depois de agrupar, a faixa mostra que a frase entrou nos cards', async ({ page }) => {
+  await toCats(page, 'Agrupar e adicionar');
+  await groupCats(page);
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('a');
+  await expect(offer(page)).toContainText('Cats run.');
+  await page.keyboard.press('c');
+  await expect.poll(cardCount).toBe(2);
+  await expect(page.getByRole('button', { name: 'Frase nos cards' })).toBeVisible();
+});
+
+test('4.7 C-04: depois de agrupar, a frase que já está nos cards não é oferecida de novo', async ({ page }) => {
+  await toCats(page, 'Agrupar já nos cards');
+  await page.keyboard.press('a');
+  await expect(offer(page)).toContainText('Cats run.');
+  await page.keyboard.press('c');
+  await expect(page.getByRole('button', { name: 'Frase nos cards' })).toBeVisible();
+  await page.keyboard.press('ArrowLeft');
+  await groupCats(page);
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('a');
+  await expect(page.getByRole('listitem').filter({ hasText: /^cat/ }).first()).toContainText('aprendendo');
+  await expect(offer(page)).toHaveCount(0);
+});

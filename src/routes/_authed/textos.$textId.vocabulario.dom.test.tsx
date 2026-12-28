@@ -61,7 +61,6 @@ function item(term: string, extra: Partial<TriageItem> = {}): TriageItem {
       startMs: null,
       endMs: null,
       hasAudio: false,
-      inCards: false,
     },
     start: 4,
     end: 4 + term.length,
@@ -81,7 +80,7 @@ const word = (term: string, extra: Partial<ServerWord> = {}): ServerWord => ({
   ...extra,
 });
 
-function serve(items: TriageItem[], words: ServerWord[]) {
+function serve(items: TriageItem[], words: ServerWord[], cardedSentenceIds: string[] = []) {
   server.getTriage.mockResolvedValue({
     status: 'found',
     number: 1,
@@ -89,6 +88,7 @@ function serve(items: TriageItem[], words: ServerWord[]) {
     language: 'en',
     translationLanguage: 'pt-BR',
     items,
+    cardedSentenceIds,
   });
   server.getTextWords.mockResolvedValue({ status: 'found', language: 'en', words });
   server.getDictionary.mockResolvedValue({ language: 'en', languages: ['en'], tags: [], words });
@@ -567,9 +567,10 @@ describe('4.7: a oferta da frase depois de "Aprender" (C-04)', () => {
   // O servidor de verdade: depois de adicionar, a releitura já traz a frase nos cards.
   const serveCards = (all: TriageItem[]) => {
     serve(all, words);
+    const carded: string[] = [];
     cardServer.addCards.mockImplementation(async ({ data }: { data: { sentenceId: string } }) => {
-      for (const each of all) if (each.sentence.id === data.sentenceId) each.sentence.inCards = true;
-      serve(structuredClone(all), words);
+      carded.push(data.sentenceId);
+      serve(all, words, [...carded]);
       return { status: 'ok' };
     });
   };
@@ -603,7 +604,7 @@ describe('4.7: a oferta da frase depois de "Aprender" (C-04)', () => {
 
   it('frase que já está nos cards não gera oferta', async () => {
     const carded = item('nurse');
-    serve([{ ...carded, sentence: { ...carded.sentence, inCards: true } }, item('thin')], words);
+    serve([carded, item('thin')], words, [carded.sentence.id]);
     const { user } = await open();
     await user.keyboard('a');
     expect(term()).toBe('thin');

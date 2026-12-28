@@ -51,7 +51,6 @@ export async function readTriage(db: Executor, userId: string, textId: string): 
     .innerJoin(sentence, eq(sentence.id, card.sentenceId))
     .innerJoin(textVariant, eq(textVariant.id, sentence.variantId))
     .where(and(eq(card.userId, userId), eq(textVariant.textId, textId)));
-  const inCards = new Set(carded.map((row) => row.sentenceId));
 
   const base = alias(word, 'base');
   const known = await db
@@ -81,7 +80,7 @@ export async function readTriage(db: Executor, userId: string, textId: string): 
       const { audioDurationMs, ...fields } = row;
       units.set(unit, {
         term: unit,
-        sentence: { ...fields, hasAudio: audioDurationMs !== null, inCards: inCards.has(fields.id) },
+        sentence: { ...fields, hasAudio: audioDurationMs !== null },
         start: found.start,
         end: found.end,
       });
@@ -94,6 +93,7 @@ export async function readTriage(db: Executor, userId: string, textId: string): 
     title: text.title,
     language,
     translationLanguage,
+    cardedSentenceIds: [...new Set(carded.map((row) => row.sentenceId))],
     items: [...units.values()].map((item) => ({
       ...item,
       times: times.get(item.term) ?? 0,
