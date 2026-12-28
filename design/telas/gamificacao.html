@@ -231,6 +231,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-stamp" viewBox="0 0 24 24"><circle cx="12" cy="9" r="6.5"/><circle cx="12" cy="9" r="2.5"/><path d="m8.5 14.5-1.5 7 5-2.5 5 2.5-1.5-7"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5Z"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></symbol>
   <symbol id="i-prev" viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" x2="5" y1="19" y2="5"/></symbol>
@@ -260,10 +261,360 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><path id="sealpath" d="M50,50 m-37,0 a37,37 0 1,1 74,0 a37,37 0 1,1 -74,0"/></defs></svg>
 <div class="wrap">
   <div class="topbar">
-    <span class="t">Texto em Áudio · Fase 3 · Gamificação · rascunho v0.1</span>
+    <span class="t">Texto em Áudio · Fase 3 · Gamificação · entrega 3.2</span>
     <button class="themebtn" id="themebtn">Tema: sistema</button>
   </div>
 
+
+<!-- entrega 3.2: início -->
+<style>
+.wrap:has(>.x32){grid-template-columns:minmax(0,1fr)}
+.x32{width:min(1300px,100vw - 16px);margin-left:calc(50% - min(650px,50vw - 8px));display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.x32 h2{font:500 26px Literata,Georgia,serif;margin:28px 0 0;text-align:center}
+.x32 h3.s{font:500 20px Literata,Georgia,serif;margin:22px 0 0;text-align:center}
+.x32 .lead{font-size:13px;text-align:center;opacity:.85;max-width:90ch;margin:4px auto 0}
+.x32 .grp{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:8px 0}
+.x32 .st{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+.x32 .sh{display:grid;gap:8px;justify-items:center;max-width:100%;grid-template-columns:minmax(0,auto)}
+.x32 .cap{font:600 11px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;text-align:center;max-width:52ch;opacity:.85}
+.x32 .ds{--line:color-mix(in srgb,var(--muted-foreground) 80%,var(--card));padding:0}
+.x32 .ds p{margin:0}
+.x32 .ds h1,.x32 .ds h3,.x32 .ds h4{margin:0}
+.x32 .wide{max-width:100%;overflow-x:auto}
+.x32 .d{width:1280px;border:1px solid var(--border);border-radius:16px;overflow:hidden;display:grid;grid-template-columns:220px minmax(0,1fr);position:relative;text-align:left}
+.x32 .snav{background:var(--card);border-right:1px solid var(--border);padding:22px 14px;display:flex;flex-direction:column;gap:4px}
+.x32 .br{font:500 19px var(--font-read);padding:0 0 18px 10px}
+.x32 .br em{color:var(--primary);font-style:normal}
+.x32 .snav a{display:flex;align-items:center;gap:10px;font:600 14px var(--font-ui);color:var(--muted-foreground);padding:10px;border-radius:9px;min-height:44px}
+.x32 .snav a.on{background:var(--muted);color:var(--foreground);box-shadow:inset 3px 0 0 var(--primary)}
+.x32 .snav .sp{flex:1}
+.x32 .main{padding:28px 36px 36px;min-width:0;align-content:start}
+.x32 .m{width:390px;max-width:100%;border:1px solid var(--border);border-radius:30px;overflow:hidden;position:relative;display:flex;flex-direction:column;text-align:left}
+.x32 .sb{display:flex;justify-content:space-between;padding:12px 22px 4px;font:600 12px var(--font-code)}
+.x32 .body{padding:8px 16px 20px;flex:1;min-width:0}
+.x32 .bn{display:flex;justify-content:space-around;border-top:1px solid var(--border);background:var(--card);padding:8px 4px 12px}
+.x32 .bn a{display:grid;justify-items:center;gap:3px;font:600 10.5px var(--font-ui);color:var(--muted-foreground);min-width:44px;min-height:44px;align-content:center}
+.x32 .bn a.on{color:var(--foreground)}
+.x32 .bn a.on svg{color:var(--primary)}
+.x32 .date{font:500 11.5px var(--font-code);letter-spacing:.05em;text-transform:uppercase;color:var(--muted-foreground)}
+.x32 .ttl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0 14px}
+.x32 h1{font:500 32px/1.15 var(--font-read);letter-spacing:-.02em}
+.x32 .d h1{font-size:40px}
+.x32 .icons{display:flex}
+.x32 .ib{width:44px;height:44px;display:grid;place-items:center;border-radius:10px;position:relative;color:var(--foreground);cursor:pointer}
+.x32 .ib .dot{position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:50%;background:var(--primary);border:2px solid var(--background)}
+.x32 .ib svg.i{width:21px;height:21px}
+.x32 .b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;font:600 14px var(--font-ui);border:1px solid var(--border);background:var(--card);color:var(--foreground);cursor:pointer}
+.x32 .b.pri{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
+.x32 .b.gho{background:none;border-color:transparent}
+.x32 .lk{display:inline-flex;align-items:center;gap:4px;min-height:44px;font:600 13px var(--font-ui);color:var(--foreground);text-decoration:underline;text-underline-offset:3px;cursor:pointer;background:none;border:0;padding:0}
+.x32 .lk svg.i{width:14px;height:14px}
+.x32 .c{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);min-width:0}
+.x32 .sl{font:600 11px var(--font-code);letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground);margin:20px 0 10px}
+.x32 .mt{font-size:13px;color:var(--muted-foreground)}
+.x32 .mo{font:500 11.5px var(--font-code);color:var(--muted-foreground)}
+/* card da meta */
+.x32 .goal{padding:14px 16px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.x32 .gtop{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:14px}
+.x32 .min{font:500 34px/1 var(--font-read);white-space:nowrap}
+.x32 .min small{font:500 13px var(--font-code);color:var(--muted-foreground);margin-left:4px}
+.x32 .stk{display:grid;justify-items:end;text-align:right}
+.x32 .stk b{font:500 34px/1 var(--font-read);white-space:nowrap}
+.x32 .stk b i{font:500 13px var(--font-code);font-style:normal;color:var(--muted-foreground);margin-left:4px}
+.x32 .stk span{font-size:12.5px;line-height:1.35;color:var(--muted-foreground);margin-top:3px}
+.x32 .gbar{height:8px;border-radius:99px;background:var(--muted);overflow:hidden}
+.x32 .gbar i{display:block;height:100%;background:var(--primary);border-radius:99px}
+.x32 .status{display:inline-flex;align-items:center;gap:6px;font:600 11.5px var(--font-code);color:var(--muted-foreground);margin-top:6px}
+.x32 .status.ok{color:var(--foreground)}
+.x32 .status svg.i{width:15px;height:15px}
+.x32 .wave{display:flex;align-items:flex-end;gap:3px;height:56px;position:relative}
+.x32 .wave i{flex:1;min-width:0;border-radius:2px 2px 1px 1px;background:var(--line);min-height:2px}
+.x32 .wave i.hit{background:var(--primary)}
+.x32 .wave i.today{outline:1.5px solid var(--foreground);outline-offset:1px}
+.x32 .wave em{position:absolute;left:0;right:0;border-top:1.5px dashed var(--foreground);opacity:.55}
+.x32 .wlg{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font:500 11px var(--font-code);color:var(--muted-foreground)}
+.x32 .wlg u{display:inline-block;width:16px;border-top:1.5px dashed currentColor;vertical-align:middle;margin-right:5px;text-decoration:none}
+.x32 .gfoot{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.x32 .wk{display:grid;grid-template-columns:repeat(7,26px);gap:5px}
+.x32 .wk span{display:grid;gap:3px;justify-items:center;font:500 10.5px var(--font-code);color:var(--muted-foreground)}
+.x32 .wk i{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;border:1.5px solid var(--line);background:none;font-style:normal}
+.x32 .wk i svg.i{width:15px;height:15px;stroke-width:3}
+.x32 .wk i.hit{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
+.x32 .wk i.miss::after{content:'';width:9px;height:2px;background:var(--muted-foreground);border-radius:2px}
+.x32 .wk i.fut{border-style:dashed;border-color:var(--border)}
+.x32 .wk i.today{outline:2px solid var(--foreground);outline-offset:1.5px}
+.x32 .wk i.today:not(.hit)::after{content:'';width:6px;height:6px;border-radius:50%;background:var(--foreground)}
+.x32 .rec{font:500 12px var(--font-code);color:var(--muted-foreground)}
+.x32 .d .goal{grid-template-columns:220px minmax(0,1fr) 240px;gap:26px;padding:20px 24px;align-items:stretch}
+.x32 .d .goal .min{font-size:44px}
+.x32 .d .goal .wave{height:88px}
+.x32 .d .goal .side{border-left:1px solid var(--border);padding-left:22px;display:grid;gap:12px;align-content:space-between}
+.x32 .d .goal .stk{justify-items:start;text-align:left;max-width:none}
+.x32 .d .goal .stk b{font-size:44px}
+.x32 .d .goal .mid,.x32 .d .goal .lft{align-self:end}
+/* resto da Hoje */
+.x32 .cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0 28px;align-items:start}
+.x32 .hero{background:var(--foreground);color:var(--background);border-radius:16px;padding:16px;display:grid;gap:12px}
+.x32 .hero .k{font:500 11px var(--font-code);letter-spacing:.05em;text-transform:uppercase;opacity:.75}
+.x32 .hero h3{font:500 22px/1.2 var(--font-read)}
+.x32 .d .hero{padding:24px;gap:22px}.x32 .d .hero h3{font-size:30px}
+.x32 .hero .pl{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.x32 .row32{display:flex;align-items:center;gap:12px;padding:11px 12px;margin-top:8px}
+.x32 .row32 .n{font:600 12px var(--font-code);color:var(--muted-foreground)}
+.x32 .row32 h3{font:500 16px/1.2 var(--font-read);margin-bottom:4px}
+.x32 .grow{flex:1;min-width:0}
+.x32 .play{width:34px;height:34px;border-radius:50%;border:1px solid var(--border);display:grid;place-items:center;flex:none;position:relative}
+.x32 .play::after{content:'';position:absolute;inset:-6px}
+.x32 .play svg.i{width:14px;height:14px;fill:currentColor}
+.x32 .art{width:48px;height:48px;border-radius:10px;flex:none;border:1px solid var(--border);background:repeating-linear-gradient(90deg,color-mix(in oklab,var(--phase-concluido) 75%,transparent) 0 3px,transparent 3px 6px)}
+/* carimbos */
+.x32 .seal32{color:color-mix(in oklab,var(--c) 70%,var(--foreground));transform:rotate(var(--r,-8deg));flex:none;display:block}
+.x32 .seal32.lk0{color:var(--muted-foreground)}
+.x32 .seal32 text{fill:currentColor;font:600 8.2px 'JetBrains Mono',monospace;letter-spacing:1.4px}
+.x32 .seal32 text.ctr{font-family:Literata,serif;letter-spacing:0;font-size:var(--fs,26px)}
+.x32 .seal32 .in{fill:color-mix(in oklab,currentColor 10%,transparent)}
+.x32 .stampc{padding:14px 16px;margin-top:14px}
+.x32 .last{display:flex;gap:14px;align-items:center}
+.x32 .k32{font:600 10.5px var(--font-code);letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.x32 .stampc b{display:block;font:500 17px/1.25 var(--font-read);margin:3px 0 2px}
+.x32 .stampc .pg,.x32 .sit .pg,.x32 .det .pg{height:6px;border-radius:9px;background:var(--muted);overflow:hidden}
+.x32 .pg i{display:block;height:100%;background:var(--c)}
+/* faixa */
+.x32 .toast32{position:absolute;left:12px;right:12px;top:36px;z-index:6;display:flex;gap:12px;align-items:center;background:var(--foreground);color:var(--background);border-radius:14px;padding:12px 14px;box-shadow:0 14px 30px -14px rgba(0,0,0,.5)}
+.x32 .d .toast32{left:auto;right:22px;top:20px;width:380px}
+.x32 .toast32 .ck{width:30px;height:30px;border-radius:50%;background:var(--primary);color:var(--primary-foreground);display:grid;place-items:center;flex:none}
+.x32 .toast32 b{display:block;font:600 14px var(--font-ui)}
+.x32 .toast32 small{display:block;font:500 11.5px var(--font-code);opacity:.85}
+.x32 .toast32.anim{animation:drop 4.6s ease both}
+@keyframes drop{0%{transform:translateY(-160%);opacity:0}10%,87%{transform:none;opacity:1}100%{transform:translateY(-160%);opacity:0}}
+/* risco */
+.x32 .risk32{border:1px solid color-mix(in oklab,var(--phase-praticar) 60%,var(--border));background:color-mix(in oklab,var(--phase-praticar) 8%,var(--card));border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.x32 .risk32 .k32{color:color-mix(in oklab,var(--phase-praticar) 70%,var(--foreground))}
+.x32 .risk32 h3{font:500 20px/1.3 var(--font-read);margin:6px 0 4px}
+.x32 .risk32 p{font-size:13.5px;color:var(--muted-foreground)}
+.x32 .risk32 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.x32 .d .risk32{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 20px;align-items:center}
+.x32 .d .risk32 .acts{margin:0;grid-column:2;grid-row:1/4}
+/* janela */
+.x32 .ov{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:color-mix(in oklab,var(--background) 72%,rgba(0,0,0,.35));backdrop-filter:blur(3px);padding:16px}
+.x32 .dlg{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:22px 22px 12px;width:min(320px,100%);text-align:center;box-shadow:var(--shadow)}
+.x32 .dlg .seal32{margin:12px auto 8px}
+.x32 .dlg h3{font:500 24px/1.2 var(--font-read);margin:4px 0 6px}
+.x32 .dlg p{font-size:13.5px;color:var(--muted-foreground)}
+.x32 .dlg .more{font:600 12.5px var(--font-code);margin-top:10px;color:var(--foreground)}
+.x32 .dlg .b{width:100%;margin-top:14px}
+.x32 .dlg.go .seal32{animation:stamp32 .4s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes stamp32{0%{transform:scale(1.7) rotate(-30deg);opacity:0}60%{transform:scale(.92) rotate(-6deg);opacity:1}100%{transform:scale(1) rotate(-8deg)}}
+@media (prefers-reduced-motion:reduce){.x32 .dlg.go .seal32,.x32 .toast32.anim{animation:none}}
+/* conquistas */
+.x32 .back{display:inline-flex;align-items:center;gap:4px;min-height:44px;font:600 13px var(--font-ui);color:var(--muted-foreground);cursor:pointer}
+.x32 .back svg.i{width:16px;height:16px}
+.x32 .sum{display:flex;align-items:center;gap:14px;padding:14px 16px;margin-top:12px;flex-wrap:wrap}
+.x32 .sum .n{font:500 30px/1 var(--font-read);white-space:nowrap}
+.x32 .sum .n small{font:500 12px var(--font-code);color:var(--muted-foreground);margin-left:5px}
+.x32 .sum .bar{flex:1;min-width:80px;height:6px;border-radius:9px;background:var(--muted);overflow:hidden}
+.x32 .sum .bar i{display:block;height:100%;background:var(--foreground)}
+.x32 .cat32 h4{display:flex;justify-content:space-between;align-items:center;font:600 11px var(--font-code);letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground);margin:20px 0 8px}
+.x32 .cat32 h4 em{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:7px}
+.x32 .grid32{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+.x32 .sit{display:grid;justify-items:center;align-content:start;gap:5px;text-align:center;border:1px solid transparent;border-radius:12px;padding:8px 4px 10px;background:none;color:var(--foreground);font:inherit;cursor:pointer;min-width:0;min-height:44px}
+.x32 .sit.sel{background:var(--card);border-color:var(--foreground)}
+.x32 .sit b{font:600 12px/1.25 var(--font-ui)}
+.x32 .sit small{font:500 10.5px var(--font-code);color:var(--muted-foreground)}
+.x32 .sit .pg{width:56px;height:4px}
+.x32 .cm{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:28px;align-items:start}
+.x32 .det{text-align:center;padding:22px}
+.x32 .det .seal32{margin:0 auto}
+.x32 .det h3{font:500 26px/1.2 var(--font-read);margin:6px 0 4px}
+.x32 .det .when{font:500 12px var(--font-code);color:var(--muted-foreground)}
+.x32 .det p{font-size:14px;color:var(--muted-foreground);margin-top:14px;text-align:left}
+.x32 .det .pg{height:8px;margin:16px 0 6px}
+.x32 .det .pr span+span{white-space:nowrap}
+.x32 .det .pr{display:flex;justify-content:space-between;gap:8px;font:500 12px var(--font-code);color:var(--muted-foreground)}
+.x32 .scr{position:absolute;inset:0;background:rgba(20,16,12,.5);z-index:4}
+.x32 .sheet32{position:absolute;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-radius:22px 22px 0 0;padding:10px 20px 20px;box-shadow:0 -10px 30px -10px rgba(0,0,0,.35)}
+.x32 .grab{width:40px;height:4px;border-radius:4px;background:var(--border);margin:0 auto 14px}
+.x32 .sheet32 .b{width:100%;margin-top:16px}
+.x32 .sk{display:block;background:var(--muted);border-radius:12px;margin-top:10px}
+.x32 .fail{text-align:center;display:grid;justify-items:center;gap:8px;padding:34px 20px;margin-top:14px}
+.x32 .warn{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 8px 6px 14px;margin-bottom:12px;font-size:14px}
+</style>
+<div class="x32" id="entrega-32">
+  <h2>Entrega 3.2 · Meta diária, ofensiva e conquistas</h2>
+  <p class="lead">A Hoje de agora (meta, Continuar, Outros em andamento, Revisar ouvindo) com o que a entrega acrescenta. Claro e escuro pelo botão de tema.</p>
+  <div class="grp" id="g32-desk">
+    <h3 class="s">Computador · 1280 px</h3>
+    <div id="x-desk" class="grp"></div>
+  </div>
+  <div class="grp" id="g32-cel">
+    <h3 class="s">Celular · 390 px</h3>
+    <div id="x-cel" class="st"></div>
+  </div>
+  <div class="grp" id="g32-est">
+    <h3 class="s">Card da meta</h3>
+    <div id="x-goal" class="st"></div>
+    <h3 class="s">Meta batida e ofensiva em risco</h3>
+    <div id="x-risk" class="st"></div>
+    <h3 class="s">Carimbo novo</h3>
+    <div class="st"><button class="themebtn" id="x-replay">↺ repetir faixa e carimbo</button></div>
+    <div id="x-new" class="st"></div>
+    <h3 class="s">Carregando e falha</h3>
+    <div id="x-load" class="st"></div>
+    <h3 class="s">320 px</h3>
+    <div id="x-320" class="st"></div>
+  </div>
+  <h2 id="rascunho">Abaixo: rascunho v0.1, só como referência</h2>
+  <p class="lead">Não vale para a 3.2. Onde houver diferença, valem os quadros acima.</p>
+</div>
+<script>
+(function(){
+const ic=n=>'<svg class="i" aria-hidden="true"><use href="#i-'+n+'"/></svg>';
+const nf=n=>n.toLocaleString('pt-BR');
+const CATS=[
+['Textos','--phase-concluido',[
+ ['t1','Primeiro texto concluído','1º','PRIMEIRO TEXTO · CONCLUÍDO ·',1,1,'textos concluídos','05 mar 2027','Você levou um texto de novo até concluído: desvendou linha a linha, praticou lendo e ouvindo e dominou só com o áudio.'],
+ ['t10','Dez textos','10','DEZ TEXTOS · CONCLUÍDOS ·',3,10,'textos concluídos','12 abr 2027','Dez textos concluídos. É aqui que as palavras começam a se repetir de um texto para o outro.'],
+ ['t50','Cinquenta textos','50','CINQUENTA · TEXTOS · CONCLUÍDOS ·',3,50,'textos concluídos','02 set 2027','Cinquenta textos concluídos. O que era estranho nos primeiros agora passa com bem menos esforço.'],
+ ['t100','Cem textos','100','CEM TEXTOS · CONCLUÍDOS ·',3,100,'textos concluídos','19 jan 2028','Cem textos concluídos. São cem histórias que você já entende só de ouvir.']]],
+['Escuta','--primary',[
+ ['e100','Cem escutas','100','CEM ESCUTAS · ÁUDIO ATÉ O FIM ·',100,100,'escutas','28 fev 2027','Cem vezes um áudio tocou até o fim, em qualquer modo ou na playlist.'],
+ ['h10','Dez horas de áudio','10h','DEZ HORAS · DE ÁUDIO · OUVIDAS ·',10,10,'horas','07 mar 2027','Dez horas de áudio ouvidas. No método, é o tempo de escuta que transforma texto entendido em fala entendida de ouvido.'],
+ ['h100','Cem horas de áudio','100h','CEM HORAS · DE ÁUDIO · OUVIDAS ·',14,100,'horas','11 out 2027','Cem horas de áudio ouvidas. Com tanto tempo de escuta, o som do idioma já é de casa.']]],
+['Palavras','--phase-desvendar',[
+ ['p100','Cem palavras','100','CEM PALAVRAS · CONHECIDAS ·',100,100,'palavras conhecidas','01 mar 2027','Cem palavras marcadas como conhecidas no dicionário.'],
+ ['p500','Quinhentas palavras','500','QUINHENTAS · PALAVRAS · CONHECIDAS ·',412,500,'palavras conhecidas','30 abr 2027','Quinhentas palavras conhecidas. Muita coisa de um texto novo você já reconhece.'],
+ ['p1k','Mil palavras','1k','MIL PALAVRAS · CONHECIDAS ·',412,1000,'palavras conhecidas','15 ago 2027','Mil palavras conhecidas. Ignoradas não contam; formas agrupadas contam como uma.']]],
+['Ofensiva','--phase-dominar',[
+ ['o7','Sete dias de ofensiva','7','SETE DIAS · DE OFENSIVA · SEGUIDOS ·',7,7,'dias seguidos','19 mar 2027','Sete dias seguidos batendo a meta diária. A constância pesa mais que a duração de cada sessão.'],
+ ['o30','Trinta dias','30','TRINTA DIAS · DE OFENSIVA ·',12,30,'dias seguidos','11 abr 2027','Trinta dias seguidos batendo a meta. O estudo já tem lugar no seu dia.'],
+ ['o100','Cem dias','100','CEM DIAS · DE OFENSIVA ·',12,100,'dias seguidos','20 jun 2027','Cem dias seguidos batendo a meta. Um dia de cada vez, e olha onde você chegou.']]],
+['Cards','--phase-praticar',[
+ ['c1','Primeira revisão','1ª','PRIMEIRA · REVISÃO · DE CARDS ·',1,1,'respostas','10 fev 2027','Você respondeu o primeiro card da revisão.'],
+ ['c500','Quinhentas revisões','500','QUINHENTAS · REVISÕES · DE CARDS ·',230,500,'respostas','03 mai 2027','Quinhentas respostas na revisão de cards. Rever no tempo certo é o que faz a frase ficar.'],
+ ['c30','Trinta dias de cards','30d','TRINTA DIAS · REVISANDO CARDS ·',6,30,'dias com resposta','29 abr 2027','Cards respondidos em trinta dias diferentes. Não precisam ser seguidos.']]]];
+const ROT=[-8,5,-3,7,-6,2,-4];
+const ALL=[];CATS.forEach(([cat,c,items])=>items.forEach(a=>ALL.push({id:a[0],name:a[1],ctr:a[2],ring:a[3],now:a[4],goal:a[5],unit:a[6],date:a[7],desc:a[8],cat,c,r:ROT[ALL.length%7]})));
+const by=id=>ALL.find(x=>x.id===id);
+const SOME=['t1','e100','h10','p100','o7','c1'];
+const has=(mode,it)=>mode==='all'||(mode==='some'&&SOME.includes(it.id));
+let uid=0;
+function seal(it,size,got,rot){const fs=size<60?30:it.ctr.length>=4?18:it.ctr.length===3?21:26,p='sp32'+(uid++);
+ return '<svg class="seal32'+(got?'':' lk0')+'" viewBox="0 0 100 100" style="--c:var('+it.c+');--r:'+(rot===undefined?it.r:rot)+'deg;--fs:'+fs+'px;width:'+size+'px;height:'+size+'px" aria-hidden="true">'+
+ '<circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="'+(got?2.5:1.6)+'"'+(got?'':' stroke-dasharray="4 4"')+'/>'+
+ '<circle cx="50" cy="50" r="30" class="'+(got?'in':'')+'" fill="'+(got?'':'none')+'" stroke="currentColor" stroke-width="1"'+(got?'':' stroke-dasharray="2 3"')+'/>'+
+ (size>=110?'<path id="'+p+'" d="M50,50 m-35,0 a35,35 0 1,1 70,0 a35,35 0 1,1 -70,0" fill="none"/><text><textPath href="#'+p+'">'+it.ring+'</textPath></text>':'')+
+ '<text class="ctr" x="50" y="'+(fs>21?59:57)+'" text-anchor="middle">'+it.ctr+'</text></svg>'}
+
+/* ---- card da meta ---- */
+const HIST=[0,8,22,25,0,16,30,17,20,26,4,0,18,24,35,22,0,27,23,21,40,25,22,20,31,24,26,21,23];
+const STATES={
+ s0:{min:6,streak:0,rec:19,prev:0,week:['hit','miss']},
+ s1:{min:6,streak:1,rec:19,prev:1,week:['miss','hit']},
+ s12:{min:14,streak:12,rec:19,prev:12,week:['hit','hit']},
+ done:{min:20,streak:13,rec:19,prev:12,week:['hit','hit']},
+ risk:{min:12,streak:12,rec:19,prev:12,week:['hit','hit']},
+ new:{min:0,streak:0,rec:0,prev:0,week:['miss','miss'],empty:true}};
+const DOW=['S','T','Q','Q','S','S','D'],DOWL=['segunda','terça','quarta','quinta','sexta','sábado','domingo'];
+function series(s,n){const G=20,d=[];for(let i=0;i<29;i++){const goal=i<9?15:20;let m=s.empty?0:HIST[i];
+  const back=29-i;if(!s.empty){if(back<=s.prev)m=Math.max(m,goal+1+(i%4)*3);else if(back===s.prev+1)m=s.prev?0:Math.min(m,9)}
+  d.push({m,goal})}d.push({m:s.min,goal:G});return d.slice(-n)}
+function wave(s,n){const d=series(s,n),max=42,hits=d.filter(x=>x.m>=x.goal).length;
+ return '<div><div class="wave" role="img" aria-label="Últimos '+n+' dias: meta batida em '+hits+'. Hoje, '+s.min+' de 20 minutos.">'+d.map((x,i)=>'<i class="'+(x.m>=x.goal?'hit':'')+(i===d.length-1?' today':'')+'" style="height:'+Math.min(100,x.m/max*100)+'%"></i>').join('')+'<em style="bottom:'+(20/max*100)+'%"></em></div><div class="wlg"><span>últimos '+n+' dias</span><span><u></u>meta 20 min</span></div></div>'}
+function week(s){const w=[...s.week,s.min>=20?'hit today':'today','fut','fut','fut','fut'];
+ return '<div class="wk" role="list" aria-label="Esta semana">'+w.map((c,i)=>{const t=c==='hit today'?'hoje, meta batida':c==='today'?'hoje, meta por bater':c==='hit'?'meta batida':c==='miss'?'meta não batida':'ainda por vir';
+  return '<span role="listitem" aria-label="'+DOWL[i]+': '+t+'"><i class="'+c+'">'+(c.startsWith('hit')?ic('check'):'')+'</i>'+DOW[i]+'</span>'}).join('')+'</div>'}
+const streakText=s=>s.streak===0?'Bata a meta hoje para começar.':s.streak===1?'seguido batendo a meta':'seguidos batendo a meta';
+const stk=s=>'<div class="stk"><b>'+s.streak+'<i>'+(s.streak===1?'dia':'dias')+'</i></b><span>'+streakText(s)+'</span></div>';
+const status=s=>s.min>=20?'<span class="status ok">'+ic('check')+'Meta do dia batida</span>':'<span class="status">faltam '+(20-s.min)+' min</span>';
+const minb=s=>'<p class="min">'+s.min+'<small>/ 20 min</small></p>';
+const gbar=s=>'<div class="gbar" role="progressbar" aria-label="Meta do dia" aria-valuemin="0" aria-valuemax="20" aria-valuenow="'+Math.min(20,s.min)+'"><i style="width:'+Math.min(100,s.min*5)+'%"></i></div>';
+const rec=s=>s.rec?'<span class="rec">Recorde: '+s.rec+' dias</span>':'';
+const goalM=k=>{const s=STATES[k];return '<div class="c goal"><div class="gtop"><div>'+minb(s)+status(s)+'</div>'+stk(s)+'</div>'+gbar(s)+wave(s,14)+'<div class="gfoot">'+week(s)+rec(s)+'</div></div>'};
+const goalD=k=>{const s=STATES[k];return '<div class="c goal"><div class="lft" style="display:grid;gap:10px">'+minb(s)+gbar(s)+'<div>'+status(s)+'</div></div><div class="mid">'+wave(s,30)+'</div><div class="side">'+stk(s)+week(s)+rec(s)+'</div></div>'};
+
+/* ---- Hoje ---- */
+const NAV=[['home','Hoje'],['book','Textos'],['cards','Cards'],['words','Palavras'],['head','Ouvir'],['chart','Progresso']];
+const snav=on=>'<nav class="snav"><div class="br">Texto em <em>Áudio</em></div>'+NAV.map(a=>'<a'+(a[1]===on?' class="on"':'')+'>'+ic(a[0])+a[1]+'</a>').join('')+'<span class="sp"></span><a>'+ic('sliders')+'Ajustes</a></nav>';
+const desk=(inner,on)=>'<div class="ds d">'+snav(on)+'<div class="main">'+inner+'</div></div>';
+const phone=(inner,o={})=>'<div class="ds m"'+(o.w?' style="width:'+o.w+'px"':'')+'><div class="sb"><span>'+(o.time||'9:41')+'</span><span>●●●</span></div>'+(o.over||'')+'<div class="body">'+inner+'</div><nav class="bn">'+NAV.slice(0,5).map(a=>'<a'+(a[1]==='Hoje'?' class="on"':'')+'>'+ic(a[0])+a[1]+'</a>').join('')+'</nav>'+(o.top||'')+'</div>';
+const shot=(cap,html,wide)=>'<div class="sh'+(wide?' wide':'')+'"><span class="cap">'+cap+'</span>'+html+'</div>';
+const date='<div class="date">Quarta · 24 de março</div>';
+const icons=dot=>'<span class="icons"><a class="ib" aria-label="'+(dot?'Conquistas, há carimbo novo':'Conquistas')+'">'+ic('stamp')+(dot?'<span class="dot"></span>':'')+'</a><a class="ib" aria-label="Progresso">'+ic('chart')+'</a><a class="ib" aria-label="Ajustes">'+ic('sliders')+'</a></span>';
+const htitle=(m,dot)=>date+'<div class="ttl"><h1>Hoje</h1>'+(m?icons(dot):'')+'</div>';
+const hero=(lab='Continuar')=>'<div class="sl">'+lab+'</div><div class="hero"><div><div class="k">#012 · Praticando · 23 escutas</div><h3>Um dia no mercado</h3></div><div class="pl"><span class="mo" style="color:inherit;opacity:.75">0:36 · 20 frases</span><button class="b pri" style="border-radius:999px">'+ic('play')+'Praticar</button></div></div>';
+const row=(n,t,b,cls)=>'<div class="c row32"><span class="n">'+n+'</span><div class="grow"><h3>'+t+'</h3><span class="badge '+cls+'">'+b+'</span></div><span class="play">'+ic('play')+'</span></div>';
+const others=m=>(m?'':'<div class="sl">Outros em andamento</div>')+row('013','A viagem de trem','Desvendando','p-des')+row('009','Meu novo vizinho','Dominando','p-dom');
+const review='<div class="sl">Revisar ouvindo</div><div class="c row32" style="margin:0;padding:14px"><span class="art"></span><div class="grow"><h3>Concluídos</h3><p class="mo">10 textos · 7 min · embaralhado</p></div><span class="play">'+ic('play')+'</span></div>';
+const view=t=>'<a class="lk">Ver conquistas'+ic('right')+'</a>';
+const lastC=id=>{const it=by(id);return '<div class="c stampc last">'+seal(it,76,true)+'<div><span class="k32">Último carimbo</span><b>'+it.name+'</b><span class="mo">'+it.date+'</span><div>'+view()+'</div></div></div>'};
+const nextC=(id,link,zero)=>{const it=by(id),now=zero?0:it.now;return '<div class="c stampc" style="--c:var('+it.c+')"><span class="k32">Rumo ao próximo carimbo</span><b>'+it.name+'</b><div class="pg" style="margin:8px 0 6px"><i style="width:'+(now/it.goal*100)+'%"></i></div><span class="mo">'+nf(now)+' / '+nf(it.goal)+' '+it.unit+'</span>'+(link?'<div>'+view()+'</div>':'')+'</div>'};
+const hojeD=(k,right)=>htitle()+goalD(k)+'<div class="cols"><div>'+hero()+review+'</div><div>'+others()+'<div style="margin-top:20px">'+right+'</div></div></div>';
+const hojeM=(k,dot)=>htitle(true,dot)+goalM(k)+hero()+others(true)+review;
+const some=lastC('o7')+nextC('p500');
+
+/* ---- risco / faixa ---- */
+const toast=(a)=>'<div class="toast32'+(a?' anim':'')+'" role="status"><span class="ck">'+ic('check')+'</span><div><b>Meta de hoje batida</b><small>20 min · ofensiva: 13 dias</small></div></div>';
+const risk=(kind)=>{const act=kind==='rev'?'<button class="b pri">'+ic('head')+'Ouvir 8 min</button>':kind==='focus'?'<button class="b pri">'+ic('play')+'Praticar</button>':'';
+ return '<div class="risk32" role="region" aria-label="Ofensiva em risco"><span class="k32">Ofensiva de 12 dias</span><h3>Faltam 8 minutos para manter a sequência.</h3><p>Se não der, tudo bem: a ofensiva recomeça quando você voltar.</p><div class="acts">'+act+'<button class="b gho">Hoje não</button></div></div>'};
+
+/* ---- carimbo novo ---- */
+const dlg=(id,more,anim)=>{const it=by(id);return '<div class="ov"><div class="dlg'+(anim?' go':'')+'" role="dialog" aria-modal="true" aria-label="Carimbo novo: '+it.name+'"><span class="k32">Carimbo novo</span>'+seal(it,150,true,-8)+'<h3>'+it.name+'</h3><p>'+it.desc+'</p>'+(more?'<p class="more">e mais 3 carimbos</p>':'')+'<button class="b pri">Continuar</button><div>'+view()+'</div></div></div>'};
+
+/* ---- conquistas ---- */
+const count=mode=>mode==='all'?16:mode==='some'?6:0;
+const sum=mode=>'<div class="c sum"><span class="n">'+count(mode)+'<small>de 16 carimbos</small></span><div class="bar"><i style="width:'+(count(mode)/16*100)+'%"></i></div><span class="mt">Carimbos guardam marcos, não pontos.</span></div>';
+const nowOf=(mode,it)=>mode==='none'?0:it.now;
+const gallery=(mode,sel,size)=>CATS.map(([cat,c])=>{const L=ALL.filter(x=>x.cat===cat),n=L.filter(x=>has(mode,x)).length;
+ return '<section class="cat32" style="--c:var('+c+')"><h4><span><em></em>'+cat+'</span><span>'+n+'/'+L.length+'</span></h4><div class="grid32">'+L.map(it=>{const g=has(mode,it),v=nowOf(mode,it);
+  return '<button class="sit'+(sel===it.id?' sel':'')+'" aria-pressed="'+(sel===it.id)+'">'+seal(it,size,g)+'<b>'+it.name+'</b>'+(g?'<small>'+it.date.replace(' 2027','')+'</small>':'<span class="pg" aria-hidden="true"><i style="width:'+(v/it.goal*100)+'%"></i></span><small>'+nf(v)+'/'+nf(it.goal)+'</small>')+'</button>'}).join('')+'</div></section>'}).join('');
+const det=(id,mode)=>{const it=by(id),g=has(mode,it),v=nowOf(mode,it);return seal(it,150,g)+'<div class="k32" style="margin-top:10px">'+it.cat+'</div><h3>'+it.name+'</h3>'+(g?'<div class="when">conquistado em '+it.date+'</div>':'<div class="when">ainda não conquistado</div><div style="--c:var('+it.c+')"><div class="pg"><i style="width:'+(v/it.goal*100)+'%"></i></div></div><div class="pr"><span>'+nf(v)+' / '+nf(it.goal)+' '+it.unit+'</span><span>'+(it.goal-v===1?'falta ':'faltam ')+nf(it.goal-v)+'</span></div>')+'<p>'+it.desc+'</p>'};
+const back=t=>'<a class="back">'+ic('left')+t+'</a><h1>Conquistas</h1>';
+const conqD=(mode,sel)=>desk('<div class="cm"><div>'+back('Hoje')+sum(mode)+gallery(mode,sel,84)+'</div><aside class="c det" style="margin-top:110px">'+det(sel,mode)+'</aside></div>','');
+const conqM=(mode)=>back('Hoje')+sum(mode)+gallery(mode,null,70);
+const sheet=(id,mode)=>'<div class="scr"></div><div class="sheet32 det" role="dialog" aria-label="'+by(id).name+'"><div class="grab"></div>'+det(id,mode)+'<button class="b">Fechar</button></div>';
+
+/* ---- quadros ---- */
+const add=(id,h)=>document.getElementById(id).insertAdjacentHTML('beforeend',h);
+add('x-desk',shot('1 · Hoje · 12 dias, com último carimbo e rumo ao próximo',desk(hojeD('s12',some),'Hoje'),1));
+add('x-desk',shot('2 · Hoje · conta nova: sem carimbo, só o rumo ao próximo (com o link)',desk(hojeD('new',nextC('t1',true,true)),'Hoje'),1));
+add('x-desk',shot('3 · Hoje · os 16 carimbos: só o último · faixa da meta batida no canto',desk(toast()+hojeD('done',lastC('o7')),'Hoje'),1));
+add('x-desk',shot('4 · Conquistas · alguns · por ganhar selecionado',conqD('some','p1k'),1));
+add('x-desk',shot('5 · Conquistas · nenhum · painel no mais perto (empate: ordem da lista)',conqD('none','t1'),1));
+add('x-desk',shot('6 · Conquistas · todos · painel no mais recente',conqD('all','o7'),1));
+add('x-desk',shot('7 · Topo do Progresso · entrada para Conquistas',desk('<div class="ttl"><h1>Progresso</h1><a class="b">'+ic('stamp')+'Conquistas</a></div><p class="mt">O resto da tela não muda.</p>','Progresso'),1));
+add('x-cel',shot('8 · Hoje · com ponto de carimbo novo',phone(hojeM('s12',true))));
+add('x-cel',shot('9 · Hoje · sem carimbo novo',phone(hojeM('s12'))));
+add('x-cel',shot('10 · Conquistas · alguns',phone(conqM('some'))));
+add('x-cel',shot('11 · Conquistas · nenhum',phone(conqM('none'))));
+add('x-cel',shot('12 · Conquistas · todos',phone(conqM('all'))));
+const behind=back('Hoje')+sum('some')+gallery('some',null,70);
+add('x-cel',shot('13 · Gaveta · por ganhar',phone(behind,{top:sheet('p1k','some')})));
+add('x-cel',shot('14 · Gaveta · ganho',phone(behind,{top:sheet('h10','some')})));
+[['s0','0 dias'],['s1','1 dia'],['s12','12 dias'],['done','meta batida'],['new','conta nova']].forEach((a,i)=>add('x-goal',shot((15+i)+' · '+a[1],'<div class="ds m" style="border-radius:16px"><div class="body" style="padding:16px">'+goalM(a[0])+'</div></div>')));
+add('x-risk',shot('20 · Faixa · desce do topo, some em 4 s, não empurra a página',phone(hojeM('done'),{time:'18:12',top:toast(true)})));
+add('x-risk',shot('21 · Em risco · com concluídos: “Ouvir 8 min”',phone(htitle(true)+risk('rev')+goalM('risk'),{time:'21:40'})));
+add('x-risk',shot('22 · Em risco · sem concluídos: botão do texto em destaque',phone(htitle(true)+risk('focus')+goalM('risk')+hero('Começar'),{time:'21:40'})));
+add('x-risk',shot('23 · Em risco · sem os dois: só o texto e “Hoje não”',phone(htitle(true)+risk('none')+goalM('risk'),{time:'21:40'})));
+add('x-risk',shot('24 · Em risco · computador',desk(htitle()+risk('rev')+goalD('risk'),'Hoje'),1));
+const news=()=>[['25 · Um carimbo · celular',phone(hojeM('done'),{top:dlg('o7',false,true)})],['26 · Vários de uma vez · celular',phone(hojeM('done'),{top:dlg('o7',true,true)})]].map(a=>shot(a[0],a[1])).join('')+shot('27 · Vários de uma vez · computador',desk(hojeD('done',some),'Hoje').replace('class="ds d"','class="ds d" style="height:760px"').replace(/<\/div>$/,dlg('o7',true,true)+'</div>'),1);
+add('x-new',news());
+add('x-load',shot('28 · Conquistas · carregando',desk(back('Hoje')+'<div role="status" aria-label="Carregando as conquistas"><i class="sk" style="height:62px"></i>'+'<i class="sk" style="height:12px;width:120px;margin-top:22px"></i><i class="sk" style="height:140px"></i>'.repeat(3)+'</div>',''),1));
+const fail='<div class="c fail" role="alert"><b>Não foi possível carregar as conquistas</b><span class="mt">Confira a conexão e tente de novo.</span><button class="b">Tentar de novo</button></div>';
+add('x-load',shot('29 · Conquistas · falha',desk(back('Hoje')+fail,''),1));
+add('x-load',shot('30 · Carregando · celular',phone(back('Hoje')+'<div role="status" aria-label="Carregando as conquistas"><i class="sk" style="height:90px"></i><i class="sk" style="height:150px"></i><i class="sk" style="height:150px"></i></div>')));
+add('x-load',shot('31 · Falha · celular',phone(back('Hoje')+fail)));
+add('x-load',shot('32 · Falha na releitura com dados: aviso e “Tentar de novo”',phone(back('Hoje')+'<div class="c warn" role="alert" style="margin-top:12px"><span>Não foi possível carregar</span><button class="b">Tentar de novo</button></div>'+sum('some'))));
+add('x-load',shot('33 · Hoje · falha só nos carimbos, sem dado: os cards somem',desk(hojeD('s12',''),'Hoje'),1));
+add('x-320',shot('34 · Card da meta · 320 px',phone(htitle(true,true)+goalM('s12'),{w:320})));
+add('x-320',shot('35 · Card da meta · conta nova · 320 px',phone(htitle(true)+goalM('new'),{w:320})));
+add('x-320',shot('36 · Grade de carimbos · 320 px',phone(conqM('some'),{w:320})));
+add('x-320',shot('37 · Em risco · 320 px',phone(htitle(true)+risk('rev'),{w:320,time:'21:40'})));
+add('x-320',shot('38 · Janela do carimbo · 320 px',phone(htitle(true)+goalM('done'),{w:320,top:dlg('h10',true)})));
+document.getElementById('x-replay').onclick=()=>{['x-new'].forEach(id=>{document.getElementById(id).innerHTML=news()});
+ document.querySelectorAll('#entrega-32 .toast32.anim').forEach(t=>{t.classList.remove('anim');void t.offsetWidth;t.classList.add('anim')})};
+})();
+</script>
+<!-- entrega 3.2: fim -->
 
 <style>
 .stage{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
