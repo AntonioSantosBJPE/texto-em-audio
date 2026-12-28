@@ -86,6 +86,8 @@ describe('C-01: textos tocáveis (banco)', () => {
           variantId: text.variantIds[0],
           durationMs: 8300,
           listens: 3,
+          lastListenedAt: expect.any(String),
+          idleDays: expect.any(Number),
         },
       ],
     });
@@ -169,6 +171,35 @@ describe('C-01: textos tocáveis (banco)', () => {
     await [third, first, second].reduce((chain, text) => chain.then(() => withAudio(me, text)), Promise.resolve());
     expect((await read()).texts.map((item) => item.number)).toEqual([first.number, second.number, third.number]);
     expect(first.number).toBeLessThan(second.number);
+  });
+
+  it('a última escuta é a mais recente de qualquer fase, só de quem pede, em dias do calendário dele', async () => {
+    const heard = await createText(me, 'Ouvido');
+    const never = await createText(me, 'Nunca');
+    await withAudio(me, heard);
+    await withAudio(me, never);
+    await getDb().insert(userSettings).values({ userId: me, timezone: 'America/Recife' });
+    const at = (userId: string, iso: string, phase: 'new' | 'done') => ({
+      id: newId(),
+      userId,
+      textId: heard.id,
+      variantId: null,
+      phase,
+      source: 'study' as const,
+      listenedAt: new Date(iso),
+    });
+    await getDb()
+      .insert(listen)
+      .values([
+        at(me, '2026-03-01T12:00:00Z', 'new'),
+        at(me, '2026-03-08T02:00:00Z', 'done'),
+        at(other, '2026-03-09T12:00:00Z', 'done'),
+      ]);
+    const { texts } = await readPlayableTexts(getDb(), me, new Date('2026-03-09T12:00:00Z'));
+    expect(texts.map((item) => [item.textId, item.lastListenedAt, item.idleDays])).toEqual([
+      [heard.id, '2026-03-08T02:00:00.000Z', 2],
+      [never.id, null, null],
+    ]);
   });
 
   it('a velocidade é a padrão de Ajustes de quem pede', async () => {

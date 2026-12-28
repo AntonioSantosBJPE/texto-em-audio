@@ -9,7 +9,7 @@ Verificação: completa, porque cria cards do usuário e muda consulta no servid
   · feito quando: a frase da palavra anterior vai aos cards sem mover o cartão · prova: C-04, C-05, C-07
 - [x] **T03** Quadro da palavra na leitura: botão ao escolher Aprendendo.
   · feito quando: adiciona a frase em que a palavra foi tocada · prova: C-06, C-07
-- [ ] **T04** Ouvir: última escuta na consulta, ordem no domínio e na URL, playlist rápida.
+- [x] **T04** Ouvir: última escuta na consulta, ordem no domínio e na URL, playlist rápida.
   · feito quando: a fila sai na ordem da D8 · prova: C-08, C-09
 - [x] **T05** Barra dos 7 dias: uma vez por frase nos dias seguintes.
   · feito quando: as duas faces no mesmo dia somam 1 · prova: C-11

@@ -209,7 +209,7 @@ describe('C-05: revisão e modo da fase', () => {
   });
 
   it('a URL que o cartão abre em Ouvir traz só as fases do critério', () => {
-    expect(ouvirSearchParams({ criterion: REVIEW_CRITERION, shuffle: true, repeat: false })).toEqual({
+    expect(ouvirSearchParams({ criterion: REVIEW_CRITERION, shuffle: true, repeat: false, order: 'number' })).toEqual({
       fases: 'concluido',
     });
   });

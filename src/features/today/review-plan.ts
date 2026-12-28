@@ -9,7 +9,15 @@ export const FIRST_SEED = 1;
 export function reviewPlan(items: readonly TodayReviewItem[], seed: number, rate: number) {
   const plan = planPlaylist(
     items.map((item) => ({ ...item, phase: 'done' as const, tags: [] as string[] })),
-    { criterion: REVIEW_CRITERION, edit: { removed: [], order: null }, shuffle: true, repeat: false, seed, rate },
+    {
+      criterion: REVIEW_CRITERION,
+      edit: { removed: [], order: null },
+      shuffle: true,
+      repeat: false,
+      order: 'number',
+      seed,
+      rate,
+    },
   );
   const byVariant = new Map(items.map((item) => [item.variantId, item]));
   const queued = plan.variantIds.flatMap((id) => byVariant.get(id) ?? []);

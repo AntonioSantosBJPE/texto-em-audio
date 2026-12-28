@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { longMp3 } from './support/audio-files';
 import { login } from './support/auth';
-import { resetSettings, resetTexts } from './support/db';
+import { addListens, resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
 import { makePlayables, panel, queueItem, queueTitles } from './support/playlist';
 
@@ -139,5 +139,37 @@ test.describe('C-04: a fila que toca volta depois de recarregar', () => {
     expect(after.playlist.origin).toBe(saved.playlist.origin);
     expect(after.index).toBe(1);
     expect(after.positionMs).toBeGreaterThanOrEqual(saved.positionMs - 500);
+  });
+});
+
+test.describe('há mais tempo sem ouvir', () => {
+  test('ordena pela última escuta, desliga Embaralhar e sobrevive ao recarregar', async ({ page }) => {
+    await login(page);
+    await makePlayables(page, [
+      { title: 'Ouvido agora', phase: 'done' },
+      { title: 'Nunca A', phase: 'done' },
+      { title: 'Ouvido antes', phase: 'done' },
+    ]);
+    await addListens('Ouvido agora', 1, 0);
+    await addListens('Ouvido antes', 1, 3 * 24 * 60);
+    await page.goto('/ouvir');
+    await page.getByRole('button', { name: /^Há mais tempo sem ouvir/ }).click();
+
+    const expected = ['Nunca A', 'Ouvido antes', 'Ouvido agora'];
+    await expect(queueTitles(page)).toHaveText(expected);
+    await expect.poll(() => search(page)).toContain('ordem=antigos');
+    expect(search(page)).toContain('embaralhar=nao');
+    await expect(queueItem(page, 'Nunca A').getByText('nunca ouvido')).toBeVisible();
+    await expect(queueItem(page, 'Ouvido antes').getByText('ouvido há 3 dias')).toBeVisible();
+    await expect(queueItem(page, 'Ouvido agora').getByText('ouvido hoje')).toBeVisible();
+    await expect(page.getByText('há mais tempo primeiro')).toBeVisible();
+
+    await page.reload();
+    await expect(queueTitles(page)).toHaveText(expected);
+    await expect(page.getByRole('button', { name: 'Embaralhar', pressed: false }).first()).toBeVisible();
+
+    await page.getByRole('button', { name: 'Embaralhar' }).first().click();
+    await expect.poll(() => search(page)).not.toContain('ordem=');
+    await expect(page.getByText('nunca ouvido')).toHaveCount(0);
   });
 });

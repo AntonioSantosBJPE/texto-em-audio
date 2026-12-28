@@ -7,7 +7,7 @@ import { textsLabel, totalLabel } from '@/shared/lib/labels';
 import { cn } from '@/shared/lib/utils';
 import { useReviewPlayback } from './use-review-playback';
 
-const OUVIR_SEARCH = ouvirSearchParams({ criterion: REVIEW_CRITERION, shuffle: true, repeat: false });
+const OUVIR_SEARCH = ouvirSearchParams({ criterion: REVIEW_CRITERION, shuffle: true, repeat: false, order: 'number' });
 
 // D8: os concluídos tocáveis como uma playlist embaralhada. O resto do cartão abre Ouvir com o critério na URL.
 export function ReviewCard({ review }: { review: NonNullable<TodayData['review']> }) {

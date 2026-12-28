@@ -1,8 +1,11 @@
-import { and, asc, count, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNotNull, isNull, max } from 'drizzle-orm';
 import type { PlayableText } from '@/domain/playlist';
 import { isPlaybackRate, type PlaybackRate } from '@/domain/practice';
+import { daysBetween } from '@/domain/progress/days';
 import { PHASES } from '@/domain/texts';
-import { audioFile, listen, tag, textTable, textTag, textVariant, userSettings } from '../db/schema';
+import { localDay } from '@/domain/timezones';
+import { audioFile, listen, tag, textTable, textTag, textVariant } from '../db/schema';
+import { readSettings } from '../settings/settings';
 import type { Executor } from '../texts/texts';
 
 export type PlayableTexts = { status: 'ok'; texts: PlayableText[]; playbackRate: PlaybackRate };
@@ -10,7 +13,7 @@ export type PlayableTexts = { status: 'ok'; texts: PlayableText[]; playbackRate:
 // Os textos que a Ouvir pode tocar (spec 1.10, D2, D3): do dono, não arquivados e com áudio pronto, com o áudio da primeira
 // variante (por posição) que o tem. Uma consulta principal e duas agrupadas, sem N+1. Nunca devolve URL: quem toca pede por
 // `readPlayableAudios`, que confere o dono de novo. Por número ascendente, sem teto (a regra pura limita a fila).
-export async function readPlayableTexts(db: Executor, userId: string): Promise<PlayableTexts> {
+export async function readPlayableTexts(db: Executor, userId: string, now: Date = new Date()): Promise<PlayableTexts> {
   const rows = await db
     .selectDistinctOn([textTable.id], {
       textId: textTable.id,
@@ -49,18 +52,16 @@ export async function readPlayableTexts(db: Executor, userId: string): Promise<P
     textIds.length === 0
       ? []
       : await db
-          .select({ textId: listen.textId, total: count() })
+          .select({ textId: listen.textId, total: count(), last: max(listen.listenedAt) })
           .from(listen)
           .where(and(inArray(listen.textId, textIds), eq(listen.userId, userId)))
           .groupBy(listen.textId);
-  const [settings] = await db
-    .select({ rate: userSettings.defaultPlaybackRate })
-    .from(userSettings)
-    .where(eq(userSettings.userId, userId));
+  const { timezone, defaultPlaybackRate: rate } = await readSettings(db, userId);
+  const today = localDay(now.toISOString(), timezone);
 
   const tagsByText = new Map<string, string[]>();
   for (const row of tagRows) tagsByText.set(row.textId, [...(tagsByText.get(row.textId) ?? []), row.name]);
-  const listensByText = new Map(listenRows.map((row) => [row.textId, row.total]));
+  const listensByText = new Map(listenRows.map((row) => [row.textId, row]));
 
   const texts = rows
     .map((row): PlayableText => {
@@ -68,6 +69,8 @@ export async function readPlayableTexts(db: Executor, userId: string): Promise<P
       const phase = PHASES.find((candidate) => candidate === row.phase);
       if (phase === undefined) throw new Error('Fase desconhecida em text');
       if (row.durationMs === null) throw new Error('Áudio pronto sem duração');
+      const heard = listensByText.get(row.textId);
+      const last = heard?.last?.toISOString() ?? null;
       return {
         textId: row.textId,
         number: row.number,
@@ -76,10 +79,11 @@ export async function readPlayableTexts(db: Executor, userId: string): Promise<P
         tags: tagsByText.get(row.textId) ?? [],
         variantId: row.variantId,
         durationMs: row.durationMs,
-        listens: listensByText.get(row.textId) ?? 0,
+        listens: heard?.total ?? 0,
+        lastListenedAt: last,
+        idleDays: last === null ? null : Math.max(0, daysBetween(localDay(last, timezone), today)),
       };
     })
     .sort((a, b) => a.number - b.number);
-  const rate = settings?.rate;
   return { status: 'ok', texts, playbackRate: isPlaybackRate(rate) ? rate : 1 };
 }

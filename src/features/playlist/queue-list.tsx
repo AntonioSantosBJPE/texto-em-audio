@@ -19,17 +19,26 @@ type Props = {
   // Celular: sem arrastar; "editar" liga ×, subir e descer.
   phone: boolean;
   editing: boolean;
+  // Na playlist "Há mais tempo sem ouvir", cada linha diz há quanto tempo.
+  showIdle?: boolean;
   onRemove: (index: number) => void;
   onMove: (from: number, to: number) => void;
   // Tirou o último que dava para tirar: não sobrou "×" para receber o foco.
   onNoNeighbor: () => void;
 };
 
+function idleLabel(days: number | null): string {
+  if (days === null) return 'nunca ouvido';
+  if (days === 0) return 'ouvido hoje';
+  return days === 1 ? 'ouvido ontem' : `ouvido há ${days} dias`;
+}
+
 const ICON_BUTTON =
   'grid size-7 shrink-0 cursor-pointer place-items-center rounded-[7px] border-0 bg-transparent text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent max-desk:size-11';
 
 // A lista da fila (design 3.2). Arrastar nativo com o mouse, Alt+↑/↓ na alça e, no celular, subir e descer.
-export function QueueList({ items, currentIndex, reorderable, phone, editing, onRemove, onMove, onNoNeighbor }: Props) {
+export function QueueList(props: Props) {
+  const { items, currentIndex, reorderable, phone, editing, showIdle, onRemove, onMove, onNoNeighbor } = props;
   const dragFrom = useRef<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const [announcement, setAnnouncement] = useState('');
@@ -140,6 +149,11 @@ export function QueueList({ items, currentIndex, reorderable, phone, editing, on
                   >
                     {PHASE_INFO[item.phase].label}
                   </Badge>
+                )}
+                {showIdle && (
+                  <span className="block text-xs text-muted-foreground desk:ml-1.5 desk:inline">
+                    {idleLabel(item.idleDays)}
+                  </span>
                 )}
               </div>
               <span className="font-mono text-[11.5px] font-medium text-muted-foreground">
