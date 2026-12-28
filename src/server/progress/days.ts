@@ -12,7 +12,7 @@ export const localDaySql = (column: unknown, timezone: Timezone) =>
   sql`to_char(${column} at time zone ${timezone}, 'YYYY-MM-DD')`;
 
 // O dia de um horário do aparelho: o relógio adiantado, na virada, entra em hoje; senão sairia dos totais.
-const studiedDaySql = (column: unknown, timezone: Timezone, today: string) =>
+export const studiedDaySql = (column: unknown, timezone: Timezone, today: string) =>
   sql`to_char(least((${column} at time zone ${timezone})::date, ${today}::date), 'YYYY-MM-DD')`;
 
 // Os textos que têm a tag hoje (D15), para comparar com a coluna `text_id` de qualquer evento.
@@ -41,8 +41,28 @@ export async function readStudyDays(
   return rows;
 }
 
-// Escutas e duração do áudio de cada uma (D5). Sem a variante da escuta, ou sem áudio nela, vale o da primeira variante
-// do texto que tem áudio pronto.
+// As escutas (`heard`), cada uma com a duração do áudio dela (D5): sem a variante da escuta, ou sem áudio nela, vale o da
+// primeira variante do texto que tem áudio pronto. É o começo de um `with`.
+export const heardSql = (userId: string, name: string | null) => sql`
+  with fallback as (
+    select distinct on (${textVariant.textId}) ${textVariant.textId} as text_id, ${audioFile.durationMs} as duration_ms
+    from ${textVariant}
+    inner join ${textTable} on ${textTable.id} = ${textVariant.textId} and ${textTable.userId} = ${userId}
+    inner join ${audioFile} on ${audioFile.id} = ${textVariant.audioFileId}
+      and ${audioFile.userId} = ${userId} and ${audioFile.status} = 'ready'
+    order by ${textVariant.textId}, ${textVariant.position}
+  ), heard as (
+    select ${listen.id} as id, ${listen.listenedAt} as listened_at,
+      coalesce(${audioFile.durationMs}, fallback.duration_ms, 0) as duration_ms
+    from ${listen}
+    left join ${textVariant} on ${textVariant.id} = ${listen.variantId}
+    left join ${audioFile} on ${audioFile.id} = ${textVariant.audioFileId}
+      and ${audioFile.userId} = ${userId} and ${audioFile.status} = 'ready'
+    left join fallback on fallback.text_id = ${listen.textId}
+    where ${listen.userId} = ${userId}${onlyTag(listen.textId, userId, name)}
+  )
+`;
+
 export async function readListenDays(
   db: Executor,
   userId: string,
@@ -51,23 +71,11 @@ export async function readListenDays(
   name: string | null = null,
 ): Promise<{ day: string; listens: number; audioMs: number }[]> {
   const { rows } = await db.execute<{ day: string; listens: number; audioMs: number }>(sql`
-    with fallback as (
-      select distinct on (${textVariant.textId}) ${textVariant.textId} as text_id, ${audioFile.durationMs} as duration_ms
-      from ${textVariant}
-      inner join ${textTable} on ${textTable.id} = ${textVariant.textId} and ${textTable.userId} = ${userId}
-      inner join ${audioFile} on ${audioFile.id} = ${textVariant.audioFileId}
-        and ${audioFile.userId} = ${userId} and ${audioFile.status} = 'ready'
-      order by ${textVariant.textId}, ${textVariant.position}
-    )
-    select ${studiedDaySql(listen.listenedAt, timezone, today)} as day,
+    ${heardSql(userId, name)}
+    select ${studiedDaySql(sql`listened_at`, timezone, today)} as day,
       count(*)::int as listens,
-      sum(coalesce(${audioFile.durationMs}, fallback.duration_ms, 0))::float8 as "audioMs"
-    from ${listen}
-    left join ${textVariant} on ${textVariant.id} = ${listen.variantId}
-    left join ${audioFile} on ${audioFile.id} = ${textVariant.audioFileId}
-      and ${audioFile.userId} = ${userId} and ${audioFile.status} = 'ready'
-    left join fallback on fallback.text_id = ${listen.textId}
-    where ${listen.userId} = ${userId}${onlyTag(listen.textId, userId, name)}
+      sum(duration_ms)::float8 as "audioMs"
+    from heard
     group by 1 order by 1
   `);
   return rows;

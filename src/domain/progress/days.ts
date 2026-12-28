@@ -38,17 +38,40 @@ export function goalMet(seconds: number, goalMinutes: number): boolean {
   return seconds >= goalMinutes * 60;
 }
 
+// Os dias, até hoje, em que a meta que valia neles foi batida.
+function metDays(days: readonly { day: string; seconds: number }[], history: GoalHistory, today: string): Set<string> {
+  return new Set(
+    days
+      .filter((item) => item.day <= today && goalMet(item.seconds, goalOn(item.day, history)))
+      .map((item) => item.day),
+  );
+}
+
+// O primeiro dia em que uma sequência chegou a cada tamanho pedido (3.2, D11): vale mesmo que ela tenha quebrado depois.
+export function firstStreakDays(
+  days: readonly { day: string; seconds: number }[],
+  history: GoalHistory,
+  today: string,
+  targets: readonly number[],
+): Map<number, string> {
+  const found = new Map<number, string>();
+  let length = 0;
+  let previous = '';
+  for (const day of [...metDays(days, history, today)].sort()) {
+    length = previous !== '' && addDays(previous, 1) === day ? length + 1 : 1;
+    previous = day;
+    if (targets.includes(length) && !found.has(length)) found.set(length, day);
+  }
+  return found;
+}
+
 // D8: dias de calendário seguidos com a meta batida. Hoje soma quando bate e, se ainda não, não quebra a atual.
 export function streaks(
   days: readonly { day: string; seconds: number }[],
   history: GoalHistory,
   today: string,
 ): { current: number; longest: number } {
-  const met = new Set(
-    days
-      .filter((item) => item.day <= today && goalMet(item.seconds, goalOn(item.day, history)))
-      .map((item) => item.day),
-  );
+  const met = metDays(days, history, today);
   let longest = 0;
   for (const day of met) {
     if (met.has(addDays(day, -1))) continue;

@@ -65,3 +65,26 @@ export function wordsCurve(events: readonly WordEvent[], today: string, members?
   }
   return points;
 }
+
+// O primeiro dia em que as conhecidas chegaram a cada total (3.2, D11), com a mesma repetição da curva. Só confere no fim
+// de cada operação (`op`, o `received_at` dos eventos dela): no meio de um agrupamento a contagem sobe de passagem.
+export function firstDaysKnown(
+  events: readonly (WordEvent & { op: string })[],
+  today: string,
+  targets: readonly number[],
+): Map<number, string> {
+  const last = new Map(events.map((event, index) => [event.op, index]));
+  const state = replay();
+  const found = new Map<number, string>();
+  // Onde termina a última operação já começada: antes disso há operação pela metade.
+  let end = 0;
+  for (const [index, event] of events.entries()) {
+    state.apply(event);
+    end = Math.max(end, last.get(event.op) ?? index);
+    if (index < end) continue;
+    for (const target of targets) {
+      if (!found.has(target) && state.known() >= target) found.set(target, event.day < today ? event.day : today);
+    }
+  }
+  return found;
+}

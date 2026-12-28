@@ -17,7 +17,7 @@ Verificação: completa nas duas fases, porque são contas sobre o progresso do 
 
 ## Fase 2: conquistas
 
-- [ ] **T03** Domínio e servidor: marcos, gravação e leitura (D10 a D13, D16).
+- [x] **T03** Domínio e servidor: marcos, gravação e leitura (D10 a D13, D16).
   · feito quando: banco verde e medida de volume · prova: C-05, C-06, C-11
 - [ ] **T04** Tela Conquistas (D15, D16, D19).
   · feito quando: capturas iguais ao protótipo · prova: C-08, C-09, C-12
