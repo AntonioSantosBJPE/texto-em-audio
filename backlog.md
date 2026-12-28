@@ -106,7 +106,8 @@ Adiado na 1.2 para começar simples. Sem ordem nem porte; cada item vira entrega
 
 | Defeito | Estado |
 |---|---|
-| Ajustes diz que a "Velocidade padrão" vale só para o Praticar, mas a fila de Ouvir também começa nela | 🟡 |
+| Ajustes diz que a "Velocidade padrão" vale só para o Praticar, mas a fila de Ouvir também começa nela | ✅ |
+| Abrir "Editar" no Detalhe e voltar antes de o editor carregar: a rolagem volta um pouco acima (visto em 16 de 40 tentativas no e2e) | ⬜ |
 
 ## Pendências decididas em 28/12/2026
 
@@ -116,12 +117,12 @@ Pontos que esperavam o dono e o que ficou decidido.
 
 | Pendência | Estado |
 |---|---|
-| "Não foi possível tocar" empurra o texto do Praticar: o texto não pode se mover | 🟡 |
-| Armazenamento do navegador cheio perde respostas sem aviso: avisar para não fechar a aba | 🟡 |
-| Foco do teclado ao sair da triagem para o Detalhe | 🟡 |
-| Teto de JavaScript das telas logadas sobe para 300 KB (o login fica em 220) | 🟡 |
-| Ligar `erasableSyntaxOnly` no TypeScript | 🟡 |
-| `design/README.md`: os números de destaque usam Literata, como no protótipo e no app | 🟡 |
+| "Não foi possível tocar" empurra o texto do Praticar: o texto não pode se mover | ✅ |
+| Armazenamento do navegador cheio perde respostas sem aviso: avisar para não fechar a aba | ✅ |
+| Foco do teclado ao sair da triagem para o Detalhe | ✅ |
+| Teto de JavaScript das telas logadas sobe para 300 KB (o login fica em 220) | ✅ |
+| Ligar `erasableSyntaxOnly` no TypeScript | ✅ |
+| `design/README.md`: os números de destaque usam Literata, como no protótipo e no app | ✅ |
 
 **Mantido como está**
 - Cores das palavras lentas em texto de 500 frases, e aviso das cores escondido em 320x568.
@@ -129,6 +130,11 @@ Pontos que esperavam o dono e o que ficou decidido.
 - Lembrete da ofensiva às 20h só na Hoje; marco "Cem textos" no lugar de "Coleção completa".
 - Textos novos e os três blocos de carregamento do Progresso.
 - "Produção e lacuna chegam depois." continua fora do app.
+
+**Limites aceitos no aviso de armazenamento cheio**
+- Aparece depois de 2 s com algo só na memória da aba; o texto diz "está cheio" também quando o navegador bloqueia o armazenamento.
+- Em Cards, com conteúdo longo, pode ficar abaixo da dobra; no Dominar, cobre o topo do anel.
+- Desvendar, triagem, Detalhe e Hoje não têm o aviso.
 
 **Para quando a área for mexida**
 - Trocar o áudio muda as horas já ouvidas: gravar a duração em cada escuta.
