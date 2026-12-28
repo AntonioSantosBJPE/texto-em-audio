@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { achievementKeys } from '@/shared/lib/achievement-keys';
 import { useOnListenDelivered, useOnStudySessionDelivered } from '@/shared/listen/use-listen-queue';
 import { todayKeys } from './queries';
 
@@ -7,7 +8,10 @@ import { todayKeys } from './queries';
 // voo e começa outra, então a resposta velha não sobrescreve a nova.
 export function useRefreshToday(): void {
   const queryClient = useQueryClient();
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: todayKeys.all });
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: todayKeys.all });
+    void queryClient.invalidateQueries({ queryKey: achievementKeys.all });
+  };
   useOnStudySessionDelivered(refresh);
   useOnListenDelivered(refresh);
 }

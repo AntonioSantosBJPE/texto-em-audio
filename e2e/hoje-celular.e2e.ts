@@ -72,7 +72,11 @@ test.describe('C-09 e C-05: a Hoje no celular (390 px)', () => {
     const reach = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>('main a[href] > svg, main button')]
         .map((node) => node.closest<HTMLElement>('a, button'))
-        .filter((node): node is HTMLElement => node !== null && node.getBoundingClientRect().width < 43.5)
+        .filter((node): node is HTMLElement => {
+          // Sem caixa não é alvo (o que o celular esconde).
+          const width = node?.getBoundingClientRect().width ?? 0;
+          return width > 0 && width < 43.5;
+        })
         .map((node) => Number.parseFloat(getComputedStyle(node, '::after').width)),
     );
     expect(reach.length).toBeGreaterThan(0);

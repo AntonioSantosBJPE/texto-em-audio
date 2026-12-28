@@ -1,5 +1,6 @@
 import { Link, useRouter } from '@tanstack/react-router';
-import { ChartColumn, SlidersHorizontal } from 'lucide-react';
+import { ChartColumn, SlidersHorizontal, Stamp } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { LoadFailure } from '@/shared/components/load-failure';
 import { SkeletonBlock, SkeletonStatus } from '@/shared/components/skeleton';
 import { cn } from '@/shared/lib/utils';
@@ -8,11 +9,17 @@ import { buttonVariants } from '@/shared/ui/button';
 // No celular o Progresso e os Ajustes não estão na barra de baixo: abrem daqui, no topo da Hoje.
 const ICON_LINK = cn(buttonVariants({ variant: 'ghost' }), 'size-11 p-0');
 
-export function TodayTitle({ className }: { className?: string | undefined }) {
+// `dot` é o ponto de carimbo novo, que chega à parte.
+export function TodayTitle({ className, dot }: { className?: string | undefined; dot?: ReactNode }) {
   return (
     <div className={cn('flex items-center justify-between gap-3', className)}>
       <h1 className="t-page">Hoje</h1>
       <div className="flex desk:hidden">
+        <Link to="/conquistas" state={{ achievementsFrom: 'hoje' }} className={cn(ICON_LINK, 'relative')}>
+          <Stamp aria-hidden className="size-5" />
+          <span className="sr-only">Conquistas</span>
+          {dot}
+        </Link>
         <Link to="/progresso" aria-label="Progresso" className={ICON_LINK}>
           <ChartColumn aria-hidden className="size-5" />
         </Link>
