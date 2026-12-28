@@ -1,10 +1,10 @@
 import { and, asc, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { buildReviewQueue } from '@/domain/review-queue';
+import { buildReviewQueue, type QueueCandidate } from '@/domain/review-queue';
 import type { Settings } from '@/domain/settings';
 import { newId } from '@/shared/lib/id';
 import { createCardsUser, seedCards } from '../cards/cards.fixtures';
-import { readReviewDeck } from '../cards/review';
+import { readReviewDeck, readTodayCandidates } from '../cards/review';
 import { card, cardReview, sentence, textTable, textVariant, userSettings } from '../db/schema';
 import { type TestDb, useTestDb } from '../db/test-db';
 import { readToday } from './today';
@@ -118,6 +118,34 @@ describe('4.1 C-01 e C-03: os cards de hoje na leitura da Hoje', () => {
       await answered(theirs.textId, null, 1, NOW, other);
     }
     expect(await today()).toEqual({ newCount: 2, reviewCount: 1 });
+  });
+
+  // O `db.execute` só declara o tipo da linha: aqui ela é conferida no banco.
+  it('a leitura enxuta traz os campos que a regra usa, com os tipos certos', async () => {
+    const { textId } = await seed();
+    const [a] = await cardsOf(getDb(), textId);
+    await review(a?.id ?? '', '2027-01-09T12:00:00Z');
+    const rows = await readTodayCandidates(getDb(), me, Date.parse('2027-01-11T03:00:00Z'));
+    const row = rows.find((item) => item.cardId === a?.id);
+    const iso = expect.stringMatching(/^\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:\d\d)$/);
+    expect(row).toEqual({
+      cardId: expect.any(String),
+      sentenceId: expect.any(String),
+      textId,
+      kind: expect.stringMatching(/^(listening|reading)$/),
+      createdAt: iso,
+      dueAt: iso,
+      lastReviewAt: iso,
+      state: 2,
+      reps: 2,
+      sentencePosition: expect.any(Number),
+      translation: expect.any(String),
+      startMs: expect.any(Number),
+      endMs: expect.any(Number),
+      hasAudio: true,
+      archived: false,
+    } satisfies Record<keyof QueueCandidate, unknown>);
+    expect(Date.parse(row?.dueAt ?? '')).toBe(Date.parse('2027-01-09T12:00:00Z'));
   });
 
   it('tipo desligado em Ajustes não conta', async () => {

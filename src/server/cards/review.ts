@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, or, type SQL, sql } from 'drizzle-orm';
 import { isCardReady } from '@/domain/cards';
 import { LISTEN_FUTURE_TOLERANCE_MS } from '@/domain/listen';
 import { findNextReview } from '@/domain/review-next';
@@ -153,25 +153,33 @@ async function readDayFacts(db: Executor, userId: string, window: DayWindow): Pr
   return rows.map((row) => ({ ...row, round: row.round ?? 0, reviewedAt: row.reviewedAt.toISOString() }));
 }
 
-// Os dois números da Hoje (spec 4.1, D1): a fila de "Todos" da aba Cards, sem mandar o baralho. Só as colunas que a
-// regra usa, e sem o arquivado nem o que vence depois de hoje, que `isEligible` já excluiria: com 16.000 cards, ler
-// tudo custaria o teto da tela (C-07).
-export async function countTodayCards(
-  db: Executor,
-  userId: string,
-  settings: Settings,
-  now: Date,
-): Promise<{ newCount: number; reviewCount: number }> {
-  const window = dayWindow(now.getTime(), settings.timezone);
-  const dueToday = and(isNull(textTable.archivedAt), or(eq(card.reps, 0), lt(card.dueAt, new Date(window.endMs))));
-  // Sem o mapeamento de linhas do Drizzle, que sozinho levava um quarto do teto. `to_json` escreve o horário em ISO.
-  const { rows: candidates } = await db.execute<QueueCandidate>(sql`
-    select ${card.id} as "cardId", ${card.sentenceId} as "sentenceId", ${card.kind} as "kind",
-      to_json(${card.createdAt}) #>> '{}' as "createdAt", to_json(${card.dueAt}) #>> '{}' as "dueAt",
-      to_json(${card.lastReviewAt}) #>> '{}' as "lastReviewAt", ${card.state} as "state", ${card.reps} as "reps",
-      ${sentence.position} as "sentencePosition", ${sentence.translation} as "translation",
-      ${sentence.startMs} as "startMs", ${sentence.endMs} as "endMs", ${textVariant.textId} as "textId",
-      ${audioFile.status} is not distinct from 'ready' as "hasAudio", false as "archived"
+// As colunas que a regra da fila usa. O `satisfies` cobra uma por campo de `QueueCandidate`: o `db.execute` só declara o
+// tipo da linha, não o confere. `to_json` escreve o horário em ISO.
+const CANDIDATE_COLUMNS = {
+  cardId: sql`${card.id}`,
+  sentenceId: sql`${card.sentenceId}`,
+  kind: sql`${card.kind}`,
+  createdAt: sql`to_json(${card.createdAt}) #>> '{}'`,
+  dueAt: sql`to_json(${card.dueAt}) #>> '{}'`,
+  lastReviewAt: sql`to_json(${card.lastReviewAt}) #>> '{}'`,
+  state: sql`${card.state}`,
+  reps: sql`${card.reps}`,
+  sentencePosition: sql`${sentence.position}`,
+  translation: sql`${sentence.translation}`,
+  startMs: sql`${sentence.startMs}`,
+  endMs: sql`${sentence.endMs}`,
+  textId: sql`${textVariant.textId}`,
+  hasAudio: sql`${audioFile.status} is not distinct from 'ready'`,
+  archived: sql`false`,
+} satisfies Record<keyof QueueCandidate, SQL>;
+
+// Sem o arquivado nem o que vence depois de hoje, que `isEligible` já excluiria. Sem o mapeamento de linhas do Drizzle,
+// que sozinho levava um quarto do teto da tela (C-07).
+export async function readTodayCandidates(db: Executor, userId: string, dayEndMs: number): Promise<QueueCandidate[]> {
+  const columns = Object.entries(CANDIDATE_COLUMNS).map(([name, value]) => sql`${value} as ${sql.identifier(name)}`);
+  const dueToday = and(isNull(textTable.archivedAt), or(eq(card.reps, 0), lt(card.dueAt, new Date(dayEndMs))));
+  const { rows } = await db.execute<QueueCandidate>(sql`
+    select ${sql.join(columns, sql`, `)}
     from ${card}
     inner join ${sentence} on ${eq(sentence.id, card.sentenceId)}
     inner join ${textVariant} on ${eq(textVariant.id, sentence.variantId)}
@@ -179,6 +187,19 @@ export async function countTodayCards(
     left join ${audioFile} on ${ownAudio(userId)}
     where ${and(eq(card.userId, userId), dueToday)}
   `);
+  return rows;
+}
+
+// Os dois números da Hoje (spec 4.1, D1): a fila de "Todos" da aba Cards, sem mandar o baralho. Só as colunas que a
+// regra usa: com 16.000 cards, ler tudo custaria o teto da tela (C-07).
+export async function countTodayCards(
+  db: Executor,
+  userId: string,
+  settings: Settings,
+  now: Date,
+): Promise<{ newCount: number; reviewCount: number }> {
+  const window = dayWindow(now.getTime(), settings.timezone);
+  const candidates = await readTodayCandidates(db, userId, window.endMs);
   const enabled = candidates.filter((item) => isKindEnabled(item, settings));
   const facts = await readDayFacts(db, userId, window);
   return countReviewQueue(enabled, facts, window, { limits: limitsOf(settings) });
