@@ -138,6 +138,8 @@ test('a triagem inteira pelo teclado, do fim do cadastro ao detalhe', async ({ p
   await page.getByRole('button', { name: 'Concluir triagem' }).focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(new RegExp(`/textos/${id}$`));
+  // O botão sumiu com a tela: o foco vai para o título do Detalhe.
+  await expect(heading(page, 'Triagem pelo teclado')).toBeFocused();
   await expect(block(page)).toContainText('66%');
   await expect(block(page)).toContainText('6 palavras');
   await expect(block(page)).toContainText('4 conhecidas');
@@ -152,6 +154,58 @@ test('a triagem inteira pelo teclado, do fim do cadastro ao detalhe', async ({ p
   await expect(block(page)).toContainText('2 aprendendo');
 });
 
+test('a volta pelo alto e o "Ir para o texto" também levam o foco ao título do Detalhe', async ({ page }) => {
+  await login(page);
+  const id = await newTextToTriage(page, 'Saídas da triagem', 'Cat.', 'cat');
+  await page.getByRole('link', { name: 'Voltar para Saídas da triagem' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(heading(page, 'Saídas da triagem')).toBeFocused();
+
+  // Sem palavra nova, a tela só oferece "Ir para o texto".
+  await page.goto(`/textos/${id}/vocabulario`);
+  await expect(term(page)).toHaveText('cat');
+  await deliverAndReread(page, () => page.keyboard.press('k'));
+  await page.reload();
+  await page.getByRole('button', { name: 'Ir para o texto' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(heading(page, 'Saídas da triagem')).toBeFocused();
+});
+
+test('o foco no título vale só na chegada: voltar e recarregar não mexem na rolagem', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 568 });
+  await login(page);
+  const id = await newTextToTriage(page, 'Foco uma vez só');
+  await page.getByRole('button', { name: 'Deixar para depois' }).click();
+  const title = heading(page, 'Foco uma vez só');
+  await expect(title).toBeFocused();
+  await expect(review(page)).toBeVisible();
+
+  // O roteador só guarda a rolagem de quem já disparou `scroll`, que o navegador entrega no quadro seguinte: clicar
+  // antes disso perde a posição. A escuta dele é na captura do documento, então já rodou quando esta resolve.
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        addEventListener('scroll', () => done(), { once: true });
+        (document.activeElement as HTMLElement).blur();
+        window.scrollTo(0, document.documentElement.scrollHeight);
+      }),
+  );
+  const scrolled = await page.evaluate(() => window.scrollY);
+  expect(scrolled).toBeGreaterThan(0);
+  // Clique sem rolar até o link, para a rolagem guardada ser a do fim.
+  await page.getByRole('link', { name: 'Editar' }).evaluate((link: HTMLElement) => link.click());
+  await expect(page).toHaveURL(new RegExp(`/textos/${id}/editar`));
+  await expect(page.locator('#wizard-step-1')).toBeVisible();
+  await page.goBack();
+  await expect(review(page)).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrolled);
+  await expect(title).not.toBeFocused();
+
+  await page.reload();
+  await expect(review(page)).toBeVisible();
+  await expect(title).not.toBeFocused();
+});
+
 test('sair no meio guarda o que foi decidido; o detalhe reabre só o que falta', async ({ page }) => {
   await login(page);
   const id = await newTextToTriage(page, 'Triagem pela metade');
@@ -159,6 +213,7 @@ test('sair no meio guarda o que foi decidido; o detalhe reabre só o que falta',
   await press(page, 'a', 'wales');
   await page.getByRole('button', { name: 'Deixar para depois' }).click();
   await expect(page).toHaveURL(new RegExp(`/textos/${id}$`));
+  await expect(heading(page, 'Triagem pela metade')).toBeFocused();
   await expect(review(page)).toHaveText('5 novas · revisar triagem');
 
   await page.reload();
@@ -179,6 +234,7 @@ test('sair no meio guarda o que foi decidido; o detalhe reabre só o que falta',
   await expect(page.getByRole('alertdialog', { name: 'Marcar 4 palavras como conhecidas?' })).toBeVisible();
   await page.getByRole('button', { name: 'Marcar como conhecidas' }).click();
   await expect(page).toHaveURL(new RegExp(`/textos/${id}$`));
+  await expect(heading(page, 'Triagem pela metade')).toBeFocused();
   await expect(block(page)).toContainText('0 novas');
   await expect(review(page)).toHaveCount(0);
 });

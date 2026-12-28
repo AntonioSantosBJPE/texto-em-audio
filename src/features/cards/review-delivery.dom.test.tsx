@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NEW_CARD_STATE } from '@/domain/review-schedule';
 import { newId } from '@/shared/lib/id';
 import { FREE_REVIEW_QUEUE_KEY_PREFIX, getFreeReviewQueue } from '@/shared/review/free-review-queue';
@@ -20,6 +20,9 @@ const NOW = '2026-12-23T12:00:00.000Z';
 
 describe('2.1b C-05: o envio das respostas carregado depois', () => {
   beforeEach(() => window.localStorage.clear());
+  // O `restoreAllMocks` não devolve o `setItem` do happy-dom: restaura pelo próprio espião, mesmo se o teste falhar.
+  let full: { mockRestore: () => void } | undefined;
+  afterEach(() => full?.mockRestore());
 
   it('quem já acompanhava a fila vê o que ficou guardado, e a entrega envia com a conta que entrou', async () => {
     const me = newId();
@@ -81,6 +84,39 @@ describe('2.1b C-05: o envio das respostas carregado depois', () => {
     stop();
     expect(recordFreeReview).toHaveBeenLastCalledWith({ data: { ...item, userId: me } });
     expect(window.localStorage.getItem(`${FREE_REVIEW_QUEUE_KEY_PREFIX}${me}`)).toBe('[]');
+  });
+
+  it('com o armazenamento cheio, o que só está na memória soma as duas filas', async () => {
+    const me = newId();
+    const item = {
+      id: newId(),
+      cardId: newId(),
+      textId: newId(),
+      kind: 'reading',
+      rating: 1,
+      reviewedAt: NOW,
+    } as const;
+    const review = {
+      ...item,
+      id: newId(),
+      sentenceId: newId(),
+      round: 0,
+      previousReviewAt: null,
+      next: { ...NEW_CARD_STATE, dueAt: NOW, lastReviewAt: NOW, state: 1, reps: 1 } as const,
+    };
+    vi.mocked(recordReview).mockRejectedValue(new Error('rede'));
+    vi.mocked(recordFreeReview).mockRejectedValue(new Error('rede'));
+    full = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('cheio', 'QuotaExceededError');
+    });
+    const { result, rerender } = renderHook(() => useReviewQueueState());
+
+    const stop = startReviewDelivery(me);
+    getReviewQueue()?.put(review);
+    getFreeReviewQueue()?.put(item);
+    rerender();
+    expect(result.current).toMatchObject({ pending: 2, unsaved: 2 });
+    stop();
   });
 
   it('2.2: a escolha de palavra presa no aparelho sai sem abrir a Triagem nem as Palavras', async () => {

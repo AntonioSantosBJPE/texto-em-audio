@@ -17,6 +17,8 @@ test.afterEach(async () => {
 });
 
 const FAILED = /Failed to load resource|ERR_FAILED|Failed to fetch/;
+// Texto que rola nas duas larguras: a folga sob o aviso só se prova com frase no fim da rolagem.
+const LONG: [number, number][] = Array.from({ length: 150 }, (_, index) => [index * 50, index * 50 + 40]);
 const hasAudioUrl = (route: { request: () => { postData: () => string | null } }) =>
   route.request().postData()?.includes('variantIds') === true;
 
@@ -55,6 +57,63 @@ test.describe('C-12: o áudio do Praticar falhando e demorando', () => {
     await expect(alert).toHaveCount(0);
     expect((await audioState(page)).paused).toBe(false);
   });
+
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 568 },
+  ]) {
+    test(`o aviso flutua sem mover o texto em ${viewport.width} px`, async ({ page, consoleGuard }) => {
+      consoleGuard.allow(FAILED);
+      await page.setViewportSize(viewport);
+      await page.addInitScript(TRACK_SOUND);
+      await login(page);
+      const id = await unravelText(page, 'Praticar aviso sem mover', LONG);
+      const held: (() => Promise<void>)[] = [];
+      let holding = true;
+      await page.route('**/_serverFn/**', async (route) => {
+        if (!hasAudioUrl(route)) return route.continue();
+        if (!holding) return route.abort('failed');
+        held.push(() => route.abort('failed'));
+      });
+      await page.goto(practiceUrl(id));
+      await expect(sentenceBtn(page, 1)).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      await expect.poll(() => held.length).toBeGreaterThan(0);
+      const before = await sentenceBtn(page, 1).boundingBox();
+
+      // A tela pede o áudio ao abrir: a falha chega com o texto já lido.
+      holding = false;
+      await Promise.all(held.splice(0).map((release) => release()));
+      const alert = page.getByRole('alert');
+      await expect(alert).toContainText('Não foi possível tocar.');
+      expect(await sentenceBtn(page, 1).boundingBox()).toEqual(before);
+
+      // Acima dos controles, sem cobri-los.
+      const notice = await alert.boundingBox();
+      const play = await playBtn(page).boundingBox();
+      const track = await page.locator('[data-track="0"]').boundingBox();
+      expect((notice?.y ?? 0) + (notice?.height ?? 0)).toBeLessThanOrEqual(Math.min(play?.y ?? 0, track?.y ?? 0));
+      // Nenhuma frase fica presa atrás dele: rolando até o fim, a última passa para cima do aviso.
+      const overflow = await sentenceBtn(page, LONG.length).evaluate((node) => {
+        const scroller = node.closest('.overflow-y-auto') as HTMLElement;
+        scroller.scrollTop = scroller.scrollHeight;
+        return scroller.scrollTop;
+      });
+      expect(overflow, 'o texto precisa rolar para a prova valer').toBeGreaterThan(0);
+      const last = await sentenceBtn(page, LONG.length).boundingBox();
+      expect((last?.y ?? 0) + (last?.height ?? 0)).toBeLessThanOrEqual(notice?.y ?? 0);
+      await sentenceBtn(page, 1).evaluate((node) => {
+        (node.closest('.overflow-y-auto') as HTMLElement).scrollTop = 0;
+      });
+
+      await page.unroute('**/_serverFn/**');
+      await alert.getByRole('button', { name: 'Tentar de novo' }).focus();
+      await page.keyboard.press('Enter');
+      await expect(playBtn(page)).toHaveAccessibleName('Pausar');
+      await expect(alert).toHaveCount(0);
+      expect(await sentenceBtn(page, 1).boundingBox()).toEqual(before);
+    });
+  }
 
   // Rede realmente fora (`navigator.onLine` falso): sem `networkMode: 'always'` o Query pausa a leitura do texto e a
   // tela fica no esqueleto, sem aviso nem botão. Rota abortada não prova isso.

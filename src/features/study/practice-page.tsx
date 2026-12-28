@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { type RefObject, useEffect, useMemo, useRef } from 'react';
+import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { firstTimedIndex } from '@/domain/practice';
 import {
   resolveVariantIndex,
@@ -10,8 +10,10 @@ import {
 } from '@/domain/study';
 import { getPlayer } from '@/shared/audio/player';
 import { ScreenAudio } from '@/shared/audio/screen-audio';
+import { FloatingNotice } from '@/shared/components/floating-notice';
 import { FocusFrame } from '@/shared/components/focus/focus-frame';
 import { PlayFailure } from '@/shared/components/play-failure';
+import { StorageFullNotice, useLasting } from '@/shared/components/storage-full-notice';
 import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { useStableCallback } from '@/shared/lib/use-stable-callback';
 import { cn } from '@/shared/lib/utils';
@@ -19,7 +21,7 @@ import { getListenQueue } from '@/shared/listen/listen';
 import { useListenCount } from '@/shared/listen/use-listen-queue';
 import { WordNotices } from '@/shared/words/word-notices';
 import { DetailNotFound } from './detail-states';
-import { ListenTopBar, NoAudio, QueueNotice } from './listen-parts';
+import { ListenTopBar, NoAudio, QueueNotice, useUnsavedStudy } from './listen-parts';
 import { Dock, PartialNotice, Reading } from './practice-parts';
 import { studyTextQueryOptions } from './queries';
 import { ReadingWordPanel, ReadingWordsFailure } from './reading-word-panel';
@@ -58,6 +60,7 @@ function useFollowSentence(scroller: RefObject<HTMLDivElement | null>, lit: numb
   }, [scroller, lit]);
 }
 
+const FLOATING = 'pointer-events-auto mx-5 mb-2.5 bg-card desk:mx-auto desk:w-[calc(100%-48px)] desk:max-w-[62ch]';
 const CARD = 'desk:rounded-xl desk:border desk:border-border desk:bg-card desk:p-4';
 
 function Session({
@@ -91,6 +94,12 @@ function Session({
   });
   const [colorsOn, setColorsOn] = useWordColors();
   const colored = colorsOn && reading.ready;
+  const failure = practice.failed || practice.missing;
+  const storage = useLasting(useUnsavedStudy());
+  // A folga no fim do texto, para nenhuma frase ficar presa atrás do aviso, entra com o primeiro e não sai mais:
+  // tirá-la com a rolagem no fim moveria o texto.
+  const [roomForNotice, setRoomForNotice] = useState(false);
+  if ((failure || storage !== null) && !roomForNotice) setRoomForNotice(true);
   const listenBlocked = (index: number) => listenBlockReason(variant, sentences[index] as StudySentence);
 
   const slower = useStableCallback(() => practice.stepRate(-1));
@@ -135,40 +144,42 @@ function Session({
       <QueueNotice textId={text.id} />
       <PartialNotice sentences={sentences} textId={text.id} variante={variante} />
       {reading.pick === null && <WordNotices />}
-      {(practice.failed || practice.missing) && (
-        <PlayFailure
-          missing={practice.missing}
-          onRetry={retry}
-          className="mx-5 mt-2.5 mb-0 desk:mx-auto desk:w-[calc(100%-48px)] desk:max-w-[62ch]"
+      {/* A área do texto: os avisos que chegam depois flutuam no pé dela, sem empurrar nada; antes do texto no documento, o
+          "Tentar de novo" segue perto no Tab. */}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <FloatingNotice>
+          <StorageFullNotice until={storage} className={FLOATING} />
+          {failure && <PlayFailure missing={practice.missing} onRetry={retry} className={FLOATING} />}
+        </FloatingNotice>
+        <Reading
+          sentences={sentences}
+          language={text.language}
+          litIndex={lit}
+          loopIndex={practice.loopIndex}
+          onPick={pick}
+          scroller={scroller}
+          roomForNotice={roomForNotice}
+          // O desenho das frases com cores vale desde a abertura (sem marcas até as palavras chegarem, ou se falharem): trocar o
+          // desenho depois faria o texto quebrar em outros lugares.
+          colors={
+            colorsOn
+              ? {
+                  tokens: reading.tokens,
+                  words: reading.byTerm,
+                  shownIndex: shown,
+                  open: reading.pick,
+                  onWord: reading.open,
+                }
+              : undefined
+          }
+          // Guardada desde a abertura: a coluna dela não pode surgir com as cores e empurrar o texto.
+          legend={
+            colorsOn ? (
+              <WordLegend count={reading.count} className={cn(CARD, !reading.ready && 'invisible')} />
+            ) : undefined
+          }
         />
-      )}
-      <Reading
-        sentences={sentences}
-        language={text.language}
-        litIndex={lit}
-        loopIndex={practice.loopIndex}
-        onPick={pick}
-        scroller={scroller}
-        // O desenho das frases com cores vale desde a abertura (sem marcas até as palavras chegarem, ou se falharem): trocar o
-        // desenho depois faria o texto quebrar em outros lugares.
-        colors={
-          colorsOn
-            ? {
-                tokens: reading.tokens,
-                words: reading.byTerm,
-                shownIndex: shown,
-                open: reading.pick,
-                onWord: reading.open,
-              }
-            : undefined
-        }
-        // Guardada desde a abertura: a coluna dela não pode surgir com as cores e empurrar o texto.
-        legend={
-          colorsOn ? (
-            <WordLegend count={reading.count} className={cn(CARD, !reading.ready && 'invisible')} />
-          ) : undefined
-        }
-      />
+      </div>
       {/* Depois do texto: a falha chega com a tela já lida, e acima dele o empurraria. */}
       <ReadingWordsFailure
         reading={reading}

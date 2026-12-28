@@ -1,9 +1,10 @@
 import { Link } from '@tanstack/react-router';
 import { ChevronDown, ExternalLink, Pencil, Play, Volume2 } from 'lucide-react';
-import { type ReactNode, useId, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import type { IncompleteReason } from '@/domain/text-list';
 import { MarkdownNotes } from '@/shared/components/markdown-notes';
 import { formatDuration, formatTenths } from '@/shared/lib/format-duration';
+import { takeTitleFocus } from '@/shared/lib/title-focus';
 import { cn } from '@/shared/lib/utils';
 import { Badge } from '@/shared/ui/badge';
 import { buttonVariants } from '@/shared/ui/button';
@@ -108,6 +109,10 @@ export function DetailHeader({
   back: ReactNode;
 }) {
   const sourceHost = text.sourceUrl === null ? null : safeHost(text.sourceUrl);
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (takeTitleFocus(text.id)) title.current?.focus();
+  }, [text.id]);
   return (
     <header className="min-w-0">
       <div className="mb-2 flex items-center justify-between gap-2.5">
@@ -139,8 +144,10 @@ export function DetailHeader({
         )}
       </p>
       <h1
+        ref={title}
+        tabIndex={-1}
         lang={text.language}
-        className="mt-1.5 mb-2.5 font-read text-[32px] leading-[1.1] font-medium tracking-[-0.02em] [overflow-wrap:anywhere] desk:text-[40px]"
+        className="outline-none mt-1.5 mb-2.5 font-read text-[32px] leading-[1.1] font-medium tracking-[-0.02em] [overflow-wrap:anywhere] desk:text-[40px]"
       >
         {text.title}
       </h1>

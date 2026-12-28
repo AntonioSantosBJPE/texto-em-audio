@@ -16,7 +16,7 @@ import { ScopeChips } from './scope-chips';
 import { Share } from './share';
 import { useReviewDeck } from './use-review-deck';
 import { useScope } from './use-scope';
-import { WaitingNotice } from './waiting-notice';
+import { AnswersStorageNotice, WaitingNotice } from './waiting-notice';
 
 const PANEL = 'rounded-[14px] border border-border bg-card p-4 shadow-card desk:p-5';
 const HEADING = 'm-0 font-sans text-[15px] font-semibold';
@@ -192,6 +192,8 @@ export function CardsPage() {
           </div>
         )}
       </div>
+      {/* Depois de tudo, como na sessão: chega 2 s depois de a tela abrir e não pode empurrar os botões. */}
+      <AnswersStorageNotice className="mt-3.5" />
     </div>
   );
 }

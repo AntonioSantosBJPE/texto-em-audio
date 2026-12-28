@@ -21,7 +21,7 @@ export const playBtn = (page: Page) => page.getByRole('button', { name: /^(Tocar
 export const loopBtn = (page: Page) => page.getByRole('button', { name: 'Repetir a frase' });
 export const speedBtn = (page: Page) => page.getByRole('button', { name: /^Velocidade / });
 export const modes = (page: Page) => page.getByRole('navigation', { name: 'Modo' });
-export const counter = (page: Page) => page.getByRole('status').filter({ hasText: /escuta/ });
+export const counter = (page: Page) => page.getByRole('status').filter({ hasText: /^\d+\s*escuta/ });
 
 // Posição e estado do elemento de áudio da página.
 export const audioState = (page: Page) =>

@@ -563,6 +563,8 @@ document.querySelectorAll('[data-h]').forEach(el=>{
 .x17 .desk .bar{max-width:62ch;margin:14px auto 0;width:calc(100% - 48px)}
 .x17 .bar.warn{border-style:dashed;border-color:color-mix(in oklab,var(--phase-praticar) 60%,transparent)}
 .x17 .bar.bad{border-color:color-mix(in oklab,var(--destructive) 45%,transparent)}
+.x17 .float{position:relative;height:0;z-index:2}
+.x17 .float>div{position:absolute;left:0;right:0;bottom:10px}
 .x17 .bar.quiet{border:0;background:none;padding:4px 2px;color:var(--muted-foreground);font-size:12.5px;justify-content:center}
 .x17 .bar a{color:var(--foreground);text-underline-offset:3px;cursor:pointer}
 .x17 .bar .btn{min-height:36px}
@@ -592,7 +594,8 @@ document.querySelectorAll('[data-h]').forEach(el=>{
   <div class="shot"><span class="cap">Fim · escuta contada, volta ao começo</span><div class="ds phone" data-pr='{"listens":24,"bump":1}'></div></div>
   <div class="shot"><span class="cap">Escuta sem rede · aviso só com mais de 1 h na fila</span><div class="ds phone" data-pr='{"listens":24,"offline":1}'></div></div>
   <div class="shot"><span class="cap">Áudio demorando · aparece depois de 0,3 s</span><div class="ds phone" data-pr='{"t":0,"loading":1}'></div></div>
-  <div class="shot"><span class="cap">Não tocou · o texto continua lá</span><div class="ds phone" data-pr='{"t":2.6,"error":1}'></div></div>
+  <div class="shot"><span class="cap">Não tocou · o aviso flutua sobre o pé do texto, sem movê-lo</span><div class="ds phone" data-pr='{"t":2.6,"error":1}'></div></div>
+  <div class="shot"><span class="cap">Armazenamento cheio ou bloqueado, por mais de 2 s · flutua no mesmo lugar; no Dominar flutua sobre o topo do anel, sem mover os controles. Variações: “o tempo de estudo ser enviado”, “as escutas e o tempo de estudo serem enviados”</span><div class="ds phone" data-pr='{"t":2.6,"full":1}'></div></div>
   <div class="shot"><span class="cap">Sem áudio (pela URL)</span><div class="ds phone" data-pr='{"noaudio":1,"listens":0}'></div></div>
   <div class="shot"><span class="cap">Desvendar · o mesmo seletor no topo</span><div class="ds phone" data-pr='{"des":1}'></div></div>
 </div>
@@ -623,12 +626,14 @@ document.querySelectorAll('[data-pr]').forEach(el=>{
    const p=i===k?Math.min(1,(t-st[i])/s[1]):0;
    html+=(untimed(i)?'<span class="'+cls+'">':'<span class="'+cls+'" data-i="'+i+'" style="--p:'+p+'">')+s[0]+'</span> ';if(i===2||i===5)html+='</p><p>'});
   const bars=(o.partial?'<div class="bar warn" role="note"><span>Falta marcar 3 de 8 frases. Elas não acendem nem pulam.</span><a>Marcar frases</a></div>':'')
-   +(o.error?'<div class="bar bad" role="alert"><span>Não foi possível tocar. Confira a conexão.</span><button class="btn btn-outline btn-sm">Tentar de novo</button></div>':'')
    +(o.offline?'<div class="bar quiet" role="status">1 escuta ainda não foi enviada. Vai quando a conexão voltar.</div>':'');
+  const full=o.full?'<div class="bar bad" role="status">O armazenamento do navegador está cheio. Não feche esta aba até as escutas serem enviadas.</div>':'';
+  const failed=o.error?'<div class="bar bad" role="alert"><span>Não foi possível tocar. Confira a conexão.</span><button class="btn btn-outline btn-sm">Tentar de novo</button></div>':'';
+  const floating=full||failed?'<div class="float"><div>'+full+failed+'</div></div>':'';
   const track=S.map((s,i)=>{const f=i<k?1:i>k?0:Math.min(1,(t-st[i])/s[1]);return '<i data-j="'+i+'" class="'+(untimed(i)?'nt':'')+(i===k?' cur':'')+(i===loop?' lp':'')+'" style="--d:'+s[1]+';--f:'+f+'" title="'+s[0].replace(/"/g,'')+'"></i>'}).join('');
   const play=o.loading?'<button class="btn btn-play" aria-label="Carregando" aria-busy="true"><span class="spin"></span></button>':'<button class="btn btn-play" data-a="play" aria-label="'+(playing?'Pausar':'Tocar')+'">'+I(playing?'i-pause':'i-play')+'</button>';
   const menu=open?'<div class="spmenu" role="menu" aria-label="Velocidade"><b>VELOCIDADE</b>'+RATES.map(r=>'<button role="menuitemradio" aria-checked="'+(r===rate)+'" data-r="'+r+'">'+fr(r)+I('i-check')+'</button>').join('')+'</div>':'';
-  el.innerHTML=top()+bars+'<div class="rd"><div class="reading" lang="en">'+paras+html+'</p></div></div><div class="dock"><div class="in"><div class="track">'+track+'</div><div class="tmeta"><span>'+fmt(t)+' / '+fmt(TOT)+'</span><span>frase '+(k+1)+'/'+S.length+'</span></div><div class="controls"><button class="btn btn-ghost btn-icon'+(loop!==null?' on':'')+'" data-a="loop" aria-pressed="'+(loop!==null)+'" aria-label="Repetir a frase">'+I('i-loop')+'</button><button class="btn btn-ghost btn-icon" data-a="prev" aria-label="Frase anterior">'+I('i-prev')+'</button>'+play+'<button class="btn btn-ghost btn-icon" data-a="next" aria-label="Próxima frase">'+I('i-next')+'</button><button class="spd" data-a="spd" aria-haspopup="menu" aria-expanded="'+open+'" aria-label="Velocidade '+fr(rate)+'">'+fr(rate)+'</button></div>'+(desk?'<div class="keys"><span><span class="kbd">espaço</span> tocar</span><span><span class="kbd">←</span> <span class="kbd">→</span> frase</span><span><span class="kbd">R</span> repetir a frase</span><span><span class="kbd">-</span> <span class="kbd">+</span> velocidade</span></div>':'')+'</div>'+menu+'</div><span class="sr" role="status">'+msg+'</span>';
+  el.innerHTML=top()+bars+'<div class="rd"><div class="reading" lang="en">'+paras+html+'</p></div></div>'+floating+'<div class="dock"><div class="in"><div class="track">'+track+'</div><div class="tmeta"><span>'+fmt(t)+' / '+fmt(TOT)+'</span><span>frase '+(k+1)+'/'+S.length+'</span></div><div class="controls"><button class="btn btn-ghost btn-icon'+(loop!==null?' on':'')+'" data-a="loop" aria-pressed="'+(loop!==null)+'" aria-label="Repetir a frase">'+I('i-loop')+'</button><button class="btn btn-ghost btn-icon" data-a="prev" aria-label="Frase anterior">'+I('i-prev')+'</button>'+play+'<button class="btn btn-ghost btn-icon" data-a="next" aria-label="Próxima frase">'+I('i-next')+'</button><button class="spd" data-a="spd" aria-haspopup="menu" aria-expanded="'+open+'" aria-label="Velocidade '+fr(rate)+'">'+fr(rate)+'</button></div>'+(desk?'<div class="keys"><span><span class="kbd">espaço</span> tocar</span><span><span class="kbd">←</span> <span class="kbd">→</span> frase</span><span><span class="kbd">R</span> repetir a frase</span><span><span class="kbd">-</span> <span class="kbd">+</span> velocidade</span></div>':'')+'</div>'+menu+'</div><span class="sr" role="status">'+msg+'</span>';
   el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a));
   el.querySelectorAll('.s[data-i],.track i[data-j]').forEach(s=>{const i=+(s.dataset.i??s.dataset.j);if(untimed(i))return;s.onclick=()=>{t=st[i];if(loop!==null)loop=i;if(!playing)act('play');else draw()}});
   el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{rate=+b.dataset.r;open=false;draw()});

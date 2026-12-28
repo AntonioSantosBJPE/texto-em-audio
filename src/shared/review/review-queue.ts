@@ -116,7 +116,12 @@ function sumStates(a: DeviceQueueState, b: DeviceQueueState): DeviceQueueState {
   const pendingByText = { ...a.pendingByText };
   for (const [textId, count] of Object.entries(b.pendingByText))
     pendingByText[textId] = (pendingByText[textId] ?? 0) + count;
-  return { pending: a.pending + b.pending, pendingByText, stale: a.stale || b.stale };
+  return {
+    pending: a.pending + b.pending,
+    pendingByText,
+    stale: a.stale || b.stale,
+    unsaved: a.unsaved + b.unsaved,
+  };
 }
 
 // Quantas respostas esperam, da revisão e do estudo livre (no total e por texto: resposta a caminho também trava o

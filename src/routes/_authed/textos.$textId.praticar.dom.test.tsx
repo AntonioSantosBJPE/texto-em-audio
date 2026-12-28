@@ -447,7 +447,7 @@ describe('C-10: modos e saída', () => {
 
   it('o contador mostra o total de escutas do texto', async () => {
     await open();
-    expect(screen.getByRole('status').textContent).toBe('23escutas');
+    expect(listenCount()).toBe('23escutas');
   });
 });
 
@@ -465,7 +465,8 @@ const finish = () =>
     await settle();
   });
 const position = () => getPlayer()?.getPositionMs() ?? -1;
-const listenCount = () => screen.getByRole('status').textContent;
+// O aviso de armazenamento deixa a região viva dele montada e vazia; o contador é a outra.
+const listenCount = () => screen.getAllByRole('status').find((region) => region.textContent !== '')?.textContent;
 
 async function start(user: ReturnType<typeof userEvent.setup>) {
   await user.click(playButton());
@@ -572,7 +573,7 @@ describe('C-04: a passada vira escuta', () => {
     const stored = Object.entries(window.localStorage).find(([key]) => key.includes('listen-queue'));
     expect(JSON.parse(stored?.[1] ?? '[]')).toHaveLength(1);
     // O aviso discreto só vem com mais de 1 h na fila.
-    expect(screen.getAllByRole('status')).toHaveLength(1);
+    expect(screen.getAllByRole('status').filter((region) => region.textContent !== '')).toHaveLength(1);
   });
 });
 

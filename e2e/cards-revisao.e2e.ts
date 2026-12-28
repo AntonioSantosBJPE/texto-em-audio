@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { login } from './support/auth';
 import { cardStudySeconds, countCardReviews, keepCards, resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
+import { boxes, buttonsUnder, fillQueueStorage, storageNotice } from './support/notice';
 import { checkAxeAndScroll, detailUrl, makeText } from './support/study';
 import { heard, TRACK_SOUND, unravelUrl } from './support/unravel';
 
@@ -215,3 +216,82 @@ test('tirar dos cards uma frase já revisada pede confirmação', async ({ page 
   await expect(page.getByRole('button', { name: 'Adicionar aos cards' })).toBeVisible();
   expect(await countCardReviews()).toBe(3);
 });
+
+for (const width of [390, 320]) {
+  test(`armazenamento cheio em ${width}×568: o aviso entra e sai sem mover o card nem as notas`, async ({
+    page,
+    consoleGuard,
+  }) => {
+    consoleGuard.allow(/Failed to load resource|ERR_FAILED|Failed to fetch/);
+    await page.setViewportSize({ width, height: 568 });
+    await fillQueueStorage(page);
+    await login(page);
+    await textWithCards(page);
+    await keepCards('reading');
+    // Solta o envio por uma bandeira: tirar a rota com um envio em curso dá "já tratada".
+    let holding = true;
+    await page.route('**/_serverFn/**', (route) =>
+      holding && route.request().postData()?.includes('previousReviewAt') ? route.abort() : route.continue(),
+    );
+    await page.goto('/cards/revisar');
+    await answerByKeys(page, '4');
+    await expect(counter(page, '2/3')).toBeVisible();
+    const notice = storageNotice(page);
+    const front = () => boxes([sentence(page), show(page)]);
+    const before = await front();
+    await expect(notice).toHaveCount(0);
+    await expect(notice).toBeVisible();
+    expect(await front()).toEqual(before);
+    expect(await buttonsUnder(page, notice)).toEqual([]);
+
+    await show(page).click();
+    const grades = () =>
+      boxes([
+        sentence(page),
+        ...[/De novo$/, /Difícil$/, /Bom$/, /Fácil$/].map((name) => page.getByRole('button', { name })),
+      ]);
+    const withNotice = await grades();
+    await expect(notice).toBeInViewport({ ratio: 1 });
+    expect(await buttonsUnder(page, notice)).toEqual([]);
+    await page.screenshot({ path: `test-results/aviso-cards-${width}.png` });
+
+    holding = false;
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await expect(notice).toHaveCount(0, { timeout: 40_000 });
+    expect(await grades()).toEqual(withNotice);
+  });
+}
+
+for (const width of [1280, 320]) {
+  test(`armazenamento cheio no início de Cards em ${width} px: o aviso entra sem mover os botões`, async ({
+    page,
+    consoleGuard,
+  }) => {
+    consoleGuard.allow(/Failed to load resource|ERR_FAILED|Failed to fetch/);
+    await page.setViewportSize({ width, height: 568 });
+    await fillQueueStorage(page);
+    await login(page);
+    await textWithCards(page);
+    await keepCards('reading');
+    await page.route('**/_serverFn/**', (route) =>
+      route.request().postData()?.includes('previousReviewAt') ? route.abort() : route.continue(),
+    );
+    await page.goto('/cards/revisar');
+    await answerByKeys(page, '4');
+    // Volta ao início dentro do app: a resposta só existe na memória desta aba.
+    await page
+      .getByRole('link', { name: /Sair|Voltar/ })
+      .first()
+      .click();
+    const review = page.getByRole('link', { name: 'Revisar 2 cards' });
+    await expect(review).toBeVisible();
+    await expect(page.locator('section[aria-label="Números"]')).toBeVisible();
+    const notice = storageNotice(page);
+    await expect(notice).toHaveCount(0);
+    const buttons = () => boxes([review, page.getByRole('heading', { level: 1, name: 'Cards' })]);
+    const before = await buttons();
+    await expect(notice).toBeVisible();
+    expect(await buttons()).toEqual(before);
+    expect(await buttonsUnder(page, notice)).toEqual([]);
+  });
+}

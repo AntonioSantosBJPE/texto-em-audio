@@ -1,6 +1,7 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
 import { StepButton } from '@/shared/components/wizard-step';
+import { askTitleFocus } from '@/shared/lib/title-focus';
 
 const STEPS = ['Texto e frases', 'Traduções e notas', 'Áudio e marcação'] as const;
 
@@ -20,6 +21,10 @@ export function Header({ textId, title, heading }: { textId: string; title: stri
         <Link
           to="/textos/$textId"
           params={{ textId }}
+          onClick={(event) => {
+            // Com tecla modificadora abre em outra aba: o pedido ficaria sobrando nesta.
+            if (!(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) askTitleFocus(textId);
+          }}
           aria-label={`Voltar para ${title}`}
           className="-ml-1 flex min-w-0 items-center gap-1 rounded-md px-1 text-[13.5px] font-semibold underline underline-offset-4 max-desk:min-h-11 max-desk:min-w-11 max-desk:justify-center"
         >

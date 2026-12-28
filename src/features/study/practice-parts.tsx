@@ -61,6 +61,8 @@ export type ReadingProps = {
   colors?: ReadingColors | undefined;
   // Ao lado do texto no computador e abaixo dele no celular.
   legend?: ReactNode;
+  // Folga no fim para a última frase passar acima de um aviso que flutua.
+  roomForNotice?: boolean;
 };
 
 export type ReadingColors = {
@@ -173,7 +175,17 @@ const ColoredLine = memo(function ColoredLine({
 const NO_TOKENS: readonly ExtractedWord[] = [];
 
 // O texto inteiro em parágrafos. Frase com tempo é botão; sem tempo, texto comum e apagado (D11).
-export function Reading({ sentences, language, litIndex, loopIndex, onPick, scroller, colors, legend }: ReadingProps) {
+export function Reading({
+  sentences,
+  language,
+  litIndex,
+  loopIndex,
+  onPick,
+  scroller,
+  colors,
+  legend,
+  roomForNotice,
+}: ReadingProps) {
   const paragraphs = paragraphsOf(sentences);
   // Um ouvinte só para as palavras e frases coloridas; o teclado das frases é o botão de cada uma.
   const body = (
@@ -231,7 +243,10 @@ export function Reading({ sentences, language, litIndex, loopIndex, onPick, scro
   return (
     <div
       ref={scroller}
-      className="min-h-0 flex-1 overflow-y-auto px-5 pt-3 pb-8 [overscroll-behavior:contain] desk:px-6 desk:pt-11 desk:pb-6"
+      className={cn(
+        'min-h-0 flex-1 overflow-y-auto px-5 pt-3 pb-8 [overscroll-behavior:contain] desk:px-6 desk:pt-11 desk:pb-6',
+        roomForNotice && 'scroll-pb-48 pb-48 desk:pb-48',
+      )}
     >
       {/* Ligar ou desligar as cores troca os elementos das frases: o preenchimento recomeça nos novos. */}
       <KaraokeFill

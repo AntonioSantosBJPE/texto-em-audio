@@ -7,7 +7,8 @@ export function RetryNotice({
   className,
   children,
 }: {
-  role: 'alert' | 'status';
+  // Sem papel quando a região viva é de quem a usa.
+  role?: 'alert' | 'status' | undefined;
   className?: string | undefined;
   children: ReactNode;
 }) {
