@@ -11,6 +11,7 @@ import {
 } from '@/domain/repeat';
 import { resolveVariantIndex, type StudyText, type StudyVariant, variantParam } from '@/domain/study';
 import { ScreenAudio } from '@/shared/audio/screen-audio';
+import { FloatingNotice } from '@/shared/components/floating-notice';
 import { FocusFrame } from '@/shared/components/focus/focus-frame';
 import { PlayFailure } from '@/shared/components/play-failure';
 import { listenSplit, PHASE_INFO } from '@/shared/lib/phases';
@@ -107,7 +108,6 @@ function Session({
         count={count}
       />
       <QueueNotice textId={text.id} />
-      <StorageNotice className="mx-4 mt-2.5 mb-0 desk:mx-auto desk:w-[calc(100%-48px)] desk:max-w-[900px]" />
       {(session.failed || session.missing) && (
         <PlayFailure
           missing={session.missing}
@@ -116,7 +116,11 @@ function Session({
         />
       )}
       <div className="grid flex-1 content-start desk:grid-cols-[1fr_340px] desk:grid-rows-[auto_1fr]">
-        <div className="flex flex-col items-center px-0 pt-1.5 pb-6 text-center desk:row-span-2 desk:justify-center desk:p-10">
+        <div className="relative flex flex-col items-center px-0 pt-1.5 pb-6 text-center desk:row-span-2 desk:justify-center desk:p-10">
+          {/* Sobre o topo do anel, que não é controle: os botões ficam onde estavam e à vista. */}
+          <FloatingNotice edge="top">
+            <StorageNotice className="mx-4 mt-2 bg-card text-left desk:mx-auto desk:w-[calc(100%-48px)] desk:max-w-[62ch]" />
+          </FloatingNotice>
           <DominateRing durationMs={durationMs} playing={session.playing} atEnd={repeat.done} />
           <RepeatDots mode={mode} run={repeat.run} done={repeat.done} />
           {repeat.done ? (

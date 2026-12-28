@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { login } from './support/auth';
 import { countListens, listenPhases, resetSettings, resetTexts, setPhase } from './support/db';
 import { expect, test } from './support/fixtures';
+import { boxes, buttonsUnder, fillQueueStorage, storageNotice } from './support/notice';
 import {
   audioState,
   counter,
@@ -269,3 +270,38 @@ test.describe('C-16: falha e demora', () => {
     await expect(alert).toHaveCount(0);
   });
 });
+
+for (const width of [390, 320]) {
+  test(`armazenamento cheio em ${width}×568: o aviso entra e sai sem mover nem tampar os controles`, async ({
+    page,
+    consoleGuard,
+  }) => {
+    test.setTimeout(90_000);
+    consoleGuard.allow(FAILED);
+    await page.setViewportSize({ width, height: 568 });
+    await fillQueueStorage(page);
+    let holding = true;
+    await page.route('**/_serverFn/**', (route) =>
+      holding && route.request().postData()?.includes('listenedAt') ? route.abort('failed') : route.continue(),
+    );
+    // Duas vezes: a primeira deixa a escuta na memória e os controles continuam na tela durante a segunda.
+    await open(page, 'Dominar sem espaço', 'repetir=2');
+    const controls = () => boxes([playBtn(page), speedBtn(page), stepper(page, 'Mais'), stepper(page, 'Menos')]);
+    await faster(page);
+    const before = await controls();
+    await playBtn(page).click();
+    await expect(repeatStatus(page)).toHaveText('vez 2 de 2', { timeout: 15_000 });
+    const notice = storageNotice(page);
+    await expect(notice).toBeVisible();
+    const after = await controls();
+    expect(after).toEqual(before);
+    await expect(notice).toBeInViewport({ ratio: 1 });
+    expect(await buttonsUnder(page, notice)).toEqual([]);
+    await page.screenshot({ path: `test-results/aviso-dominar-${width}.png` });
+
+    holding = false;
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await expect(notice).toHaveCount(0, { timeout: 40_000 });
+    expect(await controls()).toEqual(after);
+  });
+}

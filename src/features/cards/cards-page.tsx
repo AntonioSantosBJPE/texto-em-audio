@@ -16,7 +16,7 @@ import { ScopeChips } from './scope-chips';
 import { Share } from './share';
 import { useReviewDeck } from './use-review-deck';
 import { useScope } from './use-scope';
-import { WaitingNotice } from './waiting-notice';
+import { AnswersStorageNotice, WaitingNotice } from './waiting-notice';
 
 const PANEL = 'rounded-[14px] border border-border bg-card p-4 shadow-card desk:p-5';
 const HEADING = 'm-0 font-sans text-[15px] font-semibold';
@@ -151,6 +151,7 @@ export function CardsPage() {
     <div className={cn('max-w-[520px]', hasCards && 'lg:max-w-[920px]')}>
       <h1 className="t-page mb-4 desk:mb-[18px]">Cards</h1>
       <WaitingNotice />
+      <AnswersStorageNotice />
       {isRefetchError && (
         <div className="mb-3.5">
           <LoadFailure heading="Não foi possível carregar os cards." onRetry={() => refetch()} />

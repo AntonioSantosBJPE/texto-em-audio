@@ -15,7 +15,7 @@ import { Kbd } from '@/shared/ui/kbd';
 import { CardsFailure } from './cards-states';
 import { ReviewCard } from './review-card';
 import type { useCardRun } from './use-card-run';
-import { WaitingNotice } from './waiting-notice';
+import { AnswersStorageNotice, WaitingNotice } from './waiting-notice';
 
 // Uma nota; a posição na lista é a tecla que a dá.
 export type Grade<R, N extends ReviewRating> = {
@@ -167,6 +167,8 @@ export function CardSession<R, N extends ReviewRating>({
       ) : (
         end(elapsed)
       )}
+      {/* Depois de tudo: ao aparecer ou sumir, o card e as notas não saem do lugar. */}
+      <AnswersStorageNotice className="mt-3" />
     </>
   );
 }

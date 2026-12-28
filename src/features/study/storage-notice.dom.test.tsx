@@ -45,35 +45,65 @@ describe('armazenamento cheio: aviso do Praticar e do Dominar', () => {
   });
   afterEach(() => {
     cleanup();
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
   it('aparece com a palavra certa, e some quando tudo é enviado', async () => {
+    vi.useFakeTimers();
     render(<StorageNotice />);
-    expect(screen.queryByRole('status')).toBeNull();
+    // A região já existe, vazia, antes de haver o que dizer.
+    const region = screen.getByRole('status');
+    expect(region.textContent).toBe('');
+    const later = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 
     let listen: string | null | undefined;
     await act(async () => {
       listen = getListenQueue()?.enqueue({ textId: newId(), variantId: newId() });
     });
-    expect(screen.getByRole('status').textContent).toBe(`${LEAD} as escutas serem enviadas.`);
+    await later(1900);
+    expect(region.textContent).toBe('');
+    await later(100);
+    expect(region.textContent).toBe(`${LEAD} as escutas serem enviadas.`);
 
     const time = session();
     await act(async () => {
       getStudyQueue()?.put(time);
     });
-    expect(screen.getByRole('status').textContent).toBe(`${LEAD} as escutas e o tempo de estudo serem enviados.`);
+    expect(region.textContent).toBe(`${LEAD} as escutas e o tempo de estudo serem enviados.`);
 
     online = true;
     await act(async () => {
       await getListenQueue()?.flush();
     });
-    expect(screen.getByRole('status').textContent).toBe(`${LEAD} o tempo de estudo ser enviado.`);
+    expect(region.textContent).toBe(`${LEAD} o tempo de estudo ser enviado.`);
     await act(async () => {
       await getStudyQueue()?.flush();
     });
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(region.textContent).toBe('');
     expect(sent).toEqual([listen, time.id]);
     expect(window.localStorage.getItem(`${LISTEN_QUEUE_KEY_PREFIX}${USER}`)).toBeNull();
+  });
+
+  it('o que grava ou envia antes de 2 s não aparece, e a contagem recomeça no item seguinte', async () => {
+    vi.useFakeTimers();
+    online = true;
+    render(<StorageNotice />);
+    const region = screen.getByRole('status');
+    const later = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+    for (const _ of [1, 2]) {
+      online = false;
+      // biome-ignore lint/performance/noAwaitInLoops: um item depois do outro, como na tela
+      await act(async () => {
+        getStudyQueue()?.put(session());
+      });
+      await later(1500);
+      online = true;
+      await act(async () => {
+        await getStudyQueue()?.flush();
+      });
+      await later(1000);
+      expect(region.textContent).toBe('');
+    }
   });
 });

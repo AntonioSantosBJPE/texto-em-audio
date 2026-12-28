@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { RetryNotice } from '@/shared/components/retry-notice';
-import { StorageFullNotice } from '@/shared/components/storage-full-notice';
+import { StorageFullNotice, useLasting } from '@/shared/components/storage-full-notice';
 import { useReviewQueueState } from '@/shared/review/review-queue';
 
 function subscribe(callback: () => void) {
@@ -12,16 +12,14 @@ function subscribe(callback: () => void) {
   };
 }
 
-// Respostas ainda no aparelho: avisa sem rede, quando esperam há muito (a fila não diz por quê) ou quando não couberam no
-// armazenamento e só estão nesta aba.
+// Respostas ainda no aparelho: avisa sem rede, ou quando esperam há muito (a fila não diz por quê).
 export function WaitingNotice({ className }: { className?: string }) {
-  const { pending, stale, unsaved } = useReviewQueueState();
+  const { pending, stale } = useReviewQueueState();
   const online = useSyncExternalStore(
     subscribe,
     () => navigator.onLine,
     () => true,
   );
-  if (unsaved > 0) return <StorageFullNotice until="as respostas serem enviadas" className={className} />;
   if (pending === 0 || (online && !stale)) return null;
   const sentence =
     pending === 1
@@ -32,4 +30,10 @@ export function WaitingNotice({ className }: { className?: string }) {
       <span>{online ? sentence : `Sem conexão. ${sentence}`}</span>
     </RetryNotice>
   );
+}
+
+// Respostas que não couberam no armazenamento e só estão nesta aba.
+export function AnswersStorageNotice({ className }: { className?: string }) {
+  const until = useReviewQueueState().unsaved > 0 ? 'as respostas serem enviadas' : null;
+  return <StorageFullNotice until={useLasting(until)} className={className} />;
 }

@@ -13,6 +13,7 @@ import { ScreenAudio } from '@/shared/audio/screen-audio';
 import { FloatingNotice } from '@/shared/components/floating-notice';
 import { FocusFrame } from '@/shared/components/focus/focus-frame';
 import { PlayFailure } from '@/shared/components/play-failure';
+import { StorageFullNotice, useLasting } from '@/shared/components/storage-full-notice';
 import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { useStableCallback } from '@/shared/lib/use-stable-callback';
 import { cn } from '@/shared/lib/utils';
@@ -20,7 +21,7 @@ import { getListenQueue } from '@/shared/listen/listen';
 import { useListenCount } from '@/shared/listen/use-listen-queue';
 import { WordNotices } from '@/shared/words/word-notices';
 import { DetailNotFound } from './detail-states';
-import { ListenTopBar, NoAudio, QueueNotice, StorageNotice, useUnsavedStudy } from './listen-parts';
+import { ListenTopBar, NoAudio, QueueNotice, useUnsavedStudy } from './listen-parts';
 import { Dock, PartialNotice, Reading } from './practice-parts';
 import { studyTextQueryOptions } from './queries';
 import { ReadingWordPanel, ReadingWordsFailure } from './reading-word-panel';
@@ -94,11 +95,11 @@ function Session({
   const [colorsOn, setColorsOn] = useWordColors();
   const colored = colorsOn && reading.ready;
   const failure = practice.failed || practice.missing;
-  const unsaved = useUnsavedStudy() !== null;
+  const storage = useLasting(useUnsavedStudy());
   // A folga no fim do texto, para nenhuma frase ficar presa atrás do aviso, entra com o primeiro e não sai mais:
   // tirá-la com a rolagem no fim moveria o texto.
   const [roomForNotice, setRoomForNotice] = useState(false);
-  if ((failure || unsaved) && !roomForNotice) setRoomForNotice(true);
+  if ((failure || storage !== null) && !roomForNotice) setRoomForNotice(true);
   const listenBlocked = (index: number) => listenBlockReason(variant, sentences[index] as StudySentence);
 
   const slower = useStableCallback(() => practice.stepRate(-1));
@@ -146,12 +147,10 @@ function Session({
       {/* A área do texto: os avisos que chegam depois flutuam no pé dela, sem empurrar nada; antes do texto no documento, o
           "Tentar de novo" segue perto no Tab. */}
       <div className="relative flex min-h-0 flex-1 flex-col">
-        {(failure || unsaved) && (
-          <FloatingNotice>
-            <StorageNotice className={FLOATING} />
-            {failure && <PlayFailure missing={practice.missing} onRetry={retry} className={FLOATING} />}
-          </FloatingNotice>
-        )}
+        <FloatingNotice>
+          <StorageFullNotice until={storage} className={FLOATING} />
+          {failure && <PlayFailure missing={practice.missing} onRetry={retry} className={FLOATING} />}
+        </FloatingNotice>
         <Reading
           sentences={sentences}
           language={text.language}

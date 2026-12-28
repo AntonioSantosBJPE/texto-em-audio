@@ -110,7 +110,9 @@ describe('2.1b C-01: tela Cards', () => {
     const answer = pendingAnswer(answered);
     getReviewQueue()?.put(answer);
     const warning = 'O armazenamento do navegador está cheio. Não feche esta aba até as respostas serem enviadas.';
-    expect(await screen.findByText(warning)).toBeDefined();
+    // Antes dos 2 s seguidos, nada: quem envia logo não vê aviso.
+    expect(screen.queryByText(warning)).toBeNull();
+    expect(await screen.findByText(warning, {}, { timeout: 4000 })).toBeDefined();
 
     vi.mocked(recordReview).mockResolvedValue({ status: 'recorded' });
     await getReviewQueue()?.flush();

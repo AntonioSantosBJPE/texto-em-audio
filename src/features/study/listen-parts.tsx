@@ -3,7 +3,7 @@ import { Headphones } from 'lucide-react';
 import { type ReactNode, useRef } from 'react';
 import { formatRate, PLAYBACK_RATES, type PlaybackRate } from '@/domain/practice';
 import { FocusHeading } from '@/shared/components/focus/focus-heading';
-import { StorageFullNotice } from '@/shared/components/storage-full-notice';
+import { StorageFullNotice, useLasting } from '@/shared/components/storage-full-notice';
 import { originState } from '@/shared/lib/history-state';
 import { cn } from '@/shared/lib/utils';
 import { useListenQueueState, useStudyQueueState } from '@/shared/listen/use-listen-queue';
@@ -147,8 +147,7 @@ export function useUnsavedStudy(): string | null {
 }
 
 export function StorageNotice({ className }: { className?: string }) {
-  const until = useUnsavedStudy();
-  return until === null ? null : <StorageFullNotice until={until} className={className} />;
+  return <StorageFullNotice until={useLasting(useUnsavedStudy())} className={className} />;
 }
 
 export function NoAudio({
