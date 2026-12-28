@@ -8,8 +8,8 @@ import type { TriageResult } from '@/domain/words/triage';
 import { RetryButton } from '@/shared/components/retry-button';
 import { RetryNotice } from '@/shared/components/retry-notice';
 import { StatusBar } from '@/shared/components/status-bar';
-import { FOCUS_TITLE_STATE } from '@/shared/lib/history-state';
 import { plural, pluralWord } from '@/shared/lib/labels';
+import { askTitleFocus } from '@/shared/lib/title-focus';
 import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { useLazyModule } from '@/shared/lib/use-lazy-module';
 import { statusName } from '@/shared/lib/word-colors';
@@ -126,7 +126,10 @@ function Triage({ textId, triage, textWords }: { textId: string; triage: TriageD
     setDialog('group');
   }
   const go = (delta: -1 | 1) => setIndex(move(entries, at, delta));
-  const leave = () => void navigate({ to: '/textos/$textId', params: { textId }, state: FOCUS_TITLE_STATE });
+  const leave = () => {
+    askTitleFocus(textId);
+    void navigate({ to: '/textos/$textId', params: { textId } });
+  };
   function markRemaining() {
     actions.setStatus(
       undecided.map((each) => each.term),

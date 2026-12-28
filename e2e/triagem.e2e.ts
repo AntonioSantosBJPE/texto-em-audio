@@ -180,10 +180,16 @@ test('o foco no título vale só na chegada: voltar e recarregar não mexem na r
   await expect(title).toBeFocused();
   await expect(review(page)).toBeVisible();
 
-  await page.evaluate(() => {
-    (document.activeElement as HTMLElement).blur();
-    window.scrollTo(0, document.documentElement.scrollHeight);
-  });
+  // O roteador só guarda a rolagem de quem já disparou `scroll`, que o navegador entrega no quadro seguinte: clicar
+  // antes disso perde a posição. A escuta dele é na captura do documento, então já rodou quando esta resolve.
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        addEventListener('scroll', () => done(), { once: true });
+        (document.activeElement as HTMLElement).blur();
+        window.scrollTo(0, document.documentElement.scrollHeight);
+      }),
+  );
   const scrolled = await page.evaluate(() => window.scrollY);
   expect(scrolled).toBeGreaterThan(0);
   // Clique sem rolar até o link, para a rolagem guardada ser a do fim.
