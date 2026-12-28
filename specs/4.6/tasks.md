@@ -20,7 +20,17 @@ Verificação: completa, porque cria cards do usuário e muda consulta no servid
 
 | Critério | Prova | Estado |
 |---|---|---|
-| C-01 a C-11 | ver spec | pendente |
+| C-01 | `e2e/praticar.e2e.ts` | passou |
+| C-02 | `e2e/praticar.e2e.ts`, posições medidas em 1280, 390 e 320 px | passou |
+| C-03 | `practice-translation.dom.test.tsx` e `e2e/praticar.e2e.ts` | passou |
+| C-04 | `e2e/triagem.e2e.ts` (inclui depois de agrupar), DOM e banco | passou |
+| C-05 | `e2e/triagem.e2e.ts` | em correção: no celular a posição da faixa espera decisão do dono |
+| C-06 | `e2e/leitura-cores.e2e.ts`, Praticar e Desvendar; mutação `cards(0)` derruba os três | passou |
+| C-07 | `e2e/triagem.e2e.ts` e `e2e/leitura-cores.e2e.ts` | passou |
+| C-08 | `playlist.test.ts` e `playable.db.test.ts` | passou |
+| C-09 | `e2e/ouvir-url.e2e.ts` e `ouvir-page.dom.test.tsx` | passou |
+| C-10 | capturas, axe e alvos por roteiro temporário; `scripts/check-bundle-size.ts` | passou, com diferenças do protótipo relatadas; Praticar com 29 de 30 arquivos |
+| C-11 | `card-stats.db.test.ts` | passou |
 
 ## Despachos
 
