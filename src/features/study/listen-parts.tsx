@@ -3,9 +3,10 @@ import { Headphones } from 'lucide-react';
 import { type ReactNode, useRef } from 'react';
 import { formatRate, PLAYBACK_RATES, type PlaybackRate } from '@/domain/practice';
 import { FocusHeading } from '@/shared/components/focus/focus-heading';
+import { StorageFullNotice } from '@/shared/components/storage-full-notice';
 import { originState } from '@/shared/lib/history-state';
 import { cn } from '@/shared/lib/utils';
-import { useListenQueueState } from '@/shared/listen/use-listen-queue';
+import { useListenQueueState, useStudyQueueState } from '@/shared/listen/use-listen-queue';
 import { buttonVariants } from '@/shared/ui/button';
 import {
   DropdownMenu,
@@ -133,6 +134,21 @@ export function QueueNotice({ textId }: { textId: string }) {
       conexão voltar.
     </p>
   );
+}
+
+// O que só está na memória desta aba, para completar o "Não feche esta aba até…"; `null` sem nada assim. Vale para
+// qualquer texto: fechar a aba perde tudo.
+export function useUnsavedStudy(): string | null {
+  const listens = useListenQueueState().unsaved > 0;
+  const time = useStudyQueueState().unsaved > 0;
+  if (listens && time) return 'as escutas e o tempo de estudo serem enviados';
+  if (listens) return 'as escutas serem enviadas';
+  return time ? 'o tempo de estudo ser enviado' : null;
+}
+
+export function StorageNotice({ className }: { className?: string }) {
+  const until = useUnsavedStudy();
+  return until === null ? null : <StorageFullNotice until={until} className={className} />;
 }
 
 export function NoAudio({

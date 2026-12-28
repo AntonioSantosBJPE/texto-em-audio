@@ -29,7 +29,7 @@ import {
   RepeatStatusLine,
   ThisText,
 } from './dominate-parts';
-import { ListenTopBar, NoAudio, QueueNotice } from './listen-parts';
+import { ListenTopBar, NoAudio, QueueNotice, StorageNotice } from './listen-parts';
 import { studyTextQueryOptions } from './queries';
 import { useCanonicalSearch } from './use-canonical-search';
 import { useListenSession } from './use-listen-session';
@@ -107,6 +107,7 @@ function Session({
         count={count}
       />
       <QueueNotice textId={text.id} />
+      <StorageNotice className="mx-4 mt-2.5 mb-0 desk:mx-auto desk:w-[calc(100%-48px)] desk:max-w-[900px]" />
       {(session.failed || session.missing) && (
         <PlayFailure
           missing={session.missing}

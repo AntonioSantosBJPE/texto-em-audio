@@ -98,4 +98,24 @@ describe('2.1b C-01: tela Cards', () => {
     await rendered;
     expect(await screen.findByRole('link', { name: 'Revisar 1 card' })).toBeDefined();
   });
+
+  it('armazenamento cheio: avisa enquanto a resposta só está na memória e some quando ela é enviada', async () => {
+    const answered = deckCard();
+    const userId = newId();
+    serve(reviewDeck([answered, deckCard()]));
+    vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('cheio', 'QuotaExceededError');
+    });
+    await renderCards(userId);
+    const answer = pendingAnswer(answered);
+    getReviewQueue()?.put(answer);
+    const warning = 'O armazenamento do navegador está cheio. Não feche esta aba até as respostas serem enviadas.';
+    expect(await screen.findByText(warning)).toBeDefined();
+
+    vi.mocked(recordReview).mockResolvedValue({ status: 'recorded' });
+    await getReviewQueue()?.flush();
+    await waitFor(() => expect(screen.queryByText(warning)).toBeNull());
+    expect(getReviewQueue()?.items()).toEqual([]);
+    expect(vi.mocked(recordReview).mock.calls.at(-1)?.[0]).toMatchObject({ data: { id: answer.id } });
+  });
 });

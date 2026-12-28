@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { login } from './support/auth';
 import { countListens, resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
-import { audioState, counter, expectReady, playBtn, practiceUrl } from './support/practice';
+import { audioState, counter, expectReady, playBtn, practiceUrl, sentenceBtn } from './support/practice';
 import { createSecondUser, removeSecondUser, SECOND_USER } from './support/second-user';
 import { CLIPS, TRACK_SOUND, unravelText } from './support/unravel';
 
@@ -41,6 +41,37 @@ async function openAndFinishPass(page: Page, title: string) {
 }
 
 test.describe('C-03: a fila de escutas no aparelho', () => {
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    test(`armazenamento cheio em ${viewport.width} px: avisa sem mover o texto e some depois do envio`, async ({
+      page,
+      consoleGuard,
+    }) => {
+      consoleGuard.allow(FAILED);
+      await page.setViewportSize(viewport);
+      // Só as filas do aparelho não cabem: o resto do app grava como sempre.
+      await page.addInitScript(() => {
+        const original = Storage.prototype.setItem;
+        Storage.prototype.setItem = function setItem(key: string, value: string) {
+          if (key.startsWith('tea.')) throw new DOMException('cheio', 'QuotaExceededError');
+          original.call(this, key, value);
+        };
+      });
+      await openAndFinishPass(page, 'Fila sem espaço');
+      const notice = page.getByRole('status').filter({ hasText: 'O armazenamento do navegador está cheio.' });
+      await expect(notice).toContainText('as escutas');
+      const withNotice = await sentenceBtn(page, 1).boundingBox();
+
+      await restoreListens(page);
+      await comesBack(page);
+      await expect(notice).toHaveCount(0, { timeout: 40_000 });
+      expect(await sentenceBtn(page, 1).boundingBox()).toEqual(withNotice);
+      expect(await countListens('Fila sem espaço')).toBe(1);
+    });
+  }
+
   test('sem rede a escuta sobe no contador, sobrevive a recarregar e vai uma vez só quando a rede volta', async ({
     page,
     consoleGuard,

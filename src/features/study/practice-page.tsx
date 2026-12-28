@@ -20,7 +20,7 @@ import { getListenQueue } from '@/shared/listen/listen';
 import { useListenCount } from '@/shared/listen/use-listen-queue';
 import { WordNotices } from '@/shared/words/word-notices';
 import { DetailNotFound } from './detail-states';
-import { ListenTopBar, NoAudio, QueueNotice } from './listen-parts';
+import { ListenTopBar, NoAudio, QueueNotice, StorageNotice, useUnsavedStudy } from './listen-parts';
 import { Dock, PartialNotice, Reading } from './practice-parts';
 import { studyTextQueryOptions } from './queries';
 import { ReadingWordPanel, ReadingWordsFailure } from './reading-word-panel';
@@ -94,10 +94,11 @@ function Session({
   const [colorsOn, setColorsOn] = useWordColors();
   const colored = colorsOn && reading.ready;
   const failure = practice.failed || practice.missing;
+  const unsaved = useUnsavedStudy() !== null;
   // A folga no fim do texto, para nenhuma frase ficar presa atrás do aviso, entra com o primeiro e não sai mais:
   // tirá-la com a rolagem no fim moveria o texto.
   const [roomForNotice, setRoomForNotice] = useState(false);
-  if (failure && !roomForNotice) setRoomForNotice(true);
+  if ((failure || unsaved) && !roomForNotice) setRoomForNotice(true);
   const listenBlocked = (index: number) => listenBlockReason(variant, sentences[index] as StudySentence);
 
   const slower = useStableCallback(() => practice.stepRate(-1));
@@ -142,12 +143,13 @@ function Session({
       <QueueNotice textId={text.id} />
       <PartialNotice sentences={sentences} textId={text.id} variante={variante} />
       {reading.pick === null && <WordNotices />}
-      {/* A área do texto: o aviso de falha flutua no pé dela, sem empurrar nada; antes do texto no documento, o
+      {/* A área do texto: os avisos que chegam depois flutuam no pé dela, sem empurrar nada; antes do texto no documento, o
           "Tentar de novo" segue perto no Tab. */}
       <div className="relative flex min-h-0 flex-1 flex-col">
-        {failure && (
+        {(failure || unsaved) && (
           <FloatingNotice>
-            <PlayFailure missing={practice.missing} onRetry={retry} className={FLOATING} />
+            <StorageNotice className={FLOATING} />
+            {failure && <PlayFailure missing={practice.missing} onRetry={retry} className={FLOATING} />}
           </FloatingNotice>
         )}
         <Reading

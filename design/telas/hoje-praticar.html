@@ -595,6 +595,7 @@ document.querySelectorAll('[data-h]').forEach(el=>{
   <div class="shot"><span class="cap">Escuta sem rede · aviso só com mais de 1 h na fila</span><div class="ds phone" data-pr='{"listens":24,"offline":1}'></div></div>
   <div class="shot"><span class="cap">Áudio demorando · aparece depois de 0,3 s</span><div class="ds phone" data-pr='{"t":0,"loading":1}'></div></div>
   <div class="shot"><span class="cap">Não tocou · o aviso flutua sobre o pé do texto, sem movê-lo</span><div class="ds phone" data-pr='{"t":2.6,"error":1}'></div></div>
+  <div class="shot"><span class="cap">Armazenamento cheio ou bloqueado · flutua no mesmo lugar; no Dominar fica acima do anel. Variações: “o tempo de estudo ser enviado”, “as escutas e o tempo de estudo serem enviados”</span><div class="ds phone" data-pr='{"t":2.6,"full":1}'></div></div>
   <div class="shot"><span class="cap">Sem áudio (pela URL)</span><div class="ds phone" data-pr='{"noaudio":1,"listens":0}'></div></div>
   <div class="shot"><span class="cap">Desvendar · o mesmo seletor no topo</span><div class="ds phone" data-pr='{"des":1}'></div></div>
 </div>
@@ -626,7 +627,9 @@ document.querySelectorAll('[data-pr]').forEach(el=>{
    html+=(untimed(i)?'<span class="'+cls+'">':'<span class="'+cls+'" data-i="'+i+'" style="--p:'+p+'">')+s[0]+'</span> ';if(i===2||i===5)html+='</p><p>'});
   const bars=(o.partial?'<div class="bar warn" role="note"><span>Falta marcar 3 de 8 frases. Elas não acendem nem pulam.</span><a>Marcar frases</a></div>':'')
    +(o.offline?'<div class="bar quiet" role="status">1 escuta ainda não foi enviada. Vai quando a conexão voltar.</div>':'');
-  const floating=o.error?'<div class="float"><div><div class="bar bad" role="alert"><span>Não foi possível tocar. Confira a conexão.</span><button class="btn btn-outline btn-sm">Tentar de novo</button></div></div></div>':'';
+  const full=o.full?'<div class="bar bad" role="status">O armazenamento do navegador está cheio. Não feche esta aba até as escutas serem enviadas.</div>':'';
+  const failed=o.error?'<div class="bar bad" role="alert"><span>Não foi possível tocar. Confira a conexão.</span><button class="btn btn-outline btn-sm">Tentar de novo</button></div>':'';
+  const floating=full||failed?'<div class="float"><div>'+full+failed+'</div></div>':'';
   const track=S.map((s,i)=>{const f=i<k?1:i>k?0:Math.min(1,(t-st[i])/s[1]);return '<i data-j="'+i+'" class="'+(untimed(i)?'nt':'')+(i===k?' cur':'')+(i===loop?' lp':'')+'" style="--d:'+s[1]+';--f:'+f+'" title="'+s[0].replace(/"/g,'')+'"></i>'}).join('');
   const play=o.loading?'<button class="btn btn-play" aria-label="Carregando" aria-busy="true"><span class="spin"></span></button>':'<button class="btn btn-play" data-a="play" aria-label="'+(playing?'Pausar':'Tocar')+'">'+I(playing?'i-pause':'i-play')+'</button>';
   const menu=open?'<div class="spmenu" role="menu" aria-label="Velocidade"><b>VELOCIDADE</b>'+RATES.map(r=>'<button role="menuitemradio" aria-checked="'+(r===rate)+'" data-r="'+r+'">'+fr(r)+I('i-check')+'</button>').join('')+'</div>':'';

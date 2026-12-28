@@ -20,9 +20,11 @@ export type DeviceQueueState = {
   pendingByText: Readonly<Record<string, number>>;
   // Algum item espera há mais de 1 h: só então a tela avisa (D6).
   stale: boolean;
+  // Quantos só existem na memória desta aba (armazenamento cheio ou bloqueado): fechá-la os perde.
+  unsaved: number;
 };
 
-export const EMPTY_DEVICE_QUEUE_STATE: DeviceQueueState = { pending: 0, pendingByText: {}, stale: false };
+export const EMPTY_DEVICE_QUEUE_STATE: DeviceQueueState = { pending: 0, pendingByText: {}, stale: false, unsaved: 0 };
 
 export type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -163,6 +165,8 @@ export class DeviceQueue<T extends { id: string; textId: string | null }> {
       if (this.#unsaved.has(this.#key())) {
         this.#items = this.#read();
         this.#write();
+        // Gravou: o aviso some já, sem esperar o envio.
+        this.#publish();
       }
       for (;;) {
         if (this.#userId !== userId) return;
@@ -282,6 +286,12 @@ export class DeviceQueue<T extends { id: string; textId: string | null }> {
     return `${this.#deps.keyPrefix}${this.#userId ?? ''}`;
   }
 
+  #memoryOnly(): number {
+    if (!this.#deps.storage) return this.#items.length;
+    const changed = this.#unsaved.get(this.#key())?.changed;
+    return changed ? this.#items.filter((item) => changed.has(item.id)).length : 0;
+  }
+
   #read(): T[] {
     const { storage } = this.#deps;
     if (!storage || this.#userId === null) return this.#items;
@@ -334,8 +344,10 @@ export class DeviceQueue<T extends { id: string; textId: string | null }> {
       oldest = Math.min(oldest, this.#deps.ageOf(item));
     }
     const stale = this.#items.length > 0 && this.#deps.now() - oldest > DEVICE_QUEUE_STALE_AFTER_MS;
+    const unsaved = this.#memoryOnly();
     const previous = this.#state;
     const same =
+      previous.unsaved === unsaved &&
       previous.pending === this.#items.length &&
       previous.stale === stale &&
       Object.keys(pendingByText).length === Object.keys(previous.pendingByText).length &&
@@ -343,7 +355,7 @@ export class DeviceQueue<T extends { id: string; textId: string | null }> {
     const ids = this.#items.map((item) => item.id).join(' ');
     if (same && ids === this.#publishedIds) return;
     this.#publishedIds = ids;
-    if (!same) this.#state = { pending: this.#items.length, pendingByText, stale };
+    if (!same) this.#state = { pending: this.#items.length, pendingByText, stale, unsaved };
     for (const callback of this.#subscribers) callback();
   }
 }

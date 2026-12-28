@@ -34,7 +34,7 @@ function server() {
 }
 
 const at = '2026-12-23T12:00:00.000Z';
-const deps = (storage: StorageLike) => ({
+const deps = (storage: StorageLike | null) => ({
   storage,
   now: () => Date.parse(at),
   setInterval: () => 1,
@@ -45,7 +45,7 @@ const deps = (storage: StorageLike) => ({
 type Kind = {
   name: string;
   prefix: string;
-  create: (storage: StorageLike, send: (id: string) => Promise<SendResult>) => DeviceQueue<never>;
+  create: (storage: StorageLike | null, send: (id: string) => Promise<SendResult>) => DeviceQueue<never>;
   item: () => { id: string; textId: string | null };
 };
 
@@ -176,6 +176,48 @@ describe.each(kinds)('aparelho sem espaço: $name', ({ prefix, create, item }) =
     await queue.flush();
     expect(stored()).toEqual([]);
     expect(remote.sent.filter((id) => id === first)).toHaveLength(1);
+  });
+
+  it('avisa quantos estão só na memória, e zera quando são gravados ou enviados', async () => {
+    const { disk, remote, open, put } = setup();
+    remote.state.online = false;
+    const queue = open();
+    const seen: number[] = [];
+    queue.subscribe(() => seen.push(queue.getSnapshot().unsaved));
+    put(queue);
+    expect(queue.getSnapshot().unsaved).toBe(0);
+    disk.state.full = true;
+    put(queue);
+    put(queue);
+    // O primeiro está gravado: só os dois de depois se perderiam com a aba.
+    expect(queue.getSnapshot()).toMatchObject({ pending: 3, unsaved: 2 });
+    await queue.flush();
+    disk.state.full = false;
+    await queue.flush();
+    expect(queue.getSnapshot()).toMatchObject({ pending: 3, unsaved: 0 });
+    disk.state.full = true;
+    put(queue);
+    await queue.flush();
+    expect(queue.getSnapshot().unsaved).toBe(1);
+    remote.state.online = true;
+    await queue.flush();
+    expect(queue.getSnapshot()).toMatchObject({ pending: 0, unsaved: 0 });
+    expect(remote.sent).toHaveLength(4);
+    // Quem mostra o aviso é chamado quando ele muda.
+    expect(seen.at(-1)).toBe(0);
+  });
+
+  it('armazenamento bloqueado: tudo o que espera está só na memória', async () => {
+    const remote = server();
+    remote.state.online = false;
+    const queue = create(null, remote.send);
+    queue.signIn(user);
+    queue.put(item() as never);
+    expect(queue.getSnapshot()).toMatchObject({ pending: 1, unsaved: 1 });
+    await queue.flush();
+    remote.state.online = true;
+    await queue.flush();
+    expect(queue.getSnapshot()).toMatchObject({ pending: 0, unsaved: 0 });
   });
 
   it('com o espaço de volta, o que estava só na memória passa ao storage', async () => {
