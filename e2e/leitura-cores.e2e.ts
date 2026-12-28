@@ -296,9 +296,9 @@ for (const size of [
     await page.goto(practiceUrl(id));
     await expectReady(page);
     await expect(word(page, 'Oliver')).toHaveClass(/decoration-solid/);
-    // Toca a terceira frase e abre uma palavra da primeira.
+    // Toca a terceira frase e abre uma palavra da quarta: nem a primeira, nem a que soa.
     await page.locator('[data-track="2"]').click();
-    await word(page, 'Oliver').click();
+    await word(page, 'Wales').click();
     await expect(panel(page)).toBeVisible();
     await animationsSettled(page);
     const add = panel(page).getByRole('button', { name: 'Adicionar a frase aos cards' });
@@ -320,15 +320,27 @@ for (const size of [
     await page.unroute('**/_serverFn/**');
     await panel(page).getByRole('button', { name: 'Tentar de novo' }).click();
     await expect(panel(page).getByRole('button', { name: 'Frase nos cards' })).toBeFocused();
-    expect(await cardSentences()).toEqual([await sentenceId(title, 0)]);
+    expect(await cardSentences()).toEqual([await sentenceId(title, 3)]);
     await capture(page, `quadro-nos-cards-${size.width}`);
 
     // Já nos cards: reabrir e escolher de novo não oferece.
     await page.keyboard.press('Escape');
     await expect(panel(page)).toHaveCount(0);
-    await word(page, 'Grant').click();
+    await word(page, 'Welsh').click();
     await panel(page).getByRole('button', { name: 'Aprendendo' }).click();
     await expect(panel(page).getByRole('button', { name: 'Aprendendo' })).toHaveAttribute('aria-pressed', 'true');
     await expect(add).toHaveCount(0);
   });
 }
+
+test('4.7 C-06: no Desvendar a oferta vale para a frase da tela', async ({ page }) => {
+  await login(page);
+  const title = 'Oferta no Desvendar';
+  const id = await createText(page, title, { body: BODY });
+  await page.goto(unravelUrl(id, 4));
+  await word(page, 'Wales').click();
+  await panel(page).getByRole('button', { name: 'Aprendendo' }).click();
+  await panel(page).getByRole('button', { name: 'Adicionar a frase aos cards' }).click();
+  await expect(panel(page).getByRole('button', { name: 'Frase nos cards' })).toBeFocused();
+  expect(await cardSentences()).toEqual([await sentenceId(title, 3)]);
+});
