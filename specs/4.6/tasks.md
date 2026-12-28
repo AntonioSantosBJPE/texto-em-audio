@@ -24,7 +24,7 @@ Verificação: completa, porque cria cards do usuário e muda consulta no servid
 | C-02 | `e2e/praticar.e2e.ts`, posições medidas em 1280, 390 e 320 px | passou |
 | C-03 | `practice-translation.dom.test.tsx` e `e2e/praticar.e2e.ts` | passou |
 | C-04 | `e2e/triagem.e2e.ts` (inclui depois de agrupar), DOM e banco | passou |
-| C-05 | `e2e/triagem.e2e.ts` | em correção: no celular a posição da faixa espera decisão do dono |
+| C-05 | `e2e/triagem.e2e.ts`, 1280x800, 390x844, 390x940 e 320x640, também com falha ao adicionar; capturas | passou: no celular a faixa fica abaixo do cartão (decisão do dono) |
 | C-06 | `e2e/leitura-cores.e2e.ts`, Praticar e Desvendar; mutação `cards(0)` derruba os três | passou |
 | C-07 | `e2e/triagem.e2e.ts` e `e2e/leitura-cores.e2e.ts` | passou |
 | C-08 | `playlist.test.ts` e `playable.db.test.ts` | passou |
