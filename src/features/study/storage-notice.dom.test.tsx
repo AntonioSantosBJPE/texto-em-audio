@@ -98,6 +98,7 @@ describe('armazenamento cheio: aviso do Praticar e do Dominar', () => {
         getStudyQueue()?.put(session());
       });
       await later(1500);
+      expect(region.textContent).toBe('');
       online = true;
       await act(async () => {
         await getStudyQueue()?.flush();
