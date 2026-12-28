@@ -37,8 +37,8 @@ test.describe('3.2 C-03: faixa da meta batida', () => {
   test('aparece uma vez no dia, some em 4 s e não toma o foco', async ({ page }) => {
     await seedHistory(goalHistory({ streak: 12, today: 20 }));
     await page.clock.install();
+    // O login já abre a Hoje: é essa a primeira vez do dia. Um `goto` a mais recarregaria a tela com o dia marcado.
     await login(page);
-    await page.goto('/');
     await expect(goalBand(page)).toContainText('20 min · ofensiva: 13 dias');
     expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY');
     await page.clock.runFor(4_500);

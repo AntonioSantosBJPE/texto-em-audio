@@ -30,7 +30,7 @@ export function TodaySkeleton() {
     <div aria-busy="true">
       <TodayTitle className="mb-4 desk:mb-[18px]" />
       <SkeletonStatus label="Carregando a Hoje">
-        <SkeletonBlock size="h-[260px] w-full desk:h-[180px]" />
+        <SkeletonBlock size="h-[260px] w-full md:h-[180px]" />
         {/* A mesma grade da tela: no celular destaque, outros e revisão em fila; no computador, outros ao lado. */}
         <div className="desk:grid desk:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] desk:grid-rows-[auto_1fr] desk:items-start desk:gap-x-7">
           <div className="grid content-start pt-3 desk:col-start-1 desk:row-start-1">
