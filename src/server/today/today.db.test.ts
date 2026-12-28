@@ -100,6 +100,7 @@ describe('C-01 a C-05: leitura da Hoje (banco)', () => {
         timezone: 'America/Recife',
         ...goalPanel([], { current: 20, changes: [] }, '2026-12-10'),
         hasTexts: false,
+        cards: null,
         focus: null,
         others: [],
         review: null,

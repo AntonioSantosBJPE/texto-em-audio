@@ -196,5 +196,7 @@ export type TodayData = GoalPanel & {
   hasTexts: boolean;
   focus: { kind: 'continue' | 'start'; text: TodayText } | null;
   others: TodayOther[];
+  // Os cards para hoje, como "Todos" na aba Cards; `null` sem nenhum (spec 4.1, D1 e D3).
+  cards: { newCount: number; reviewCount: number } | null;
   review: { items: TodayReviewItem[]; playbackRate: number } | null;
 };

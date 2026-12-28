@@ -3,7 +3,7 @@
 Spec: [spec.md](spec.md). Implementador: Sonnet, um commit por tarefa. Sem T00: usa a regra da fila que já existe.
 Verificação: completa, porque muda a leitura do servidor e números do usuário.
 
-- [ ] **T01** Contagem dos cards de hoje na leitura da Hoje, com `buildReviewQueue`, e medida com 16.000 cards.
+- [x] **T01** Contagem dos cards de hoje na leitura da Hoje, com `buildReviewQueue`, e medida com 16.000 cards.
   · feito quando: bate com a aba Cards e cabe em 200 ms · prova: C-01, C-07. Se não couber, parar e relatar
 - [ ] **T02** Escolha do texto novo no domínio e na leitura.
   · feito quando: segue D4 a D7 · prova: C-05

@@ -41,6 +41,7 @@ export function todayData(overrides: Partial<TodayData> = {}): TodayData {
     hasTexts: true,
     focus: { kind: 'continue', text: focusText() },
     others: [],
+    cards: null,
     review: null,
     ...overrides,
   };

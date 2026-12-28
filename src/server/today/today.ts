@@ -9,6 +9,7 @@ import {
   type TodayReviewItem,
   type TodayText,
 } from '@/domain/today';
+import { countTodayCards } from '../cards/review';
 import { readPlayableTexts } from '../playlist/playable';
 import { readGoalHistory, readStudyDays } from '../progress/days';
 import { readSettings } from '../settings/settings';
@@ -25,6 +26,7 @@ export async function readToday(db: Executor, userId: string, now: Date = new Da
   const days = await readStudyDays(db, userId, settings.timezone, today);
   const texts = await listTexts(db, userId);
   const playable = await readPlayableTexts(db, userId);
+  const cards = await countTodayCards(db, userId, settings, now);
   const durationByText = new Map(playable.texts.map((text) => [text.textId, text.durationMs]));
 
   const pick = pickToday(texts);
@@ -66,6 +68,7 @@ export async function readToday(db: Executor, userId: string, now: Date = new Da
     hasTexts: texts.some((text) => !text.archived),
     focus: focus ?? null,
     others,
+    cards: cards.newCount + cards.reviewCount === 0 ? null : cards,
     review: items.length === 0 ? null : { items, playbackRate: playable.playbackRate },
   };
 }

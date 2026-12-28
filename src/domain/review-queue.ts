@@ -119,14 +119,13 @@ function budget(facts: readonly ReviewFact[], limits: ReviewLimits): { newCards:
   };
 }
 
-// O corte vem depois do escopo: a contagem de um texto ou tag é o que aquele escopo mostraria, e a soma deles pode passar
-// do total.
-export function buildReviewQueue<T extends QueueCandidate>(
+// Quem entra na fila hoje, ainda sem ordem: a mesma escolha para montar a fila e para só contar.
+function pickDay<T extends QueueCandidate>(
   candidates: readonly T[],
   reviews: readonly ReviewFact[],
   window: DayWindow,
   { limits, textIds = null }: QueueOptions,
-): ScopedQueue<T> {
+) {
   const today = reviews.filter((fact) => within(fact.reviewedAt, window));
   const answered = new Set(today.map((fact) => fact.cardId));
   const scope = textIds === null ? null : new Set(textIds);
@@ -134,18 +133,50 @@ export function buildReviewQueue<T extends QueueCandidate>(
     candidates.filter((card) => isEligible(card, window)),
     today,
   ).filter((card) => scope === null || scope.has(card.textId));
-  const left = budget(today, limits);
-
-  // Já respondidos hoje voltam ao fim, na ordem da última resposta.
-  const again = eligible
-    .filter((card) => answered.has(card.cardId))
-    .sort((a, b) => Date.parse(a.lastReviewAt ?? a.createdAt) - Date.parse(b.lastReviewAt ?? b.createdAt));
+  const again = eligible.filter((card) => answered.has(card.cardId));
   const waiting = eligible.filter((card) => !answered.has(card.cardId));
-  const steps = waiting.filter((card) => card.reps > 0 && isLearningState(card.state));
-  const due = waiting
-    .filter((card) => card.reps > 0 && !isLearningState(card.state))
-    .sort((a, b) => dueMs(a) - dueMs(b) || a.cardId.localeCompare(b.cardId));
-  const fresh = waiting.filter((card) => card.reps === 0).sort(newOrder);
+  return {
+    left: budget(today, limits),
+    // Já respondidos hoje: voltam fora do limite.
+    again,
+    steps: waiting.filter((card) => card.reps > 0 && isLearningState(card.state)),
+    due: waiting.filter((card) => card.reps > 0 && !isLearningState(card.state)),
+    fresh: waiting.filter((card) => card.reps === 0),
+  };
+}
+
+// Só os números da fila, sem ordenar nem embaralhar (spec 4.1: a Hoje não mostra os cards).
+export function countReviewQueue(
+  candidates: readonly QueueCandidate[],
+  reviews: readonly ReviewFact[],
+  window: DayWindow,
+  options: QueueOptions,
+): { newCount: number; reviewCount: number } {
+  const { left, again, steps, due, fresh } = pickDay(candidates, reviews, window, options);
+  const againNew = again.filter((card) => card.reps === 0).length;
+  return {
+    newCount: Math.min(fresh.length, left.newCards) + againNew,
+    reviewCount: steps.length + Math.min(due.length, left.reviews) + again.length - againNew,
+  };
+}
+
+// O corte vem depois do escopo: a contagem de um texto ou tag é o que aquele escopo mostraria, e a soma deles pode passar
+// do total.
+export function buildReviewQueue<T extends QueueCandidate>(
+  candidates: readonly T[],
+  reviews: readonly ReviewFact[],
+  window: DayWindow,
+  options: QueueOptions,
+): ScopedQueue<T> {
+  const { limits } = options;
+  const picked = pickDay(candidates, reviews, window, options);
+  const { left, steps } = picked;
+  // Os respondidos voltam ao fim, na ordem da última resposta.
+  const again = picked.again.sort(
+    (a, b) => Date.parse(a.lastReviewAt ?? a.createdAt) - Date.parse(b.lastReviewAt ?? b.createdAt),
+  );
+  const due = picked.due.sort((a, b) => dueMs(a) - dueMs(b) || a.cardId.localeCompare(b.cardId));
+  const fresh = picked.fresh.sort(newOrder);
   const takenDue = due.slice(0, left.reviews);
   const takenFresh = fresh.slice(0, left.newCards);
 

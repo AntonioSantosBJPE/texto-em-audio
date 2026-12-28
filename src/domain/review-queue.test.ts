@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { findNextReview } from './review-next';
 import {
   buildReviewQueue,
+  countReviewQueue,
   mix,
   type PendingFact,
   type QueueCandidate,
@@ -418,5 +419,31 @@ describe('2.1c D5: ordem do estudo livre', () => {
   it('embaralha pela sorte recebida, sem perder nem repetir', () => {
     const draws = [0.9, 0.1, 0.5];
     expect(mix(['a', 'b', 'c'], () => draws.shift() ?? 0)).toEqual(['b', 'c', 'a']);
+  });
+});
+
+describe('4.1: contar sem montar a fila', () => {
+  it('dá os mesmos números da fila, com respondidos, passos, irmãos, escopo e os dois limites', () => {
+    const pool = [
+      card('n1'),
+      card('n2', { textId: 'u' }),
+      card('n3'),
+      card('n4', { sentenceId: 's-n1', kind: 'listening' }),
+      due('r1'),
+      due('r2', '2026-12-22T09:00:00.000Z', { textId: 'u' }),
+      due('r3'),
+      due('passo', NOW, { state: 1 }),
+      due('voltou', NOW, { state: 1 }),
+      card('antigo', { archived: true }),
+    ];
+    const facts = [fact('voltou', 1), fact('n3', 0)];
+    for (const textIds of [null, ['t'], ['u']]) {
+      for (const bounds of [limits(), limits({ newPerDay: 2, reviewsPerDay: 2 }), limits({ newPerDay: 0 })]) {
+        const options = { limits: bounds, textIds };
+        const { newCount, reviewCount } = buildReviewQueue(pool, facts, window, options);
+        expect(countReviewQueue(pool, facts, window, options)).toEqual({ newCount, reviewCount });
+      }
+    }
+    expect(countReviewQueue(pool, facts, window, { limits: limits() })).toEqual({ newCount: 3, reviewCount: 5 });
   });
 });
