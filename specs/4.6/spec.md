@@ -7,7 +7,7 @@ Porte: médio (três telas, sem tabela nova) · Cumpre: ideia.md §3 (Praticar, 
 - **4.6** No Praticar, ver a tradução só da frase atual, quando eu pedir.
 - **4.7** Ao marcar uma palavra como "Aprender", poder mandar a frase dela para os cards ali mesmo.
 - **4.9** No Ouvir, uma playlist rápida com os concluídos que não ouço há mais tempo.
-- **Barra dos 7 dias** (aguarda o dono): os seis dias seguintes passam a contar uma vez por frase, como "hoje" já conta.
+- **Barra dos 7 dias** (aprovada pelo dono em 28/12/2026): os seis dias seguintes passam a contar uma vez por frase, como "hoje" já conta.
 
 ## Fora
 
@@ -42,6 +42,6 @@ Porte: médio (três telas, sem tabela nova) · Cumpre: ideia.md §3 (Praticar, 
 - **C-08** "Há mais tempo sem ouvir" ordena por D8, sem arquivados, só do próprio usuário. Prova: banco e domínio.
 - **C-09** A playlist desliga Embaralhar, resiste a recarregar pela URL e não reordena durante a escuta. Prova: e2e.
 - **C-10** Telas a 1280 e 390 px, claro e escuro, iguais ao protótipo; axe limpo; alvos de 44 px; tamanho dentro do teto (300 KB, 30 arquivos). Prova: capturas e testes de tamanho.
-- **C-11** (se aprovado) Escuta e Leitura da mesma frase no mesmo dia futuro contam uma vez na barra. Prova: banco.
+- **C-11** Escuta e Leitura da mesma frase no mesmo dia futuro contam uma vez na barra. Prova: banco.
 
 Protótipos: `design/telas/hoje-praticar.html` (#entrega-46), `triagem-leitura.html` (#entrega-47), `ouvir.html`.
