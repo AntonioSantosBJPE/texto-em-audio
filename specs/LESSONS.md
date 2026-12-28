@@ -10,6 +10,22 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 - **Aconteceu:** <fato, sem culpa>
 - **Mudar:** <o que fazer diferente; se repetir, regra ou script>
 
+### 2026-12-28 · pendências · E2E que passa ou falha conforme a hora do dia
+
+- **Aconteceu:** o e2e da ofensiva em risco simula 19:59 no fuso semeado, que muda com a hora real. Em parte do dia isso caía perto do
+  vencimento do endereço do áudio (00:00 UTC); o app tentava renová-lo sem rede e a `main` ficou vermelha sem mudança no código.
+- **Mudar:** com relógio simulado, conferir o que mais vence por hora; quem corta a rede de propósito permite o erro de rede no console.
+
+### 2026-12-28 · pendências · Clique logo depois da rolagem perde a posição guardada
+
+- **Aconteceu:** o roteador só guarda a rolagem depois do evento `scroll`. O e2e rolava e clicava em 5 ms: verde na máquina, vermelho no CI.
+- **Mudar:** e2e que rola e navega espera o evento `scroll`; e2e novo de tempo ou rolagem roda com `--repeat-each=30` antes do push.
+
+### 2026-12-28 · pendências · Faixa invisível do aviso flutuante bloqueava cliques
+
+- **Aconteceu:** a região `role="status"` ocupou a largura toda e capturou o ponteiro. O clique do Playwright passava mesmo com o defeito.
+- **Mudar:** em peça que flutua, o e2e clica por coordenada no que está ao lado dela.
+
 ### 2026-12-28 · 3.2 · Verificador aplicou a migração no banco de desenvolvimento
 
 - **Aconteceu:** `pnpm db:migrate` usa o `DATABASE_URL` do `.env`, que é o banco de desenvolvimento do dono. A migração só criava uma tabela e
