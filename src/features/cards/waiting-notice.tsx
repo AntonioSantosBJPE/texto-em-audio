@@ -12,15 +12,16 @@ function subscribe(callback: () => void) {
   };
 }
 
-// Respostas ainda no aparelho: avisa sem rede, ou quando esperam há muito (a fila não diz por quê).
+// Respostas ainda no aparelho: avisa sem rede, ou quando esperam há muito (a fila não diz por quê). Com alguma só na
+// memória quem fala é o aviso de armazenamento: este sai já, para não aparecer e sumir 2 s depois.
 export function WaitingNotice({ className }: { className?: string }) {
-  const { pending, stale } = useReviewQueueState();
+  const { pending, stale, unsaved } = useReviewQueueState();
   const online = useSyncExternalStore(
     subscribe,
     () => navigator.onLine,
     () => true,
   );
-  if (pending === 0 || (online && !stale)) return null;
+  if (pending === 0 || unsaved > 0 || (online && !stale)) return null;
   const sentence =
     pending === 1
       ? '1 resposta será enviada quando a rede voltar.'

@@ -13,8 +13,11 @@ vi.mock('./cards.server', () => ({ getReviewDeck: vi.fn(), recordReview: vi.fn()
 const serve = (deck = reviewDeck()) => vi.mocked(getReviewDeck).mockResolvedValue(deck);
 
 describe('2.1b C-01: tela Cards', () => {
+  // O `restoreAllMocks` não devolve o `setItem` do happy-dom: restaura pelo próprio espião.
+  let full: { mockRestore: () => void } | undefined;
   afterEach(() => {
     cleanup();
+    full?.mockRestore();
     vi.restoreAllMocks();
   });
   beforeEach(() => {
@@ -103,7 +106,7 @@ describe('2.1b C-01: tela Cards', () => {
     const answered = deckCard();
     const userId = newId();
     serve(reviewDeck([answered, deckCard()]));
-    vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+    full = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
       throw new DOMException('cheio', 'QuotaExceededError');
     });
     await renderCards(userId);
@@ -119,5 +122,22 @@ describe('2.1b C-01: tela Cards', () => {
     await waitFor(() => expect(screen.queryByText(warning)).toBeNull());
     expect(getReviewQueue()?.items()).toEqual([]);
     expect(vi.mocked(recordReview).mock.calls.at(-1)?.[0]).toMatchObject({ data: { id: answer.id } });
+  });
+
+  it('sem rede e com o armazenamento cheio, um aviso só: o de armazenamento', async () => {
+    const answered = deckCard();
+    const userId = newId();
+    serve(reviewDeck([answered, deckCard()]));
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    full = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('cheio', 'QuotaExceededError');
+    });
+    await renderCards(userId);
+    getReviewQueue()?.put(pendingAnswer(answered));
+    expect(await screen.findByRole('link', { name: 'Revisar 1 card' })).toBeDefined();
+    // O da rede não chega a aparecer: sumiria 2 s depois, movendo o que vem abaixo.
+    expect(screen.queryByText(/Sem conexão/)).toBeNull();
+    expect(await screen.findByText(/O armazenamento do navegador está cheio/, {}, { timeout: 4000 })).toBeDefined();
+    expect(screen.queryByText(/Sem conexão/)).toBeNull();
   });
 });
