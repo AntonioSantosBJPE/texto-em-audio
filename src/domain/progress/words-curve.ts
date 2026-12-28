@@ -66,8 +66,10 @@ export function wordsCurve(events: readonly WordEvent[], today: string, members?
   return points;
 }
 
-// O primeiro dia em que as conhecidas chegaram a cada total (3.2, D11), com a mesma repetição da curva. Só confere no fim
-// de cada operação (`op`, o `received_at` dos eventos dela): no meio de um agrupamento a contagem sobe de passagem.
+// O primeiro dia em que a curva mostra cada total (3.2, D11), com a mesma repetição dela. Confere no fim de cada dia, que é
+// o que a curva desenha, e entre operações (`op`, o `received_at` dos eventos dela): no meio de um agrupamento a contagem
+// sobe de passagem. Uma operação pode atravessar dias (lote atrasado, com o horário de uma palavra preso ao evento que
+// ela já tinha), por isso o fim do dia vale mesmo com ela pela metade.
 export function firstDaysKnown(
   events: readonly (WordEvent & { op: string })[],
   today: string,
@@ -76,14 +78,17 @@ export function firstDaysKnown(
   const last = new Map(events.map((event, index) => [event.op, index]));
   const state = replay();
   const found = new Map<number, string>();
+  const dayAt = (event: WordEvent) => (event.day < today ? event.day : today);
   // Onde termina a última operação já começada: antes disso há operação pela metade.
   let end = 0;
   for (const [index, event] of events.entries()) {
     state.apply(event);
     end = Math.max(end, last.get(event.op) ?? index);
-    if (index < end) continue;
+    const day = dayAt(event);
+    const next = events[index + 1];
+    if (index < end && next !== undefined && dayAt(next) === day) continue;
     for (const target of targets) {
-      if (!found.has(target) && state.known() >= target) found.set(target, event.day < today ? event.day : today);
+      if (!found.has(target) && state.known() >= target) found.set(target, day);
     }
   }
   return found;

@@ -8,7 +8,7 @@ import {
 } from './achievements';
 import type { GoalHistory } from './progress/contract';
 import { firstStreakDays } from './progress/days';
-import { firstDaysKnown } from './progress/words-curve';
+import { firstDaysKnown, wordsCurve } from './progress/words-curve';
 import type { WordStatus } from './words/count';
 
 const ZERO: AchievementProgress = {
@@ -112,6 +112,75 @@ describe('C-05: o dia em que as conhecidas chegaram a N', () => {
       { wordId: 'b', kind: 'group' as const, to: 'known' as const, baseWordId: 'a', day: '2027-01-01', op: 'x' },
     ];
     expect(first(events)).toBeUndefined();
+  });
+
+  it('lote atrasado que atravessa dias não esconde o que a curva mostrou no fim de cada um', () => {
+    // A ordem da curva: o X do lote ficou no dia 20, depois de tudo.
+    const events = [
+      event('a', 'known', '2027-01-01', 'lote'),
+      event('b', 'known', '2027-01-03', 'b'),
+      event('c', 'known', '2027-01-03', 'c'),
+      event('b', 'learning', '2027-01-05', 'b2'),
+      event('c', 'learning', '2027-01-05', 'c2'),
+      event('x', 'learning', '2027-01-20', 'x'),
+      event('x', 'known', '2027-01-20', 'lote'),
+    ];
+    expect(firstDaysKnown(events, '2027-01-31', [2, 3])).toEqual(
+      new Map([
+        [2, '2027-01-03'],
+        [3, '2027-01-03'],
+      ]),
+    );
+  });
+
+  it('agrupamento atrasado que atravessa dias vale pelo que o fim de cada dia mostra', () => {
+    const events = [
+      event('a', 'known', '2027-01-01', 'um'),
+      event('b', 'known', '2027-01-02', 'grupo'),
+      { wordId: 'b', kind: 'group' as const, to: 'known' as const, baseWordId: 'a', day: '2027-01-04', op: 'grupo' },
+    ];
+    expect(first(events)).toBe('2027-01-02');
+  });
+
+  it('em sequências aleatórias, o marco é o primeiro que a curva mostra no fim de um dia ou entre operações', () => {
+    let seed = 7;
+    const random = (size: number) => {
+      seed = (seed * 48_271) % 2_147_483_647;
+      return seed % size;
+    };
+    const words = ['a', 'b', 'c', 'd', 'e'];
+    const statuses: WordStatus[] = ['known', 'known', 'learning', 'new'];
+    const today = '2027-01-09';
+    for (let round = 0; round < 500; round += 1) {
+      let day = 1;
+      const events = Array.from({ length: 1 + random(14) }, () => {
+        day += random(3) === 0 ? 1 + random(2) : 0;
+        const wordId = words[random(words.length)] ?? 'a';
+        const kind = (['status', 'status', 'status', 'group', 'ungroup'] as const)[random(5)] ?? 'status';
+        return {
+          wordId,
+          kind,
+          to: statuses[random(statuses.length)] ?? 'known',
+          baseWordId: kind === 'group' ? (words[(words.indexOf(wordId) + 1 + random(4)) % words.length] ?? null) : null,
+          day: `2027-01-${String(day).padStart(2, '0')}`,
+          // Poucas operações, para se entrelaçarem e atravessarem dias.
+          op: `op${random(6)}`,
+        };
+      });
+      const shown: [string, number][] = wordsCurve(events, today).map((point) => [point.day, point.known]);
+      events.forEach((event, index) => {
+        const done = events.slice(0, index + 1);
+        const open = events.slice(index + 1).some((later) => done.some((item) => item.op === later.op));
+        const shownDay = event.day < today ? event.day : today;
+        if (!open) shown.push([shownDay, wordsCurve(done, shownDay).at(-1)?.known ?? 0]);
+      });
+      const targets = [1, 2, 3, 4];
+      const expected = targets.flatMap((target) => {
+        const days = shown.filter(([, known]) => known >= target).map(([at]) => at);
+        return days.length === 0 ? [] : [[target, days.sort()[0] ?? ''] as const];
+      });
+      expect(firstDaysKnown(events, today, targets), JSON.stringify(events)).toEqual(new Map(expected));
+    }
   });
 
   it('relógio adiantado entra em hoje', () => {

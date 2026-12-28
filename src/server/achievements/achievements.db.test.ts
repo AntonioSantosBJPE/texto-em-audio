@@ -6,12 +6,15 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACHIEVEMENTS, type AchievementMetric } from '@/domain/achievements';
 import { addDays } from '@/domain/progress/days';
+import { firstDaysKnown, wordsCurve } from '@/domain/progress/words-curve';
 import { newId } from '@/shared/lib/id';
 import * as schema from '../db/schema';
-import { achievement, audioFile, listen, textTable, textVariant, user } from '../db/schema';
+import { achievement, audioFile, listen, textTable, textVariant, user, word } from '../db/schema';
 import { type TestDb, useTestDb } from '../db/test-db';
+import { readWordEvents } from '../progress/knowledge';
 import { saveSettings } from '../settings/settings';
 import type { Executor } from '../texts/texts';
+import { recordWordOp } from '../words/apply';
 import { checkAchievements, markAchievementsSeen } from './achievements';
 
 // O item de número k de cada família acontece ao meio-dia do dia `START + k - 1`: o marco N é do dia `START + N - 1`.
@@ -211,6 +214,33 @@ describe('carimbos no banco', () => {
     const data = await check();
     expect(data.progress.words).toBe(99);
     expect(earnedDay(data, 'words-100')).toBeUndefined();
+  });
+
+  it('C-05: lote atrasado que atravessa dias dá o marco no primeiro dia em que a curva o mostra', async () => {
+    const terms = ['a', 'b', 'c', 'x'];
+    await getDb()
+      .insert(word)
+      .values(terms.map((term) => ({ id: newId(), userId: me, language: 'en', term, status: 'new' })));
+    const mark = async (list: string[], status: 'known' | 'learning', day: string) => {
+      const input = { kind: 'status', terms: list, status, language: 'en', source: 'words', userId: me } as const;
+      const op = { ...input, id: newId(), at: `${day}T12:00:00.000Z` };
+      expect((await recordWordOp(getDb(), me, op, NOW)).status).toBe('applied');
+    };
+    await mark(['x'], 'learning', '2027-01-20');
+    // Chega depois, com o horário do dia 1: o X fica no dia 20 e o A, no dia 1.
+    await mark(['a', 'x'], 'known', '2027-01-01');
+    await mark(['b', 'c'], 'known', '2027-01-03');
+    await mark(['b', 'c'], 'learning', '2027-01-05');
+
+    const events = await readWordEvents(getDb(), me, 'America/Recife');
+    expect(firstDaysKnown(events, '2027-01-31', [2, 3])).toEqual(
+      new Map([
+        [2, '2027-01-03'],
+        [3, '2027-01-03'],
+      ]),
+    );
+    const curve = wordsCurve(events, '2027-01-31');
+    expect(curve.find((point) => point.known >= 2)?.day).toBe('2027-01-03');
   });
 
   it('C-06: repetir não duplica, e trocar o fuso ou o áudio não muda a data', async () => {
