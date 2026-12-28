@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { reviewOrigin, type TodayData } from '@/domain/today';
 import { usePlayer, usePlayerState } from '@/shared/audio/use-player';
 import { FIRST_SEED, reviewPlan } from './review-plan';
@@ -27,15 +27,26 @@ export function useReviewPlayback(review: NonNullable<TodayData['review']>) {
     if (!linked && first !== undefined) player?.prepare(first);
   }, [player, linked, first]);
 
+  // No celular o mini-player surge com o toque e cobriria o botão tocado (o da revisão fica no fim da tela): ele volta à
+  // vista, sem animação, respeitando a folga de `scroll-margin` do botão. Só depois do toque, nunca ao voltar à Hoje.
+  const button = useRef<HTMLButtonElement>(null);
+  const reveal = useRef(false);
+  useEffect(() => {
+    if (!playing || !reveal.current) return;
+    reveal.current = false;
+    button.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [playing]);
+
   const toggle = useCallback(() => {
     if (!player) return;
     if (playing) return player.pause();
     // Pausada: retoma a mesma fila, sem embaralhar de novo.
     if (paused) return player.resume();
     if (plan.variantIds.length === 0) return;
+    reveal.current = true;
     player.play(plan.variantIds, 0, { playlist: plan.init });
     setSeed(newSeed());
   }, [player, playing, paused, plan]);
 
-  return { summary, playing, toggle };
+  return { summary, playing, toggle, button };
 }

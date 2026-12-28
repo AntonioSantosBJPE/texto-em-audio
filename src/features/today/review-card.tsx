@@ -11,7 +11,7 @@ const OUVIR_SEARCH = ouvirSearchParams({ criterion: REVIEW_CRITERION, shuffle: t
 
 // D8: os concluídos tocáveis como uma playlist embaralhada. O resto do cartão abre Ouvir com o critério na URL.
 export function ReviewCard({ review }: { review: NonNullable<TodayData['review']> }) {
-  const { summary, playing, toggle } = useReviewPlayback(review);
+  const { summary, playing, toggle, button } = useReviewPlayback(review);
   return (
     <section>
       <SectionLabel className="mt-5 mb-2.5 desk:mt-[22px]">Revisar ouvindo</SectionLabel>
@@ -41,11 +41,12 @@ export function ReviewCard({ review }: { review: NonNullable<TodayData['review']
         </div>
         <button
           type="button"
+          ref={button}
           data-player-toggle=""
           aria-label={playing ? 'Pausar a revisão' : 'Tocar a revisão'}
           onClick={toggle}
           className={cn(
-            'relative z-10 grid size-[34px] shrink-0 cursor-pointer place-items-center rounded-full border border-border outline-none after:absolute after:-inset-[6px] after:content-[""] hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring',
+            'relative z-10 grid size-[34px] shrink-0 scroll-mb-40 desk:scroll-mb-0 cursor-pointer place-items-center rounded-full border border-border outline-none after:absolute after:-inset-[6px] after:content-[""] hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring',
             playing && 'border-foreground bg-foreground text-background hover:bg-foreground',
           )}
         >

@@ -39,6 +39,8 @@ async function open(value: TodayData) {
   );
   // O pedaço dos avisos chega por `import()`.
   await act(() => vi.dynamicImportSettled());
+  // A faixa espera dois quadros depois de a região montar.
+  await wait(50);
   return rendered;
 }
 
@@ -70,6 +72,32 @@ describe('C-03: a faixa da meta batida', () => {
     expect(banner()).toBeTruthy();
     await wait(1200);
     expect(banner()).toBeNull();
+  });
+
+  it('a região de anúncio existe vazia antes de o texto entrar', async () => {
+    server.getToday.mockResolvedValue(data(1, 20));
+    let empty = false;
+    const observer = new MutationObserver(() => {
+      if (document.querySelector('[role=status].fixed')?.textContent === '') empty = true;
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    await open(data(1, 20));
+    observer.disconnect();
+    expect(empty).toBe(true);
+    expect(banner()).toBeTruthy();
+  });
+
+  it('com a aba escondida não gasta a marca do dia: aparece quando a pessoa volta', async () => {
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    await open(data(1, 20));
+    await wait(10_000);
+    expect(banner()).toBeNull();
+    expect(window.localStorage.getItem(`hoje:meta-batida:${userId}`)).toBeNull();
+    visibility.mockReturnValue('visible');
+    fireEvent(document, new Event('visibilitychange'));
+    await wait(50);
+    expect(banner()).toBeTruthy();
+    expect(window.localStorage.getItem(`hoje:meta-batida:${userId}`)).toBe(TODAY);
   });
 
   it('uma vez por dia no aparelho', async () => {
@@ -172,6 +200,21 @@ describe('C-04: ofensiva em risco', () => {
     await wait(100);
     expect(risk()).toBeNull();
     expect(banner()).toBeTruthy();
+  });
+
+  it('meta batida com o foco no aviso: o foco vai para o conteúdo, não para o body', async () => {
+    const main = document.createElement('main');
+    main.id = 'conteudo';
+    main.tabIndex = -1;
+    document.body.append(main);
+    const { queryClient } = await open(data(2, 12, { review }));
+    act(() => screen.getByRole('button', { name: 'Ouvir 8 min' }).focus());
+    server.getToday.mockResolvedValue(data(2, 20, { review }));
+    await act(() => queryClient.invalidateQueries({ queryKey: ['today'] }));
+    await wait(100);
+    expect(risk()).toBeNull();
+    expect(document.activeElement).toBe(main);
+    main.remove();
   });
 
   it('não tem violação de axe', async () => {

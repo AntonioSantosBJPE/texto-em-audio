@@ -1,5 +1,5 @@
 import { Check, Headphones, Pause } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { goalProgress, isAtRisk, modeOf, type TodayData } from '@/domain/today';
 import { MAIN_CONTENT_ID } from '@/shared/components/mini-player';
 import { ModeLink } from '@/shared/components/mode-link';
@@ -20,15 +20,33 @@ const TICK_MS = 10_000;
 const ACTION = 'h-11 gap-2 px-4';
 
 // D5: desce do topo por cima da página (não a empurra), não toma o foco e some sozinha. A região já está montada antes
-// de o texto entrar, para o leitor de tela anunciar.
+// de o texto entrar, para o leitor de tela anunciar. A marca do dia só é gasta com a aba à vista (quem toca em ouvir e
+// bloqueia o celular ainda a vê na volta); escondida depois disso, conta como vista.
 function GoalBand({ data, userId }: { data: TodayData; userId: string }) {
   const [band, setBand] = useState<{ goal: number; streak: number } | null>(null);
   const { done } = goalProgress(data.minutes, data.goalMinutes);
 
   useEffect(() => {
-    if (!done || isDayMarked('goal-banner', userId, data.today)) return;
-    markDay('goal-banner', userId, data.today);
-    setBand({ goal: data.goalMinutes, streak: data.streak.current });
+    if (!done) return;
+    let frame = 0;
+    const show = () => {
+      if (document.visibilityState !== 'visible' || isDayMarked('goal-banner', userId, data.today)) return;
+      markDay('goal-banner', userId, data.today);
+      setBand({ goal: data.goalMinutes, streak: data.streak.current });
+    };
+    // Dois quadros: a região vazia chega a ser pintada antes do texto, e o leitor de tela só anuncia o que muda nela.
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(show);
+      });
+    };
+    schedule();
+    document.addEventListener('visibilitychange', schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('visibilitychange', schedule);
+    };
   }, [done, userId, data.today, data.goalMinutes, data.streak.current]);
 
   // Em efeito à parte: uma releitura no meio dos 4 s não reinicia nem segura o tempo.
@@ -61,9 +79,15 @@ function GoalBand({ data, userId }: { data: TodayData; userId: string }) {
 }
 
 function ListenButton({ review, minutes }: { review: NonNullable<TodayData['review']>; minutes: number }) {
-  const { playing, toggle } = useReviewPlayback(review);
+  const { playing, toggle, button } = useReviewPlayback(review);
   return (
-    <Button type="button" data-player-toggle="" className={ACTION} onClick={toggle}>
+    <Button
+      type="button"
+      data-player-toggle=""
+      ref={button}
+      className={`${ACTION} scroll-mb-40 desk:scroll-mb-0`}
+      onClick={toggle}
+    >
       {playing ? <Pause aria-hidden /> : <Headphones aria-hidden />}
       {playing ? 'Pausar' : `Ouvir ${minutes} min`}
     </Button>
@@ -93,6 +117,13 @@ function RiskAction({ data, minutes }: { data: TodayData; minutes: number }) {
 function RiskNotice({ data, userId }: { data: TodayData; userId: string }) {
   const [now, setNow] = useState(() => Date.now());
   const [dismissed, setDismissed] = useState<string | null>(null);
+  // O aviso some com o foco dentro ("Hoje não", meta batida): o foco vai para o conteúdo, não para o `body`. A limpeza do
+  // `ref` roda antes de o nó sair da página.
+  const keepFocus = useCallback((section: HTMLElement | null) => {
+    return () => {
+      if (section?.contains(document.activeElement)) document.getElementById(MAIN_CONTENT_ID)?.focus();
+    };
+  }, []);
 
   useEffect(() => {
     const tick = () => setNow(Date.now());
@@ -118,14 +149,13 @@ function RiskNotice({ data, userId }: { data: TodayData; userId: string }) {
   const dismiss = () => {
     markDay('risk-hidden', userId, data.today);
     setDismissed(data.today);
-    // O botão some junto: o foco vai para o conteúdo, não para o `body`.
-    document.getElementById(MAIN_CONTENT_ID)?.focus();
   };
 
   return (
     <section
+      ref={keepFocus}
       aria-label="Ofensiva em risco"
-      className="mb-3 rounded-[14px] border border-[color-mix(in_oklab,var(--phase-praticar)_60%,var(--border))] bg-[color-mix(in_oklab,var(--phase-praticar)_8%,var(--card))] px-4 py-3.5 desk:grid desk:grid-cols-[minmax(0,1fr)_auto] desk:items-center desk:gap-x-5"
+      className="mb-3 rounded-[14px] border border-[color-mix(in_oklab,var(--phase-praticar)_60%,var(--border))] bg-[color-mix(in_oklab,var(--phase-praticar)_8%,var(--card))] px-4 py-3.5 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-5"
     >
       <div>
         <p className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.08em] text-[color-mix(in_oklab,var(--phase-praticar)_70%,var(--foreground))] uppercase">
@@ -139,7 +169,7 @@ function RiskNotice({ data, userId }: { data: TodayData; userId: string }) {
           Se não der, tudo bem: a ofensiva recomeça quando você voltar.
         </p>
       </div>
-      <div className="mt-2.5 flex flex-wrap gap-2 desk:mt-0">
+      <div className="mt-2.5 flex flex-wrap gap-2 lg:mt-0">
         <RiskAction data={data} minutes={goal.remaining} />
         <Button type="button" variant="ghost" className={ACTION} onClick={dismiss}>
           Hoje não
