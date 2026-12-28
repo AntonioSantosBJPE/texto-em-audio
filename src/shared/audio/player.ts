@@ -1,6 +1,7 @@
+import { browserStorage } from '@/shared/lib/browser-storage';
 import { bindMediaSession, type MediaSessionLike } from './media-session';
 import { PlayerEngine } from './player-engine';
-import { browserStorage, createPlayerStore } from './player-store';
+import { createPlayerStore } from './player-store';
 import type { FetchPlayable, PlayerDeps } from './player-types';
 
 let configured: { fetchPlayable: FetchPlayable; overrides: Partial<PlayerDeps> } | null = null;
