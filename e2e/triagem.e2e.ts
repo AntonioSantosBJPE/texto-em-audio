@@ -414,3 +414,62 @@ for (const size of [
     await page.screenshot({ path: `test-results/oferta-${size.width}.png` });
   });
 }
+
+test('4.7: na última palavra marcada como Aprender a oferta continua, sem cobrir o "Concluir triagem"', async ({
+  page,
+}) => {
+  await login(page);
+  await newTextToTriage(page, 'Oferta no fim');
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const next of ['visit', 'wales', 'the', 'nurse', 'was', 'thin']) {
+    // biome-ignore lint/performance/noAwaitInLoops: uma palavra por vez
+    await press(page, 'k', next);
+  }
+  await page.keyboard.press('a');
+  const finish = page.getByRole('button', { name: 'Concluir triagem' });
+  await expect(finish).toBeVisible();
+  await expect(offer(page)).toContainText('thin marcada para aprender');
+  const hit = () =>
+    finish.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    });
+  expect(await hit()).toBe(true);
+  await addOffered(page).click();
+  await expect(page.getByRole('button', { name: 'Frase nos cards' })).toBeFocused();
+  expect(await cardCount()).toBe(2);
+  expect(await hit()).toBe(true);
+});
+
+test('4.7: sem espaço no celular, a oferta abaixo do cartão é anunciada, alcançada pelo teclado e não muda de lugar', async ({
+  page,
+}) => {
+  await login(page);
+  await newTextToTriage(page, 'Oferta sem espaço');
+  await page.setViewportSize({ width: 390, height: 600 });
+  const region = page.locator('p[aria-live="polite"]', { hasText: /aos cards|nos cards/ });
+  await press(page, 'a', 'visit');
+  await expect(region).toHaveText('Dá para adicionar a frase de “they” aos cards.');
+  const footer = page.getByRole('button', { name: 'Marcar restantes como conhecidas' }).locator('..');
+  await expect(footer.locator('[data-card-offer]')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Próxima palavra' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(addOffered(page)).toBeFocused();
+  const reachable = () =>
+    addOffered(page).evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    });
+  expect(await reachable(), 'o botão focado não fica sob o rodapé').toBe(true);
+
+  const top = () => offer(page).evaluate((element) => Math.round(element.getBoundingClientRect().top + window.scrollY));
+  const before = await top();
+  for (const y of [10_000, 0, 200, 0]) {
+    // biome-ignore lint/performance/noAwaitInLoops: rolagens em sequência
+    await page.evaluate((to) => window.scrollTo(0, to), y);
+    expect(await top()).toBe(before);
+  }
+  await page.keyboard.press('c');
+  await expect(region).toHaveText('A frase de “they” está nos cards.');
+});

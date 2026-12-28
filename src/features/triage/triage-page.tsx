@@ -234,6 +234,13 @@ function Triage({ textId, triage, textWords }: { textId: string; triage: TriageD
     <div className="flex flex-1 flex-col">
       <Header textId={textId} title={triage.title} heading={heading} />
       <WordNotices />
+      {/* Sempre montado: a faixa muda de lugar, e um aviso que nasce já com texto o leitor de tela não lê. */}
+      <p aria-live="polite" className="sr-only">
+        {offer !== null &&
+          (carded.has(offer.sentenceId)
+            ? `A frase de “${offer.term}” está nos cards.`
+            : `Dá para adicionar a frase de “${offer.term}” aos cards.`)}
+      </p>
       {dialog === 'group' && groupFailed && groupModule === null && (
         <RetryNotice role="alert" className="mt-3 mb-0">
           <span>Não foi possível abrir o “Agrupar”.</span>
@@ -319,11 +326,7 @@ function Triage({ textId, triage, textWords }: { textId: string; triage: TriageD
                 </Button>
               </div>
             )}
-            {!inFooter && (
-              <div aria-live="polite" className={cn('relative', !phone && 'h-0')}>
-                {offered}
-              </div>
-            )}
+            {!inFooter && <div className={cn('relative', !phone && 'h-0')}>{offered}</div>}
           </div>
           <div className="desk:col-start-2 desk:row-start-3 desk:rounded-b-2xl desk:border desk:border-t-0 desk:border-border desk:bg-card desk:px-4 desk:pt-3 desk:pb-3.5 desk:shadow-card">
             <h2 className="mb-2 font-mono text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase desk:sr-only">
@@ -341,7 +344,7 @@ function Triage({ textId, triage, textWords }: { textId: string; triage: TriageD
             ref={footerRef}
             className="grid gap-1.5 max-desk:sticky max-desk:bottom-0 max-desk:z-10 max-desk:mt-auto max-desk:-mx-4 max-desk:border-t max-desk:border-border max-desk:bg-card max-desk:px-[18px] max-desk:pt-2.5 max-desk:pb-5 desk:col-start-2 desk:row-start-4 desk:mt-3"
           >
-            {inFooter && <div aria-live="polite">{offered}</div>}
+            {inFooter && offered}
             {allDone ? (
               <Button type="button" className="h-11" onClick={leave}>
                 Concluir triagem

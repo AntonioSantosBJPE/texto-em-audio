@@ -1,4 +1,4 @@
-import { type RefObject, useLayoutEffect, useState } from 'react';
+import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import { CardButton } from '@/shared/cards/card-button';
 import type { CardsFailure } from '@/shared/cards/use-cards';
 import { cn } from '@/shared/lib/utils';
@@ -15,6 +15,14 @@ export function useOfferFloats(
   changes: string | null,
 ): boolean {
   const [floats, setFloats] = useState(true);
+  // Trocar de lugar remonta a faixa: se o foco estava nela, volta para o botão.
+  const refocus = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a troca de lugar é o que dispara
+  useLayoutEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    document.querySelector<HTMLElement>('[data-card-offer] button')?.focus({ preventScroll: true });
+  }, [floats]);
   useLayoutEffect(() => {
     if (!phone || changes === null) return;
     const measure = () => {
@@ -23,8 +31,13 @@ export function useOfferFloats(
       // A última linha de controles do cartão; sem cartão (fim da triagem), o quadro inteiro.
       const last = root?.querySelector('[aria-label="Próxima palavra"]') ?? root?.firstElementChild;
       if (!last || offer === null || footer.current === null) return;
-      const limit = window.innerHeight - footer.current.offsetHeight - offer.offsetHeight - 10;
-      setFloats(last.getBoundingClientRect().bottom + window.scrollY <= limit);
+      // `clientHeight`, e não `innerHeight`: no celular ele não muda quando a barra do navegador recolhe na rolagem nem
+      // quando o teclado abre, então a faixa não troca de lugar sozinha.
+      const height = document.documentElement.clientHeight;
+      const limit = height - footer.current.offsetHeight - offer.offsetHeight - 10;
+      const next = last.getBoundingClientRect().bottom + window.scrollY <= limit;
+      refocus.current = offer.contains(document.activeElement);
+      setFloats(next);
     };
     measure();
     window.addEventListener('resize', measure);
