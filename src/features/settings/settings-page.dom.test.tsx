@@ -218,7 +218,9 @@ describe('Velocidade padrão (C-16)', () => {
         .map((button) => button.textContent),
     ).toEqual(['0,5×', '0,75×', '0,9×', '1×', '1,25×']);
     expect(pressed()).toEqual(['1×']);
-    expect(screen.getByText('Com que velocidade o Praticar começa. Mudar lá não muda aqui.')).toBeTruthy();
+    expect(
+      screen.getByText('Com que velocidade o Praticar e o Ouvir começam. Mudar no Praticar não muda aqui.'),
+    ).toBeTruthy();
   });
 
   it('salva sozinha só o campo da velocidade, e a tela já mostra a nova', async () => {
