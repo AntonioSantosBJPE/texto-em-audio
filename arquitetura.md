@@ -180,7 +180,7 @@ Cada tipo de estado tem um lugar só.
 |---|---|
 | Dados do servidor | TanStack Query (`queries.ts` da feature) |
 | Filtros, critério da playlist, posição no Desvendar, variante aberta, passo do cadastro | URL (search params validados com Zod) |
-| Última frase vista no Desvendar (só vale quando se abre sem `frase` na URL; aberto a partir de um card, o Desvendar não grava a posição) | servidor; no aparelho, a fila do que falta enviar |
+| Última frase vista no Desvendar (só vale quando se abre sem `frase` na URL; aberto a partir de um card ou da lista de frases difíceis, o Desvendar não grava a posição) | servidor; no aparelho, a fila do que falta enviar |
 | Tema, menu recolhido e cores das palavras | cookie (lido no SSR) |
 | Player e fila em reprodução | motor em `shared/audio`; fila no localStorage do aparelho |
 | Coisas passageiras (tradução revelada, menu aberto) | `useState` |
