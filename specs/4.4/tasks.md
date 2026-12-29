@@ -4,7 +4,7 @@ Spec: [spec.md](spec.md) · Design: [design.md](design.md)
 
 - [x] **T00** `design.md`: contrato das leituras, estado da volta, origem da consulta, sessão de treino, testes. Feito quando: revisado pelo orquestrador.
 - [x] **T01** Servidor: regra, lista, quantidade e baralho do treino. Prova: C-01, C-02, C-03 e a parte de banco da C-07.
-- [ ] **T02** Tela `/cards/dificeis`, linha em Cards, filtro, Ouvir e estados. Prova: C-04, C-05 e C-08 no DOM.
+- [x] **T02** Tela `/cards/dificeis`, linha em Cards, filtro, Ouvir e estados. Prova: C-04, C-05 e C-08 no DOM.
 - [ ] **T03** Abrir no texto e volta. Prova: C-06 no DOM.
 - [x] **T04** Treinar só elas. Prova: C-07 no DOM.
 - [ ] **T05** E2E, axe, capturas, tetos e tabela de e2e da regra de testes. Prova: C-04 a C-09.

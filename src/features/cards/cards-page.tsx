@@ -10,6 +10,7 @@ import { useLazyModule } from '@/shared/lib/use-lazy-module';
 import { cn } from '@/shared/lib/utils';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { FreeSlot } from './free-slot';
+import { HardLine } from './hard-line';
 import { cardsLabel, nextReviewWhen } from './next-review';
 import { NumbersError } from './numbers-error';
 import { ScopeChips } from './scope-chips';
@@ -158,7 +159,7 @@ export function CardsPage() {
   );
   // A sessão não está no menu, então o app não a adianta: sem os pedaços dela (o da falha também), abri-la sem rede
   // mostraria a falha geral em vez da dos cards.
-  useEffect(() => preloadScreens(['/cards/revisar', '/cards/estudo-livre']), []);
+  useEffect(() => preloadScreens(['/cards/revisar', '/cards/estudo-livre', '/cards/dificeis']), []);
   return (
     // Duas colunas só onde as duas cabem ao lado do menu; antes disso, os números vêm embaixo.
     <div className={cn('max-w-[520px]', hasCards && 'lg:max-w-[920px]')}>
@@ -186,6 +187,7 @@ export function CardsPage() {
               <TodayPanel deck={deck} queueFor={queueFor} loaded={!isRefetchError} />
             )}
           </section>
+          {hasCards && <HardLine />}
           {deck.texts.length > 0 && <FreeSlot texts={deck.texts} className={cn(PANEL, 'mt-3.5')} />}
         </div>
         {hasCards && (

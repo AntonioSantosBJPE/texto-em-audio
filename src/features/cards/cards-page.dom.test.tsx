@@ -8,7 +8,7 @@ import { getReviewQueue, REVIEW_QUEUE_KEY_PREFIX } from '@/shared/review/review-
 import { getReviewDeck, recordReview } from './cards.server';
 import { deckCard, pendingAnswer, renderCards, reviewDeck } from './cards-test-utils';
 
-vi.mock('./cards.server', () => ({ getReviewDeck: vi.fn(), recordReview: vi.fn() }));
+vi.mock('./cards.server', () => ({ getReviewDeck: vi.fn(), getHardCount: vi.fn(), recordReview: vi.fn() }));
 
 const serve = (deck = reviewDeck()) => vi.mocked(getReviewDeck).mockResolvedValue(deck);
 
