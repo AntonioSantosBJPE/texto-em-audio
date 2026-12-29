@@ -37,6 +37,12 @@ Arquitetura: §2, §4 e §5 atualizadas, autorizadas com a D1 e a D6.
 
 Em [design.md](design.md), escrito na T00 e revisado antes da T01.
 
+## Limites aceitos
+
+- Voltar aos cards antes de o servidor confirmar "Tirar dos cards": o card ainda pode aparecer; a resposta fica no histórico, sem card.
+- Respostas guardadas no aparelho pela versão anterior esperam para sair se o armazenamento do navegador estiver cheio; nada se perde.
+- Sem rede, o erro usa o aviso comum do app, com "Confira a conexão e tente de novo.".
+
 ## Critérios
 
 - **C-01** Desfazer devolve ao card o agendamento exato de antes, em card novo, em revisão e em passo, e a nova nota agenda a partir dele (db).

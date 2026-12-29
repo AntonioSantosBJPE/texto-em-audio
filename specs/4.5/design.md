@@ -68,7 +68,7 @@ depois do desfazer (senão a D9 a descartaria).
 espaço precisa acionar o botão focado). `WaitingNotice` desce para depois do botão (protótipo: "o aviso segue por último"). Região `role="status"` sempre montada, só para leitor: "Resposta desfeita.",
 limpa na próxima nota. Foco: o card remonta revelado e o foco vai à resposta. **Áudio:** `ReviewCard` montado já revelado não toca sozinho.
 
-**Link.** A linha "#014 · Título · frase 12" do card revelado vira **botão** com cara de link (`aria-label` "Abrir no texto: <título>, frase N"): sem `href`, não abre em outra aba, onde o
+**Link.** A linha "#014 · Título · frase 12" do card revelado vira **botão** com cara de link (nome "Abrir no texto: #014 · Título · frase 12", com prefixo só para leitor: o nome tem de conter o texto visível, WCAG 2.5.3): sem `href`, não abre em outra aba, onde o
 `history.state` se perderia e a posição seria gravada. Navega (push) para o Desvendar com `?variante=<do card>` e `state.cardsOrigin`.
 
 **Sessão guardada.** `useCardRun` guarda na desmontagem, **só se** o destino tem `cardsOrigin`: fila restante, respostas, revelação (com o `reviewedAt` dela), passo do desfazer, `startedAt`, `next`,

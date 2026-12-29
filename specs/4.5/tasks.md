@@ -33,6 +33,8 @@ Verificação: completa, porque muda dados, progresso, fila do aparelho e servid
 - Lote 1a: 10:57 a 11:05, `2bc76ec`. Lote 1b: 10:57 a 11:07, trazido por cherry-pick. Login em 219,6 KB. A cópia dentro de `.cache` fazia o Biome
   perder as regras de React.
 - Lote 2 (T02): 11:08 a 11:20, `f3999ed`. Lote 3 (T03): 11:20 a 11:28, `660421b`. Login em 219,6 KB, no limite.
+- Lote 4 (T05): 11:29 a 11:46, `59cd948`. Lote 5 (T06): 11:46 a 11:56, `7c34c53`. Login em 219,6 KB. Aceito pelo orquestrador: nome do link com o
+  texto visível (axe) e erro sem rede no layout comum.
 
 ## Tempo
 
@@ -42,3 +44,4 @@ Verificação: completa, porque muda dados, progresso, fila do aparelho e servid
 | Design (T00 e revisão) | 10:52 | 10:58 | 6 |
 | Lotes 1a e 1b | 10:57 | 11:07 | 10 |
 | Lotes 2 e 3 | 11:08 | 11:28 | 20 |
+| Lotes 4 e 5 | 11:29 | 11:56 | 27 |
