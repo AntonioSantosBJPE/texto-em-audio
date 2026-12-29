@@ -52,10 +52,13 @@ export function useClip({ id, variantId, startMs, endMs }: Clip) {
     setPickedId(null);
   }, []);
 
-  const retry = useCallback(() => {
+  // `within`: onde está o "Ouvir" que recebe o foco, quando a tela tem vários. `unknown` porque o `retry` também é usado
+  // direto como `onClick`, que entrega o evento.
+  const retry = useCallback((within?: unknown) => {
     getPlayer()?.retry();
     // O aviso (e o botão que tinha o foco) some; o foco vai para "Ouvir".
-    document.querySelector<HTMLElement>('[data-listen]')?.focus();
+    const scope = within instanceof Element ? within : document;
+    scope.querySelector<HTMLElement>('[data-listen]')?.focus();
   }, []);
 
   return {
