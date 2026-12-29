@@ -20,6 +20,7 @@ export const ORDER_LABELS: Record<TextOrder, string> = {
   studied: 'Estudados recentemente',
   number: 'Número',
   title: 'Título',
+  easiest: 'Mais fáceis primeiro',
 };
 
 export function PhaseFilter({

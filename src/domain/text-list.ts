@@ -1,7 +1,8 @@
 import { clampSearch, isBlankSearch } from './text-search';
 import { PHASES, type Phase, type TextSummary } from './texts';
+import { countFromTotals, type TextVocabulary, type VocabularyCount } from './words/count';
 
-export const TEXT_ORDERS = ['recent', 'studied', 'number', 'title'] as const;
+export const TEXT_ORDERS = ['recent', 'studied', 'number', 'title', 'easiest'] as const;
 export type TextOrder = (typeof TEXT_ORDERS)[number];
 export const DEFAULT_ORDER: TextOrder = 'recent';
 
@@ -20,6 +21,7 @@ const ORDER_PARAMS: Record<Exclude<TextOrder, 'recent'>, string> = {
   studied: 'estudados',
   number: 'numero',
   title: 'titulo',
+  easiest: 'faceis',
 };
 
 export type ListSearchParams = { busca?: string; fase?: string; tags?: string; ordem?: string };
@@ -104,18 +106,46 @@ export function filterTexts<T extends Filterable>(
 
 const titleCollator = new Intl.Collator('pt-BR', { sensitivity: 'base' });
 
+type Sortable = Pick<TextSummary, 'id' | 'number' | 'title' | 'phase' | 'lastStudiedAt'> & { createdAt: string };
+
+// Por texto; quem não está aqui não tem palavra que conte (D3).
+export type VocabularyByText = ReadonlyMap<string, VocabularyCount>;
+
+export function vocabularyByTextId(rows: readonly TextVocabulary[]): VocabularyByText {
+  return new Map(rows.map((row) => [row.textId, countFromTotals(row)]));
+}
+
+const recent = (a: Sortable, b: Sortable) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.number - a.number;
+
+// D4 e D5: a porcentagem comparada é a mostrada; concluídos depois dos outros, e sem número por último.
+function easiestFirst(vocabulary: VocabularyByText) {
+  const rank = (text: Sortable) => {
+    if ((vocabulary.get(text.id)?.percent ?? null) === null) return 2;
+    return text.phase === 'done' ? 1 : 0;
+  };
+  return (a: Sortable, b: Sortable) => {
+    const group = rank(a) - rank(b);
+    if (group !== 0) return group;
+    const left = vocabulary.get(a.id);
+    const right = vocabulary.get(b.id);
+    if (rank(a) === 2 || left === undefined || right === undefined) return recent(a, b);
+    return (right.percent ?? 0) - (left.percent ?? 0) || left.new - right.new || a.number - b.number;
+  };
+}
+
 // Recentes: cadastro mais novo primeiro. Estudados recentemente: a última escuta ou sessão mais recente primeiro e, no fim,
-// os sem estudo na ordem de Recentes. Número: crescente. Título: A a Z sem diferenciar acento, empate pelo número.
-export function sortTexts<T extends Pick<TextSummary, 'number' | 'title' | 'lastStudiedAt'> & { createdAt: string }>(
+// os sem estudo na ordem de Recentes. Número: crescente. Título: A a Z sem diferenciar acento, empate pelo número. Mais
+// fáceis: sem a leitura do vocabulário fica em Recentes (D9, D10).
+export function sortTexts<T extends Sortable>(
   texts: readonly T[],
   order: TextOrder,
+  vocabulary?: VocabularyByText,
 ): T[] {
   const sorted = [...texts];
   if (order === 'number') return sorted.sort((a, b) => a.number - b.number);
   if (order === 'title') {
     return sorted.sort((a, b) => titleCollator.compare(a.title, b.title) || a.number - b.number);
   }
-  const recent = (a: T, b: T) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.number - a.number;
   if (order === 'studied') {
     return sorted.sort((a, b) => {
       if (a.lastStudiedAt === null || b.lastStudiedAt === null) {
@@ -125,5 +155,28 @@ export function sortTexts<T extends Pick<TextSummary, 'number' | 'title' | 'last
       return Date.parse(b.lastStudiedAt) - Date.parse(a.lastStudiedAt) || recent(a, b);
     });
   }
+  if (order === 'easiest' && vocabulary !== undefined) return sorted.sort(easiestFirst(vocabulary));
   return sorted.sort(recent);
+}
+
+// Abaixo disto, em todos os textos por estudar, a ordem por facilidade ainda ajuda pouco.
+export const LOW_TRIAGE_PERCENT = 10;
+
+// D7. `active` são todos os não arquivados e `shown` a lista na tela, já ordenada. Devolve o texto a triar ou null quando
+// não há aviso: algum por estudar chega a 10%, ou não há texto com palavra nova.
+export function lowTriageTarget<T extends Sortable>(
+  active: readonly T[],
+  shown: readonly T[],
+  vocabulary: VocabularyByText,
+): T | null {
+  const helps = active.some(
+    (text) => text.phase !== 'done' && (vocabulary.get(text.id)?.percent ?? 0) >= LOW_TRIAGE_PERCENT,
+  );
+  if (helps) return null;
+  const hasNew = (text: T) => (vocabulary.get(text.id)?.new ?? 0) > 0;
+  const [studied] = sortTexts(
+    active.filter((text) => hasNew(text) && text.lastStudiedAt !== null),
+    'studied',
+  );
+  return studied ?? shown.find(hasNew) ?? null;
 }

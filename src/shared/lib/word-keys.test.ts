@@ -15,6 +15,7 @@ describe('wordKeys', () => {
       wordKeys.sentences('en', 'go', 1),
       wordKeys.sentences('en', 'go', 2),
       wordKeys.triage('a'),
+      wordKeys.byText(),
     ];
     for (const key of keys) client.setQueryData(key, 1);
     expect(client.getQueryCache().findAll({ queryKey: wordKeys.all })).toHaveLength(keys.length);
