@@ -138,6 +138,26 @@ describe('cards da frase (banco)', () => {
     ).toHaveLength(1);
   });
 
+  it('4.5 C-02: com a única resposta desfeita, o card sai sem perguntar', async () => {
+    const text = await save(me);
+    const sentenceId = first(text);
+    await addCards(getDb(), me, sentenceId);
+    const [row] = await cardsOf([sentenceId]);
+    if (!row) throw new Error('sem card');
+    await getDb().insert(cardReview).values({
+      id: newId(),
+      userId: me,
+      cardId: row.id,
+      textId: text.id,
+      kind: row.kind,
+      rating: 3,
+      round: 0,
+      reviewedAt: new Date(),
+      undoneAt: new Date(),
+    });
+    expect(await removeCards(getDb(), me, sentenceId)).toEqual({ status: 'ok' });
+  });
+
   it('2.1c D17: só com estudo livre, o card sai sem perguntar; com revisão, pergunta', async () => {
     const text = await save(me);
     const sentenceId = first(text);

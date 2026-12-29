@@ -1,6 +1,6 @@
 import { and, asc, eq, isNotNull } from 'drizzle-orm';
 import { newId } from '@/shared/lib/id';
-import { card, cardReview, sentence, textTable, textVariant } from '../db/schema';
+import { card, cardReviewCounted, sentence, textTable, textVariant } from '../db/schema';
 import { lockUser } from '../texts/lock';
 import type { Executor } from '../texts/texts';
 
@@ -49,11 +49,11 @@ export async function removeCards(
     const mine = and(eq(card.userId, userId), eq(card.sentenceId, sentenceId));
     if (!confirmed) {
       const [answered] = await tx
-        .select({ id: cardReview.id })
-        .from(cardReview)
-        .innerJoin(card, eq(card.id, cardReview.cardId))
+        .select({ id: cardReviewCounted.id })
+        .from(cardReviewCounted)
+        .innerJoin(card, eq(card.id, cardReviewCounted.cardId))
         // Só estudo livre (sem rodada) não segura o card (spec 2.1c, D17).
-        .where(and(mine, isNotNull(cardReview.round)))
+        .where(and(mine, isNotNull(cardReviewCounted.round)))
         .limit(1);
       if (answered) return { status: 'has_reviews' };
     }

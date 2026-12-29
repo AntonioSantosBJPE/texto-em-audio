@@ -2,7 +2,7 @@ import { and, asc, eq, gte, isNotNull } from 'drizzle-orm';
 import { type CardStats, retentionPercent } from '@/domain/card-stats';
 import { isCardReady } from '@/domain/cards';
 import { type DayWindow, dayWindow } from '@/domain/today';
-import { cardReview } from '../db/schema';
+import { cardReviewCounted } from '../db/schema';
 import { readSettings } from '../settings/settings';
 import type { Executor } from '../texts/texts';
 import { isKindEnabled, readCandidates } from './review';
@@ -35,21 +35,21 @@ export async function readCardStats(db: Executor, userId: string, now: Date = ne
   // Só a revisão normal (D13) e só de card que ainda existe (D22).
   const reviews = await db
     .select({
-      cardId: cardReview.cardId,
-      round: cardReview.round,
-      rating: cardReview.rating,
-      reviewedAt: cardReview.reviewedAt,
+      cardId: cardReviewCounted.cardId,
+      round: cardReviewCounted.round,
+      rating: cardReviewCounted.rating,
+      reviewedAt: cardReviewCounted.reviewedAt,
     })
-    .from(cardReview)
+    .from(cardReviewCounted)
     .where(
       and(
-        eq(cardReview.userId, userId),
-        isNotNull(cardReview.round),
-        isNotNull(cardReview.cardId),
-        gte(cardReview.reviewedAt, new Date(first.startMs)),
+        eq(cardReviewCounted.userId, userId),
+        isNotNull(cardReviewCounted.round),
+        isNotNull(cardReviewCounted.cardId),
+        gte(cardReviewCounted.reviewedAt, new Date(first.startMs)),
       ),
     )
-    .orderBy(asc(cardReview.reviewedAt), asc(cardReview.round));
+    .orderBy(asc(cardReviewCounted.reviewedAt), asc(cardReviewCounted.round));
   const counted = new Set(cards.map((item) => item.cardId));
   // A primeira resposta de cada card em cada dia.
   const firsts = new Map<string, { round: number | null; rating: number }>();

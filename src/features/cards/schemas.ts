@@ -20,3 +20,8 @@ export const freeDeckInput = z.strictObject({ numbers: z.array(z.int().min(1).ma
 export const recordFreeReviewInput = recordReviewInput
   .omit({ round: true, previousReviewAt: true })
   .extend({ rating: z.literal([1, 3]) });
+
+// O desfazer (spec 4.5) leva a resposta inteira: se ela ainda não chegou, o servidor a grava já desfeita.
+export const undoReviewInput = recordReviewInput
+  .omit({ previousReviewAt: true })
+  .extend({ round: recordReviewInput.shape.round.nullable() });

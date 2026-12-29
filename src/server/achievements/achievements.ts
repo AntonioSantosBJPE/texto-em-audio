@@ -14,7 +14,7 @@ import { firstStreakDays, streaks } from '@/domain/progress/days';
 import { firstDaysKnown } from '@/domain/progress/words-curve';
 import { localDay, type Timezone } from '@/domain/timezones';
 import { newId } from '@/shared/lib/id';
-import { achievement, cardReview, phaseChange } from '../db/schema';
+import { achievement, cardReviewCounted, phaseChange } from '../db/schema';
 import { heardSql, localDaySql, readGoalHistory, readStudyDays, studiedDaySql } from '../progress/days';
 import { readVocabulary, readWordEvents } from '../progress/knowledge';
 import { readPhaseCounts } from '../progress/time';
@@ -93,10 +93,10 @@ async function cardDays(db: Executor, userId: string, { timezone, today }: Clock
   if (counts.length + days.length === 0) return [];
   const { rows } = await db.execute<{ metric: 'answers' | 'answerDays'; target: number; day: string }>(sql`
     with mine as (
-      select ${studiedDaySql(cardReview.reviewedAt, timezone, today)} as day,
-        row_number() over (order by ${cardReview.reviewedAt}, ${cardReview.id}) as n
-      from ${cardReview}
-      where ${cardReview.userId} = ${userId} and ${cardReview.round} is not null
+      select ${studiedDaySql(cardReviewCounted.reviewedAt, timezone, today)} as day,
+        row_number() over (order by ${cardReviewCounted.reviewedAt}, ${cardReviewCounted.id}) as n
+      from ${cardReviewCounted}
+      where ${cardReviewCounted.userId} = ${userId} and ${cardReviewCounted.round} is not null
     ), dated as (
       select day, row_number() over (order by day) as n from (select distinct day from mine) as distinct_days
     )
@@ -118,9 +118,9 @@ async function readTotals(db: Executor, userId: string, timezone: Timezone) {
   `);
   const answered = await db.execute<{ answers: number; answerDays: number }>(sql`
     select count(*)::int as answers,
-      count(distinct ${localDaySql(cardReview.reviewedAt, timezone)})::int as "answerDays"
-    from ${cardReview}
-    where ${cardReview.userId} = ${userId} and ${cardReview.round} is not null
+      count(distinct ${localDaySql(cardReviewCounted.reviewedAt, timezone)})::int as "answerDays"
+    from ${cardReviewCounted}
+    where ${cardReviewCounted.userId} = ${userId} and ${cardReviewCounted.round} is not null
   `);
   return {
     listens: heard.rows[0]?.listens ?? 0,

@@ -3,8 +3,9 @@ import { authed } from '@/server/auth/middleware';
 import { readCardStats } from '@/server/cards/card-stats';
 import { readFreeDeck, recordFreeReview as recordFreeReviewRecord } from '@/server/cards/free-review';
 import { readReviewDeck, recordReview as recordReviewRecord } from '@/server/cards/review';
+import { undoReview as undoReviewRecord } from '@/server/cards/undo';
 import { db } from '@/server/db/client';
-import { freeDeckInput, recordFreeReviewInput, recordReviewInput, reviewDeckInput } from './schemas';
+import { freeDeckInput, recordFreeReviewInput, recordReviewInput, reviewDeckInput, undoReviewInput } from './schemas';
 
 export const getReviewDeck = createServerFn({ method: 'GET' })
   .middleware([authed])
@@ -15,6 +16,12 @@ export const recordReview = createServerFn({ method: 'POST' })
   .middleware([authed])
   .validator(recordReviewInput)
   .handler(({ context, data }) => recordReviewRecord(db, context.userId, data));
+
+// Um só para a revisão e o estudo livre (`round` vazio).
+export const undoReview = createServerFn({ method: 'POST' })
+  .middleware([authed])
+  .validator(undoReviewInput)
+  .handler(({ context, data }) => undoReviewRecord(db, context.userId, data));
 
 // POST, embora só leia: com centenas de números, o GET leva a lista na URL e o servidor recusa (431).
 export const getFreeDeck = createServerFn({ method: 'POST' })

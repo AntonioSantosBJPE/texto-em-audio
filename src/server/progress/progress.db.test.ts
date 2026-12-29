@@ -7,6 +7,7 @@ import { seedCards, tagText } from '../cards/cards.fixtures';
 import { audioFile, card, cardReview, listen, studySession, textTable, textVariant, user } from '../db/schema';
 import { type TestDb, useTestDb } from '../db/test-db';
 import { saveSettings } from '../settings/settings';
+import { deleteText, listTexts } from '../texts/texts';
 import { recordWordOp } from '../words/apply';
 import { readProgress } from './progress';
 
@@ -298,5 +299,22 @@ describe('C-02 e C-07: leitura do Progresso (banco)', () => {
       .insert(cardReview)
       .values({ id: newId(), userId: me, textId: text.id, kind: 'reading', rating: 3, reviewedAt: NOW });
     expect((await read()).hasActivity).toBe(true);
+  });
+
+  it('4.5 C-02: só resposta desfeita não é atividade, e o texto continua só arquivável', async () => {
+    const text = await createText();
+    await getDb().insert(cardReview).values({
+      id: newId(),
+      userId: me,
+      textId: text.id,
+      kind: 'reading',
+      rating: 3,
+      round: 0,
+      reviewedAt: NOW,
+      undoneAt: NOW,
+    });
+    expect(await read()).toMatchObject({ hasActivity: false, days: [] });
+    expect((await listTexts(getDb(), me))[0]).toMatchObject({ hasHistory: true });
+    expect(await deleteText(getDb(), me, text.id)).toEqual({ status: 'has_history' });
   });
 });

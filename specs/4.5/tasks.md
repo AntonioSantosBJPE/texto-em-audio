@@ -5,7 +5,7 @@ Verificação: completa, porque muda dados, progresso, fila do aparelho e servid
 
 - [x] **T00** Design técnico: ler o código da resposta, da fila, das leituras de `card_review`, da sessão e do Desvendar; escrever `design.md`, sem código.
   · feito quando: o orquestrador revisou · prova: `design.md`
-- [ ] **T01** Migração, marca de desfeita, restauração do card e filtro em todas as leituras.
+- [x] **T01** Migração, marca de desfeita, restauração do card e filtro em todas as leituras.
   · feito quando: segue D1, D4 e D5 no servidor · prova: C-01, C-02, C-03, C-05, C-07, C-08
 - [ ] **T02** Desfazer na fila do aparelho, na revisão e no estudo livre.
   · feito quando: resposta e desfazer chegam na ordem, com rede, sem rede e em envio · prova: C-03, C-04

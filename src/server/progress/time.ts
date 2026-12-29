@@ -1,7 +1,7 @@
 // Tags, textos por fase e o "já houve algum estudo" (spec 3.1, D10, D15 e D19).
 import { sql } from 'drizzle-orm';
 import { PHASES, type Phase } from '@/domain/texts';
-import { cardReview, listen, studySession, tag, textTable, textTag } from '../db/schema';
+import { cardReviewCounted, listen, studySession, tag, textTable, textTag } from '../db/schema';
 import type { Executor } from '../texts/texts';
 import { taggedTexts } from './days';
 
@@ -45,7 +45,7 @@ export async function readHasActivity(db: Executor, userId: string): Promise<boo
   const { rows } = await db.execute<{ found: boolean }>(sql`
     select exists (select 1 from ${studySession} where ${studySession.userId} = ${userId})
       or exists (select 1 from ${listen} where ${listen.userId} = ${userId})
-      or exists (select 1 from ${cardReview} where ${cardReview.userId} = ${userId}) as found
+      or exists (select 1 from ${cardReviewCounted} where ${cardReviewCounted.userId} = ${userId}) as found
   `);
   return rows[0]?.found === true;
 }

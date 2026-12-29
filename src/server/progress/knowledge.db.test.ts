@@ -178,10 +178,27 @@ describe('3.1: palavras, cards e mais ouvidos (banco)', () => {
       readCards(getDb(), userId, await readSettings(getDb(), userId), scope(tagName));
     const mine = () => getDb().select().from(card).where(eq(card.userId, me)).orderBy(card.id);
 
-    async function answer(cardId: string, textId: string, rating: number, at: string, round: number | null = 1) {
+    async function answer(
+      cardId: string,
+      textId: string,
+      rating: number,
+      at: string,
+      round: number | null = 1,
+      undoneAt?: Date,
+    ) {
       await getDb()
         .insert(cardReview)
-        .values({ id: newId(), userId: me, cardId, textId, kind: 'reading', rating, round, reviewedAt: new Date(at) });
+        .values({
+          id: newId(),
+          userId: me,
+          cardId,
+          textId,
+          kind: 'reading',
+          rating,
+          round,
+          reviewedAt: new Date(at),
+          undoneAt,
+        });
     }
 
     it('maduros e acerto batem com os da tela Cards', async () => {
@@ -222,6 +239,14 @@ describe('3.1: palavras, cards e mais ouvidos (banco)', () => {
       const stats = await readCardStats(getDb(), me, NOW);
       expect(retentionPercent(sum('correct'), sum('firsts'))).toBe(stats.retention);
       expect([found.total, found.mature]).toEqual([stats.total, stats.mature]);
+    });
+
+    it('4.5 C-02: a resposta desfeita não é resposta nem primeira do dia', async () => {
+      const { textId } = await seedCards(getDb(), me, { audio: true });
+      const [first] = await mine();
+      await answer(first?.id ?? '', textId, 1, '2027-01-09T12:00:00.000Z', 1, NOW);
+      await answer(first?.id ?? '', textId, 3, '2027-01-09T12:01:00.000Z');
+      expect((await cards()).days).toEqual([{ day: '2027-01-09', answers: 1, firsts: 1, correct: 1 }]);
     });
 
     it('a resposta de um relógio adiantado, na virada, entra em hoje', async () => {

@@ -1,16 +1,20 @@
-import { sql } from 'drizzle-orm';
+import { isNull, sql } from 'drizzle-orm';
 import {
   check,
   doublePrecision,
   index,
   integer,
+  jsonb,
   pgTable,
+  pgView,
   smallint,
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import type { CardState } from '@/domain/review-schedule';
 import { user } from './auth';
 import { sentence, textTable } from './texts';
 
@@ -53,6 +57,7 @@ export const card = pgTable(
 // Evento imutável (arquitetura §2, §5), com o ID do aparelho. A resposta fica quando o card sai (`card_id` esvazia), e
 // `text_id` não cascateia: texto com resposta não se apaga. `round` é o `reps` do card quando foi mostrado: a mesma rodada
 // conta uma vez (spec 2.1b, D9).
+// Resposta desfeita (spec 4.5, D1) fica, marcada em `undone_at`; contas leem a view `card_review_counted`.
 export const cardReview = pgTable(
   'card_review',
   {
@@ -71,12 +76,23 @@ export const cardReview = pgTable(
     // Horário do aparelho, com o piso do agendamento; `received_at` é o do servidor.
     reviewedAt: timestamp('reviewed_at', { withTimezone: true }).notNull(),
     receivedAt: timestamp('received_at', { withTimezone: true }).defaultNow().notNull(),
+    undoneAt: timestamp('undone_at', { withTimezone: true }),
+    // O agendamento do card antes da resposta, que só o desfazer lê. Vazio no estudo livre e nas linhas antigas.
+    previousState: jsonb('previous_state').$type<CardState>(),
   },
   (table) => [
-    unique('card_review_card_id_round_unique').on(table.cardId, table.round),
+    uniqueIndex('card_review_card_id_round_unique').on(table.cardId, table.round).where(sql`${table.undoneAt} is null`),
+    // A cascata do card e o `removeCards` procuram também as desfeitas, que o índice parcial não tem.
+    index('card_review_card_id_idx').on(table.cardId),
     index('card_review_user_id_reviewed_at_idx').on(table.userId, table.reviewedAt),
     index('card_review_text_id_idx').on(table.textId),
     check('card_review_kind_check', sql`${table.kind} in ('listening', 'reading')`),
     check('card_review_rating_check', sql`${table.rating} between 1 and 4`),
+    check('card_review_previous_state_check', sql`${table.round} is not null or ${table.previousState} is null`),
   ],
+);
+
+// As respostas que contam: toda conta lê daqui. A tabela fica para gravar, deduplicar e "tem histórico".
+export const cardReviewCounted = pgView('card_review_counted').as((qb) =>
+  qb.select().from(cardReview).where(isNull(cardReview.undoneAt)),
 );
