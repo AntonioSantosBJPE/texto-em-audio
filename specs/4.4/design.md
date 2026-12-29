@@ -48,7 +48,7 @@ Linha: `{ sentenceId, textId, variantId, textNumber, textTitle, sentencePosition
 
 ## 3. Peças
 
-**Lista** (`features/cards/hard-page.tsx`, rota `/_authed/cards/dificeis`), protótipo seção `entrega-4-4`.
+**Lista** (`features/cards/hard-page.tsx`, rota `/_authed/cards/dificeis`), protótipo seção `entrega-44`.
 - `ScopeChips`/`ScopeDialog`: `texts` passa a `Pick<DeckText,'textId'|'number'|'title'|'tags'>`, número = frases difíceis, descrição do diálogo por
   propriedade (§7.4). `useScope` aceita a rota nova. Trocar de filtro volta a 20.
 - Extrai `ClipBar` de `review-card` para `shared/components` e `useOpenInText` de `card-session` para `features/cards/use-open-in-text.ts`

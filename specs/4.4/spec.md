@@ -37,6 +37,13 @@ Protótipo: `design/telas/cards.html`, seção `entrega-44`. Arquitetura §4 aju
 
 Em [design.md](design.md), escrito na T00 e revisado antes da T01.
 
+## Limites aceitos
+
+- Quem só respondeu em texto arquivado ou tipo desligado vê "Nenhuma frase difícil agora.", não "Ainda não há respostas suficientes.".
+- Recarregar no meio da consulta perde a quantidade à vista e as traduções reveladas; o filtro fica, porque está na URL.
+- A lista vai inteira na resposta (271 frases: 178,8 KB, 35,8 com gzip). Rever se passar de umas 2 mil frases difíceis.
+- Anteriores à 4.4, sem mudança aqui: "Sair da sessão" com 38 px; "Nos cards" com o ponteiro em cima a 3,9:1 no tema claro; sessões de cards sem `lang` na frase.
+
 ## Critérios
 
 - **C-01** D1 a D6 no banco: um caso que cada filtro exclui, virada do dia no fuso, janela de 30 dias, 1 e 2 acertos, dois tipos. Mutação: trocar a view pela tabela derruba um teste por leitura (lista, quantidade e treino).

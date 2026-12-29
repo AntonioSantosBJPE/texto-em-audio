@@ -10,6 +10,23 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 - **Aconteceu:** <fato, sem culpa>
 - **Mudar:** <o que fazer diferente; se repetir, regra ou script>
 
+### 2026-12-29 · 4.4 · Aberta direto, a tela com SSR não baixa o código do loader
+
+- **Aconteceu:** a lista aberta direto pelo endereço era lida no servidor, e o navegador nunca baixava o pedaço do loader. Sem rede, a volta do texto
+  mostrava erro em vez da lista guardada. Os testes entravam sempre por Cards, e só o verificador abriu direto.
+- **Mudar:** volta ou uso sem rede se testa também a partir da abertura direta e do recarregar, não só do caminho pelo menu.
+
+### 2026-12-29 · 4.4 · Clique no controle de mesmo nome da tela anterior
+
+- **Aconteceu:** o e2e clicava no filtro `#viagem` antes de a lista abrir e acertava o mesmo filtro em Cards (1 falha em 40).
+- **Mudar:** tela que repete controles da anterior: esperar o título dela antes do primeiro clique.
+
+### 2026-12-29 · 4.4 · Mexer no `vite.config.ts` leva todo commit à suíte inteira
+
+- **Aconteceu:** com o arquivo no diff da branch, cada commit rodou tudo em 56 s dos 60 s do gate, e vários foram barrados só por tempo com outra
+  carga na máquina.
+- **Mudar:** em entrega que mexe nele, nada pesado roda junto do commit, e os commits se juntam por lote.
+
 ### 2026-12-29 · 4.5 · Toque duplo num link que sai da tela
 
 - **Aconteceu:** dois toques no link do card guardavam a sessão com a chave da entrada errada, e a volta abria uma sessão nova. O toque duplo

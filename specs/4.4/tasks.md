@@ -16,11 +16,38 @@ Spec: [spec.md](spec.md) · Design: [design.md](design.md)
 | 14:29 | Sonnet (protótipo) e implementer (T00) | em paralelo | protótipo aprovado por delegação do dono; design aprovado com 4 ajustes |
 | 14:36 | implementer A: T01 · implementer B (cópia): preparo da T02 (rota vazia medida, `ClipBar`, `useOpenInText`, origem `hard`) | em paralelo | |
 | 14:46 | implementer B (cópia): T02 e T03 · implementer A: T04 | em paralelo; T01 em `c0cdc1b`; preparo junto (rota coube no `/login` com `editorSearch` fora da entrada: 217,7 KB) | |
+| 15:00 | implementer A: idioma e e2e do treino · implementer B: e2e da lista | em paralelo | `d7931e3`, `2880e1f`, `bb33ed3` |
+| 15:04 | verifier (completa: servidor, dados e sessão) · conformance | cópia, com percurso em Playwright próprio | nada bloqueia; 1 defeito (volta sem rede após abertura direta) e 2 testes que faltavam |
+| 15:20 | implementer A: correções | cópia | `8454d71`, com mutação em cada uma |
+| 15:35 | verifier: reverificação do diff | cópia | três achados resolvidos, sem regressão; e2e novo cai sem a correção |
 
-## Tempo por etapa
+## Provas
 
-| Etapa | Tempo |
-|---|---|
+| Critério | Prova | Resultado |
+|---|---|---|
+| C-01, C-02 | `hard-sentences.db.test.ts` e cenários próprios do verificador (7 de 7), com mutação | verde |
+| C-03 | código real com 16.000 cards e 362.721 respostas | pior primeira chamada: 103 ms |
+| C-04, C-05 | `hard-page.dom.test`, e2e `cards-dificeis` | verde |
+| C-06 | `hard-consult.dom.test`, `held-list.test`, `hard-chunk.dom.test`; e2e `cards-dificeis` e `cards-dificeis-volta-falha` | verde |
+| C-07 | `hard-sentences.db.test`, `free-study.dom.test`; e2e `cards-dificeis-treino` | verde |
+| C-08 | `hard-line.dom.test`; e2e `cards-dificeis-falha` e `cards-dificeis-treino-falha` | verde |
+| C-09 | axe e teclado nos e2e, capturas comparadas com o protótipo, `check-bundle-size` | verde; `/login` 217,8 KB |
+
+## Tempo
+
+| Etapa | Início | Fim | Minutos |
+|---|---|---|---|
+| Estudo e medição | 14:15 | 14:27 | 12 |
+| Protótipo, spec e design | 14:28 | 14:33 | 5 |
+| T01 e preparo da tela | 14:33 | 14:43 | 10 |
+| T02, T03 e T04 | 14:44 | 14:59 | 15 |
+| T05 | 15:00 | 15:32 | 32 |
+| Verificação e conformance (junto com a T05) | 15:04 | 15:20 | 16 |
+| Correções (junto com a T05) | 15:20 | 15:34 | 14 |
+| Reverificação | 15:35 | 15:39 | 4 |
+| Fechamento e CI | 15:39 | | |
+
+Horários aproximados de 29/12. Referência do porte médio: 75 min.
 
 ## Medida da T01 (C-03)
 
