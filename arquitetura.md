@@ -99,6 +99,9 @@ i18n, RLS/multi-tenant, prova de plano de consulta, camadas por módulo de API.
 - `sentence`: `id`, `variant_id`, `position`, `original`, `translation`, `note`,
   `start_ms`, `end_ms`, `ends_paragraph`, `audio_file_id` (opcional, futuro: áudio por frase).
   O texto completo original é montado a partir das frases; a tradução completa fica em `text_variant`.
+- `unravel_position` (4.2): `variant_id` (chave), `user_id`, `sentence_id` (vazio depois do fim ou com a frase apagada),
+  `seen_at` (hora do aparelho). Uma linha por variante, com a última frase vista no Desvendar: vale a mais recente.
+  Não é evento e não impede apagar o texto.
 
 ### Eventos (uma tabela por tipo)
 
@@ -176,6 +179,7 @@ Cada tipo de estado tem um lugar só.
 |---|---|
 | Dados do servidor | TanStack Query (`queries.ts` da feature) |
 | Filtros, critério da playlist, posição no Desvendar, variante aberta, passo do cadastro | URL (search params validados com Zod) |
+| Última frase vista no Desvendar (só vale quando se abre sem `frase` na URL) | servidor; no aparelho, a fila do que falta enviar |
 | Tema, menu recolhido e cores das palavras | cookie (lido no SSR) |
 | Player e fila em reprodução | motor em `shared/audio`; fila no localStorage do aparelho |
 | Coisas passageiras (tradução revelada, menu aberto) | `useState` |

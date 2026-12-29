@@ -132,16 +132,10 @@ o outro aparelho (D5). Sem `created_at`/`updated_at`: não é tabela de cadastro
 - §2, "Tabelas do MVP": "`unravel_position` (4.2): `variant_id` (chave), `user_id`, `sentence_id` (vazio depois do fim ou com a frase apagada),
   `seen_at` (hora do aparelho). Uma linha por variante; não é evento e não impede apagar o texto."
 - §4, linha nova: "| Última frase vista no Desvendar (vale só sem `frase` na URL) | servidor; no aparelho, a fila do que falta enviar |"
-- §5, em "Gravação": "A posição do Desvendar não é evento: o servidor guarda só a vista por último, pela hora do aparelho, com a mesma recusa de 5
-  min; a fila do aparelho guarda uma por variante."
 
-Frases da arquitetura que o desenho estende: §4 "Cada tipo de estado tem um lugar só" (a posição fica na URL com a tela aberta e no servidor fora
-dela) e "Atualização otimista só no contador de escutas, nos ajustes e nas palavras" (a fila passa a valer sobre o servidor também na posição).
-
-1. **§5**: incluir a frase acima? Recomendo sim; a spec já diz que a entrega cumpre a §5.
-2. **Otimista na posição** (§4): decorre da D6; recomendo aceitar, com o texto da linha nova da §4.
-3. **C-06**: "reabrir" se prova com só o envio da posição falhando, porque sem rede nenhuma o app não abre o texto. Recomendo aceitar, sem leitura
-   offline nesta entrega.
+A §4 "cada estado num lugar só" segue valendo: a URL com a tela aberta, o servidor fora dela.
 
 ## Revisão do orquestrador
-<pendente>
+29/12/2026: aprovado. §2 e §4 da arquitetura atualizadas (autorizadas com a D1); a §5 fica como está, porque a descrição da
+tabela na §2 já diz que a posição não é evento e que vale a mais recente. A fila valer sobre o servidor decorre da D6. C-06: "reabrir"
+se prova com só o envio da posição falhando; sem rede nenhuma o texto não abre, como hoje (limite aceito na spec, a informar ao dono).

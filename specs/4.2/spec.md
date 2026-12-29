@@ -38,6 +38,12 @@ Arquitetura: a tabela entra na §2 e a D2 entra na §4 (autorizado com a D1).
 
 Em [`design.md`](design.md), escrito na T00 e revisado antes da T01.
 
+## Limites aceitos
+
+- Sem rede nenhuma o app não abre o texto, como antes: a D6 vale quando o texto abre e só o envio da posição falhou ou ainda espera.
+- Depois do fim, recarregar a página ou voltar pelo histórico do navegador reabre a frase que está na URL (D2), e ela volta a ser a salva.
+- Juntar frases apaga a de baixo: se a posição estava nela, recomeça da primeira (D7).
+
 ## Critérios
 
 - **C-01** Parar na frase N, sair e reabrir por Hoje e pelo Detalhe: abre na N, com o aviso (e2e).
