@@ -20,6 +20,7 @@ import { Route as AuthedProgressoRouteImport } from './routes/_authed/progresso'
 import { Route as AuthedTextosRouteImport } from './routes/_authed/textos'
 import { Route as DevUiRouteImport } from './routes/[_]dev.ui'
 import { Route as AuthedCardsIndexRouteImport } from './routes/_authed/cards.index'
+import { Route as AuthedCardsDificeisRouteImport } from './routes/_authed/cards.dificeis'
 import { Route as AuthedCardsEstudoLivreRouteImport } from './routes/_authed/cards.estudo-livre'
 import { Route as AuthedCardsRevisarRouteImport } from './routes/_authed/cards.revisar'
 import { Route as AuthedPalavrasIndexRouteImport } from './routes/_authed/palavras.index'
@@ -87,6 +88,11 @@ const DevUiRoute = DevUiRouteImport.update({
 const AuthedCardsIndexRoute = AuthedCardsIndexRouteImport.update({
   id: '/cards/',
   path: '/cards/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedCardsDificeisRoute = AuthedCardsDificeisRouteImport.update({
+  id: '/cards/dificeis',
+  path: '/cards/dificeis',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedCardsEstudoLivreRoute = AuthedCardsEstudoLivreRouteImport.update({
@@ -175,6 +181,7 @@ export interface FileRoutesByFullPath {
   '/progresso': typeof AuthedProgressoRoute
   '/textos': typeof AuthedTextosRouteWithChildren
   '/_dev/ui': typeof DevUiRoute
+  '/cards/dificeis': typeof AuthedCardsDificeisRoute
   '/cards/estudo-livre': typeof AuthedCardsEstudoLivreRoute
   '/cards/revisar': typeof AuthedCardsRevisarRoute
   '/palavras/$term': typeof AuthedPalavrasTermRoute
@@ -199,6 +206,7 @@ export interface FileRoutesByTo {
   '/progresso': typeof AuthedProgressoRoute
   '/_dev/ui': typeof DevUiRoute
   '/': typeof AuthedIndexRoute
+  '/cards/dificeis': typeof AuthedCardsDificeisRoute
   '/cards/estudo-livre': typeof AuthedCardsEstudoLivreRoute
   '/cards/revisar': typeof AuthedCardsRevisarRoute
   '/palavras/$term': typeof AuthedPalavrasTermRoute
@@ -227,6 +235,7 @@ export interface FileRoutesById {
   '/_authed/textos': typeof AuthedTextosRouteWithChildren
   '/_dev/ui': typeof DevUiRoute
   '/_authed/': typeof AuthedIndexRoute
+  '/_authed/cards/dificeis': typeof AuthedCardsDificeisRoute
   '/_authed/cards/estudo-livre': typeof AuthedCardsEstudoLivreRoute
   '/_authed/cards/revisar': typeof AuthedCardsRevisarRoute
   '/_authed/palavras/$term': typeof AuthedPalavrasTermRoute
@@ -255,6 +264,7 @@ export interface FileRouteTypes {
     | '/progresso'
     | '/textos'
     | '/_dev/ui'
+    | '/cards/dificeis'
     | '/cards/estudo-livre'
     | '/cards/revisar'
     | '/palavras/$term'
@@ -279,6 +289,7 @@ export interface FileRouteTypes {
     | '/progresso'
     | '/_dev/ui'
     | '/'
+    | '/cards/dificeis'
     | '/cards/estudo-livre'
     | '/cards/revisar'
     | '/palavras/$term'
@@ -306,6 +317,7 @@ export interface FileRouteTypes {
     | '/_authed/textos'
     | '/_dev/ui'
     | '/_authed/'
+    | '/_authed/cards/dificeis'
     | '/_authed/cards/estudo-livre'
     | '/_authed/cards/revisar'
     | '/_authed/palavras/$term'
@@ -407,6 +419,13 @@ declare module '@tanstack/react-router' {
       path: '/cards'
       fullPath: '/cards/'
       preLoaderRoute: typeof AuthedCardsIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/cards/dificeis': {
+      id: '/_authed/cards/dificeis'
+      path: '/cards/dificeis'
+      fullPath: '/cards/dificeis'
+      preLoaderRoute: typeof AuthedCardsDificeisRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/cards/estudo-livre': {
@@ -560,6 +579,7 @@ interface AuthedRouteChildren {
   AuthedProgressoRoute: typeof AuthedProgressoRoute
   AuthedTextosRoute: typeof AuthedTextosRouteWithChildren
   AuthedIndexRoute: typeof AuthedIndexRoute
+  AuthedCardsDificeisRoute: typeof AuthedCardsDificeisRoute
   AuthedCardsEstudoLivreRoute: typeof AuthedCardsEstudoLivreRoute
   AuthedCardsRevisarRoute: typeof AuthedCardsRevisarRoute
   AuthedCardsIndexRoute: typeof AuthedCardsIndexRoute
@@ -573,6 +593,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedProgressoRoute: AuthedProgressoRoute,
   AuthedTextosRoute: AuthedTextosRouteWithChildren,
   AuthedIndexRoute: AuthedIndexRoute,
+  AuthedCardsDificeisRoute: AuthedCardsDificeisRoute,
   AuthedCardsEstudoLivreRoute: AuthedCardsEstudoLivreRoute,
   AuthedCardsRevisarRoute: AuthedCardsRevisarRoute,
   AuthedCardsIndexRoute: AuthedCardsIndexRoute,

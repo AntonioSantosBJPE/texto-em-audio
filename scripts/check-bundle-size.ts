@@ -12,6 +12,7 @@ export const CEILINGS_KB: Record<string, number> = {
   '/_authed/': 300,
   '/_authed/ajustes': 300,
   '/_authed/cards/': 300,
+  '/_authed/cards/dificeis': 300,
   '/_authed/conquistas': 300,
   '/_authed/cards/estudo-livre': 300,
   '/_authed/cards/revisar': 300,
