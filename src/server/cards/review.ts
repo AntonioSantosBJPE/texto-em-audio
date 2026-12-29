@@ -82,6 +82,8 @@ export async function readCandidates(
         title: textTable.title,
         phase: textTable.phase,
         archivedAt: textTable.archivedAt,
+        language: textTable.language,
+        translationLanguage: textTable.translationLanguage,
       },
       audioStatus: audioFile.status,
     })
@@ -108,6 +110,8 @@ export async function readCandidates(
     textNumber: row.text.number,
     textTitle: row.text.title,
     phase: row.text.phase as Phase,
+    language: row.text.language,
+    translationLanguage: row.text.translationLanguage,
     archived: row.text.archivedAt !== null,
   }));
 }

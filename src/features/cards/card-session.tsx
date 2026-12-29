@@ -37,6 +37,7 @@ export type Destination = {
 
 export const toCards = (search: ScopeParams): Destination => ({ to: '/cards', search, label: 'Voltar para Cards' });
 
+// Alvo de 44 px; a margem negativa mantém os 38 px de layout, para o aviso continuar cabendo em 320×568.
 export function LeaveLink({ to, search = {}, replace = false }: Destination) {
   return (
     <Link
@@ -44,7 +45,7 @@ export function LeaveLink({ to, search = {}, replace = false }: Destination) {
       search={search}
       replace={replace}
       aria-label="Sair da sessão"
-      className={buttonVariants({ variant: 'ghost', size: 'icon' })}
+      className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), '-m-0.75 size-11')}
     >
       <ChevronLeft aria-hidden="true" />
     </Link>

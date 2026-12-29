@@ -245,6 +245,8 @@ export type DeckCard = QueueCandidate &
     phase: Phase;
     variantId: string;
     original: string;
+    language: string;
+    translationLanguage: string;
   };
 
 // Um texto do escopo. `free`: os cards prontos dele, o que o estudo livre traria.

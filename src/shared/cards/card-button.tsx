@@ -66,6 +66,8 @@ export function CardButton({
             'border-transparent bg-transparent hover:bg-transparent aria-disabled:cursor-default aria-disabled:opacity-100',
           !compact && 'max-desk:w-full',
           inCards && 'text-phase-dominar hover:text-phase-dominar',
+          // Com o fundo do hover a cor pura dá 3,9:1: texto sobre fundo tingido leva 30% de tinta (design/README.md).
+          inCards && !done && 'hover:text-[color-mix(in_oklab,var(--phase-dominar)_70%,var(--foreground))]',
         )}
         onClick={busy ? undefined : toggle}
       >

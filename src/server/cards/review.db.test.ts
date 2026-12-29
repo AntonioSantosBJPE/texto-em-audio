@@ -5,7 +5,7 @@ import { previewReview, type ReviewRating } from '@/domain/review-schedule';
 import { newId } from '@/shared/lib/id';
 import { type QueuedReview, ReviewQueue } from '@/shared/review/review-queue';
 import { reviewWire } from '@/shared/review/review-send';
-import { card, cardReview } from '../db/schema';
+import { card, cardReview, textTable } from '../db/schema';
 import { useTestDb } from '../db/test-db';
 import { saveSettings } from '../settings/settings';
 import { archiveText, deleteText, listTexts } from '../texts/texts';
@@ -54,6 +54,13 @@ describe('2.1b: fila de revisão e respostas (banco)', () => {
   const send = (answer: ReviewAnswer, userId = me, now = NOW) => recordReview(getDb(), userId, answer, now);
   const stored = () => getDb().select().from(cardReview);
   const storedCard = async (id: string) => (await getDb().select().from(card).where(eq(card.id, id)))[0];
+
+  it('o card leva o idioma do texto e o da tradução', async () => {
+    const { textId } = await seed(me);
+    await getDb().update(textTable).set({ language: 'es', translationLanguage: 'fr' }).where(eq(textTable.id, textId));
+    const { language, translationLanguage } = await firstCard();
+    expect([language, translationLanguage]).toEqual(['es', 'fr']);
+  });
 
   it('C-02: o gravado é o que a prévia do card mostrado calculou, também na segunda resposta', async () => {
     await seed(me);

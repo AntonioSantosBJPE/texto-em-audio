@@ -32,6 +32,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  resetPlayer();
   vi.restoreAllMocks();
 });
 
@@ -59,6 +60,21 @@ describe('Sessão de revisão', () => {
     await renderRoute('/cards/revisar', userId);
     expect(await screen.findByText('I am British.')).toBeTruthy();
     expect(screen.queryByText('I am a nurse.')).toBeNull();
+  });
+
+  it.each(['reading', 'listening'] as const)('frase e tradução dizem o idioma ao leitor de tela (%s)', async (kind) => {
+    const rig = createRig([audio(variantId(1))]);
+    configurePlayer(rig.fetchPlayable, { ...rig.deps });
+    // A Escuta só entra na fila com áudio marcado.
+    const clip = { variantId: variantId(1), hasAudio: true, startMs: 2000, endMs: 4000 };
+    const card = deckCard({ kind, ...clip, language: 'es', translationLanguage: 'fr' });
+    server.getReviewDeck.mockResolvedValue(reviewDeck([card]));
+    await renderRoute('/cards/revisar');
+    await screen.findByRole('button', { name: 'Mostrar resposta' });
+    if (kind === 'reading') expect(screen.getByText(card.original).getAttribute('lang')).toBe('es');
+    await reveal();
+    expect(screen.getByText(card.original).getAttribute('lang')).toBe('es');
+    expect(screen.getByText(card.translation).getAttribute('lang')).toBe('fr');
   });
 
   it('escuta toca ao aparecer e P recomeça, só o trecho da frase', async () => {
