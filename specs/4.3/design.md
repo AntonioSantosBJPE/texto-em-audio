@@ -65,7 +65,10 @@ valores por segundo); o `AudioBuffer` e o `ArrayBuffer` ficam sem referência an
 - `suggest-run.ts` (sem React): URL, download, decodificação, `measureLoudness`, `suggestTimings`, com `signal`; erros em dois
   tipos (sem download, ilegível).
 - `use-timing-suggestion.ts`: `start(variantKey)`, `cancelAll`, fase e aviso por variante.
-- `suggestion-notice.tsx`.
+- `suggestion-notice.tsx`: os quadros da seção 4.3 do protótipo, com "Marcar tocando" (poucas pausas, ilegível), "Tentar de
+  novo" (download) e "Entendi" (descartado).
+- **Andamento** ("Calculando… N%", como no protótipo): 0 a 90 pelos bytes recebidos sobre o `sizeBytes` do áudio (lendo
+  `response.body`), 90 ao decodificar e 95 ao calcular. Sem número inventado nem mudança no contrato com a T01.
 
 **Contrato com a T01:** `measureLoudness(channels, sampleRate, yieldControl)`; `suggestTimings({ loudness, durationMs, sentences:
 { text, startMs, endMs }[], yieldControl })` devolvendo `{ status: 'ok', timings }` (só as frases sem tempo, por `index`) ou
@@ -119,7 +122,6 @@ da URL).
 
 ## 6. Fora do desenho
 
-- Sem porcentagem do download: o botão diz "Baixando áudio…" e "Calculando…".
 - Ajustar uma frase sugerida pode mover o início de uma vizinha marcada à mão; o desfazer não a devolve.
 - Frase sugerida que é juntada ou dividida sai também do "Desfazer sugestão" (juntada com uma manual, apagá-la tiraria tempo que
   a sugestão não criou).
