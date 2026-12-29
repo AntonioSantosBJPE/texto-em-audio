@@ -20,7 +20,7 @@ Sem migração.
 **Uma consulta só:** `server/cards/hard-sentences.ts`, `readHardRows(db, userId, now)`. Lista, quantidade e treino passam por ela; não há `count`
 à parte nem a regra repetida em TS. Sai da medida (`q.sql`), sempre da view:
 
-1. `p`: respostas do usuário com `round` e `card_id`, desde o início do dia `hoje-29` no fuso; o dia é `least(dia local, hoje)` (`localDaySql`, `progress/days`).
+1. `p`: respostas do usuário com `round` e `card_id`, desde o início do dia `hoje-29` no fuso; o dia é `least(dia local, hoje)` (`studiedDaySql`, `progress/days`).
 2. `f`: `distinct on (card_id, dia)` por `reviewed_at, round`. **Só depois** descarta `round = 0` (D4). `rating = 1` erra, o resto acerta.
 3. Por card: dias com erro, último erro, acertos depois dele. Junta `card` (tipos ligados), frase, variante, texto do usuário não arquivado, áudio.
 4. Por frase: entra com `count(distinct dia com erro) >= 2` (D2) e algum tipo com erro e menos de 2 acertos depois (D6). "Seguidos": dias de revisão,

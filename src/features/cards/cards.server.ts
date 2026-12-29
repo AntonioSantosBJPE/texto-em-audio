@@ -2,10 +2,18 @@ import { createServerFn } from '@tanstack/react-start';
 import { authed } from '@/server/auth/middleware';
 import { readCardStats } from '@/server/cards/card-stats';
 import { readFreeDeck, recordFreeReview as recordFreeReviewRecord } from '@/server/cards/free-review';
+import { readHardCount, readHardSentences, readHardTraining } from '@/server/cards/hard-sentences';
 import { readReviewDeck, recordReview as recordReviewRecord } from '@/server/cards/review';
 import { undoReview as undoReviewRecord } from '@/server/cards/undo';
 import { db } from '@/server/db/client';
-import { freeDeckInput, recordFreeReviewInput, recordReviewInput, reviewDeckInput, undoReviewInput } from './schemas';
+import {
+  freeDeckInput,
+  hardTrainingInput,
+  recordFreeReviewInput,
+  recordReviewInput,
+  reviewDeckInput,
+  undoReviewInput,
+} from './schemas';
 
 export const getReviewDeck = createServerFn({ method: 'GET' })
   .middleware([authed])
@@ -37,3 +45,17 @@ export const recordFreeReview = createServerFn({ method: 'POST' })
 export const getCardStats = createServerFn({ method: 'GET' })
   .middleware([authed])
   .handler(({ context }) => readCardStats(db, context.userId));
+
+export const getHardSentences = createServerFn({ method: 'GET' })
+  .middleware([authed])
+  .handler(({ context }) => readHardSentences(db, context.userId));
+
+export const getHardCount = createServerFn({ method: 'GET' })
+  .middleware([authed])
+  .handler(({ context }) => readHardCount(db, context.userId));
+
+// POST pelo mesmo motivo do `getFreeDeck`.
+export const getHardTraining = createServerFn({ method: 'POST' })
+  .middleware([authed])
+  .validator(hardTrainingInput)
+  .handler(({ context, data }) => readHardTraining(db, context.userId, data));

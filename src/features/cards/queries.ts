@@ -1,7 +1,14 @@
 import { queryOptions } from '@tanstack/react-query';
 import { cardEntityKeys } from '@/shared/lib/card-keys';
 import { readWithPendingReviews } from '@/shared/review/review-queue';
-import { getCardStats, getFreeDeck, getReviewDeck } from './cards.server';
+import {
+  getCardStats,
+  getFreeDeck,
+  getHardCount,
+  getHardSentences,
+  getHardTraining,
+  getReviewDeck,
+} from './cards.server';
 
 export const reviewDeckQueryOptions = () =>
   queryOptions({
@@ -37,4 +44,35 @@ export const cardStatsQueryOptions = () =>
     staleTime: 0,
     gcTime: 0,
     refetchOnWindowFocus: 'always',
+  });
+
+// A lista é a da entrada: quem relê é o loader e a entrega de uma resposta.
+export const hardSentencesQueryOptions = () =>
+  queryOptions({
+    queryKey: cardEntityKeys.hard,
+    queryFn: () => getHardSentences(),
+    retry: false,
+    staleTime: Number.POSITIVE_INFINITY,
+    refetchOnWindowFocus: false,
+  });
+
+export const hardCountQueryOptions = () =>
+  queryOptions({
+    queryKey: cardEntityKeys.hardCount,
+    queryFn: () => getHardCount(),
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: 'always',
+  });
+
+export const hardTrainingQueryOptions = ({ tag, numbers }: { tag?: string; numbers?: readonly number[] }) =>
+  queryOptions({
+    queryKey: cardEntityKeys.hardTraining(tag ?? '', numbers ?? []),
+    queryFn: () =>
+      getHardTraining({ data: { ...(tag ? { tag } : {}), ...(numbers?.length ? { numbers: [...numbers] } : {}) } }),
+    retry: false,
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
   });
