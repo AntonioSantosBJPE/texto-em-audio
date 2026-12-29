@@ -428,8 +428,9 @@ describe('4.5 C-06: desfazer na revisão', () => {
     await screen.findByRole('heading', { name: '1 card revisado' });
     const play = vi.spyOn(rig.element, 'play');
     fireEvent.click(screen.getByRole('button', { name: /^Desfazer/ }));
-    await screen.findByRole('button', { name: 'Ouvir frase' });
-    // O toque automático sai do efeito da montagem, com o endereço já guardado pelo player: não há o que esperar.
+    // O foco na resposta sai dos efeitos do card que voltou, junto do toque automático e do atalho P. O botão aparece antes
+    // deles: tocar a tecla só por ele perdia o toque quando os efeitos atrasavam.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('region')));
     expect(play).not.toHaveBeenCalled();
     act(() => void press('p'));
     await waitFor(() => expect(play).toHaveBeenCalled());

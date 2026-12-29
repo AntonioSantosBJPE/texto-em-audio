@@ -119,6 +119,7 @@ const ROUTES = {
   '/cards': () => import('@/routes/_authed/cards.index'),
   '/cards/revisar': () => import('@/routes/_authed/cards.revisar'),
   '/cards/estudo-livre': () => import('@/routes/_authed/cards.estudo-livre'),
+  '/cards/dificeis': () => import('@/routes/_authed/cards.dificeis'),
 };
 
 export async function renderRoute(

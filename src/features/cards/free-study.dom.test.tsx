@@ -1,10 +1,11 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DeckText } from '@/domain/review-queue';
+import { newId } from '@/shared/lib/id';
 import { axeViolations } from '@/shared/lib/test/axe';
 import { getFreeReviewQueue } from '@/shared/review/free-review-queue';
-import { getReviewQueue } from '@/shared/review/review-queue';
-import { deckCard, deferred, renderRoute, reviewDeck } from './cards-test-utils';
+import { getReviewQueue, REVIEW_QUEUE_KEY_PREFIX } from '@/shared/review/review-queue';
+import { deckCard, deferred, pendingAnswer, renderRoute, reviewDeck } from './cards-test-utils';
 
 const server = vi.hoisted(() => ({
   getReviewDeck: vi.fn(),
@@ -12,6 +13,7 @@ const server = vi.hoisted(() => ({
   getFreeDeck: vi.fn(),
   getCardStats: vi.fn(),
   recordFreeReview: vi.fn(),
+  getHardTraining: vi.fn(),
 }));
 vi.mock('./cards.server', () => server);
 
@@ -210,5 +212,113 @@ describe('4.5 C-11: abrir a frase no texto pelo estudo livre', () => {
     expect(router.history.location.pathname).toBe('/cards/estudo-livre');
     expect(screen.getByRole('button', { name: /Acertei$/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Desfazer “Acertei”' })).toBeTruthy();
+  });
+});
+
+describe('4.4 C-07: treinar as frases difíceis', () => {
+  const list = '/cards/dificeis';
+  const train = (search = '?dificeis=1&tag=viagem') => open(search);
+  const hrefOf = (name: string) => screen.getByRole('link', { name }).getAttribute('href');
+
+  beforeEach(() => {
+    server.getHardTraining.mockResolvedValue({ status: 'ok', cards: [first, second] });
+    server.getFreeDeck.mockClear();
+    server.getHardTraining.mockClear();
+  });
+
+  it('pede o filtro da URL, mostra o título e, no fim, volta à lista com ele', async () => {
+    const { container, router } = await train();
+    await screen.findByText('I am a nurse.');
+    expect(server.getHardTraining).toHaveBeenCalledWith({ data: { tag: 'viagem' } });
+    expect(server.getFreeDeck).not.toHaveBeenCalled();
+    expect(screen.getByRole('heading', { level: 1, name: 'Frases difíceis' })).toBeTruthy();
+    expect(screen.getByText('embaralhado · não altera o agendamento')).toBeTruthy();
+    expect(hrefOf('Sair da sessão')).toBe(`${list}?tag=viagem`);
+    for (const nota of ['Acertei', 'Acertei']) {
+      // biome-ignore lint/performance/noAwaitInLoops: um card por vez
+      await reveal();
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(`${nota}$`) }));
+    }
+    await screen.findByRole('heading', { name: '2 cards revisados' });
+    expect(screen.getByText('Frases difíceis · treino concluído')).toBeTruthy();
+    expect(screen.getByText('O treino não muda a lista. A frase sai quando você acertar na revisão.')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Voltar para Hoje' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Desfazer “Acertei”' })).toBeTruthy();
+    expect(queued().map((item) => item.cardId)).toEqual([first.cardId, second.cardId]);
+    expect(await axeViolations(container)).toEqual([]);
+    // Desfazer traz o último card de volta.
+    fireEvent.click(screen.getByRole('button', { name: 'Desfazer “Acertei”' }));
+    await screen.findByText(/^2\/2 · /);
+    fireEvent.click(screen.getByRole('button', { name: /Acertei$/ }));
+    await screen.findByRole('heading', { name: '2 cards revisados' });
+    // Sem deixar o treino no histórico: a lista toma o lugar dele.
+    const entries = router.history.length;
+    fireEvent.click(screen.getByRole('link', { name: 'Voltar às frases difíceis' }));
+    await screen.findByText(list);
+    expect(router.history.location.search).toBe('?tag=viagem');
+    expect(router.history.length).toBe(entries);
+  });
+
+  it('o filtro por textos vai por número, e sem filtro vai vazio', async () => {
+    await train('?dificeis=1&textos=7,3');
+    await screen.findByText('I am a nurse.');
+    expect(server.getHardTraining).toHaveBeenLastCalledWith({ data: { numbers: [3, 7] } });
+    expect(hrefOf('Sair da sessão')).toBe(`${list}?textos=3%2C7`);
+    cleanup();
+    await train('?dificeis=1');
+    await screen.findByText('I am a nurse.');
+    expect(server.getHardTraining).toHaveBeenLastCalledWith({ data: {} });
+  });
+
+  it('nada para treinar: diz por quê e volta à lista com o filtro', async () => {
+    server.getHardTraining.mockResolvedValue({ status: 'ok', cards: [] });
+    const { container } = await train();
+    const heading = await screen.findByRole('heading', { name: 'Nada para treinar agora.' });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    expect(screen.getByText('Nenhuma frase difícil deste filtro pode ser treinada.')).toBeTruthy();
+    expect(hrefOf('Voltar às frases difíceis')).toBe(`${list}?tag=viagem`);
+    expect(hrefOf('Sair da sessão')).toBe(`${list}?tag=viagem`);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('falha ao carregar: "Tentar de novo" carrega o treino, e sair leva à lista', async () => {
+    server.getHardTraining.mockRejectedValueOnce(new Error('rede'));
+    await train();
+    const again = await screen.findByRole('button', { name: 'Tentar de novo' });
+    expect(hrefOf('Sair da sessão')).toBe(`${list}?tag=viagem`);
+    fireEvent.click(again);
+    await waitFor(() => expect(screen.getByText('I am a nurse.')).toBeTruthy());
+  });
+
+  it('o treino só é lido depois que a resposta de revisão presa no aparelho é entregue', async () => {
+    const userId = newId();
+    const delivery = deferred<{ status: 'recorded' }>();
+    server.recordReview.mockReturnValue(delivery.promise);
+    localStorage.setItem(`${REVIEW_QUEUE_KEY_PREFIX}${userId}`, JSON.stringify([pendingAnswer(second)]));
+    const opening = renderRoute('/cards/estudo-livre', userId, '?dificeis=1');
+    await waitFor(() => expect(server.recordReview).toHaveBeenCalled());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(server.getHardTraining).not.toHaveBeenCalled();
+    delivery.resolve({ status: 'recorded' });
+    await opening;
+    await screen.findByText('I am a nurse.');
+    expect(server.getHardTraining).toHaveBeenCalledTimes(1);
+  });
+
+  it('abrir no texto e voltar continua o mesmo treino, sem ler de novo', async () => {
+    vi.mocked(Math.random).mockRestore();
+    const { router } = await train();
+    await screen.findByText(/^1\/2 · /);
+    await reveal();
+    fireEvent.click(screen.getByRole('button', { name: /Acertei$/ }));
+    await reveal();
+    const original = screen.getByText(/^I am /).textContent;
+    fireEvent.click(screen.getByRole('button', { name: /^Abrir no texto/ }));
+    await screen.findByText('/textos/$textId/desvendar');
+    act(() => router.history.back());
+    expect(await screen.findByText(/^2\/2 · /)).toBeTruthy();
+    expect(screen.getByText(/^I am /).textContent).toBe(original);
+    expect(screen.getByRole('heading', { level: 1, name: 'Frases difíceis' })).toBeTruthy();
+    expect(server.getHardTraining).toHaveBeenCalledTimes(1);
   });
 });

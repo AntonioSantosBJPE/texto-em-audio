@@ -59,7 +59,12 @@ export const isKindEnabled = (
 const ownText = (userId: string) => and(eq(textTable.id, textVariant.textId), eq(textTable.userId, userId));
 const ownAudio = (userId: string) => and(eq(audioFile.id, textVariant.audioFileId), eq(audioFile.userId, userId));
 
-export async function readCandidates(db: Executor, userId: string): Promise<DeckCard[]> {
+// `cardIds` lê só esses cards; sem ela, o baralho inteiro.
+export async function readCandidates(
+  db: Executor,
+  userId: string,
+  { cardIds }: { cardIds?: readonly string[] } = {},
+): Promise<DeckCard[]> {
   const rows = await db
     .select({
       card,
@@ -85,7 +90,7 @@ export async function readCandidates(db: Executor, userId: string): Promise<Deck
     .innerJoin(textVariant, eq(textVariant.id, sentence.variantId))
     .innerJoin(textTable, ownText(userId))
     .leftJoin(audioFile, ownAudio(userId))
-    .where(eq(card.userId, userId));
+    .where(and(eq(card.userId, userId), cardIds ? inArray(card.id, [...cardIds]) : undefined));
   return rows.map((row) => ({
     ...stateOf(row.card),
     cardId: row.card.id,

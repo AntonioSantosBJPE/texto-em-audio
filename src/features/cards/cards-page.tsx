@@ -10,6 +10,7 @@ import { useLazyModule } from '@/shared/lib/use-lazy-module';
 import { cn } from '@/shared/lib/utils';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { FreeSlot } from './free-slot';
+import { HardLine } from './hard-line';
 import { cardsLabel, nextReviewWhen } from './next-review';
 import { NumbersError } from './numbers-error';
 import { ScopeChips } from './scope-chips';
@@ -64,6 +65,11 @@ function Count({ newCount, reviewCount }: { newCount: number; reviewCount: numbe
   );
 }
 
+const DIALOG_DESCRIPTIONS = {
+  tag: 'Só aparecem tags com cards. O número é o que há para hoje.',
+  texts: 'Só aparecem textos com cards. O número é o que há para hoje.',
+};
+
 const emptyScope = (scope: ReviewScope) => {
   if (scope.kind === 'tag') return `Nada para revisar em #${scope.tag}.`;
   if (scope.kind === 'texts' && scope.numbers.length === 1) return 'Nada para revisar neste texto.';
@@ -106,7 +112,15 @@ function TodayPanel({ deck, queueFor, loaded }: { deck: ReviewDeck; queueFor: Qu
         </>
       )}
       <div className="flex flex-col">
-        {chips && <ScopeChips texts={deck.texts} queueFor={queueFor} scope={scope} onChange={setScope} />}
+        {chips && (
+          <ScopeChips
+            texts={deck.texts}
+            queueFor={queueFor}
+            descriptions={DIALOG_DESCRIPTIONS}
+            scope={scope}
+            onChange={setScope}
+          />
+        )}
         {state === 'due' && (
           <Link to="/cards/revisar" search={scopeParams(scope)} className={cn(buttonVariants(), WIDE)}>
             Revisar {cardsLabel(total)}
@@ -145,7 +159,7 @@ export function CardsPage() {
   );
   // A sessão não está no menu, então o app não a adianta: sem os pedaços dela (o da falha também), abri-la sem rede
   // mostraria a falha geral em vez da dos cards.
-  useEffect(() => preloadScreens(['/cards/revisar', '/cards/estudo-livre']), []);
+  useEffect(() => preloadScreens(['/cards/revisar', '/cards/estudo-livre', '/cards/dificeis']), []);
   return (
     // Duas colunas só onde as duas cabem ao lado do menu; antes disso, os números vêm embaixo.
     <div className={cn('max-w-[520px]', hasCards && 'lg:max-w-[920px]')}>
@@ -173,6 +187,7 @@ export function CardsPage() {
               <TodayPanel deck={deck} queueFor={queueFor} loaded={!isRefetchError} />
             )}
           </section>
+          {hasCards && <HardLine />}
           {deck.texts.length > 0 && <FreeSlot texts={deck.texts} className={cn(PANEL, 'mt-3.5')} />}
         </div>
         {hasCards && (

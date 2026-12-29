@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { textAudiosQueryOptions } from '@/features/texts/audio-queries';
 import { editorPiece } from '@/features/texts/editor-code';
+import { editorSearch } from '@/features/texts/editor-search';
 import { textQueryOptions } from '@/features/texts/queries';
-import { editorSearch } from '@/features/texts/schemas';
 import { EditTextSkeleton, TextEditorRouteError } from '@/features/texts/text-states';
 
 export const Route = createFileRoute('/_authed/textos/$textId/editar')({

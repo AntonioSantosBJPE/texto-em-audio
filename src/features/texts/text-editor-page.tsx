@@ -6,9 +6,9 @@ import { editTextId, resolvedPath } from '@/shared/components/app-shell/nav-item
 import { BackToTexts } from '@/shared/components/back-to-texts';
 import { newId } from '@/shared/lib/id';
 import type { EditorSource, Step } from './editor-model';
+import { editorSearch } from './editor-search';
 import { LeaveGuard } from './leave-guard';
 import { editorSourceQueryOptions, type TextForEdit } from './queries';
-import { editorSearch } from './schemas';
 import { TextEditor } from './text-editor';
 import type { UploadGuard } from './use-audio-uploads';
 import type { SavedOptions } from './use-text-editor';

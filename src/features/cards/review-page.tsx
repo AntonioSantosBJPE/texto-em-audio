@@ -7,7 +7,7 @@ import { parseScope, scopeParams } from '@/domain/review-scope';
 import { ScreenAudio } from '@/shared/audio/screen-audio';
 import { FocusFrame } from '@/shared/components/focus/focus-frame';
 import { useReviewQueueEmpty } from '@/shared/review/review-waiting';
-import { CardSession, EmptySession, type Grade, SessionError } from './card-session';
+import { CardSession, EmptySession, type Grade, SessionError, toCards } from './card-session';
 import { type HeldSession, nothingLeft, useAccountId, useHeldSession } from './held-session';
 import { cardsLabel, nextReviewWhen } from './next-review';
 import { NewBadge } from './review-card';
@@ -80,7 +80,7 @@ function Run({ initial, next, dayEndMs, held }: RunProps) {
   return (
     <CardSession
       run={run}
-      leave={leave}
+      leave={toCards(leave)}
       title="Revisão de hoje"
       badge={(card) => card.reps === 0 && <NewBadge />}
       grades={GRADES}
@@ -97,7 +97,7 @@ function Session() {
   const held = useHeldSession<Preview, ReviewRating>('review');
   const leave = useLeaveSearch();
   if (held === null) return <FreshSession />;
-  if (nothingLeft(held)) return <EmptySession message={NOTHING} leave={leave} />;
+  if (nothingLeft(held)) return <EmptySession message={NOTHING} back={toCards(leave)} />;
   return <Run initial={held.run.remaining} next={held.next} dayEndMs={held.dayEndMs} held={held} />;
 }
 
@@ -107,7 +107,7 @@ function FreshSession() {
   // A sessão é uma foto da entrada: escopo ou limite que mudem depois não a alteram.
   const [initial] = useState(() => queueFor(textIds).cards);
   const leave = useLeaveSearch();
-  if (initial.length === 0) return <EmptySession message={NOTHING} leave={leave} />;
+  if (initial.length === 0) return <EmptySession message={NOTHING} back={toCards(leave)} />;
   return <Run initial={initial} next={deck.next} dayEndMs={Date.parse(deck.dayEndIso)} held={null} />;
 }
 
@@ -122,5 +122,5 @@ export function ReviewPage() {
 }
 
 export function ReviewError() {
-  return <SessionError title="Revisão de hoje" leave={useLeaveSearch()} />;
+  return <SessionError title="Revisão de hoje" leave={toCards(useLeaveSearch())} />;
 }

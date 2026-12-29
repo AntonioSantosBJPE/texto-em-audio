@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { cardsOriginOf } from './cards-origin';
 
 describe('origem dos cards no histórico', () => {
-  it('aceita os dois tipos, sem levar campos a mais', () => {
+  it('aceita os três tipos, sem levar campos a mais', () => {
     expect(cardsOriginOf({ cardsOrigin: { kind: 'review', sentenceId: 'a', extra: 1 } })).toEqual({
       kind: 'review',
       sentenceId: 'a',
     });
     expect(cardsOriginOf({ cardsOrigin: { kind: 'free', sentenceId: 'a' }, fromList: true })?.kind).toBe('free');
+    expect(cardsOriginOf({ cardsOrigin: { kind: 'hard', sentenceId: 'a' } })?.kind).toBe('hard');
   });
 
   it.each([

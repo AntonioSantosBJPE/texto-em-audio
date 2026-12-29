@@ -407,3 +407,31 @@ export async function readPhaseChanges(title: string): Promise<[string, string, 
     return rows.map((row) => [row.from_phase, row.to_phase, row.self_assessment]);
   });
 }
+
+// Uma resposta normal da revisão há `daysAgo` dias, no card do tipo dado da frase `sentence` (a primeira é 0). É o que a
+// regra das frases difíceis lê (spec 4.4): o card em si não muda. A rodada cresce com o tempo, como a da revisão.
+export type PastReview = {
+  title: string;
+  sentence: number;
+  kind: 'listening' | 'reading';
+  rating: 1 | 3;
+  daysAgo: number;
+};
+
+export async function addPastReviews(reviews: PastReview[]) {
+  await withClient(async (client, owner) => {
+    for (const { title, sentence, kind, rating, daysAgo } of reviews) {
+      // biome-ignore lint/performance/noAwaitInLoops: um cliente só: as consultas vão uma de cada vez
+      const result = await client.query(
+        `insert into card_review (id, user_id, card_id, text_id, kind, rating, round, reviewed_at)
+         select gen_random_uuid(), c.user_id, c.id, t.id, c.kind, $4::int, 100 - $5::int,
+           now() - make_interval(days => $5::int)
+         from card c join sentence s on s.id = c.sentence_id join text_variant v on v.id = s.variant_id
+           join text t on t.id = v.text_id
+         where t.title = $1 and s.position = $2 and c.kind = $3 and c.user_id = ${owner}`,
+        [title, sentence, kind, rating, daysAgo],
+      );
+      if (result.rowCount !== 1) throw new Error(`sem card ${kind} na frase ${sentence} de "${title}"`);
+    }
+  });
+}

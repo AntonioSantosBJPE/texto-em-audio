@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseScope, type ReviewScope, resolveScope, SCOPE_MAX_TEXTS, scopeParams } from './review-scope';
+import { freeSearch, parseScope, type ReviewScope, resolveScope, SCOPE_MAX_TEXTS, scopeParams } from './review-scope';
 
 describe('parseScope', () => {
   it('lê tag com acento, espaço e #, do jeito que a tag é guardada', () => {
@@ -47,6 +47,25 @@ describe('scopeParams', () => {
     expect(scopeParams({ kind: 'all' })).toEqual({});
     expect(scopeParams({ kind: 'texts', numbers: [7] })).toEqual({ textos: 7 });
     expect(scopeParams({ kind: 'texts', numbers: [1, 14] })).toEqual({ textos: '1,14' });
+  });
+});
+
+describe('busca do estudo livre', () => {
+  it('sem `dificeis`, só os textos valem: a tag é ignorada', () => {
+    expect(freeSearch({ textos: '14,1', tag: 'viagem' })).toEqual({ textos: '1,14' });
+    expect(freeSearch({ tag: 'viagem' })).toEqual({});
+  });
+
+  it('com `dificeis=1`, leva o filtro da lista: tag, textos ou nenhum', () => {
+    expect(freeSearch({ dificeis: 1, tag: 'viagem' })).toEqual({ dificeis: 1, tag: 'viagem' });
+    expect(freeSearch({ dificeis: '1', textos: 7 })).toEqual({ dificeis: 1, textos: 7 });
+    expect(freeSearch({ dificeis: 1 })).toEqual({ dificeis: 1 });
+  });
+
+  it('outro valor de `dificeis` é estudo livre comum', () => {
+    for (const dificeis of [0, 2, 'sim', true, null]) {
+      expect(freeSearch({ dificeis, tag: 'viagem', textos: 3 })).toEqual({ textos: 3 });
+    }
   });
 });
 

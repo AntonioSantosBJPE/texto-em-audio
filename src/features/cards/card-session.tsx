@@ -1,4 +1,4 @@
-import { Link, useNavigate, useRouter } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { ChevronLeft, Undo2 } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { formatClock } from '@/domain/repeat';
@@ -9,15 +9,14 @@ import { ConsultFailure } from '@/shared/components/consult-failure';
 import { FocusFrame } from '@/shared/components/focus/focus-frame';
 import { ProgressBar } from '@/shared/components/progress-bar';
 import { RetryNotice } from '@/shared/components/retry-notice';
-import { preloadScreens } from '@/shared/lib/route-chunks';
 import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { cn } from '@/shared/lib/utils';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { Kbd } from '@/shared/ui/kbd';
 import { CardsFailure } from './cards-states';
 import { ReviewCard } from './review-card';
-import { loadUnravel } from './unravel-chunk';
 import type { useCardRun } from './use-card-run';
+import { useOpenInText } from './use-open-in-text';
 import { AnswersStorageNotice, WaitingNotice } from './waiting-notice';
 
 // Uma nota; a posição na lista é a tecla que a dá.
@@ -28,11 +27,22 @@ export type Grade<R, N extends ReviewRating> = {
   tone: 'again' | 'good' | 'plain';
 };
 
-function LeaveLink({ search }: { search: ScopeParams }) {
+// Para onde a sessão devolve a pessoa: `label` é o nome do botão que leva até lá.
+export type Destination = {
+  to: '/' | '/cards' | '/cards/dificeis';
+  search?: ScopeParams;
+  replace?: boolean;
+  label: string;
+};
+
+export const toCards = (search: ScopeParams): Destination => ({ to: '/cards', search, label: 'Voltar para Cards' });
+
+export function LeaveLink({ to, search = {}, replace = false }: Destination) {
   return (
     <Link
-      to="/cards"
+      to={to}
       search={search}
+      replace={replace}
       aria-label="Sair da sessão"
       className={buttonVariants({ variant: 'ghost', size: 'icon' })}
     >
@@ -60,7 +70,7 @@ function Undo({ undoable, failed, onUndo }: { undoable: string | undefined; fail
 }
 
 // Sessão que abre sem card nenhum.
-export function EmptySession({ message, leave }: { message: string; leave: ScopeParams }) {
+export function EmptySession({ message, note, back }: { message: string; note?: string; back: Destination }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   return (
@@ -68,17 +78,23 @@ export function EmptySession({ message, leave }: { message: string; leave: Scope
       <h1 ref={heading} tabIndex={-1} className="m-0 font-read text-[22px] leading-[1.35] font-medium outline-none">
         {message}
       </h1>
-      <Link to="/cards" search={leave} className={cn(buttonVariants(), 'mt-3 min-h-11 w-full')}>
-        Voltar para Cards
+      {note && <p className="m-0 mt-2 text-[13px] text-muted-foreground">{note}</p>}
+      <Link
+        to={back.to}
+        search={back.search ?? {}}
+        replace={back.replace ?? false}
+        className={cn(buttonVariants(), 'mt-3 min-h-11 w-full')}
+      >
+        {back.label}
       </Link>
     </>
   );
 }
 
-export function SessionError({ title, leave }: { title: string; leave: ScopeParams }) {
+export function SessionError({ title, leave }: { title: string; leave: Destination }) {
   return (
     <FocusFrame>
-      <LeaveLink search={leave} />
+      <LeaveLink {...leave} />
       <h1 className="sr-only">{title}</h1>
       <CardsFailure />
     </FocusFrame>
@@ -96,49 +112,6 @@ function useElapsed(startedAt: number, running: boolean): number {
   return Math.max(0, now - startedAt);
 }
 
-// Abrir a frase do card no texto (spec 4.5): o Desvendar em consulta, na mesma aba.
-function useOpenInText<R, N extends ReviewRating>(run: ReturnType<typeof useCardRun<R, N>>) {
-  const router = useRouter();
-  const navigate = useNavigate();
-  const [failed, setFailed] = useState(false);
-  const asked = useRef(false);
-  const { card, turn } = run;
-  const latest = useRef(turn);
-  useEffect(() => {
-    latest.current = turn;
-  });
-  const studying = card !== undefined;
-  // O código vem já na abertura, porque a rede pode cair antes do toque: o do Desvendar, para ir, e o desta tela inteira,
-  // para voltar sem esperar a conferência da sessão.
-  useEffect(() => {
-    if (!studying) return;
-    void loadUnravel(router);
-    preloadScreens([router.state.location.pathname]);
-  }, [studying, router]);
-  // Depois do toque que navega, do "Sair" ou do voltar, a sessão ainda está montada, mas o histórico já saiu dela. Um
-  // segundo toque guardaria a entrada errada e empilharia outra; o pedaço que chega tarde levaria para longe.
-  const here = () => router.history.location;
-  const open = async () => {
-    if (!card || asked.current || !here().pathname.startsWith('/cards/')) return;
-    const from = here().state.__TSR_key;
-    asked.current = true;
-    const loaded = await loadUnravel(router);
-    asked.current = false;
-    // Respondeu ou saiu enquanto carregava: o toque não vale mais.
-    if (latest.current !== turn || here().state.__TSR_key !== from) return;
-    setFailed(!loaded);
-    if (!loaded) return;
-    run.keepEntry();
-    await navigate({
-      to: '/textos/$textId/desvendar',
-      params: { textId: card.textId },
-      search: { variante: card.variantId },
-      state: { cardsOrigin: { kind: run.kind, sentenceId: card.sentenceId } },
-    });
-  };
-  return { failed, open, dismiss: () => setFailed(false) };
-}
-
 // A sessão de cards na tela: o que muda entre a revisão e o estudo livre vem por propriedade.
 export function CardSession<R, N extends ReviewRating>({
   run,
@@ -150,7 +123,7 @@ export function CardSession<R, N extends ReviewRating>({
   end,
 }: {
   run: ReturnType<typeof useCardRun<R, N>>;
-  leave: ScopeParams;
+  leave: Destination;
   // O título que só o leitor de tela ouve.
   title: string;
   banner?: ReactNode;
@@ -160,7 +133,13 @@ export function CardSession<R, N extends ReviewRating>({
 }) {
   const { card, revealed, answers } = run;
   const elapsed = useElapsed(run.startedAt, card !== undefined);
-  const text = useOpenInText(run);
+  const text = useOpenInText({
+    kind: run.kind,
+    ready: card !== undefined,
+    stamp: run.turn,
+    beforeLeave: run.keepEntry,
+  });
+  const openInText = () => card && text.open(card);
   const reveal = () => void run.reveal();
   const undo = () => void run.undo();
   const undoable = grades.find((grade) => grade.rating === run.undoable);
@@ -176,11 +155,11 @@ export function CardSession<R, N extends ReviewRating>({
   const done = answers.length;
   const total = done + run.left;
   // A sessão fica montada por baixo do erro: voltar mostra o mesmo card, revelado.
-  if (text.failed) return <ConsultFailure kind={run.kind} onRetry={text.open} onBack={text.dismiss} />;
+  if (text.failed) return <ConsultFailure kind={run.kind} onRetry={openInText} onBack={text.dismiss} />;
   return (
     <>
       <div className="mb-4 flex items-center gap-3">
-        <LeaveLink search={leave} />
+        <LeaveLink {...leave} />
         <ProgressBar value={done} max={total} aria-label="Progresso da sessão" className="flex-1" />
         <span className="font-mono text-[12px] text-muted-foreground">
           {Math.min(done + 1, total)}/{total} · {formatClock(elapsed)}
@@ -201,7 +180,7 @@ export function CardSession<R, N extends ReviewRating>({
             position={`card ${done + 1} de ${total}`}
             revealed={revealed !== null}
             badge={badge(card)}
-            onOpen={() => void text.open()}
+            onOpen={() => void openInText()}
           />
           {run.saveFailed && (
             <RetryNotice role="alert" className="mt-3">

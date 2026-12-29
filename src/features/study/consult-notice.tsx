@@ -1,4 +1,4 @@
-import { BACK_TO_CARDS_LABEL } from '@/shared/lib/cards-origin';
+import { BACK_TO_CARDS_LABEL, CARDS_CONSULT_MESSAGE } from '@/shared/lib/cards-origin';
 import type { CardsOrigin } from '@/shared/lib/history-state';
 import { StudyNotice } from './unravel-parts';
 
@@ -15,7 +15,7 @@ export function ConsultNotice({ consult }: { consult: Consult }) {
       message={
         consult.missing
           ? 'Esta frase não está mais no texto. O ponto onde você parou não muda.'
-          : 'Aberta pelos cards. O ponto onde você parou no texto não muda.'
+          : CARDS_CONSULT_MESSAGE[consult.kind]
       }
       action={BACK_TO_CARDS_LABEL[consult.kind]}
       onAction={consult.onBack}

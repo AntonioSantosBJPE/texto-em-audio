@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useRef } from 'react';
 import { formatClock } from '@/domain/repeat';
 import { cn } from '@/shared/lib/utils';
 import { buttonVariants } from '@/shared/ui/button';
+import type { Destination } from './card-session';
 import { Figure } from './figure';
 import { Share } from './share';
 import type { Answer } from './use-card-run';
@@ -17,12 +18,14 @@ export function ReviewEnd({
   elapsedMs,
   segments,
   note,
+  back = { to: '/', label: 'Voltar para Hoje' },
 }: {
   title: string;
   answers: Answer[];
   elapsedMs: number;
   segments: readonly EndSegment[];
   note?: ReactNode;
+  back?: Destination;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
@@ -65,8 +68,13 @@ export function ReviewEnd({
           </p>
         )}
       </div>
-      <Link to="/" className={cn(buttonVariants(), 'mt-3 min-h-11 w-full')}>
-        Voltar para Hoje
+      <Link
+        to={back.to}
+        search={back.search ?? {}}
+        replace={back.replace ?? false}
+        className={cn(buttonVariants(), 'mt-3 min-h-11 w-full')}
+      >
+        {back.label}
       </Link>
     </>
   );
