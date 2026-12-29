@@ -47,14 +47,13 @@ devolve `recorded`, sem ressuscitar. A nova resposta usa `round` e `previousRevi
 depois do desfazer (senão a D9 a descartaria).
 
 - Item: `{ id` (novo v7)`, undo: <id da resposta>, cardId, textId, kind, rating, round, reviewedAt, undoneAt }`; na revisão também `sentenceId` e `previous: CardState`. `itemSchema` vira união
-  estrita; `ageOf` = `undoneAt`; os campos enviados passam no schema do servidor por construção (teste). `configureReviewQueue(send, sendUndo)`, e o mesmo na livre.
-- **Chave nova `.v2.`** nas duas filas. Aba com o código antigo descarta item que não reconhece ao regravar a `v1`; ela não toca na `v2`. `DeviceQueue` ganha `legacyKeyPrefix`: ao entrar a conta, a
-  cada volta do envio e antes do `put`, move o que houver na `v1` para a `v2` (só esvazia a `v1` depois de gravar a `v2`). Itens antigos continuam válidos.
-  Na T02, para o `/login` ficar em 219,6 KB (as filas vão na primeira visita): envio, corrente perdida e a adoção da `v1` (gancho `beforeRead`, antes
-  das mesmas três leituras) foram para `shared/review/review-send.ts`, tardio; `configure*Queue` recebe o que ele monta. Sem espaço, a `v1` espera. O
-  desfazer entregue tira da fila a resposta desfeita; `withPending` foi para `domain/review-pending.ts` e o piso para `domain/review-time.ts`.
-- `DeviceQueue` ganha `counts?(item, todos)`: só decide `pending` (o "N respostas serão enviadas"): fora o desfazer e a resposta desfeita. `pendingByText` e `unsaved` seguem com tudo (texto com
-  desfazer a caminho não se apaga). `sumStates` deixa de ignorar o lado com `pending` 0.
+  estrita; `ageOf` = `undoneAt`; os campos enviados passam no schema do servidor por construção (teste).
+- **Chave nova `.v2.`** nas duas filas. Aba com o código antigo descarta item que não reconhece ao regravar a `v1`; ela não toca na `v2`. Itens antigos continuam válidos.
+- **Envio em `shared/review/review-send.ts`, tardio** (as filas vão na primeira visita e o `/login` tem teto): `configureReviewSend(send, sendUndo)`, e o mesmo na livre, montam o `send`, o `drop`
+  (corrente perdida) e o `beforeRead` que `configure*Queue` recebe. O `beforeRead`, antes de cada leitura da `v2`, passa para ela o que houver na `v1` e só esvazia a `v1` depois de gravada. Sem
+  espaço, a `v1` espera. O desfazer entregue tira da fila a resposta desfeita. `withPending` mora em `domain/review-pending.ts`; o piso do horário, em `domain/review-time.ts`.
+- `DeviceQueue`: `pending` (o "N respostas serão enviadas") não conta o desfazer (item com `undo`) nem a resposta que ele desfaz. `pendingByText` e `unsaved` seguem com tudo (texto com desfazer a
+  caminho não se apaga).
 - `lostChain` olha só respostas (um desfazer não é "a anterior" nem elo). A nova resposta tem a mesma `round` e `reviewedAt` novo: não nasce da desfeita.
 - `withPending(pool, facts, pending, undone)`: tira dos `facts` e das pendentes os IDs desfeitos; card do `pool` que está no estado da desfeita (`reps = round + 1`, mesmo `lastReviewAt`) volta a
   `previous`. Um seletor puro em `shared/review` separa respostas e desfeitas; `useReviewDeck` o aplica ao `seen`. `use-refresh-today` só olha IDs e não muda.
@@ -77,9 +76,12 @@ senão é jogada fora. Menu, "Sair" ou outra sessão criam entrada nova, então 
 relê, e a página monta a sessão direto, sem a consulta do baralho (vale sem rede); a ordem do estudo livre vem guardada. Ao restaurar, saem os cards das frases tiradas (e o passo do desfazer, se era
 de uma delas); sem nada, fim da sessão, ou "Nada para revisar agora." sem resposta nenhuma. O tempo da consulta conta como Desvendar (o rastreio dos cards para ao desmontar).
 
-**Pedaço do Desvendar sem rede.** Trocar de tela sem o código recarrega a página e perde a sessão. A sessão adianta o pedaço ao abrir (`preloadScreens`); no toque, se ele não está (`chunksLoaded`),
-tenta de novo e, falhando, mostra ali mesmo o erro do protótipo ("Tentar de novo", "Voltar à revisão"), sem navegar. O componente do erro vai para `shared/components` e é o mesmo do `UnravelError` em
-consulta.
+**Toque no link.** Só vale com o histórico ainda na sessão: depois do primeiro toque (ou do "Sair") a tela segue montada, e um segundo guardaria a entrada errada e empilharia outra. Com o pedaço
+ainda baixando, responder ou sair cancela o toque.
+
+**Pedaço do Desvendar sem rede.** Trocar de tela sem o código recarrega a página e perde a sessão. A sessão adianta, ao abrir, o do Desvendar (`features/cards/unravel-chunk.ts`) e o da própria tela
+(`preloadScreens`, para voltar sem esperar a conferência da sessão); no toque, se o do Desvendar não está, tenta de novo e, falhando, mostra ali mesmo o erro (`ConsultFailure`: "Tentar de novo",
+"Voltar à revisão"), sem navegar. `shared/components/consult-failure.tsx` é o erro da consulta aqui e no Desvendar.
 
 **Desvendar em consulta** (há `cardsOrigin`; só `features/study`, sem importar `features/cards`):
 - Sem `frase` na URL, acha `sentenceId` em todas as variantes (vale para frase movida); sumida → primeira da variante da URL, com o aviso "Esta frase não está mais no texto…" (derivado do ID,
@@ -124,17 +126,6 @@ consulta.
 
 Mudam: testes das duas filas, `full-storage.test`, `review-delivery.dom`, `cards-page.dom` (chaves), `cards-test-utils` (mock do desfazer), `review-page.dom` e `free-study.dom` (aviso mais abaixo,
 teclas no fim), `unravel-page` (consulta).
-
-**Lotes** (até 25 min; um Playwright por vez):
-
-| Lote | Tarefa | Arquivos | Paralelo |
-|---|---|---|---|
-| 1a | T01: migração, view, `undoReview`, `schemas`, `cards.server` | `server/`, esses dois de `features/cards` | com 1b |
-| 1b | T04: Desvendar em consulta, `StudyNotice`, erro compartilhado, `removed-sentences`, tipos | `features/study`, `shared/lib`, `shared/components`, `shared/cards` | com 1a |
-| 2 | T02: fila, `withPending`, envio | `shared/listen`, `shared/review`, `domain`, `review-delivery`, `use-review-deck` | depois do 1a |
-| 3 | T03: desfazer na sessão | `features/cards` (sessão) | depois do 2 |
-| 4 | T05: link no card (vem da T04), sessão guardada, volta, e2e da consulta | `features/cards`, rotas dos cards | depois de 1b e 3 |
-| 5 | T06: capturas, axe, teclado, tetos | e2e e ajustes | por último |
 
 ## 6. Fora do desenho
 
