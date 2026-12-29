@@ -241,6 +241,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
   <symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></symbol>
   <symbol id="i-head" viewBox="0 0 24 24"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></symbol>
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></symbol>
@@ -549,6 +550,36 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 <p class="note" style="margin-top:16px">Menu nesta etapa: Hoje, Textos, Cards, Ouvir e Ajustes. Palavras entra na 2.2.</p>
 </div>
 
+<div class="x21" id="entrega-45">
+<style>
+.olink{display:inline-flex;align-items:center;gap:2px;min-height:32px;color:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--border)}
+.olink:hover{color:var(--foreground);text-decoration-color:currentColor} .olink .i{width:14px;height:14px}
+.undo{width:100%;color:var(--muted-foreground)}
+.x21 .s45{display:grid;gap:12px;align-content:start}
+.x21 .s45 .av{margin:0} .x21 .av.info{border-color:var(--border)}
+.top45{display:flex;align-items:center;gap:8px;font-size:14px} .top45 b{flex:1}
+</style>
+<div class="block-title"><h2>Entrega 4.5</h2><p>desfazer a última resposta · abrir a frase no texto · a “Sessão de revisão”, no fim desta página, já funciona assim</p></div>
+<h3 class="s21">Desfazer</h3>
+<div class="stage">
+  <div class="shot"><span class="cap">Logo depois de responder · o card seguinte, com o desfazer embaixo · tecla Z</span><div class="ds pn s45"><div class="rcard" style="min-height:0"><div class="kind"><span class="k"><svg class="i"><use href="#i-eye"/></svg>Leitura</span></div><p class="front">I am a nurse.</p></div><button class="btn btn-primary reveal">Mostrar resposta</button><button class="btn btn-ghost undo"><svg class="i"><use href="#i-undo"/></svg>Desfazer “Fácil”</button></div></div>
+  <div class="shot"><span class="cap">Depois de desfazer · o card volta revelado, na frente · sem novo desfazer até a próxima resposta</span><div class="ds pn s45"><div class="rcard" style="min-height:0"><div class="kind"><span class="k"><svg class="i"><use href="#i-eye"/></svg>Leitura</span></div><p class="front">I am a nurse.</p><div class="ans"><p class="atr">Eu sou enfermeiro.</p><div class="origin"><span class="badge p-pra" style="font-size:11px;padding:3px 8px 3px 6px">Praticando</span><a class="olink" href="#entrega-45" aria-label="Abrir no texto: Oliver Grant, frase 7">#001 · Oliver Grant · frase 07<svg class="i"><use href="#i-right"/></svg></a></div></div></div><div class="grades"><button class="grade again"><small>10min</small>De novo</button><button class="grade hard"><small>2d</small>Difícil</button><button class="grade good"><small>5d</small>Bom</button><button class="grade easy"><small>12d</small>Fácil</button></div></div></div>
+  <div class="shot"><span class="cap">Com respostas esperando a rede · o aviso segue por último</span><div class="ds pn s45"><div class="rcard" style="min-height:0"><div class="kind"><span class="k"><svg class="i"><use href="#i-eye"/></svg>Leitura</span></div><p class="front">I am a nurse.</p></div><button class="btn btn-primary reveal">Mostrar resposta</button><button class="btn btn-ghost undo"><svg class="i"><use href="#i-undo"/></svg>Desfazer “Bom”</button><div class="av" role="status"><span>Sem conexão. 2 respostas serão enviadas quando a rede voltar.</span></div></div></div>
+  <div class="shot"><span class="cap">Não foi possível guardar</span><div class="ds pn s45"><div class="rcard" style="min-height:0"><div class="kind"><span class="k"><svg class="i"><use href="#i-eye"/></svg>Leitura</span></div><p class="front">I am a nurse.</p></div><button class="btn btn-primary reveal">Mostrar resposta</button><button class="btn btn-ghost undo"><svg class="i"><use href="#i-undo"/></svg>Desfazer “Bom”</button><div class="av" role="alert"><span>Não foi possível desfazer. Tente de novo.</span></div></div></div>
+  <div class="shot"><span class="cap">Fim da sessão · desfazer volta ao último card</span><div class="ds pn s45"><div class="rcard end" style="min-height:0"><span class="k">Revisão de hoje concluída</span><h3>6 cards revisados</h3></div><button class="btn btn-primary reveal">Voltar para Hoje</button><button class="btn btn-ghost undo"><svg class="i"><use href="#i-undo"/></svg>Desfazer “De novo”</button></div></div>
+  <div class="shot"><span class="cap">Estudo livre · igual, com as notas dele</span><div class="ds pn s45"><div class="rcard" style="min-height:0"><div class="kind"><span class="k"><svg class="i"><use href="#i-eye"/></svg>Leitura</span></div><p class="front">I am a nurse.</p></div><button class="btn btn-primary reveal">Mostrar resposta</button><button class="btn btn-ghost undo"><svg class="i"><use href="#i-undo"/></svg>Desfazer “Errei”</button></div></div>
+</div>
+<h3 class="s21">Abrir no texto</h3>
+<p class="note">Só depois de revelar: a linha do texto de origem vira o link. Abre o Desvendar na frase, na mesma aba. A seta e o voltar do navegador levam ao mesmo card, revelado, com a contagem e o desfazer.</p>
+<div class="stage" style="margin-top:12px">
+  <div class="shot"><span class="cap">Card revelado · link na origem</span><div class="ds pn s45"><div class="rcard" style="min-height:0"><div class="kind"><span class="k"><svg class="i"><use href="#i-eye"/></svg>Leitura</span></div><p class="front">I am a nurse.</p><div class="ans"><p class="atr">Eu sou enfermeiro.</p><div class="origin"><span class="badge p-pra" style="font-size:11px;padding:3px 8px 3px 6px">Praticando</span><a class="olink" href="#entrega-45" aria-label="Abrir no texto: Oliver Grant, frase 7">#001 · Oliver Grant · frase 07<svg class="i"><use href="#i-right"/></svg></a></div></div></div><div class="grades"><button class="grade again"><small>10min</small>De novo</button><button class="grade hard"><small>2d</small>Difícil</button><button class="grade good"><small>5d</small>Bom</button><button class="grade easy"><small>12d</small>Fácil</button></div></div></div>
+  <div class="shot"><span class="cap">Desvendar · vindo da revisão · o aviso fica ao trocar de frase</span><div class="ds pn s45"><div class="top45"><button class="btn btn-ghost btn-icon" aria-label="Voltar à revisão"><svg class="i"><use href="#i-left"/></svg></button><b>Oliver Grant</b><span class="scount">7/20</span></div><div class="av info" role="status"><span>Aberta pelos cards. O ponto onde você parou no texto não muda.</span><button class="btn btn-ghost">Voltar à revisão</button></div><p class="f21" style="margin-top:14px">I am a nurse.</p><p class="t21">Eu sou enfermeiro.</p></div></div>
+  <div class="shot"><span class="cap">Desvendar · vindo do estudo livre</span><div class="ds pn s45"><div class="top45"><button class="btn btn-ghost btn-icon" aria-label="Voltar ao estudo livre"><svg class="i"><use href="#i-left"/></svg></button><b>Oliver Grant</b><span class="scount">7/20</span></div><div class="av info" role="status"><span>Aberta pelos cards. O ponto onde você parou no texto não muda.</span><button class="btn btn-ghost">Voltar ao estudo livre</button></div><p class="f21" style="margin-top:14px">I am a nurse.</p><p class="t21">Eu sou enfermeiro.</p></div></div>
+  <div class="shot"><span class="cap">Frase apagada · abre na primeira</span><div class="ds pn s45"><div class="top45"><button class="btn btn-ghost btn-icon" aria-label="Voltar à revisão"><svg class="i"><use href="#i-left"/></svg></button><b>Oliver Grant</b><span class="scount">1/20</span></div><div class="av info" role="status"><span>Esta frase não está mais no texto. O ponto onde você parou não muda.</span><button class="btn btn-ghost">Voltar à revisão</button></div><p class="f21" style="margin-top:14px">I am Oliver Grant.</p><p class="t21">Eu sou Oliver Grant.</p></div></div>
+  <div class="shot"><span class="cap">Sem rede · a sessão continua guardada</span><div class="ds pn s45"><p class="f21">Não foi possível carregar o texto.</p><button class="btn btn-outline">Tentar de novo</button><button class="btn btn-ghost">Voltar à revisão</button></div></div>
+</div>
+</div>
+
 <div class="x21" id="entrega-21c">
 <div class="block-title"><h2>Entrega 2.1c</h2><p>o desenho principal está em “Início de Cards” e “Sessão de revisão”, abaixo · aqui, os estados que faltavam</p></div>
 <h3 class="s21">Fase 1 · escopo e limites</h3>
@@ -706,7 +737,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 <!-- ================= SESSÃO ================= -->
 <div class="block-title"><h2>Sessão de revisão</h2><p>interativo · escuta e leitura · alterne o modo no topo</p></div>
 
-<div class="shot" style="width:100%"><span class="cap">Sessão · desktop (modo foco) · espaço revela, 1–4 respondem, P ouve de novo</span>
+<div class="shot" style="width:100%"><span class="cap">Sessão · desktop (modo foco) · espaço revela, 1–4 respondem, P ouve de novo, Z desfaz</span>
 <div class="deskwrap"><div class="ds desk focus" style="min-height:600px">
   <div class="desk-sess"><div class="sroot" id="sessDesk"></div></div>
 </div></div></div>
@@ -760,17 +791,20 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
   const pad=n=>String(n).padStart(2,'0');const fmt=s=>pad(Math.floor(s/60))+':'+pad(Math.floor(s%60));
 
   function mount(root,opt){
-    const st={mode:'review',k:0,rev:false,res:[],t0:Date.now(),playing:false,timer:null};
+    const st={mode:'review',k:0,rev:false,res:[],t0:Date.now(),playing:false,timer:null,can:!!opt.end};
     if(opt.end){st.k=DECK.length;st.res=[2,2,0,2,3,1];st.fixed=252}
     const elapsed=()=>st.fixed!=null?st.fixed:(Date.now()-st.t0)/1000;
-    function reset(mode){st.mode=mode;st.k=0;st.rev=false;st.res=[];st.t0=Date.now();st.fixed=null;render();autoplay()}
+    function reset(mode){st.mode=mode;st.k=0;st.rev=false;st.res=[];st.can=false;st.t0=Date.now();st.fixed=null;render();autoplay()}
     function autoplay(){const c=DECK[st.k];if(c&&c.t==='escuta'&&!st.rev)play()}
     function play(){const c=DECK[st.k];if(!c)return;const s=SEN[c.i];clearTimeout(st.timer);st.playing=true;
       const bp=root.querySelector('.bigplay');if(bp)bp.classList.add('playing');
       const a=root.querySelector('.abar i');if(a){a.style.transition='none';a.style.width='0';void a.offsetWidth;a.style.transition='width '+s[2]+'s linear';a.style.width='100%'}
       st.timer=setTimeout(()=>{st.playing=false;const b=root.querySelector('.bigplay');if(b)b.classList.remove('playing')},s[2]*1000)}
     function reveal(){if(st.k>=DECK.length||st.rev)return;st.rev=true;render()}
-    function grade(g){if(!st.rev)return;st.res.push(g);st.k++;st.rev=false;render();autoplay()}
+    function grade(g){if(!st.rev)return;st.res.push(g);st.k++;st.rev=false;st.can=true;render();autoplay()}
+    function undo(){if(!st.can)return;st.can=false;clearTimeout(st.timer);st.playing=false;st.res.pop();st.k--;st.rev=true;render()}
+    function undoHTML(){if(!st.can)return '';const g=st.res[st.res.length-1];const n=st.mode==='free'?(g===0?'Errei':'Acertei'):LBL[g];
+      return '<button class="btn btn-ghost undo" data-a="undo"><svg class="i"><use href="#i-undo"/></svg>Desfazer “'+n+'”</button>'}
     function cardHTML(){const c=DECK[st.k],s=SEN[c.i];
       const kind=c.t==='escuta'?'<span class="k"><svg class="i"><use href="#i-head"/></svg>Escuta</span>':'<span class="k"><svg class="i"><use href="#i-eye"/></svg>Leitura</span>';
       const tag=(c.n&&st.mode==='review')?'<span class="newtag">NOVO</span>':'';
@@ -779,7 +813,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
         body+='<div class="listen"><button class="bigplay'+(st.playing?' playing':'')+'" data-a="play" aria-label="Ouvir frase"><svg class="i"><use href="#i-play"/></svg></button><div class="abar"><i></i></div>'+(st.rev?'':'<p class="hint">Ouça e tente entender antes de revelar.</p>')+'</div>';
       } else body+='<p class="front">'+s[0]+'</p>';
       if(st.rev){body+='<div class="ans">'+(c.t==='escuta'?'<p class="asent">'+s[0]+'</p>':'')+'<p class="atr">'+s[1]+'</p>'+
-        '<div class="origin"><span class="badge p-pra" style="font-size:11px;padding:3px 8px 3px 6px">Praticando</span>#001 · Oliver Grant · frase '+pad(c.i+1)+(c.t==='leitura'?' · <button class="replay" data-a="play"><svg class="i"><use href="#i-vol"/></svg>Ouvir</button>':'')+'</div></div>'}
+        '<div class="origin"><span class="badge p-pra" style="font-size:11px;padding:3px 8px 3px 6px">Praticando</span><a class="olink" href="#entrega-45" aria-label="Abrir no texto: Oliver Grant, frase '+(c.i+1)+'">#001 · Oliver Grant · frase '+pad(c.i+1)+'<svg class="i"><use href="#i-right"/></svg></a>'+(c.t==='leitura'?' · <button class="replay" data-a="play"><svg class="i"><use href="#i-vol"/></svg>Ouvir</button>':'')+'</div></div>'}
       return '<div class="rcard"><div class="kind">'+kind+tag+'</div>'+body+'</div>';}
     function actionsHTML(){if(!st.rev)return '<button class="btn btn-primary reveal" data-a="reveal">Mostrar resposta</button>';
       const c=DECK[st.k];
@@ -794,25 +828,27 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
         :'<div class="nextrev"><svg class="i"><use href="#i-clock"/></svg><span>Próxima revisão: <b>amanhã · 18 cards</b></span></div>';
       return '<div class="rcard end"><span class="k">'+(st.mode==='free'?'Estudo livre concluído':'Revisão de hoje concluída')+'</span><h3>'+n+' cards revisados</h3>'+
         '<div class="kpis"><div><b>'+pct+'%</b><span>acertos</span></div><div><b>'+fmt(elapsed())+'</b><span>tempo</span></div><div><b>'+cnt[0]+'</b><span>de novo</span></div></div>'+bar+next+'</div>'+
-        '<button class="btn btn-primary reveal" data-a="home">Voltar para Hoje</button><button class="btn btn-ghost" data-a="restart" style="width:100%">Recomeçar demonstração</button>';}
+        '<button class="btn btn-primary reveal" data-a="home">Voltar para Hoje</button>'+undoHTML()+'<button class="btn btn-ghost" data-a="restart" style="width:100%">Recomeçar demonstração</button>';}
     function render(){const done=st.k>=DECK.length;
       const top='<div class="sess-top"><button class="btn btn-ghost btn-icon" aria-label="Sair da sessão"><svg class="i"><use href="#i-left"/></svg></button><div class="sprog"><i style="width:'+(Math.min(st.k,DECK.length)/DECK.length*100)+'%"></i></div><span class="scount">'+Math.min(st.k+ (done?0:1),DECK.length)+'/'+DECK.length+' · <span class="tm">'+fmt(elapsed())+'</span></span></div>';
       const demo=opt.end?'':'<div class="demo"><span>demo</span><div class="segc"><button aria-pressed="'+(st.mode==='review')+'" data-m="review">Revisão de hoje</button><button aria-pressed="'+(st.mode==='free')+'" data-m="free">Estudo livre</button></div></div>';
       const fb=(st.mode==='free'&&!done)?'<div class="freebanner"><svg class="i"><use href="#i-shuffle"/></svg>embaralhado · não altera o agendamento</div>':'';
       let html=top+demo+fb;
       if(done) html+=endHTML();
-      else{html+=cardHTML()+actionsHTML();
-        if(opt.desk) html+='<div class="skeys"><span><span class="kbd">espaço</span> '+(st.rev?'—':'revelar')+'</span><span><span class="kbd">'+(st.mode==='free'?'1–2':'1–4')+'</span> responder</span><span><span class="kbd">P</span> ouvir de novo</span></div>';}
+      else{html+=cardHTML()+actionsHTML()+undoHTML();
+        if(opt.desk) html+='<div class="skeys"><span><span class="kbd">espaço</span> '+(st.rev?'—':'revelar')+'</span><span><span class="kbd">'+(st.mode==='free'?'1–2':'1–4')+'</span> responder</span><span><span class="kbd">P</span> ouvir de novo</span>'+(st.can?'<span><span class="kbd">Z</span> desfazer</span>':'')+'</div>';}
       root.innerHTML=html;
       root.querySelectorAll('[data-a="play"]').forEach(b=>b.onclick=play);
       root.querySelectorAll('[data-a="reveal"]').forEach(b=>b.onclick=reveal);
+      root.querySelectorAll('[data-a="undo"]').forEach(b=>b.onclick=undo);
       root.querySelectorAll('[data-a="restart"]').forEach(b=>b.onclick=()=>reset(st.mode));
       root.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>grade(+b.dataset.g));
       root.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>reset(b.dataset.m));
     }
     setInterval(()=>{if(st.k<DECK.length&&st.fixed==null){const t=root.querySelector('.tm');if(t)t.textContent=fmt(elapsed())}},1000);
     render(); if(!opt.end) autoplay();
-    return {key(e){if(st.k>=DECK.length)return;
+    return {key(e){if((e.key==='z'||e.key==='Z')&&!e.ctrlKey&&!e.metaKey){undo();return}
+      if(st.k>=DECK.length)return;
       if(e.code==='Space'){e.preventDefault();reveal()}
       else if(e.key==='p'||e.key==='P')play();
       else if(/^[1-4]$/.test(e.key)&&st.rev){const n=+e.key-1;if(st.mode==='free'){if(n<2)grade(n===0?0:2)}else grade(n)}}};

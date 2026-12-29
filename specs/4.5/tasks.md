@@ -1,0 +1,35 @@
+# 4.5: tarefas
+
+Spec: [spec.md](spec.md) · Design: `design.md` (T00). Implementador: Sonnet, um commit por tarefa.
+Verificação: completa, porque muda dados, progresso, fila do aparelho e servidor.
+
+- [ ] **T00** Design técnico: ler o código da resposta, da fila, das leituras de `card_review`, da sessão e do Desvendar; escrever `design.md`, sem código.
+  · feito quando: o orquestrador revisou · prova: `design.md`
+- [ ] **T01** Migração, marca de desfeita, restauração do card e filtro em todas as leituras.
+  · feito quando: segue D1, D4 e D5 no servidor · prova: C-01, C-02, C-03, C-05, C-07, C-08
+- [ ] **T02** Desfazer na fila do aparelho, na revisão e no estudo livre.
+  · feito quando: resposta e desfazer chegam na ordem, com rede, sem rede e em envio · prova: C-03, C-04
+- [ ] **T03** Desfazer na sessão: botão, tecla Z, tela de fim e falha.
+  · feito quando: igual ao protótipo, D2 a D4 · prova: C-04, C-05, C-06, C-07
+- [ ] **T04** Link no card, Desvendar em consulta sem gravar a posição e casos da D9.
+  · feito quando: igual ao protótipo, D6, D7 e D9 · prova: C-09, C-10, C-12
+- [ ] **T05** Sessão guardada na memória e volta ao mesmo card.
+  · feito quando: segue a D8 · prova: C-11, C-12
+- [ ] **T06** Capturas, axe, teclado e tetos do pacote.
+  · feito quando: conferidas com o protótipo · prova: C-13
+
+## Checagens
+
+| Critério | Prova | Estado |
+|---|---|---|
+| C-01 a C-13 | ver `design.md` §5 | pendente |
+
+## Despachos
+
+- Estudo técnico levado ao dono em 29/12/2026, 10:46 a 10:50: nove decisões, todas pelas recomendações. O dono autorizou seguir até o PR,
+  com o protótipo incluído; o merge espera um "sim" separado.
+
+## Tempo
+
+| Etapa | Início | Fim | Minutos |
+|---|---|---|---|
