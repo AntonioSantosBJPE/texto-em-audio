@@ -34,6 +34,15 @@ export function scopeParams(scope: ReviewScope): ScopeParams {
   return { textos: others.length === 0 ? only : scope.numbers.join(',') };
 }
 
+// A busca do estudo livre (spec 4.4, D14): com `dificeis=1`, treina as frases difíceis do filtro (tag ou textos, como em
+// Cards); sem ele, só os textos marcados.
+export type FreeSearch = ScopeParams & { dificeis?: 1 };
+
+export function freeSearch(raw: Record<string, unknown>): FreeSearch {
+  if (asSearchTerm(raw.dificeis) !== '1') return scopeParams(parseScope({ textos: raw.textos }));
+  return { dificeis: 1, ...scopeParams(parseScope(raw)) };
+}
+
 // `texts` são os que têm card à vista: tag ou texto que sumiu, foi arquivado ou ficou sem card sai do escopo; sem sobra,
 // "Todos".
 export function resolveScope(scope: ReviewScope, texts: readonly ScopeText[]): ResolvedScope {
