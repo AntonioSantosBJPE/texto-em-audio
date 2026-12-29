@@ -62,6 +62,8 @@ test('revisar por teclado do início ao fim: "De novo" volta e o tempo é gravad
   await page.getByRole('link', { name: 'Revisar 3 cards' }).click();
   await expect(counter(page, '1/3')).toBeVisible();
   await checkAxeAndScroll(page, 'sessão antes de revelar');
+  const leave = await page.getByRole('link', { name: 'Sair da sessão' }).boundingBox();
+  expect(Math.min(leave?.width ?? 0, leave?.height ?? 0), 'alvo de sair da sessão').toBeGreaterThanOrEqual(44);
   const first = await sentence(page).textContent();
 
   // O relógio de estudo conta a partir da primeira interação.
