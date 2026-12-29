@@ -26,7 +26,22 @@ Spec: [spec.md](spec.md) (o desenho está nela; sem `design.md`). Verificação:
 |---|---|---|---|
 | 16:32 | Sonnet (protótipo) · implementer (T01) | em paralelo | `080ce97`, aprovado pelo orquestrador com ajustes, por delegação do dono; `5f80967` |
 | 16:41 | implementer: T02 e T03 | mesmo agente da T01 | `a37cb5a`, `26a9ba9` |
-| 16:58 | verifier (completa: leitura nova no servidor) · conformance | em paralelo | |
+| 16:58 | verifier (completa: leitura nova no servidor) · conformance | em paralelo | nada bloqueia; seis correções |
+| 17:05 | implementer: correções | com mutação em cada uma | `b6e3aa0` |
+| 17:21 | verifier: reverificação do diff | cópia | |
 
 Sem T00: há um contrato novo de servidor (só leitura), e o desenho ficou na seção "Desenho" da spec. O dono aceitou seguir sem
 `design.md` em 29/12/2026.
+
+## Tempo
+
+| Etapa | Início | Fim | Minutos |
+|---|---|---|---|
+| Mapa, spec e protótipo (junto com a T01) | 16:28 | 16:40 | 12 |
+| T01 | 16:32 | 16:38 | 6 |
+| T02 e T03 | 16:41 | 16:55 | 14 |
+| Verificação e conformance | 16:56 | 17:05 | 9 |
+| Correções | 17:05 | 17:20 | 15 |
+| Reverificação, fechamento e CI | 17:21 | | |
+
+Horários aproximados de 29/12. Referência do porte médio: 75 min.
