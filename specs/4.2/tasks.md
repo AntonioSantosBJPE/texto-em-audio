@@ -5,7 +5,7 @@ Verificação: completa, porque muda dados, progresso do usuário e servidor.
 
 - [x] **T00** Design técnico: ler o código do Desvendar, da fila do aparelho e da mudança de fase; escrever `design.md`, sem código.
   · feito quando: o orquestrador revisou · prova: `design.md`
-- [ ] **T01** Tabela, migração, leitura junto do texto e gravação; `arquitetura.md` §2 e §4.
+- [x] **T01** Tabela, migração, leitura junto do texto e gravação; `arquitetura.md` §2 e §4.
   · feito quando: segue D1, D5 e D7 · prova: C-05, C-07, C-08
 - [ ] **T02** Envio pela fila do aparelho e abertura na frase salva, com o aviso.
   · feito quando: segue D2 a D6 · prova: C-01 a C-04, C-06

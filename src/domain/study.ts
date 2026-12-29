@@ -85,12 +85,16 @@ export type StudySentence = {
   inCards: boolean;
 };
 
+export type SavedPosition = { sentenceId: string | null; seenAt: string };
+
 export type StudyVariant = {
   id: string;
   label: string;
   // O áudio ligado à variante, só quando já está pronto; a duração vem junto para a tela não esperar outra consulta.
   audioFileId: string | null;
   audioDurationMs: number | null;
+  // Última frase vista no Desvendar; `sentenceId` vazio é o fim do texto (ou a frase apagada).
+  savedPosition: SavedPosition | null;
   sentences: StudySentence[];
 };
 

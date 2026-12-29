@@ -18,6 +18,7 @@ const variant = (sentences: StudySentence[], audioFileId: string | null = 'a'): 
   label: '',
   audioFileId,
   audioDurationMs: audioFileId === null ? null : 5000,
+  savedPosition: null,
   sentences,
 });
 

@@ -47,6 +47,7 @@ function variant(n: number, overrides: Partial<StudyVariant> = {}): StudyVariant
     label: `Variante ${n}`,
     audioFileId: `arquivo-${n}`,
     audioDurationMs: 36_000,
+    savedPosition: null,
     sentences: [1, 2, 3, 4].map((item) => sentence(item)),
     ...overrides,
   };
