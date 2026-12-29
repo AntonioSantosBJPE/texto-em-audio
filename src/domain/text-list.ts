@@ -2,7 +2,7 @@ import { clampSearch, isBlankSearch } from './text-search';
 import { PHASES, type Phase, type TextSummary } from './texts';
 import { countFromTotals, type TextVocabulary, type VocabularyCount } from './words/count';
 
-export const TEXT_ORDERS = ['recent', 'studied', 'number', 'title', 'easiest'] as const;
+export const TEXT_ORDERS = ['recent', 'studied', 'easiest', 'number', 'title'] as const;
 export type TextOrder = (typeof TEXT_ORDERS)[number];
 export const DEFAULT_ORDER: TextOrder = 'recent';
 

@@ -18,9 +18,9 @@ import {
 export const ORDER_LABELS: Record<TextOrder, string> = {
   recent: 'Recentes',
   studied: 'Estudados recentemente',
+  easiest: 'Mais fáceis primeiro',
   number: 'Número',
   title: 'Título',
-  easiest: 'Mais fáceis primeiro',
 };
 
 export function PhaseFilter({

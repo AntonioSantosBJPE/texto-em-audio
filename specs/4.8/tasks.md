@@ -5,7 +5,7 @@ Spec: [spec.md](spec.md) (o desenho está nela; sem `design.md`). Verificação:
 - [x] **T01** Regra, leitura no servidor, server function e consulta do Query. Prova: C-01, C-02 (unitário) e C-06.
   - C-06: 500 textos, 5.000 palavras (um quinto agrupado) e 196.000 ocorrências em banco descartável no Postgres de teste:
     7 leituras entre 297 e 324 ms (`EXPLAIN ANALYZE` 378 ms). Sem índice novo.
-- [ ] **T02** Cartão, ordem, aviso, espera e falha na lista. Prova: C-02, C-03 e C-04 no DOM.
+- [x] **T02** Cartão, ordem, aviso, espera e falha na lista. Prova: C-02, C-03 e C-04 no DOM.
 - [ ] **T03** E2E, axe, capturas, tetos e tabela de e2e da regra de testes. Prova: C-04, C-05, C-07.
 
 ## Despachos

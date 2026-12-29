@@ -2,9 +2,10 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { Headphones } from 'lucide-react';
 import { memo, useId } from 'react';
 import type { TextSummary } from '@/domain/texts';
+import type { VocabularyCount } from '@/domain/words/count';
 import { PhaseBars } from '@/shared/components/phase-bars';
 import { FROM_LIST_STATE } from '@/shared/lib/history-state';
-import { listensLabel, numberLabel, sentencesLabel } from '@/shared/lib/labels';
+import { listensLabel, numberLabel, sentencesLabel, vocabularyLabel, vocabularySpoken } from '@/shared/lib/labels';
 import { PHASE_INFO } from '@/shared/lib/phases';
 import { STRETCHED_LINK } from '@/shared/lib/row-classes';
 import { useListenCount, useStudyQueueState } from '@/shared/listen/use-listen-queue';
@@ -102,11 +103,15 @@ export const TextCard = memo(function TextCard({
   text,
   actions,
   fromList = false,
+  vocabulary,
 }: {
   text: TextSummary;
   actions: CardActions;
   // Aberto pela lista com busca e filtros: o Detalhe sabe voltar a ela (a lista de arquivados não tem filtros).
   fromList?: boolean;
+  // `null`: a lista mostra o vocabulário e este texto ainda não tem número (o lugar fica guardado). Sem a propriedade, a
+  // lista não o mostra.
+  vocabulary?: VocabularyCount | null;
 }) {
   const phase = PHASE_INFO[text.phase];
   // O total do servidor mais o que ainda está na fila do aparelho (D6): a escuta recém-feita já aparece.
@@ -114,8 +119,9 @@ export const TextCard = memo(function TextCard({
   // Sessão de estudo ou resposta de card a caminho também trava o "Apagar".
   const studying =
     (useStudyQueueState().pendingByText[text.id] ?? 0) + (useReviewQueueState().pendingByText[text.id] ?? 0);
+  const percent = vocabulary?.percent ?? null;
   return (
-    <li className="relative grid grid-cols-[30px_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-1.5 rounded-xl border border-border bg-card p-3 transition-colors hover:border-foreground/30 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-ring desk:grid-cols-[34px_minmax(0,1fr)_auto] desk:gap-x-3 desk:rounded-[14px] desk:px-4 desk:py-3.5">
+    <li className="@container relative grid grid-cols-[30px_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-1.5 rounded-xl border border-border bg-card p-3 transition-colors hover:border-foreground/30 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-ring desk:grid-cols-[34px_minmax(0,1fr)_auto] desk:gap-x-3 desk:rounded-[14px] desk:px-4 desk:py-3.5">
       <span className="pt-[3px] font-mono text-xs font-semibold text-muted-foreground desk:pt-[5px] desk:text-[15px]">
         {numberLabel(text.number)}
       </span>
@@ -144,13 +150,27 @@ export const TextCard = memo(function TextCard({
         {text.tags.map((tag) => (
           <Badge key={tag}>{tag}</Badge>
         ))}
-        {(text.incompleteReason !== 'sentences' || listens > 0) && (
-          <span className="inline-flex items-center gap-2.5 font-mono text-[11px] font-medium text-muted-foreground desk:ml-auto desk:text-xs">
-            {text.incompleteReason !== 'sentences' && <span>{sentencesLabel(text.sentenceCount)}</span>}
-            {listens > 0 && (
-              <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                <Headphones aria-hidden className="size-[13px]" />
-                {listensLabel(listens)}
+        {(text.incompleteReason !== 'sentences' || listens > 0 || percent !== null) && (
+          // Linha própria. No computador o número chega sem mexer em nada: cartão largo, cabe na linha; estreito, são
+          // sempre duas linhas, com a dele guardada.
+          <span className="flex basis-full flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] font-medium text-muted-foreground desk:-ml-[46px] desk:basis-[calc(100%+46px)] desk:justify-end desk:text-xs desk:@max-[410px]:flex-col desk:@max-[410px]:items-end">
+            <span className="inline-flex items-center gap-4">
+              {text.incompleteReason !== 'sentences' && <span>{sentencesLabel(text.sentenceCount)}</span>}
+              {listens > 0 && (
+                <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                  <Headphones aria-hidden className="size-[13px]" />
+                  {listensLabel(listens)}
+                </span>
+              )}
+            </span>
+            {vocabulary !== undefined && (
+              <span className="whitespace-nowrap empty:hidden desk:min-h-[1lh] desk:empty:block">
+                {percent !== null && vocabulary !== null && (
+                  <>
+                    <span aria-hidden>{vocabularyLabel(percent, vocabulary.new)}</span>
+                    <span className="sr-only">{vocabularySpoken(percent, vocabulary.new)}</span>
+                  </>
+                )}
               </span>
             )}
           </span>
