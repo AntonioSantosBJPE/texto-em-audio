@@ -21,7 +21,7 @@ import {
   withPendingSentence,
   withPendingTag,
 } from './editor-model';
-import { editorSearch } from './schemas';
+import { editorSearch } from './editor-search';
 
 const base = { id: '0190a000-0000-7000-8000-000000000001', revision: 0 };
 const newValues = (): EditorValues =>

@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TextDocument } from '@/domain/texts';
 import { newId } from '@/shared/lib/id';
 import { savedText } from './editor-fixtures';
-import { editorSearch } from './schemas';
+import { editorSearch } from './editor-search';
 
 vi.mock('./texts.server', () => ({ saveText: vi.fn(), getText: vi.fn(), getNewTextData: vi.fn(), getTexts: vi.fn() }));
 vi.mock('./audio.server', () => ({ getTextAudios: vi.fn(async () => []) }));
