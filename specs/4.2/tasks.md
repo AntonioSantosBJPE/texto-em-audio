@@ -13,14 +13,25 @@ Verificação: completa, porque muda dados, progresso do usuário e servidor.
   · feito quando: segue D9 · prova: C-10
 - [x] **T04** Painel de fim com a autoavaliação e a ida ao Praticar.
   · feito quando: igual ao protótipo, D8 a D12 · prova: C-09, C-10, C-11
-- [ ] **T05** Capturas, axe e teclado.
+- [x] **T05** Capturas, axe e teclado.
   · feito quando: conferidas com o protótipo · prova: C-12
 
 ## Checagens
 
 | Critério | Prova | Estado |
 |---|---|---|
-| C-01 a C-12 | ver a spec | pendente |
+| C-01 | e2e `desvendar-posicao` | verde |
+| C-02 | e2e `desvendar-posicao` | verde |
+| C-03 | e2e `desvendar-posicao`; `desvendar.dom.test` | verde |
+| C-04 | e2e `desvendar-posicao` e `desvendar` | verde |
+| C-05 | `unravel-position.db.test` | verde |
+| C-06 | e2e `desvendar-posicao`; `position-queue.dom.test` | verde |
+| C-07 | `unravel-position.db.test` | verde |
+| C-08 | `unravel-position.db.test` | verde |
+| C-09 | e2e `desvendar-fim`; `unravel-end.dom.test` | verde |
+| C-10 | `phase-change.db.test`, `schemas.test`; e2e `desvendar-fim` | verde |
+| C-11 | `unravel-end.dom.test` | verde |
+| C-12 | e2e `desvendar-axe` e `desvendar-foco`; `unravel-end.dom.test`; capturas comparadas com o protótipo | verde |
 
 ## Despachos
 

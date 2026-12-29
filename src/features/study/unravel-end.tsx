@@ -86,7 +86,7 @@ export function EndPanel({
       {!hasAudio ? (
         <>
           <Button type="button" aria-disabled="true" aria-describedby={whyId} className={cn(MAIN, DISABLED)}>
-            <Play aria-hidden className="fill-current" />
+            <Play aria-hidden />
             Ir para Praticar
           </Button>
           <p id={whyId} className="mt-2 text-[13px] text-muted-foreground">
@@ -127,7 +127,7 @@ export function EndPanel({
             onClick={() => void submit()}
             className={cn(MAIN, (assessment === null || pending) && DISABLED)}
           >
-            <Play aria-hidden className="fill-current" />
+            <Play aria-hidden />
             Mudar para Praticar
           </Button>
           {assessment === null && (
@@ -146,7 +146,7 @@ export function EndPanel({
         </>
       ) : (
         <Link {...practice} replace state={true} className={cn(buttonVariants(), MAIN)}>
-          <Play aria-hidden className="fill-current" />
+          <Play aria-hidden />
           Ir para Praticar
         </Link>
       )}
