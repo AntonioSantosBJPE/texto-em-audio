@@ -10,6 +10,12 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 - **Aconteceu:** <fato, sem culpa>
 - **Mudar:** <o que fazer diferente; se repetir, regra ou script>
 
+### 2026-12-29 · 4.2 · Falha do gate completo sem a saída guardada
+
+- **Aconteceu:** o `gate:all` falhou uma vez nos testes e a saída tinha sido cortada; passou nas três rodadas seguintes e o teste instável
+  não foi identificado. Antes, o Biome falhou porque a cópia da verificação ficou em `.claude/worktrees`, com outro `biome.json`.
+- **Mudar:** guardar a saída inteira do `gate:all` em arquivo e só então cortar; cópia de verificação fora da pasta do projeto.
+
 ### 2026-12-28 · 4.1 · Medir antes de desenhar a leitura
 
 - **Aconteceu:** ler o baralho inteiro para contar os cards levaria cerca de 300 ms com 16.000 cards; a medida veio antes da tela, e a leitura

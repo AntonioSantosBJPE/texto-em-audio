@@ -41,11 +41,18 @@ Verificação: completa, porque muda dados, progresso do usuário e servidor.
 - Lote 1 (T01 e T02): mesmo implementador, 29/12 09:19 a 09:31: `73ddca1`, `e9db806`. Login em 219,6 KB (teto 220).
 - Lote 2 (T03 a T05): mesmo implementador, 29/12 09:32 a 09:41: `42de8ec`, `f074451`, `759d45b`. Desvendar em 268,9 KB (teto 300).
 - Verificação completa (dados, progresso e servidor), 29/12 09:42 a 09:51, no `17981e1`: aprovada, 5 mutações pegas. Conformance: sem divergência que valha (o texto "única frase" já existia).
-- Correções: teste do `replace` nos links do fim e anúncio dos avisos para leitor de tela.
+- Correções: `71cfe37` (teste do `replace` nos links do fim e anúncio dos avisos para leitor de tela), 09:51 a 09:55; diff revisto pelo orquestrador.
+- Fechamento: `gate:all` falhou uma vez nos testes, sem o nome guardado; depois, três rodadas verdes e os testes DOM da entrega cinco vezes em 2 núcleos, todos verdes. Teste instável não identificado.
 
 ## Tempo
 
 | Etapa | Início | Fim | Minutos |
 |---|---|---|---|
-| Design · Lote 1 · Verificação · Correções · CI | | | |
-| **Total até o PR verde** | | | |
+| Design (T00 e revisão) | 09:14 | 09:19 | 5 |
+| Lote 1 | 09:19 | 09:31 | 12 |
+| Lote 2 | 09:32 | 09:41 | 9 |
+| Verificação e conformance | 09:42 | 09:51 | 9 |
+| Correções | 09:51 | 09:55 | 4 |
+| Fechamento e CI | 09:55 | | |
+
+Horários de 29/12, contados do "sim" do dono; o estudo técnico e o protótipo vieram antes. Referência: 75 min.
