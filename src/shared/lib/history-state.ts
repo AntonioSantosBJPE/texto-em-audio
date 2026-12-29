@@ -27,6 +27,15 @@ export const NO_ORIGIN: ReturnType<typeof originState> = {};
 // Quantas entradas voltar para chegar à lista.
 export const entriesToList = (state: unknown): number => hopsOf(state) + 1;
 
+// O Desvendar aberto a partir de um card (spec 4.5): só o histórico sabe, a URL fica limpa. Ler com `cardsOriginOf`.
+export type CardsOrigin = { kind: 'review' | 'free'; sentenceId: string };
+
+declare module '@tanstack/react-router' {
+  interface HistoryState {
+    cardsOrigin?: CardsOrigin;
+  }
+}
+
 // Conquistas não está no menu: quem a abre diz de onde veio, para o "voltar" dela levar de volta. `stampOpen`: há uma
 // entrada a mais, a do carimbo escolhido.
 declare module '@tanstack/react-router' {

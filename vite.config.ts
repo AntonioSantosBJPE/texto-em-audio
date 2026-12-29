@@ -68,7 +68,15 @@ export default defineConfig(async ({ command }) => {
     },
     plugins: [
       tanstackStart({
-        router: { routeFileIgnorePattern: '\\.test\\.' },
+        router: {
+          routeFileIgnorePattern: '\\.test\\.',
+          // O erro do Desvendar vai no pedaço da tela, não no pacote de entrada (o teto do `/login`). Aqui e não na rota:
+          // a opção na rota iria para o JavaScript.
+          codeSplittingOptions: {
+            splitBehavior: ({ routeId }) =>
+              routeId === '/_authed/textos/$textId/desvendar' ? [['component', 'errorComponent']] : undefined,
+          },
+        },
         // A arquitetura (§1) põe as server functions em *.server.ts, que o Start nega no cliente por padrão.
         // O compilador troca o handler por uma chamada RPC e descarta o que só ele usava; o build confere isso.
         importProtection: { client: { excludeFiles: ['**/*.server.ts'] } },

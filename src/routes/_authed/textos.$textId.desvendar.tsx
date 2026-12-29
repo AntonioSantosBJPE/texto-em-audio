@@ -1,8 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { loadStudyReading } from '@/features/study/queries';
 import { unravelSearch } from '@/features/study/search';
+import { UnravelRouteError } from '@/features/study/unravel-error';
 import { UnravelPage } from '@/features/study/unravel-page';
-import { UnravelError, UnravelSkeleton } from '@/features/study/unravel-states';
+import { UnravelSkeleton } from '@/features/study/unravel-states';
 
 export const Route = createFileRoute('/_authed/textos/$textId/desvendar')({
   validateSearch: unravelSearch,
@@ -16,7 +17,7 @@ export const Route = createFileRoute('/_authed/textos/$textId/desvendar')({
   gcTime: 0,
   component: UnravelRoute,
   pendingComponent: UnravelSkeleton,
-  errorComponent: UnravelError,
+  errorComponent: UnravelRouteError,
 });
 
 function UnravelRoute() {
