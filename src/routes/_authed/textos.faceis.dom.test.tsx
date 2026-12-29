@@ -210,7 +210,7 @@ describe('C-02 e C-04: a ordem "Mais fáceis primeiro"', () => {
 
     expect(notice(CALCULATING)).toBeNull();
     const waiting = await screen.findByText(CALCULATING);
-    expect(waiting.closest('[aria-live="polite"]')).not.toBeNull();
+    expect(waiting.closest('[role="status"]')).not.toBeNull();
     expect(titles()).toEqual(RECENT);
 
     await act(async () => read.resolve(ROWS));
@@ -224,7 +224,7 @@ describe('C-02 e C-04: a ordem "Mais fáceis primeiro"', () => {
     await renderRoute('/textos?ordem=faceis');
 
     const failed = await screen.findByText(FAILED);
-    expect(failed.closest('[aria-live="polite"]')).not.toBeNull();
+    expect(failed.closest('[role="status"]')).not.toBeNull();
     expect(titles()).toEqual(RECENT);
     expect(notice(LOW)).toBeNull();
 
@@ -267,6 +267,87 @@ describe('C-02 e C-04: a ordem "Mais fáceis primeiro"', () => {
 
     await act(() => router.navigate({ to: '/textos', search: {} as never }));
     await waitFor(() => expect(notice(LOW)).toBeNull());
+  });
+});
+
+describe('avisos: região viva', () => {
+  it('existe vazia nas outras ordens e é a mesma que recebe o aviso que já nasce pronto, uma vez só', async () => {
+    words.getVocabularyByText.mockImplementation(async () => [row(rain, 0, 5)]);
+    await renderRoute();
+    await waitFor(() => expect(cardOf('Rain').textContent).toContain('0%'));
+    const before = screen.getAllByRole('status');
+    await chooseEasiest();
+
+    const text = await screen.findByText(LOW);
+    const region = text.closest('[role="status"]') as HTMLElement;
+    expect(before).toContain(region);
+    expect(region.querySelector('[role], [aria-live]')).toBeNull();
+    expect(region.parentElement?.closest('[role="status"], [aria-live]')).toBeNull();
+  });
+});
+
+describe('uma leitura por entrada', () => {
+  const reads = () => words.getVocabularyByText.mock.calls.length;
+  const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 30)));
+
+  it('aberta direto na ordem nova, e ao voltar da triagem, lê uma vez', async () => {
+    const { router } = await renderRoute('/textos?ordem=faceis');
+    await waitFor(() => expect(titles()).toEqual(EASIEST));
+    await settle();
+    expect(reads()).toBe(1);
+
+    await act(() => router.navigate({ to: '/textos/$textId/vocabulario', params: { textId: rain.id } }));
+    await screen.findByText('Triagem');
+    await act(() => router.navigate({ to: '/textos', search: { ordem: 'faceis' } as never }));
+    await waitFor(() => expect(titles()).toEqual(EASIEST));
+    await settle();
+    expect(reads()).toBe(2);
+  });
+
+  it('nas outras ordens relê ao voltar, e escolher a ordem na tela não lê de novo', async () => {
+    const { router } = await renderRoute();
+    await waitFor(() => expect(cardOf('Rain').textContent).toContain('71%'));
+    await act(() => router.navigate({ to: '/textos/$textId/vocabulario', params: { textId: rain.id } }));
+    await screen.findByText('Triagem');
+    words.getVocabularyByText.mockImplementation(async () => [row(rain, 1, 0)]);
+    await act(() => router.navigate({ to: '/textos', search: {} as never }));
+    await waitFor(() => expect(cardOf('Rain').textContent).toContain('100%'));
+    expect(reads()).toBe(2);
+
+    await chooseEasiest();
+    await waitFor(() => expect(titles()[0]).toBe('Rain'));
+    await settle();
+    expect(reads()).toBe(2);
+  });
+});
+
+describe('escolher a ordem depois de uma falha', () => {
+  it('tenta de novo sozinho, sem mostrar a falha antiga, e ordena', async () => {
+    words.getVocabularyByText.mockRejectedValue(new Error('fora'));
+    await renderRoute();
+    await waitFor(() => expect(words.getVocabularyByText).toHaveBeenCalled());
+    await act(async () => {});
+    const again = deferred<TextVocabulary[]>();
+    words.getVocabularyByText.mockImplementation(() => again.promise);
+    await chooseEasiest();
+
+    await screen.findByText(CALCULATING);
+    expect(notice(FAILED)).toBeNull();
+    expect(words.getVocabularyByText).toHaveBeenCalledTimes(2);
+
+    await act(async () => again.resolve(ROWS));
+    await waitFor(() => expect(titles()).toEqual(EASIEST));
+  });
+
+  it('se a nova tentativa também falha, mostra a falha', async () => {
+    words.getVocabularyByText.mockRejectedValue(new Error('fora'));
+    await renderRoute();
+    await waitFor(() => expect(words.getVocabularyByText).toHaveBeenCalled());
+    await act(async () => {});
+    await chooseEasiest();
+
+    await screen.findByText(FAILED);
+    expect(words.getVocabularyByText).toHaveBeenCalledTimes(2);
   });
 });
 

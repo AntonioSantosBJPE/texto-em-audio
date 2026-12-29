@@ -346,6 +346,10 @@ describe('C-02: aviso de pouca triagem', () => {
     expect(lowTriageTarget(list, list, vocabularyOfTexts({ a: [99, 901], feito: [9, 1], b: [0, 4] }))?.id).toBe('b');
   });
 
+  it('sem texto por concluir com número não há aviso, mesmo com concluído por triar', () => {
+    expect(lowTriageTarget(list, list, vocabularyOfTexts({ feito: [0, 3] }))).toBeNull();
+  });
+
   it('leva ao estudado mais recentemente que tenha novas', () => {
     expect(lowTriageTarget(list, list, vocabularyOfTexts({ a: [0, 3], b: [0, 3], c: [0, 3] }))?.id).toBe('c');
     // O mais recente sem novas não serve para triar.

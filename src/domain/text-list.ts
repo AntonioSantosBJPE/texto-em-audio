@@ -163,16 +163,16 @@ export function sortTexts<T extends Sortable>(
 export const LOW_TRIAGE_PERCENT = 10;
 
 // D7. `active` são todos os não arquivados e `shown` a lista na tela, já ordenada. Devolve o texto a triar ou null quando
-// não há aviso: algum por estudar chega a 10%, ou não há texto com palavra nova.
+// não há aviso: nenhum por estudar tem número, algum deles chega a 10%, ou não há texto com palavra nova.
 export function lowTriageTarget<T extends Sortable>(
   active: readonly T[],
   shown: readonly T[],
   vocabulary: VocabularyByText,
 ): T | null {
-  const helps = active.some(
-    (text) => text.phase !== 'done' && (vocabulary.get(text.id)?.percent ?? 0) >= LOW_TRIAGE_PERCENT,
-  );
-  if (helps) return null;
+  const percents = active
+    .filter((text) => text.phase !== 'done')
+    .flatMap((text) => vocabulary.get(text.id)?.percent ?? []);
+  if (percents.length === 0 || percents.some((percent) => percent >= LOW_TRIAGE_PERCENT)) return null;
   const hasNew = (text: T) => (vocabulary.get(text.id)?.new ?? 0) > 0;
   const [studied] = sortTexts(
     active.filter((text) => hasNew(text) && text.lastStudiedAt !== null),

@@ -4,7 +4,7 @@ import type { TextDocument, TextInput } from '@/domain/texts';
 import { countFromTotals, countVocabulary, vocabularyOf } from '@/domain/words/count';
 import { newId } from '@/shared/lib/id';
 import type { ApplyWordOpInput } from '@/shared/words/schemas';
-import { textTable, user } from '../db/schema';
+import { textTable, user, word, wordOccurrence } from '../db/schema';
 import { type TestDb, useTestDb } from '../db/test-db';
 import { saveText } from '../texts/texts';
 import { draft } from '../texts/texts.fixtures';
@@ -101,6 +101,20 @@ describe('C-01: vocabulário por texto (banco)', () => {
       expect(shown === null ? null : shown.percent).toBe(percent);
       if (row !== undefined) expect(row).toEqual({ known, learning, new: fresh });
     }
+  });
+
+  it('palavra de outra conta ligada a um texto meu não entra na conta', async () => {
+    const other = await createUser(getDb(), 'other');
+    const mine = await save(textOf(['Dog.']));
+    await save(textOf(['Cat.']), other);
+    const [occurrence] = await getDb().select().from(wordOccurrence).where(eq(wordOccurrence.textId, mine.id));
+    const [theirs] = await getDb().select().from(word).where(eq(word.userId, other));
+    if (occurrence === undefined || theirs === undefined) throw new Error('sem massa');
+    await getDb()
+      .insert(wordOccurrence)
+      .values({ ...occurrence, wordId: theirs.id });
+
+    expect((await read()).get(mine.id)).toEqual({ known: 0, learning: 0, new: 1 });
   });
 
   it('arquivado fica fora', async () => {

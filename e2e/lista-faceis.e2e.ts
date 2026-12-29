@@ -103,6 +103,39 @@ test('com a lista aberta, a triagem noutra aba atualiza números e ordem e o foc
   await other.close();
 });
 
+test('entrar direto na ordem nova usa o que o servidor leu, sem pedir o vocabulário de novo', async ({ page }) => {
+  await login(page);
+  await createText(page, 'Animais', { body: 'Cat dog.' });
+  const fetches: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/_serverFn/')) fetches.push(request.url());
+  });
+  await page.goto('/textos?ordem=faceis');
+  await expect(card(page, 'Animais')).toContainText('0% conhecidas · 2 novas');
+  await page.waitForLoadState('networkidle');
+  expect(fetches).toEqual([]);
+});
+
+// O menu fecha ao redimensionar: cada combinação abre o seu. Só quando as capturas são pedidas.
+async function captureOrderMenu(page: Page) {
+  const dir = process.env.CAPTURAS;
+  if (dir === undefined) return;
+  for (const theme of ['claro', 'escuro'] as const) {
+    for (const width of [1280, 390] as const) {
+      // biome-ignore lint/performance/noAwaitInLoops: o mesmo estado da tela, combinação por combinação
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
+      await page.evaluate((dark) => document.documentElement.classList.toggle('dark', dark), theme === 'escuro');
+      await page.getByRole('button', { name: /^Ordenar:/ }).click();
+      await expect(page.getByRole('menuitemradio', { name: 'Mais fáceis primeiro' })).toBeVisible();
+      await page.screenshot({ path: `${dir}/menu-${width}-${theme}.png`, animations: 'disabled' });
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('menu')).toHaveCount(0);
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.evaluate(() => document.documentElement.classList.remove('dark'));
+}
+
 // Cartões com tudo o que a linha pode ter: tags, muitas escutas, sem novas e sem número.
 async function makeCards(page: Page) {
   await createText(page, 'Uma apresentação comprida para quebrar o título em duas linhas', {
@@ -163,6 +196,7 @@ test('C-07: axe claro e escuro, 390 px sem rolagem, alvos de toque; números em 
   await expect(card(page, 'Sem número')).not.toContainText('conhecidas');
   await checkAxeAndScroll(page, 'recentes');
   await capture(page, 'recentes');
+  await captureOrderMenu(page);
   await page.goto('/textos?ordem=faceis');
   await expect(card(page, 'Todo conhecido')).toContainText('100% conhecidas');
   await capture(page, 'faceis');

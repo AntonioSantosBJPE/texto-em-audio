@@ -14,8 +14,8 @@ export const CALCULATING_DELAY_MS = 300;
 const BOX =
   'flex flex-wrap items-center gap-2.5 rounded-[11px] border border-border bg-card px-3.5 py-2.5 text-[13.5px] font-medium shadow-card';
 
-// O que a ordem "Mais fáceis primeiro" tem a dizer (spec 4.8, D7, D9 e D10). A região viva fica montada enquanto a ordem
-// está escolhida, para o que entra nela ser anunciado sem interromper.
+// O que a ordem "Mais fáceis primeiro" tem a dizer (spec 4.8, D7, D9 e D10). A região viva fica sempre montada na lista,
+// para o que entra nela ser anunciado sem interromper, inclusive o texto que já nasce pronto na troca de ordem.
 export function EaseNotice({
   waiting,
   failed,
@@ -33,7 +33,7 @@ export function EaseNotice({
   const shown = failed || calculating || target !== null;
   return (
     // Vazia, sai do fluxo (sem vão na grade) sem sair da árvore de acessibilidade.
-    <div aria-live="polite" className={cn(!shown && 'sr-only')}>
+    <div role="status" className={cn(!shown && 'sr-only')}>
       {failed ? (
         <RetryNotice className="mb-0 text-destructive">
           <span className="min-w-[190px] flex-1">Não foi possível calcular a ordem. A lista está em Recentes.</span>

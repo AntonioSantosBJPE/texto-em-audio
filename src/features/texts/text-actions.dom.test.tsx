@@ -183,7 +183,7 @@ describe('C-12: arquivar, desarquivar e apagar', () => {
     a().archived = true;
     await act(async () => pending.resolve({ status: 'ok' }));
     await waitFor(() => expect(titles()).toEqual(['Na estação', 'Zebra']));
-    expect(screen.getByRole('status', { name: '' }).textContent).toContain('Texto arquivado');
+    expect(screen.getByText('Texto arquivado').closest('[role="status"]')).not.toBeNull();
     expect(screen.getByRole('link', { name: 'Ver arquivados (1)' })).toBeTruthy();
   });
 

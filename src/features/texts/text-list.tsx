@@ -142,12 +142,13 @@ export function useRefreshOnDelivery() {
   });
 }
 
-export function TextList() {
+export function TextList({ vocabularyReadAt }: { vocabularyReadAt?: number | undefined } = {}) {
   const { data: all } = useSuspenseQuery(textsQueryOptions());
   useRefreshOnDelivery();
   const list = useListState();
   const { filters } = list;
-  const ease = useVocabulary();
+  const easiest = filters.order === 'easiest';
+  const ease = useVocabulary({ easiest, readByLoader: vocabularyReadAt });
   const { vocabulary } = ease;
   const [deleting, setDeleting] = useState<DeleteTarget | null>(null);
   const { notice, show } = useNotice();
@@ -184,7 +185,6 @@ export function TextList() {
       ),
     [active, found, filters, vocabulary],
   );
-  const easiest = filters.order === 'easiest';
 
   const onLeave = useFocusAfterLeave(shown, deleting !== null);
   const actions = useTextActions({ show, onLeave });
@@ -286,18 +286,16 @@ export function TextList() {
         <SortMenu order={filters.order} onChange={(order) => list.change({ order })} />
       </div>
 
-      {easiest && (
-        <EaseNotice
-          waiting={vocabulary === undefined}
-          failed={ease.failed}
-          onRetry={ease.retry}
-          target={
-            vocabulary === undefined || searchFailed || shown.length === 0
-              ? null
-              : lowTriageTarget(active, shown, vocabulary)
-          }
-        />
-      )}
+      <EaseNotice
+        waiting={easiest && vocabulary === undefined}
+        failed={easiest && ease.failed}
+        onRetry={ease.retry}
+        target={
+          !easiest || vocabulary === undefined || searchFailed || shown.length === 0
+            ? null
+            : lowTriageTarget(active, shown, vocabulary)
+        }
+      />
 
       {searchFailed ? (
         <LoadFailure heading="Não foi possível buscar" onRetry={() => search.refetch()} />

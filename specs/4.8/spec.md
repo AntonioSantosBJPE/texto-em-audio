@@ -25,7 +25,7 @@ primeiro" ajuda a escolher o próximo.
 | D4 | Ordem | "Mais fáceis primeiro", `ordem=faceis`: maior porcentagem; empate por menos novas, depois pelo número. A comparação usa a porcentagem mostrada |
 | D5 | Fim da ordem | Os concluídos vêm depois dos outros, também por facilidade, porque a ordem serve para escolher o próximo; textos sem número ficam por último, na ordem de Recentes |
 | D6 | Filtros | Busca, fase e tags seguem valendo com a ordem nova |
-| D7 | Pouca triagem | Com a ordem nova e nenhum texto ativo não concluído com 10% ou mais, um aviso diz que a ordem ainda ajuda pouco e leva à triagem de um texto: o estudado mais recentemente que tenha novas; sem nenhum, o primeiro da lista com novas |
+| D7 | Pouca triagem | Com a ordem nova, havendo texto ativo não concluído com número e nenhum deles com 10% ou mais, um aviso diz que a ordem ainda ajuda pouco e leva à triagem de um texto: o estudado mais recentemente que tenha novas; sem nenhum, o primeiro da lista com novas. Sem texto por concluir com número, não há aviso |
 | D8 | À parte | A leitura é uma consulta própria e não atrasa a lista. Nas outras ordens, o cartão aparece antes e ganha o número quando ele chega, sem empurrar o que está embaixo no computador |
 | D9 | Ordem sem dados | Aberta direto com `ordem=faceis`, a página espera a leitura. Escolhida antes de os dados chegarem, mostra que está calculando e mantém a ordem de Recentes até lá |
 | D10 | Falha | Nas outras ordens, o cartão fica sem o número, sem aviso. Na ordem nova: lista em Recentes e aviso com "Tentar de novo" |
@@ -51,3 +51,7 @@ primeiro" ajuda a escolher o próximo.
 - **C-06** Com 500 textos, 5.000 palavras e cerca de 196 mil ocorrências, a leitura leva até 0,5 s (medida).
 - **C-07** Axe claro e escuro, 390 px sem rolagem horizontal, capturas em 1280 e 390 conferem com o protótipo; `/login` até 220 KB e
   `/textos` dentro do teto; `gate:all` e CI verdes.
+
+## Limites aceitos
+
+- Com a leitura falhando e números já lidos antes, o cartão e a ordem mantêm os últimos números.

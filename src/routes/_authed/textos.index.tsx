@@ -1,4 +1,4 @@
-import { createFileRoute, useRouter } from '@tanstack/react-router';
+import { createFileRoute, useLoaderData, useRouter } from '@tanstack/react-router';
 import { listSearchParams, parseListSearch } from '@/domain/text-list';
 import { searchQueryOptions, searchTermKey, textsQueryOptions } from '@/features/texts/queries';
 import { TextList } from '@/features/texts/text-list';
@@ -15,23 +15,35 @@ export const Route = createFileRoute('/_authed/textos/')({
   loader: async ({ context, location }) => {
     const { search, order } = parseListSearch(location.search as Record<string, unknown>);
     const term = searchTermKey(search);
-    await Promise.all([
+    const vocabulary = vocabularyByTextQueryOptions();
+    const [, , vocabularyReadAt] = await Promise.all([
       context.queryClient.fetchQuery({ ...textsQueryOptions(), staleTime: 0 }),
       term === ''
         ? undefined
         : context.queryClient.fetchQuery({ ...searchQueryOptions(term), staleTime: 0 }).catch(() => undefined),
       order === 'easiest'
-        ? context.queryClient.fetchQuery({ ...vocabularyByTextQueryOptions(), staleTime: 0 }).catch(() => undefined)
+        ? context.queryClient.fetchQuery({ ...vocabulary, staleTime: 0 }).then(
+            () => context.queryClient.getQueryState(vocabulary.queryKey)?.dataUpdatedAt,
+            () => undefined,
+          )
         : undefined,
     ]);
+    // Quando o vocabulário foi lido, para a tela não o ler de novo ao montar.
+    return { vocabularyReadAt };
   },
   // Mudar a busca ou os filtros não busca a lista de novo: só entrar na tela ou invalidar.
   shouldReload: false,
   gcTime: 0,
-  component: TextList,
+  component: ListPage,
   pendingComponent: TextListSkeleton,
   errorComponent: ListError,
 });
+
+function ListPage() {
+  // Sem `Route.useLoaderData`: os testes montam a rota pelas opções, com outro id.
+  const data = useLoaderData({ strict: false }) as { vocabularyReadAt?: number | undefined } | undefined;
+  return <TextList vocabularyReadAt={data?.vocabularyReadAt} />;
+}
 
 function ListError() {
   const router = useRouter();

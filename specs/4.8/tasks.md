@@ -8,6 +8,18 @@ Spec: [spec.md](spec.md) (o desenho está nela; sem `design.md`). Verificação:
 - [x] **T02** Cartão, ordem, aviso, espera e falha na lista. Prova: C-02, C-03 e C-04 no DOM.
 - [x] **T03** E2E, axe, capturas, tetos e tabela de e2e da regra de testes. Prova: C-04, C-05, C-07.
 
+## Provas
+
+| Critério | Prova |
+|---|---|
+| C-01 | `src/server/words/vocabulary.db.test.ts`, `src/domain/words/count.test.ts` |
+| C-02 | `src/domain/text-list.test.ts`, `src/routes/_authed/textos.faceis.dom.test.tsx` |
+| C-03 | `textos.faceis.dom.test.tsx` (leitura pendente), `e2e/lista.e2e.ts` |
+| C-04 | `textos.faceis.dom.test.tsx`, `e2e/lista-faceis-falha.e2e.ts` (`setOffline`) |
+| C-05 | `e2e/lista-faceis.e2e.ts` |
+| C-06 | Medida descartável: 500 textos, 196.000 ocorrências; 7 leituras de 153 a 171 ms com o filtro por conta |
+| C-07 | `e2e/lista-faceis.e2e.ts` (axe, 390 px, capturas com `CAPTURAS=<pasta>`), `scripts/check-bundle-size.ts`; `gate:all` e CI no PR |
+
 ## Despachos
 
 | Hora | Quem | O quê | Resultado |
