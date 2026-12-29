@@ -164,7 +164,7 @@ export const TextCard = memo(function TextCard({
               )}
             </span>
             {vocabulary !== undefined && (
-              <span className="whitespace-nowrap empty:hidden desk:min-h-[1lh] desk:empty:block">
+              <span className="whitespace-nowrap empty:hidden desk:min-h-[1lh] desk:empty:-ml-4 desk:empty:block desk:@max-[410px]:empty:ml-0">
                 {percent !== null && vocabulary !== null && (
                   <>
                     <span aria-hidden>{vocabularyLabel(percent, vocabulary.new)}</span>
