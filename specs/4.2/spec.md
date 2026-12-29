@@ -36,7 +36,7 @@ Arquitetura: a tabela entra na §2 e a D2 entra na §4 (autorizado com a D1).
 
 ## Design técnico
 
-Em `design.md`, escrito na T00 e revisado antes da T01.
+Em [`design.md`](design.md), escrito na T00 e revisado antes da T01.
 
 ## Critérios
 
