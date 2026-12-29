@@ -363,3 +363,58 @@ test('só com o teclado: desfazer, abrir no texto e voltar, com o foco no lugar 
   await page.keyboard.press('z');
   await expect(answer).toBeFocused();
 });
+
+// Segura a leitura do texto: a tela dos cards continua à mostra com o histórico já no Desvendar, onde cabe o segundo toque.
+async function slowText(page: Page, textId: string) {
+  await page.route('**/_serverFn/**', async (route) => {
+    const request = route.request();
+    if (request.method() === 'GET' && request.url().includes(textId))
+      await new Promise((resolve) => setTimeout(resolve, 700));
+    await route.continue();
+  });
+}
+
+const TAPS = [
+  ['dois toques seguidos', (page: Page) => link(page).dblclick()],
+  [
+    'dois toques com 200 ms',
+    async (page: Page) => {
+      await link(page).click();
+      await page.waitForTimeout(200);
+      await link(page).click();
+    },
+  ],
+] as const;
+
+for (const [how, tap] of TAPS) {
+  for (const session of ['revisão', 'estudo livre'] as const) {
+    test(`${how} no link (${session}): a volta mostra o mesmo card, com a contagem e o desfazer`, async ({ page }) => {
+      const review = session === 'revisão';
+      await login(page);
+      const id = await textWithCards(page, 3);
+      if (review) await page.goto('/cards/revisar');
+      else {
+        await page.goto('/cards');
+        const panel = page.getByRole('region', { name: 'Estudo livre' });
+        await panel.getByRole('checkbox', { name: /Consulta/ }).check();
+        await panel.getByRole('link', { name: 'Estudar 3 cards' }).click();
+      }
+      const rating = review ? 'Fácil' : 'Acertei';
+      await reveal(page);
+      await page.getByRole('button', { name: new RegExp(`${rating}$`) }).click();
+      await reveal(page);
+      const n = await numberOnCard(page);
+      await slowText(page, id);
+
+      await tap(page);
+      await expectSentence(page, n);
+      // Uma volta só: o segundo toque não empilhou outra entrada.
+      await page.goBack();
+      await expect.poll(() => new URL(page.url()).pathname).toBe(review ? '/cards/revisar' : '/cards/estudo-livre');
+      await expect(counter(page, '2/3')).toBeVisible();
+      await expect(cardSentence(page)).toHaveText(`Frase ${n}.`);
+      await expect(link(page)).toBeVisible();
+      await expect(page.getByRole('button', { name: `Desfazer “${rating}”` })).toBeVisible();
+    });
+  }
+}

@@ -8,10 +8,12 @@ import { axeViolations } from '@/shared/lib/test/axe';
 import { configureStudyQueue, getStudyQueue, resetStudyQueue } from '@/shared/listen/study-queue';
 import { getReviewQueue } from '@/shared/review/review-queue';
 import { splitPending } from '@/shared/review/review-waiting';
-import { deckCard, renderRoute, reviewDeck } from './cards-test-utils';
+import { deckCard, deferred, renderRoute, reviewDeck } from './cards-test-utils';
 
 const server = vi.hoisted(() => ({ getReviewDeck: vi.fn(), recordReview: vi.fn() }));
 vi.mock('./cards.server', () => server);
+const chunk = vi.hoisted(() => ({ loadUnravel: vi.fn(async () => true) }));
+vi.mock('./unravel-chunk', () => chunk);
 
 const first = deckCard({ original: 'I am a nurse.', reps: 3 });
 const second = deckCard({ original: 'I am British.', reps: 3 });
@@ -473,6 +475,42 @@ describe('4.5 C-09 e C-12: abrir a frase no texto', () => {
     expect(await screen.findByText('I am British.')).toBeTruthy();
     expect(screen.queryByText('I am a nurse.')).toBeNull();
     expect(screen.getByRole('button', { name: 'Mostrar resposta' })).toBeTruthy();
+  });
+
+  it('o segundo toque, já a caminho do texto, não perde a sessão nem empilha outra entrada', async () => {
+    const trip = deferred();
+    const { router } = await renderRoute('/cards/revisar', undefined, '', () => trip.promise);
+    await reveal();
+    fireEvent.click(screen.getByRole('button', { name: /Fácil$/ }));
+    await reveal();
+    const name = 'Abrir no texto: #001 · Oliver Grant · frase 05';
+    fireEvent.click(screen.getByRole('button', { name }));
+    fireEvent.click(screen.getByRole('button', { name }));
+    await act(async () => undefined);
+    expect(router.history.location.pathname).toBe(`/textos/${second.textId}/desvendar`);
+    fireEvent.click(screen.getByRole('button', { name }));
+    await act(async () => trip.resolve());
+    await screen.findByText('/textos/$textId/desvendar');
+    act(() => router.history.back());
+    expect(await screen.findByText('I am British.')).toBeTruthy();
+    expect(router.history.location.pathname).toBe('/cards/revisar');
+    expect(screen.getByText(/^2\/2 · /)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Bom$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Desfazer “Fácil”' })).toBeTruthy();
+  });
+
+  it.each([
+    ['responder', () => fireEvent.click(screen.getByRole('button', { name: /Fácil$/ })), '/cards/revisar'],
+    ['"Sair"', () => fireEvent.click(screen.getByRole('link', { name: 'Sair da sessão' })), '/cards'],
+  ])('com o Desvendar ainda baixando, %s não deixa o toque levar para lá depois', async (_name, leave, stays) => {
+    const download = deferred<boolean>();
+    const { router } = await renderRoute('/cards/revisar');
+    await reveal();
+    chunk.loadUnravel.mockReturnValueOnce(download.promise);
+    fireEvent.click(screen.getByRole('button', { name: /^Abrir no texto/ }));
+    await act(async () => void leave());
+    await act(async () => download.resolve(true));
+    expect(router.history.location.pathname).toBe(stays);
   });
 
   it('entrar de novo na revisão, sem ser voltando, começa outra sessão', async () => {

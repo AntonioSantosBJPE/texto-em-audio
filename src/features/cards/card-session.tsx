@@ -115,13 +115,17 @@ function useOpenInText<R, N extends ReviewRating>(run: ReturnType<typeof useCard
     void loadUnravel(router);
     preloadScreens([router.state.location.pathname]);
   }, [studying, router]);
+  // Depois do toque que navega, do "Sair" ou do voltar, a sessão ainda está montada, mas o histórico já saiu dela. Um
+  // segundo toque guardaria a entrada errada e empilharia outra; o pedaço que chega tarde levaria para longe.
+  const here = () => router.history.location;
   const open = async () => {
-    if (!card || asked.current) return;
+    if (!card || asked.current || !here().pathname.startsWith('/cards/')) return;
+    const from = here().state.__TSR_key;
     asked.current = true;
     const loaded = await loadUnravel(router);
     asked.current = false;
-    // Respondeu enquanto carregava: o card do toque já saiu da tela.
-    if (latest.current !== turn) return;
+    // Respondeu ou saiu enquanto carregava: o toque não vale mais.
+    if (latest.current !== turn || here().state.__TSR_key !== from) return;
     setFailed(!loaded);
     if (!loaded) return;
     run.keepEntry();
