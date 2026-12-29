@@ -152,8 +152,14 @@ test('abre na frase do card e volta pela seta, pelo aviso e pelo navegador, sem 
   // O card desfeito volta revelado.
   const again = await numberOnCard(page);
   await open(page, id, again);
+  // Recarrega sempre numa frase diferente da salva (a 2): a última.
+  for (let at_ = again; at_ < 4; at_++) {
+    // biome-ignore lint/performance/noAwaitInLoops: a navegação é em ordem
+    await next(page).click();
+    await expectSentence(page, at_ + 1);
+  }
   await page.reload();
-  await expectSentence(page, again);
+  await expectSentence(page, 4);
   await expect(notice(page)).toBeVisible();
   await page.waitForLoadState('networkidle');
   expect(await readPosition(TITLE)).toBe(2);

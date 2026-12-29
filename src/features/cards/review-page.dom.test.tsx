@@ -429,7 +429,7 @@ describe('4.5 C-06: desfazer na revisão', () => {
     const play = vi.spyOn(rig.element, 'play');
     fireEvent.click(screen.getByRole('button', { name: /^Desfazer/ }));
     await screen.findByRole('button', { name: 'Ouvir frase' });
-    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    // O toque automático sai do efeito da montagem, com o endereço já guardado pelo player: não há o que esperar.
     expect(play).not.toHaveBeenCalled();
     act(() => void press('p'));
     await waitFor(() => expect(play).toHaveBeenCalled());
