@@ -9,7 +9,7 @@ import { FocusFrame } from '@/shared/components/focus/focus-frame';
 import { newId } from '@/shared/lib/id';
 import { getFreeReviewQueue } from '@/shared/review/free-review-queue';
 import { CardSession, EmptySession, type Grade, SessionError } from './card-session';
-import { type HeldSession, useAccountId, useHeldSession } from './held-session';
+import { type HeldSession, nothingLeft, useAccountId, useHeldSession } from './held-session';
 import { freeDeckQueryOptions } from './queries';
 import { ReviewEnd } from './review-end';
 import { type CardRules, useCardRun } from './use-card-run';
@@ -90,9 +90,8 @@ const NOTHING = 'Nada para estudar nestes textos.';
 function Session() {
   const held = useHeldSession<string, FreeRating>('free');
   if (held === null) return <FreshSession />;
-  const { remaining, answers } = held.run;
-  if (remaining.length === 0 && answers.length === 0) return <EmptySession message={NOTHING} leave={MENU} />;
-  return <Run initial={remaining} held={held} />;
+  if (nothingLeft(held)) return <EmptySession message={NOTHING} leave={MENU} />;
+  return <Run initial={held.run.remaining} held={held} />;
 }
 
 function FreshSession() {

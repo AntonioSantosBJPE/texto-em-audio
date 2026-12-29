@@ -53,6 +53,10 @@ export function matchingSession({ kind, userId, entry }: Wanted): HeldSession | 
   return held.dayEndMs !== null && Date.now() >= held.dayEndMs ? null : held;
 }
 
+// Sem card e sem resposta: tudo o que a sessão tinha saiu na consulta.
+export const nothingLeft = ({ run }: { run: { remaining: unknown[]; answers: unknown[] } }): boolean =>
+  run.remaining.length === 0 && run.answers.length === 0;
+
 // Os cards das frases tiradas durante a consulta saem, e com eles o desfazer, se a resposta era de um deles.
 function withoutRemoved<R, N>(run: RunSnapshot<R, N>, gone: ReadonlySet<string>): RunSnapshot<R, N> {
   if (gone.size === 0) return run;

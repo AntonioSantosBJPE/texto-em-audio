@@ -8,7 +8,7 @@ import { ScreenAudio } from '@/shared/audio/screen-audio';
 import { FocusFrame } from '@/shared/components/focus/focus-frame';
 import { useReviewQueueEmpty } from '@/shared/review/review-waiting';
 import { CardSession, EmptySession, type Grade, SessionError } from './card-session';
-import { type HeldSession, useAccountId, useHeldSession } from './held-session';
+import { type HeldSession, nothingLeft, useAccountId, useHeldSession } from './held-session';
 import { cardsLabel, nextReviewWhen } from './next-review';
 import { NewBadge } from './review-card';
 import { ReviewEnd } from './review-end';
@@ -97,9 +97,8 @@ function Session() {
   const held = useHeldSession<Preview, ReviewRating>('review');
   const leave = useLeaveSearch();
   if (held === null) return <FreshSession />;
-  const { remaining, answers } = held.run;
-  if (remaining.length === 0 && answers.length === 0) return <EmptySession message={NOTHING} leave={leave} />;
-  return <Run initial={remaining} next={held.next} dayEndMs={held.dayEndMs} held={held} />;
+  if (nothingLeft(held)) return <EmptySession message={NOTHING} leave={leave} />;
+  return <Run initial={held.run.remaining} next={held.next} dayEndMs={held.dayEndMs} held={held} />;
 }
 
 function FreshSession() {
