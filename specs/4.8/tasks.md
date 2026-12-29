@@ -28,7 +28,9 @@ Spec: [spec.md](spec.md) (o desenho está nela; sem `design.md`). Verificação:
 | 16:41 | implementer: T02 e T03 | mesmo agente da T01 | `a37cb5a`, `26a9ba9` |
 | 16:58 | verifier (completa: leitura nova no servidor) · conformance | em paralelo | nada bloqueia; seis correções |
 | 17:05 | implementer: correções | com mutação em cada uma | `b6e3aa0` |
-| 17:21 | verifier: reverificação do diff | cópia | |
+| 17:21 | verifier: reverificação do diff | cópia | dois defeitos raros (espera sem fim; leitura envelhecida) |
+| 17:28 | implementer: correções | com mutação em cada uma | `eb13d17` |
+| 17:45 | verifier: reverificação do `eb13d17` | cópia, com o CI do PR | |
 
 Sem T00: há um contrato novo de servidor (só leitura), e o desenho ficou na seção "Desenho" da spec. O dono aceitou seguir sem
 `design.md` em 29/12/2026.
