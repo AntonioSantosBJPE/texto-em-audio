@@ -73,6 +73,7 @@ export function HardSentence({
               node.focus();
             }}
             tabIndex={-1}
+            lang={row.translationLanguage}
             className="m-0 flex min-h-11 items-center font-read text-base leading-normal text-muted-foreground italic"
           >
             {row.translation}

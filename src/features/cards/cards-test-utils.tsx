@@ -69,6 +69,8 @@ export function deckCard(overrides: Partial<DeckCard> = {}): DeckCard {
     textNumber: 1,
     textTitle: 'Oliver Grant',
     phase: 'practicing',
+    language: 'en',
+    translationLanguage: 'pt-BR',
     ...overrides,
   };
 }

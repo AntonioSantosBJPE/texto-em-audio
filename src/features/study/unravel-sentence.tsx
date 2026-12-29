@@ -71,6 +71,7 @@ export function SentencePanel({
   return (
     <div className="flex min-w-0 flex-col">
       <p
+        data-unravel-sentence=""
         lang={sentence.language}
         className="mt-[18px] mb-1 font-read text-[27px] leading-[1.35] font-medium tracking-[-0.01em] [overflow-wrap:anywhere] desk:mt-[18px] desk:text-4xl"
       >

@@ -29,10 +29,10 @@ async function startMeasuring(page: Page) {
     };
     window.addEventListener('keydown', start, true);
     window.addEventListener('pointerdown', start, true);
-    const sentence = document.querySelector('p[lang]:not([data-translation])') as HTMLElement;
+    const sentence = document.querySelector('[data-unravel-sentence]') as HTMLElement;
     let last: string | null = sentence.textContent;
     new MutationObserver(() => {
-      const text = (document.querySelector('p[lang]:not([data-translation])') as HTMLElement | null)?.textContent;
+      const text = (document.querySelector('[data-unravel-sentence]') as HTMLElement | null)?.textContent;
       if (text === last || started === 0) return;
       last = text ?? null;
       const from = started;

@@ -94,7 +94,7 @@ describe('4.4: frases difíceis (banco)', () => {
     await miss(ids[0]?.listening ?? '', 3, 2, 1);
     await miss(ids[0]?.reading ?? '', 5);
     await miss(ids[1]?.listening ?? '', 3);
-    await getDb().update(textTable).set({ language: 'es' }).where(eq(textTable.id, textId));
+    await getDb().update(textTable).set({ language: 'es', translationLanguage: 'fr' }).where(eq(textTable.id, textId));
     expect(await rows()).toEqual([
       {
         sentenceId: sentenceIds[0],
@@ -103,6 +103,7 @@ describe('4.4: frases difíceis (banco)', () => {
         textNumber: 1,
         textTitle: 'Título',
         language: 'es',
+        translationLanguage: 'fr',
         sentencePosition: 0,
         original: 'One.',
         translation: 'tradução',

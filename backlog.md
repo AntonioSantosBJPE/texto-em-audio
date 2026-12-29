@@ -108,6 +108,7 @@ Adiado na 1.2 para começar simples. Sem ordem nem porte; cada item vira entrega
 |---|---|
 | Ajustes diz que a "Velocidade padrão" vale só para o Praticar, mas a fila de Ouvir também começa nela | ✅ |
 | Abrir "Editar" no Detalhe e voltar antes de o editor carregar: a rolagem volta um pouco acima (visto em 16 de 40 tentativas no e2e) | ⬜ |
+| Abrir uma frase pelo card e recarregar antes de o endereço ganhar a frase (cerca de 0,1 s na máquina local): o texto abre na posição salva, sem "Voltar à revisão", e passa a gravar a posição. Vem da 4.5; saída provável: o link já levar a frase no endereço | ⬜ |
 
 ## Pendências decididas em 28/12/2026
 

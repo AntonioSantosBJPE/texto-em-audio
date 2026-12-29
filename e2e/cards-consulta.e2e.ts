@@ -158,6 +158,8 @@ test('abre na frase do card e volta pela seta, pelo aviso e pelo navegador, sem 
     await next(page).click();
     await expectSentence(page, at_ + 1);
   }
+  // Só com a URL já dizendo a frase: recarregar antes disso perde a origem (defeito à parte, também na main).
+  await expect.poll(() => search(page).frase).toBe('4');
   await page.reload();
   await expectSentence(page, 4);
   await expect(notice(page)).toBeVisible();
