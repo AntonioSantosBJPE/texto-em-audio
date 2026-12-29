@@ -39,7 +39,8 @@ Verificação: completa, porque muda dados, progresso do usuário e servidor.
 - Dono aprovou protótipo, spec e plano em 29/12/2026, com autorização para ir até o fim; o merge espera o "sim" dele.
 - T00: implementador Sonnet, 29/12 09:15 a 09:19, `e9d0cf3`; revisada e aprovada pelo orquestrador.
 - Lote 1 (T01 e T02): mesmo implementador, 29/12 09:19 a 09:31: `73ddca1`, `e9db806`. Login em 219,6 KB (teto 220).
-- Lote 2 (T03 a T05): mesmo implementador, 29/12 09:32.
+- Lote 2 (T03 a T05): mesmo implementador, 29/12 09:32 a 09:55: `42de8ec`, `f074451`, `759d45b`. Desvendar em 268,9 KB (teto 300).
+- Verificação completa e conformance: 29/12, depois do lote 2.
 
 ## Tempo
 
