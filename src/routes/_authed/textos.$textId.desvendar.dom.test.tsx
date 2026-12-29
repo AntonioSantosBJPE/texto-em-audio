@@ -9,8 +9,10 @@ import {
 } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, isInaccessible, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StudySentence, StudyText, StudyTextResult, StudyVariant } from '@/domain/study';
+import { ResumeNotice } from '@/features/study/unravel-parts';
 import { configurePlayer, getPlayer, resetPlayer } from '@/shared/audio/player';
 import { audio, createRig, type Rig, settle, variantId } from '@/shared/audio/player-test-kit';
 import { axeViolations } from '@/shared/lib/test/axe';
@@ -286,7 +288,7 @@ describe('C-12: a URL guarda a frase', () => {
 
 describe('4.2: retomar na última frase vista', () => {
   let sent: QueuedPosition[];
-  const notice = () => screen.queryByText(/^Continuando da frase/)?.textContent ?? null;
+  const notice = () => screen.queryByText(/^Continuando da frase/, { selector: '[aria-hidden]' })?.textContent ?? null;
   const at = (minute: number) => `2026-12-29T12:0${minute}:00.000Z`;
   const savedAt = (n: number | null, minute = 1) => ({
     sentenceId: n === null ? null : sentence(n).id,
@@ -321,6 +323,20 @@ describe('4.2: retomar na última frase vista', () => {
     await screen.findByText('Original 3', { selector: 'p' });
     expect(notice()).toBeNull();
     await waitFor(() => expect(sentIds()).toEqual([3, 4, 3].map((n) => sentence(n).id)));
+  });
+
+  it('o leitor de tela recebe o aviso numa região que já estava na tela, vazia', async () => {
+    signIn();
+    server.getStudyText.mockResolvedValue(found(studyAt(3)));
+    await renderAt(base);
+    const region = screen.getByText('Continuando da frase 3', { selector: '[aria-hidden]' }).nextElementSibling;
+    expect(region?.getAttribute('role')).toBe('status');
+    await waitFor(() => expect(region?.textContent).toBe('Continuando da frase 3'));
+  });
+
+  it('no HTML do servidor a região do aviso vai vazia', () => {
+    const html = renderToString(<ResumeNotice sentence={3} onRestart={() => undefined} />);
+    expect(html).toMatch(/<span role="status" class="sr-only"><\/span>/);
   });
 
   it('"Começar do início" abre a primeira, grava a primeira e leva o foco a "Ouvir"', async () => {

@@ -127,10 +127,13 @@ describe('4.2: fim do Desvendar em "Novo" ou "Desvendando"', () => {
 
   it('"Praticar sem mudar a fase" só abre', async () => {
     const user = userEvent.setup();
-    await open('new');
+    const { router } = await open('new');
+    const length = router.history.length;
     await user.click(screen.getByRole('link', { name: 'Praticar sem mudar a fase' }));
     await inPractice();
     expect(sent()).toEqual([]);
+    // Sem empilhar: o Voltar do navegador não devolve o painel de fim.
+    expect(router.history.length).toBe(length);
   });
 
   it('falha: a escolha fica, o foco fica no botão e "Tentar de novo" reenvia os mesmos IDs', async () => {
@@ -186,9 +189,15 @@ describe('4.2: fim do Desvendar em "Novo" ou "Desvendando"', () => {
     });
     const user = userEvent.setup();
     const { container } = await open('unraveling');
+    // O leitor de tela lê a descrição do título no instante do foco: ela tem de estar ligada antes, e só por esse caminho.
+    const heading = screen.getByRole('heading', { level: 2 });
+    const heard: (string | undefined)[] = [];
+    heading.addEventListener('focus', () => heard.push(described(heading)));
     await user.click(radio(80));
     await user.click(submit());
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('A fase mudou em outra aba.'));
+    await screen.findByText('A fase mudou em outra aba.');
+    await waitFor(() => expect(heard).toEqual(['A fase mudou em outra aba.']));
+    expect(screen.queryByRole('status')).toBeNull();
     expect(screen.queryByRole('radio')).toBeNull();
     expect(screen.getByRole('link', { name: 'Ir para Praticar' })).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2 }));
@@ -199,13 +208,15 @@ describe('4.2: fim do Desvendar em "Novo" ou "Desvendando"', () => {
 describe('4.2: fim do Desvendar nos outros casos', () => {
   it.each(['practicing', 'mastering', 'done'] as const)('em "%s" só vai ao Praticar, sem pergunta', async (phase) => {
     const user = userEvent.setup();
-    const { container } = await open(phase);
+    const { router, container } = await open(phase);
+    const length = router.history.length;
     expect(screen.queryByRole('radio')).toBeNull();
     expect(screen.queryByRole('status')).toBeNull();
     expect(await axeViolations(container)).toEqual([]);
     await user.click(screen.getByRole('link', { name: 'Ir para Praticar' }));
     await inPractice();
     expect(sent()).toEqual([]);
+    expect(router.history.length).toBe(length);
   });
 
   it.each(['new', 'practicing'] as const)(

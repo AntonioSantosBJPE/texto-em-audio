@@ -1,6 +1,6 @@
 import { Link, useLocation } from '@tanstack/react-router';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { FocusHeading } from '@/shared/components/focus/focus-heading';
 import { originState } from '@/shared/lib/history-state';
 import { useCssVar } from '@/shared/lib/use-css-var';
@@ -268,14 +268,24 @@ export function KeysHint() {
   );
 }
 
+const ANNOUNCE_DELAY_MS = 100;
+
 // Abriu direto na frase salva (spec 4.2, D3): diz onde está e deixa voltar ao começo.
 export function ResumeNotice({ sentence, onRestart }: { sentence: number; onRestart: () => void }) {
+  const message = `Continuando da frase ${sentence}`;
+  // O leitor de tela só anuncia o que muda numa região que já existe: ela nasce vazia (também no HTML do servidor) e recebe
+  // o texto logo depois. O texto à vista fica fora da leitura, para não ser dito duas vezes.
+  const [said, setSaid] = useState('');
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSaid(message), ANNOUNCE_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [message]);
   return (
-    <div
-      role="status"
-      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-border bg-card py-1 pr-1 pl-3.5 text-[13.5px] text-muted-foreground max-desk:mt-2.5 max-desk:flex-nowrap max-desk:gap-1 max-desk:pr-0.5 max-desk:pl-2.5 max-desk:text-[13px] max-desk:whitespace-nowrap"
-    >
-      <span>Continuando da frase {sentence}</span>
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-border bg-card py-1 pr-1 pl-3.5 text-[13.5px] text-muted-foreground max-desk:mt-2.5 max-desk:flex-nowrap max-desk:gap-1 max-desk:pr-0.5 max-desk:pl-2.5 max-desk:text-[13px] max-desk:whitespace-nowrap">
+      <span aria-hidden>{message}</span>
+      <span role="status" className="sr-only">
+        {said}
+      </span>
       <Button
         type="button"
         variant="ghost"

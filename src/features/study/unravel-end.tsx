@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { Check, Play } from 'lucide-react';
-import { type Ref, useId, useState } from 'react';
+import { type Ref, useEffect, useId, useState } from 'react';
 import { assessmentQuestion, type SelfAssessment } from '@/domain/phase';
 import type { Phase } from '@/domain/texts';
 import { originState } from '@/shared/lib/history-state';
@@ -43,6 +43,12 @@ export function EndPanel({
   const pending = sentFrom !== null;
   const shown = sentFrom ?? phase;
   const assessing = shown === 'new' || shown === 'unraveling';
+  const headingId = `${questionId}-end`;
+  const conflictId = `${questionId}-conflict`;
+  // O foco vai ao título depois de o aviso estar na tela e ligado a ele: o leitor lê os dois de uma vez.
+  useEffect(() => {
+    if (conflict) document.getElementById(headingId)?.focus();
+  }, [conflict, headingId]);
   // Como o seletor de modos: substitui a entrada e guarda a origem, e o Voltar segue saindo para o Detalhe.
   const practice = { to: '/textos/$textId/praticar', params: { textId }, search: { variante } } as const;
 
@@ -59,10 +65,7 @@ export function EndPanel({
     }
     setSentFrom(null);
     setFailed(outcome.status === 'failed');
-    if (outcome.status === 'conflict') {
-      setConflict(true);
-      document.getElementById(`${questionId}-end`)?.focus();
-    }
+    if (outcome.status === 'conflict') setConflict(true);
   }
 
   return (
@@ -71,7 +74,8 @@ export function EndPanel({
         <Check aria-hidden className="size-6" />
       </div>
       <h2
-        id={`${questionId}-end`}
+        id={headingId}
+        aria-describedby={conflict ? conflictId : undefined}
         ref={headingRef}
         tabIndex={-1}
         className="mb-[18px] font-read text-2xl leading-tight font-medium outline-none"
@@ -79,7 +83,7 @@ export function EndPanel({
         {total === 1 ? 'Você chegou ao fim da única frase' : `Você chegou ao fim das ${total} frases`}
       </h2>
       {conflict && (
-        <p role="status" className="mb-3 rounded-[10px] border border-border px-3 py-[9px] text-left text-[13.5px]">
+        <p id={conflictId} className="mb-3 rounded-[10px] border border-border px-3 py-[9px] text-left text-[13.5px]">
           A fase mudou em outra aba.
         </p>
       )}
