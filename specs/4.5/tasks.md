@@ -11,7 +11,7 @@ Verificação: completa, porque muda dados, progresso, fila do aparelho e servid
   · feito quando: resposta e desfazer chegam na ordem, com rede, sem rede e em envio · prova: C-03, C-04
 - [ ] **T03** Desfazer na sessão: botão, tecla Z, tela de fim e falha.
   · feito quando: igual ao protótipo, D2 a D4 · prova: C-04, C-05, C-06, C-07
-- [ ] **T04** Desvendar em consulta sem gravar a posição e casos da D9.
+- [x] **T04** Desvendar em consulta sem gravar a posição e casos da D9.
   · feito quando: igual ao protótipo, D6, D7 e D9 · prova: C-09, C-10, C-12
 - [ ] **T05** Link no card, sessão guardada na memória e volta ao mesmo card.
   · feito quando: segue a D8 · prova: C-11, C-12
@@ -30,6 +30,8 @@ Verificação: completa, porque muda dados, progresso, fila do aparelho e servid
   com o protótipo incluído; o merge espera um "sim" separado.
 - T00: implementador Sonnet, 29/12 10:52 a 10:56, `c4af492`; revisada e aprovada pelo orquestrador.
 - Lotes 1a (T01) e 1b (T04) em paralelo, o 1b em worktree fora da pasta do projeto, 29/12 a partir das 10:58.
+- Lote 1a: 10:57 a 11:05, `2bc76ec`. Lote 1b: 10:57 a 11:07, trazido por cherry-pick. Login em 219,6 KB. A cópia dentro de `.cache` fazia o Biome
+  perder as regras de React.
 
 ## Tempo
 
@@ -37,3 +39,4 @@ Verificação: completa, porque muda dados, progresso, fila do aparelho e servid
 |---|---|---|---|
 | Estudo, protótipo e spec | 10:46 | 10:52 | 6 |
 | Design (T00 e revisão) | 10:52 | 10:58 | 6 |
+| Lotes 1a e 1b | 10:57 | 11:07 | 10 |
