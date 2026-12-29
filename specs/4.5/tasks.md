@@ -22,7 +22,12 @@ Verificação: completa, porque muda dados, progresso, fila do aparelho e servid
 
 | Critério | Prova | Estado |
 |---|---|---|
-| C-01 a C-13 | ver `design.md` §5 | pendente |
+| C-01, C-05, C-08 | `undo.db.test`; e2e `cards-revisao` (C-05) | verde |
+| C-02 | um teste por leitura nos `.db.test`, com mutação | verde |
+| C-03, C-04 | `undo.db.test`, testes das duas filas, `review-page.dom.test`; e2e `cards-revisao` | verde |
+| C-06, C-07 | `review-page.dom.test`, `free-study.dom.test`; e2e `cards-revisao` e `estudo-livre` | verde |
+| C-09 a C-12 | `unravel-consult.dom.test`, `held-session.test`; e2e `cards-consulta` | verde |
+| C-13 | axe e teclado nos e2e, capturas comparadas com o protótipo, `check-bundle-size` | verde |
 
 ## Despachos
 
@@ -35,6 +40,10 @@ Verificação: completa, porque muda dados, progresso, fila do aparelho e servid
 - Lote 2 (T02): 11:08 a 11:20, `f3999ed`. Lote 3 (T03): 11:20 a 11:28, `660421b`. Login em 219,6 KB, no limite.
 - Lote 4 (T05): 11:29 a 11:46, `59cd948`. Lote 5 (T06): 11:46 a 11:56, `7c34c53`. Login em 219,6 KB. Aceito pelo orquestrador: nome do link com o
   texto visível (axe) e erro sem rede no layout comum.
+- `gate:all` no `c6618d7`: verde de primeira, saída inteira guardada; nenhum teste instável. CI verde no mesmo commit.
+- Verificação completa (dados, progresso, fila e servidor), 11:57 a 12:06: um achado que bloqueia (toque duplo no link perdia a sessão). Conformance: ajustes de
+  texto do design, regra do servidor e código repetido.
+- Correções: 12:06 a 12:16, `4939a31`, `c0d0a82`, `15286bc`, `af05557`. `ConsultFailure` e `UnravelError` ficam separados: juntar leva o login a 219,9 KB.
 
 ## Tempo
 
@@ -45,3 +54,7 @@ Verificação: completa, porque muda dados, progresso, fila do aparelho e servid
 | Lotes 1a e 1b | 10:57 | 11:07 | 10 |
 | Lotes 2 e 3 | 11:08 | 11:28 | 20 |
 | Lotes 4 e 5 | 11:29 | 11:56 | 27 |
+| Verificação e conformance | 11:57 | 12:06 | 9 |
+| Correções | 12:06 | 12:16 | 10 |
+
+Horários de 29/12. Referência do porte médio: 75 min; passou por ter migração, fila do aparelho e duas telas.
