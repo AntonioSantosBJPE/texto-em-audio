@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, Undo2 } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { formatClock } from '@/domain/repeat';
 import type { DeckCard } from '@/domain/review-queue';
@@ -35,6 +35,24 @@ function LeaveLink({ search }: { search: ScopeParams }) {
     >
       <ChevronLeft aria-hidden="true" />
     </Link>
+  );
+}
+
+// O desfazer da última resposta (spec 4.5); `undoable` é o nome da nota dada.
+function Undo({ undoable, failed, onUndo }: { undoable: string | undefined; failed: boolean; onUndo: () => void }) {
+  if (undoable === undefined) return null;
+  return (
+    <>
+      <Button variant="ghost" className="mt-3 min-h-11 w-full gap-2 text-muted-foreground" onClick={onUndo}>
+        <Undo2 aria-hidden="true" />
+        Desfazer “{undoable}”
+      </Button>
+      {failed && (
+        <RetryNotice role="alert" className="mt-3">
+          <span>Não foi possível desfazer. Tente de novo.</span>
+        </RetryNotice>
+      )}
+    </>
   );
 }
 
@@ -97,9 +115,15 @@ export function CardSession<R, N extends ReviewRating>({
   const { card, revealed, answers } = run;
   const elapsed = useElapsed(run.startedAt, card !== undefined);
   const reveal = () => void run.reveal();
+  const undo = () => void run.undo();
+  const undoable = grades.find((grade) => grade.rating === run.undoable);
+  // No fim não há o que revelar nem responder: o espaço volta a acionar o botão focado.
   useFocusKeys({
-    Space: reveal,
-    ...Object.fromEntries(grades.map((grade, at) => [String(at + 1), () => run.rate(grade.rating)])),
+    ...(card && {
+      Space: reveal,
+      ...Object.fromEntries(grades.map((grade, at) => [String(at + 1), () => run.rate(grade.rating)])),
+    }),
+    z: undo,
   });
   const done = answers.length;
   const total = done + run.left;
@@ -112,7 +136,10 @@ export function CardSession<R, N extends ReviewRating>({
           {Math.min(done + 1, total)}/{total} · {formatClock(elapsed)}
         </span>
       </div>
-      <WaitingNotice />
+      {/* Montada desde o começo: região criada junto com o texto não é anunciada. */}
+      <p role="status" className="sr-only">
+        {run.undone ? 'Resposta desfeita.' : ''}
+      </p>
       {card ? (
         <>
           <h1 className="sr-only">{title}</h1>
@@ -152,6 +179,7 @@ export function CardSession<R, N extends ReviewRating>({
               Mostrar resposta
             </Button>
           )}
+          <Undo undoable={undoable?.label} failed={run.undoFailed} onUndo={undo} />
           <p className="mt-3 hidden justify-center gap-4 text-[12px] text-muted-foreground desk:flex">
             <span>
               <Kbd>espaço</Kbd> {revealed !== null ? '—' : 'revelar'}
@@ -162,11 +190,20 @@ export function CardSession<R, N extends ReviewRating>({
             <span>
               <Kbd>P</Kbd> ouvir de novo
             </span>
+            {undoable && (
+              <span>
+                <Kbd>Z</Kbd> desfazer
+              </span>
+            )}
           </p>
         </>
       ) : (
-        end(elapsed)
+        <>
+          {end(elapsed)}
+          <Undo undoable={undoable?.label} failed={run.undoFailed} onUndo={undo} />
+        </>
       )}
+      <WaitingNotice className="mt-3" />
       {/* Depois de tudo: ao aparecer ou sumir, o card e as notas não saem do lugar. */}
       <AnswersStorageNotice className="mt-3" />
     </>

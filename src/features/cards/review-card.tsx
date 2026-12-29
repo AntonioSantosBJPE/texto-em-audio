@@ -1,5 +1,5 @@
 import { Eye, Headphones, Play, Volume2 } from 'lucide-react';
-import { type ReactNode, useEffect, useId, useRef } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import type { DeckCard } from '@/domain/review-queue';
 import { useClip } from '@/shared/audio/use-clip';
 import { usePlayerPosition } from '@/shared/audio/use-player';
@@ -67,9 +67,11 @@ export function ReviewCard({
   }, [revealed]);
   const playable = card.hasAudio && card.startMs !== null && card.endMs !== null;
   const { listen } = clip;
+  // Card que já monta revelado é o que voltou pelo desfazer: não toca sozinho (spec 4.5, D3).
+  const [silent] = useState(() => revealed);
   useEffect(() => {
-    if (listening && playable) listen();
-  }, [listening, playable, listen]);
+    if (listening && playable && !silent) listen();
+  }, [listening, playable, silent, listen]);
   useFocusKeys({
     p: () => {
       if (playable && (listening || revealed)) listen();

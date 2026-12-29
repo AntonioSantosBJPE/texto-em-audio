@@ -21,9 +21,19 @@ const RULES: CardRules<string, FreeRating> = {
   reveal: () => new Date().toISOString(),
   answer: (card, reviewedAt, rating) => {
     const { cardId, textId, kind } = card;
-    const stored = getFreeReviewQueue()?.put({ id: newId(), cardId, textId, kind, rating, reviewedAt });
-    if (!stored) return { stored: false };
-    return { stored: true, again: rating === 1 ? card : null };
+    const answered = { id: newId(), cardId, textId, kind, rating, reviewedAt };
+    if (!getFreeReviewQueue()?.put(answered)) return { stored: false };
+    return {
+      stored: true,
+      again: rating === 1 ? card : null,
+      undo: () =>
+        getFreeReviewQueue()?.put({
+          ...answered,
+          id: newId(),
+          undo: answered.id,
+          undoneAt: new Date().toISOString(),
+        }) ?? false,
+    };
   },
 };
 

@@ -9,7 +9,7 @@ Verificação: completa, porque muda dados, progresso, fila do aparelho e servid
   · feito quando: segue D1, D4 e D5 no servidor · prova: C-01, C-02, C-03, C-05, C-07, C-08
 - [x] **T02** Desfazer na fila do aparelho, na revisão e no estudo livre.
   · feito quando: resposta e desfazer chegam na ordem, com rede, sem rede e em envio · prova: C-03, C-04
-- [ ] **T03** Desfazer na sessão: botão, tecla Z, tela de fim e falha.
+- [x] **T03** Desfazer na sessão: botão, tecla Z, tela de fim e falha.
   · feito quando: igual ao protótipo, D2 a D4 · prova: C-04, C-05, C-06, C-07
 - [x] **T04** Desvendar em consulta sem gravar a posição e casos da D9.
   · feito quando: igual ao protótipo, D6, D7 e D9 · prova: C-09, C-10, C-12

@@ -163,3 +163,27 @@ describe('2.1c: sessão de estudo livre', () => {
     await waitFor(() => expect(screen.getByText('I am a nurse.')).toBeTruthy());
   });
 });
+
+describe('4.5 C-07: desfazer no estudo livre', () => {
+  it('o errado volta na frente, sem a cópia do fim, e o desfazer vai atrás da resposta', async () => {
+    await open();
+    await reveal();
+    fireEvent.click(screen.getByRole('button', { name: /Errei$/ }));
+    await screen.findByText(/^2\/3 · /);
+    fireEvent.click(screen.getByRole('button', { name: 'Desfazer “Errei”' }));
+    await screen.findByText(/^1\/2 · /);
+    expect(screen.getByText('I am a nurse.')).toBeTruthy();
+    const [answered, undo] = queued();
+    expect(undo).toMatchObject({ undo: answered?.id, cardId: first.cardId, rating: 1 });
+    fireEvent.click(screen.getByRole('button', { name: /Acertei$/ }));
+    await reveal();
+    act(() => void press('2'));
+    await screen.findByRole('heading', { name: '2 cards revisados' });
+    expect(screen.getByText('errei 0')).toBeTruthy();
+    expect(screen.getByText('acertei 2')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Desfazer “Acertei”' }));
+    await screen.findByText(/^2\/2 · /);
+    expect(screen.getByText('I am British.')).toBeTruthy();
+    expect(queued()).toHaveLength(5);
+  });
+});
