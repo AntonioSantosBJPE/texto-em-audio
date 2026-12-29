@@ -42,6 +42,23 @@ async function tabTo(page: Page, target: Locator) {
   throw new Error('o Tab não chegou ao controle');
 }
 
+// Contraste de "Nos cards" em repouso, com o ponteiro e com o foco, nos dois temas: só o axe no navegador mede.
+async function expectReadableInCards(page: Page) {
+  for (const theme of ['claro', 'escuro']) {
+    // biome-ignore-start lint/performance/noAwaitInLoops: o mesmo botão, estado por estado
+    await page.evaluate((dark) => document.documentElement.classList.toggle('dark', dark), theme === 'escuro');
+    await page.mouse.move(0, 0);
+    expect(await axeViolations(page), `${theme}, repouso`).toEqual([]);
+    await inCards(page).hover();
+    expect(await axeViolations(page), `${theme}, ponteiro em cima`).toEqual([]);
+    await page.mouse.move(0, 0);
+    await inCards(page).focus();
+    expect(await axeViolations(page), `${theme}, foco`).toEqual([]);
+    // biome-ignore-end lint/performance/noAwaitInLoops: fim do percurso
+  }
+  await page.evaluate(() => document.documentElement.classList.remove('dark'));
+}
+
 test('adicionar no Desvendar, recarregar e continuar; adicionar todas no Detalhe; tirar', async ({ page }) => {
   await login(page);
   const { id } = await makeText(page, 'Com cards', READY);
@@ -55,6 +72,7 @@ test('adicionar no Desvendar, recarregar e continuar; adicionar todas no Detalhe
   await expect(add(page)).toBeVisible();
   await previous(page).click();
   await checkAxeAndScroll(page, 'desvendar nos cards');
+  await expectReadableInCards(page);
 
   await page.goto(detailUrl(id));
   await expect(row(page)).toContainText('1 de 3 frases');
