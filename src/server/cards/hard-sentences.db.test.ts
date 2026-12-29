@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { CardKind } from '@/domain/cards';
 import type { HardRow } from '@/domain/hard-sentences';
 import { newId } from '@/shared/lib/id';
-import { card, cardReview, sentence, textVariant } from '../db/schema';
+import { card, cardReview, sentence, textTable, textVariant } from '../db/schema';
 import { useTestDb } from '../db/test-db';
 import { saveSettings } from '../settings/settings';
 import { archiveText } from '../texts/texts';
@@ -94,6 +94,7 @@ describe('4.4: frases difíceis (banco)', () => {
     await miss(ids[0]?.listening ?? '', 3, 2, 1);
     await miss(ids[0]?.reading ?? '', 5);
     await miss(ids[1]?.listening ?? '', 3);
+    await getDb().update(textTable).set({ language: 'es' }).where(eq(textTable.id, textId));
     expect(await rows()).toEqual([
       {
         sentenceId: sentenceIds[0],
@@ -101,6 +102,7 @@ describe('4.4: frases difíceis (banco)', () => {
         variantId,
         textNumber: 1,
         textTitle: 'Título',
+        language: 'es',
         sentencePosition: 0,
         original: 'One.',
         translation: 'tradução',

@@ -7,6 +7,7 @@ const row = (name: string, extra: Partial<HardRow> = {}): HardRow => ({
   variantId: 'v1',
   textNumber: 1,
   textTitle: 'Texto',
+  language: 'en',
   sentencePosition: 0,
   original: name,
   translation: 'tradução',

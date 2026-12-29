@@ -60,7 +60,9 @@ export function HardSentence({
       tabIndex={-1}
       className="grid min-w-0 grid-cols-1 justify-items-start gap-1.5 rounded-[14px] border border-border bg-card p-4 wrap-anywhere shadow-card"
     >
-      <p className="m-0 font-read text-[19px] leading-[1.4] font-medium">{row.original}</p>
+      <p lang={row.language} className="m-0 font-read text-[19px] leading-[1.4] font-medium">
+        {row.original}
+      </p>
       {translated &&
         (revealed ? (
           // O botão some: o foco vai para a tradução que ele pediu.

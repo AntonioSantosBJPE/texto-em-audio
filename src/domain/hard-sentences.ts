@@ -20,6 +20,8 @@ export type HardRow = {
   variantId: string;
   textNumber: number;
   textTitle: string;
+  // O idioma da frase original, para o leitor de tela pronunciar certo.
+  language: string;
   sentencePosition: number;
   original: string;
   translation: string;

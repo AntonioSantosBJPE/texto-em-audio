@@ -66,7 +66,7 @@ async function readRows(db: Executor, userId: string, settings: Settings, now: D
       group by sentence_id
       having count(distinct day) filter (where rating = 1) >= ${HARD_MIN_DAYS}
     )
-    select s.id as "sentenceId", t.id as "textId", v.id as "variantId", t.number as "textNumber", t.title as "textTitle",
+    select s.id as "sentenceId", t.id as "textId", v.id as "variantId", t.number as "textNumber", t.title as "textTitle", t.language,
       s.position as "sentencePosition", s.original, s.translation, s.start_ms as "startMs", s.end_ms as "endMs",
       a.status is not distinct from 'ready' as "hasAudio",
       json_agg(json_build_object(

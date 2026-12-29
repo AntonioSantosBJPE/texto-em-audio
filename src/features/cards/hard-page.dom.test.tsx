@@ -60,12 +60,14 @@ describe('4.4 C-04: a lista das frases difíceis', () => {
     serve(
       hardList([
         hardRow(11, { textNumber: 14, textTitle: 'Blue Lake Inn', kinds }),
-        hardRow(4, { original: 'Second one.' }),
+        hardRow(4, { original: 'Segunda.', language: 'es' }),
       ]),
     );
     const { container } = await open();
     await screen.findByRole('heading', { name: 'Frases difíceis' });
-    expect(sentences()).toEqual(['Sentence number 11.', 'Second one.']);
+    expect(sentences()).toEqual(['Sentence number 11.', 'Segunda.']);
+    expect(row(0).getByText('Sentence number 11.').getAttribute('lang')).toBe('en');
+    expect(row(1).getByText('Segunda.').getAttribute('lang')).toBe('es');
     expect(row(0).getByText('#014 · Blue Lake Inn · frase 12')).toBeDefined();
     expect(rows()[0]?.textContent).toContain('Dias com erro: Escuta 3 · Leitura 1');
     expect(row(1).getByText('#001 · Oliver Grant · frase 05')).toBeDefined();
