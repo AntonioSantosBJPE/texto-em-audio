@@ -468,6 +468,98 @@ document.querySelectorAll('[data-u]').forEach(el=>{const desk=el.dataset.u==='de
 })();
 </script>
 
+<!-- ================= DESVENDAR 4.2 ================= -->
+<style>
+.x42 .resume{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;border:1px solid var(--border);border-radius:12px;background:var(--card);padding:4px 4px 4px 14px;font-size:13.5px;color:var(--muted-foreground);margin:0 0 18px}
+.x42 .phone .resume{margin:10px 0 0;gap:4px;padding:4px 2px 4px 10px;font-size:13px;white-space:nowrap}
+.x42 .phone .resume .btn{padding:0 6px;font-size:13px}
+.x42 .resume .btn{min-height:44px;color:var(--foreground)}
+.x42 .end42{width:100%;max-width:380px;margin:auto;padding:18px 0;text-align:center}
+.x42 .end42 .ok{width:48px;height:48px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;background:color-mix(in oklab,var(--phase-desvendar) 14%,transparent);color:var(--phase-desvendar)}
+.x42 .end42 .ok svg.i{width:24px;height:24px}
+.x42 .end42 h3{font:500 24px/1.25 var(--font-read);margin:0 0 18px}
+.x42 .q42{text-align:left;font:600 15px var(--font-ui);margin:0 0 2px}
+.x42 .q42s{text-align:left;font-size:13px;color:var(--muted-foreground);margin:0 0 10px}
+.x42 .opts42{display:grid;gap:8px;margin:0 0 14px}
+.x42 .opt42{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:8px 14px;border:1px solid var(--border);border-radius:12px;background:none;color:var(--foreground);font:400 14px var(--font-ui);text-align:left;cursor:pointer}
+.x42 .opt42 b{font:500 17px var(--font-read);min-width:42px}
+.x42 .opt42.on{border-color:var(--foreground);background:var(--muted)}
+.x42 .big{width:100%;height:46px}
+.x42 .end42 .why{font-size:13px;margin:8px 0 0}
+.x42 .sec42{width:100%;height:44px;margin-top:6px}
+.x42 .two{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;padding-top:6px;border-top:1px solid var(--border)}
+.x42 .two .btn{height:44px}
+.x42 .end42 .err,.x42 .info42{text-align:left;font-size:13.5px;margin:0 0 12px}
+.x42 .info42{border:1px solid var(--border);border-radius:10px;padding:9px 12px}
+.x42 .panel .end42{padding:6px 0}
+.x42 .note42{font:500 11.5px/1.5 'JetBrains Mono',monospace;opacity:.7;max-width:760px;margin:14px auto 0;text-align:center}
+</style>
+<div class="grp">Entrega 4.2 · Desvendar continua e leva ao Praticar<small>abre na última frase vista, com aviso · no fim, muda a fase e vai para Praticar ali mesmo<br>interativo · avance até o fim, escolha quanto entende, recomece</small></div>
+<div class="x16 x42">
+<div class="shot" style="width:100%"><span class="cap">Desktop · reaberto no meio do texto</span>
+<div class="deskwrap"><div class="ds desk" data-v="desk" data-k="4" data-resume="1"></div></div></div>
+<div class="shot" style="width:100%;margin-top:18px"><span class="cap">Desktop · fim do texto</span>
+<div class="deskwrap"><div class="ds desk" data-v="desk" data-end="1"></div></div></div>
+<div class="stage" style="margin-top:18px">
+  <div class="shot"><span class="cap">Celular · reaberto no meio · o aviso some ao trocar de frase</span><div class="ds phone" data-v="phone" data-k="4" data-resume="1"></div></div>
+  <div class="shot"><span class="cap">Celular · fim · nada escolhido</span><div class="ds phone" data-v="phone" data-end="1"></div></div>
+  <div class="shot"><span class="cap">Celular · fim · escolhido, pronto para ir</span><div class="ds phone" data-v="phone" data-end="1" data-pick="80"></div></div>
+</div>
+<div class="grp">Estados do fim</div>
+<div class="stage">
+  <div class="shot"><span class="cap">Falha ao gravar · a escolha fica</span><div class="ds panel" data-v="panel" data-end="1" data-pick="80" data-fail="1"></div></div>
+  <div class="shot"><span class="cap">Texto já em Praticar ou adiante · sem pergunta</span><div class="ds panel" data-v="panel" data-end="1" data-phase="later"></div></div>
+  <div class="shot"><span class="cap">Outra aba mudou a fase antes</span><div class="ds panel" data-v="panel" data-end="1" data-phase="later" data-conflict="1"></div></div>
+  <div class="shot"><span class="cap">Sem áudio · não dá para praticar ainda</span><div class="ds panel" data-v="panel" data-end="1" data-phase="noaudio"></div></div>
+</div>
+<p class="note42">A posição é de cada variante e vale em qualquer aparelho. Chegar ao fim limpa a posição: abrir de novo começa da primeira frase, sem aviso. Parado na primeira frase também não há aviso. Texto ainda “Novo”: o fim é igual, e o histórico registra as duas passagens (Desvendar e Praticar).</p>
+</div>
+<script>
+(function(){
+const I=id=>'<svg class="i"><use href="#'+id+'"/></svg>';
+const S=[["It is raining, so we are staying home.","Está chovendo, então vamos ficar em casa."],
+["I am reading a book and my brother is playing chess.","Eu estou lendo um livro e meu irmão está jogando xadrez."],
+["We do not mind the weather.","Nós não nos importamos com o tempo."],
+["It is a good day for soup!","É um bom dia para uma sopa!"],
+["My mother is cutting the carrots,","Minha mãe está cortando as cenouras,"],
+["and she is singing an old song.","e está cantando uma música antiga."],
+["The soup is not ready yet.","A sopa ainda não está pronta."],
+["I am hungry, but I can wait.","Estou com fome, mas posso esperar."]];
+const O=[["60","Ainda tropeço em várias frases"],["80","Entendo quase tudo"],["95","Soa natural"]];
+document.querySelectorAll('[data-v]').forEach(el=>{
+ const d=el.dataset,desk=d.v==='desk',phase=d.phase||'des';
+ let k=+(d.k||0),end=!!d.end,resume=!!d.resume,show=false,pick=d.pick||'',fail=!!d.fail;
+ if(end)k=S.length-1;
+ const two='<div class="two"><button class="btn btn-ghost" data-a="again">Ver de novo</button><button class="btn btn-ghost">Voltar ao texto</button></div>';
+ function fim(){
+  let h='<div class="end42"><div class="ok">'+I('i-check')+'</div><h3>Você chegou ao fim das '+S.length+' frases</h3>';
+  if(phase==='noaudio')return h+'<button class="btn btn-primary big" aria-disabled="true">'+I('i-play')+'Ir para Praticar</button><p class="why">Para praticar, envie o áudio.</p><button class="btn btn-outline sec42" style="margin-top:12px">Enviar áudio</button>'+two+'</div>';
+  if(phase==='later')return h+(d.conflict?'<div class="info42" role="status">A fase mudou em outra aba.</div>':'')+'<button class="btn btn-primary big">'+I('i-play')+'Ir para Praticar</button>'+two+'</div>';
+  return h+'<p class="q42">Quanto você entende lendo?</p><p class="q42s">Fica no histórico do texto.</p><div class="opts42" role="radiogroup" aria-label="Quanto você entende lendo?">'+O.map(o=>'<button class="opt42'+(pick===o[0]?' on':'')+'" role="radio" aria-checked="'+(pick===o[0])+'" data-o="'+o[0]+'"><b>'+o[0]+'%</b><span>'+o[1]+'</span></button>').join('')+'</div>'
+   +(fail?'<div class="err" role="alert"><span>Não foi possível mudar a fase. Confira a conexão.</span><button class="btn btn-outline btn-sm">Tentar de novo</button></div>':'')
+   +'<button class="btn btn-primary big"'+(pick?'':' aria-disabled="true"')+'>'+I('i-play')+'Mudar para Praticar</button>'+(pick?'':'<p class="why">Escolha quanto você entende.</p>')
+   +'<button class="btn btn-ghost sec42">Praticar sem mudar a fase</button>'+two+'</div>'}
+ const aviso=()=>resume?'<div class="resume" role="status"><span>Continuando da frase '+(k+1)+'</span><button class="btn btn-ghost btn-sm" data-a="again">Começar do início</button></div>':'';
+ const items=()=>S.map((s,i)=>'<li data-i="'+i+'" class="'+(i===k&&!end?'cur':'')+'"><span class="n">'+String(i+1).padStart(2,'0')+'</span><span>'+s[0]+'</span></li>').join('');
+ const body=()=>aviso()+'<p class="sent">'+S[k][0]+'</p><div class="mini"><i></i></div><div class="act"><button class="btn btn-outline '+(desk?'btn-sm':'')+'">'+I('i-vol')+'Ouvir</button><button class="btn btn-outline '+(desk?'btn-sm':'')+'" data-a="rev">'+I('i-eye')+(show?'Esconder tradução':'Mostrar tradução')+'</button></div><p class="trans'+(show?'':' hidden')+'"><span>'+S[k][1]+'</span></p>';
+ const prog=h=>'<div class="prog-thin"'+(h||'')+'><i style="width:'+(end?100:(k+1)/S.length*100)+'%"></i></div>';
+ const nav=()=>'<button class="btn btn-ghost btn-icon" data-a="prev" aria-label="Anterior"'+(k?'':' aria-disabled="true"')+'>'+I('i-left')+'</button><button class="btn btn-primary" data-a="next">'+(k===S.length-1?'Concluir':'Próxima')+I('i-right')+'</button>';
+ function draw(){
+  if(d.v==='panel')el.innerHTML=fim();
+  else if(desk)el.innerHTML='<div class="dtop"><div class="back"><button class="btn btn-ghost btn-icon" aria-label="Voltar ao texto">'+I('i-left')+'</button><span>A Rainy Saturday</span><small>#002 · DESVENDAR · SEM CONTRAÇÕES</small></div></div><div class="dv-body"><aside class="flist"><div class="hd"><span>Frases</span><span>'+(k+1)+' / '+S.length+'</span></div>'+prog()+'<ol>'+items()+'</ol></aside><main class="dv-main">'+(end?fim():'<div class="uv">'+body()+'<div class="dv-foot"><span></span><div class="row" style="gap:6px">'+nav()+'</div></div></div>')+'</main></div>';
+  else el.innerHTML='<div class="sbar"><span>9:41</span><span>●●●</span></div><div class="studybar"><button class="btn btn-ghost btn-icon" aria-label="Voltar ao texto">'+I('i-left')+'</button><div class="ttl"><small>#002 · SEM CONTRAÇÕES</small><span>A Rainy Saturday</span></div>'+(end?'<span style="width:44px"></span>':'<span class="cntb">'+(k+1)+' / '+S.length+I('i-down')+'</span>')+'</div>'+prog(' style="margin:2px 16px 0;flex:none"')+'<div class="ph-uv">'+(end?fim():body())+'</div>'+(end?'':'<div class="ph-actions">'+nav()+'</div>');
+  el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
+   if(a==='rev')show=!show;
+   else if(a==='again'){k=0;end=false;resume=false;show=false}
+   else if(a==='next'){resume=false;show=false;if(k===S.length-1)end=true;else k++}
+   else if(a==='prev'&&k){resume=false;show=false;k--}
+   if(d.v!=='panel'||a!=='again')draw()});
+  el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{pick=b.dataset.o;fail=false;draw()});
+  el.querySelectorAll('li[data-i]').forEach(l=>l.onclick=()=>{k=+l.dataset.i;end=false;resume=false;show=false;draw()})}
+ draw()});
+})();
+</script>
+
 <div class="grp">Como o Desvendar fica depois<small>seletor de modos e “Ir para Praticar” (1.7) · sessão e meta (1.9) · cards (Fase 2)</small></div>
 
 

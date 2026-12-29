@@ -132,19 +132,22 @@ function SignedInShell({ user, sidebarCollapsed, children }: ShellProps) {
   // Cada fila do aparelho é desta conta: escutas (spec 1.7, D6), sessões de estudo (1.9, D8) e respostas (2.1b, D8).
   useDeviceQueue(getListenQueue(), user.id);
   useDeviceQueue(getStudyQueue(), user.id);
-  // A das respostas carrega depois da primeira tela (teto do pacote).
+  // A das respostas e a da posição do Desvendar (4.2, D6) carregam depois da primeira tela (teto do pacote).
   useEffect(() => {
-    let stop: (() => void) | undefined;
+    const stops: (() => void)[] = [];
     let left = false;
-    void import('@/features/cards/review-delivery')
-      .then((delivery) => {
-        if (!left) stop = delivery.startReviewDelivery(user.id);
-      })
-      // Sem o pedaço, as respostas seguem guardadas no aparelho até a próxima abertura.
-      .catch(() => undefined);
+    const start = (delivery: Promise<(userId: string) => () => void>) =>
+      void delivery
+        .then((open) => {
+          if (!left) stops.push(open(user.id));
+        })
+        // Sem o pedaço, o que ficou guardado no aparelho espera a próxima abertura.
+        .catch(() => undefined);
+    start(import('@/features/cards/review-delivery').then((delivery) => delivery.startReviewDelivery));
+    start(import('@/features/study/position-delivery').then((delivery) => delivery.startPositionDelivery));
     return () => {
       left = true;
-      stop?.();
+      for (const stop of stops) stop();
     };
   }, [user.id]);
   // Depois de hidratar o usuário vem do servidor: sem isto a primeira troca de busca confere a sessão à toa.

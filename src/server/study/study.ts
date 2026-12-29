@@ -15,6 +15,7 @@ import {
   textTable,
   textTag,
   textVariant,
+  unravelPosition,
   userSettings,
 } from '../db/schema';
 import type { Executor } from '../texts/texts';
@@ -41,9 +42,12 @@ export async function readStudyText(db: Executor, userId: string, id: string): P
       label: textVariant.label,
       audioFileId: audioFile.id,
       audioDurationMs: audioFile.durationMs,
+      positionSentenceId: unravelPosition.sentenceId,
+      positionSeenAt: unravelPosition.seenAt,
     })
     .from(textVariant)
     .leftJoin(audioFile, and(eq(audioFile.id, textVariant.audioFileId), eq(audioFile.userId, userId)))
+    .leftJoin(unravelPosition, and(eq(unravelPosition.variantId, textVariant.id), eq(unravelPosition.userId, userId)))
     .where(eq(textVariant.textId, row.id))
     .orderBy(asc(textVariant.position));
   const sentenceRows =
@@ -128,6 +132,10 @@ export async function readStudyText(db: Executor, userId: string, id: string): P
       label: variant.label,
       audioFileId: ready ? variant.audioFileId : null,
       audioDurationMs: ready ? variant.audioDurationMs : null,
+      savedPosition:
+        variant.positionSeenAt === null
+          ? null
+          : { sentenceId: variant.positionSentenceId, seenAt: variant.positionSeenAt.toISOString() },
       sentences: sentenceRows
         .filter((item) => item.variantId === variant.id)
         .map(

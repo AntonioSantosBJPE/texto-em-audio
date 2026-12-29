@@ -5,7 +5,14 @@ import { recordListen } from '@/server/study/listen';
 import { changePhase } from '@/server/study/phase-change';
 import { readStudyText } from '@/server/study/study';
 import { recordStudySession } from '@/server/study/study-session';
-import { changePhaseInput, recordListenInput, recordStudySessionInput, studyTextInput } from './schemas';
+import { recordUnravelPosition as recordPosition } from '@/server/study/unravel-position';
+import {
+  changePhaseInput,
+  recordListenInput,
+  recordStudySessionInput,
+  recordUnravelPositionInput,
+  studyTextInput,
+} from './schemas';
 
 export const getStudyText = createServerFn({ method: 'GET' })
   .middleware([authed])
@@ -26,3 +33,8 @@ export const recordStudySessionBeat = createServerFn({ method: 'POST' })
   .middleware([authed])
   .validator(recordStudySessionInput)
   .handler(({ context, data }) => recordStudySession(db, context.userId, data));
+
+export const recordUnravelPosition = createServerFn({ method: 'POST' })
+  .middleware([authed])
+  .validator(recordUnravelPositionInput)
+  .handler(({ context, data }) => recordPosition(db, context.userId, data));

@@ -32,8 +32,8 @@ test.describe('C-11: passar por todas as frases, terminar e ver de novo', () => 
 
     await page.goto(detailUrl(id));
     await page.getByRole('button', { name: 'Começar a desvendar' }).click();
-    // A primeira frase não leva `frase` na URL.
-    await expect(page).toHaveURL(new RegExp(`/textos/${id}/desvendar$`));
+    // A URL diz a frase desde a primeira: sem `frase` ela pede a última vista.
+    await expect(page).toHaveURL(new RegExp(`/textos/${id}/desvendar\\?frase=1$`));
     await expectSentence(page, 1);
     await expect(previous(page)).toHaveAttribute('aria-disabled', 'true');
 
@@ -50,7 +50,7 @@ test.describe('C-11: passar por todas as frases, terminar e ver de novo', () => 
 
     await page.getByRole('button', { name: 'Ver de novo' }).click();
     await expectSentence(page, 1);
-    expect(search(page)).toEqual({});
+    expect(search(page)).toEqual({ frase: '1' });
     // Só o "Começar a desvendar" mudou a fase; terminar e rever não mexeram mais (1.8).
     expect(await readPhase('Percurso completo')).toBe('unraveling');
   });
@@ -77,7 +77,7 @@ test.describe('C-12: a URL guarda a frase', () => {
     expect(pathOf(page)).toBe(`/textos/${id}`);
   });
 
-  test('trocar de frase (botões, setas e lista) não chama o servidor', async ({ page }) => {
+  test('trocar de frase (botões, setas e lista) não busca nada do texto no servidor', async ({ page }) => {
     await login(page);
     const { id } = await makeText(page, 'Sem servidor', { sentences: 4 });
     await page.goto(unravelUrl(id));
@@ -101,7 +101,7 @@ test.describe('C-12: a URL guarda a frase', () => {
     await expect(page.getByRole('heading', { name: 'Você chegou ao fim das 4 frases' })).toBeVisible();
     await page.getByRole('button', { name: 'Ver de novo' }).click();
     await expectSentence(page, 1);
-    // Trocar de frase não vai ao servidor: nenhuma resposta traz frase, tradução ou título, e a casca não confere a sessão de
+    // Trocar de frase só grava a posição: nenhuma resposta traz frase, tradução ou título, e a casca não confere a sessão de
     // novo (a resposta dessa conferência leva o e-mail da conta).
     const answers = await bodies();
     expect(
@@ -109,7 +109,9 @@ test.describe('C-12: a URL guarda a frase', () => {
     ).toEqual([]);
   });
 
-  test('com o servidor fora do ar, trocar de frase continua funcionando', async ({ page }) => {
+  test('com o servidor fora do ar, trocar de frase continua funcionando', async ({ page, consoleGuard }) => {
+    // O envio da posição falha e fica na fila do aparelho.
+    consoleGuard.allow(/Failed to load resource|ERR_FAILED|Failed to fetch/);
     await login(page);
     const { id } = await makeText(page, 'Rede caída', { sentences: 3 });
     await page.goto(unravelUrl(id));
@@ -126,17 +128,19 @@ test.describe('C-12: a URL guarda a frase', () => {
   });
 
   test('frase inválida, além do fim e variante apagada: a URL passa a dizer o que a tela mostra', async ({ page }) => {
+    // Sem um número que valha, a tela retoma a última frase vista.
     await login(page);
     const { id } = await makeText(page, 'URL estranha', { sentences: 3 });
     await page.goto(`/textos/${id}/desvendar?frase=lixo`);
     await expectSentence(page, 1);
-    expect(search(page)).toEqual({});
+    await expect.poll(() => search(page)).toEqual({ frase: '1' });
     await page.goto(`/textos/${id}/desvendar?frase=99`);
     await expectSentence(page, 3);
     expect(search(page)).toEqual({ frase: '3' });
     await page.goto(`/textos/${id}/desvendar?variante=${'0'.repeat(8)}-0000-7000-8000-000000000000`);
-    await expectSentence(page, 1);
-    expect(search(page)).toEqual({});
+    // O número era de uma variante que não existe: vale a última frase desta, a 3.
+    await expectSentence(page, 3);
+    await expect.poll(() => search(page)).toEqual({ frase: '3' });
   });
 });
 

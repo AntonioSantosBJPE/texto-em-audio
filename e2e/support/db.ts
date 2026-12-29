@@ -385,3 +385,15 @@ export async function lockWords(): Promise<() => Promise<void>> {
     await client.end();
   };
 }
+
+// As mudanças de fase do texto, na ordem em que o servidor as recebeu: de, para e avaliação.
+export async function readPhaseChanges(title: string): Promise<[string, string, number | null][]> {
+  return withClient(async (client, owner) => {
+    const { rows } = await client.query(
+      `select p.from_phase, p.to_phase, p.self_assessment from phase_change p join text t on t.id = p.text_id
+       where t.title = $1 and t.user_id = ${owner} order by p.received_at`,
+      [title],
+    );
+    return rows.map((row) => [row.from_phase, row.to_phase, row.self_assessment]);
+  });
+}

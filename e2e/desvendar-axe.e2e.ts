@@ -1,19 +1,20 @@
 import type { Page } from '@playwright/test';
 import { login } from './support/auth';
 import { animationsSettled, axeViolations } from './support/axe';
-import { resetSettings, resetTexts } from './support/db';
+import { resetSettings, resetTexts, setPhase } from './support/db';
 import { expect, test } from './support/fixtures';
 import {
   addVariant,
   checkAxeAndScroll,
   labelVariant,
+  makeText,
   patchSentences,
   removeSentences,
   uploadAudio,
   variantIds,
 } from './support/study';
 import { createText } from './support/texts';
-import { listen, reveal, TRACK_SOUND, unravelUrl } from './support/unravel';
+import { listen, resumeNotice, reveal, TRACK_SOUND, unravelUrl } from './support/unravel';
 
 test.beforeEach(async () => {
   await resetTexts();
@@ -52,7 +53,9 @@ async function smallTargets(page: Page): Promise<string[]> {
   await animationsSettled(page);
   return page.evaluate(() => {
     const small: string[] = [];
-    for (const node of document.querySelectorAll<HTMLElement>('a[href], button, [role="button"]')) {
+    for (const node of document.querySelectorAll<HTMLElement>(
+      'a[href], button, [role="button"], label:has(input[type="radio"])',
+    )) {
       // Link no meio de um texto (a nota) fica de fora: o alvo é a própria linha.
       if (node.tagName === 'A' && node.closest('p, li, blockquote') !== null) continue;
       // Palavra da leitura com cores (spec 2.2, D21): como o link, é alvo dentro do texto corrido.
@@ -121,6 +124,66 @@ test.describe('C-25: acessibilidade, toque e rolagem', () => {
     await checkAxeAndScroll(page, 'fim');
     await page.setViewportSize({ width: 390, height: 844 });
     expect(await smallTargets(page), 'fim').toEqual([]);
+  });
+
+  test('4.2: o aviso de retomada e os estados do fim: axe, rolagem e toque', async ({ page, consoleGuard }) => {
+    test.slow();
+    consoleGuard.allow(FAILED);
+    await login(page);
+    const end = page.getByRole('heading', { name: /^Você chegou ao fim/ });
+    const submit = page.getByRole('button', { name: 'Mudar para Praticar' });
+    const pick = () => page.locator('label').filter({ hasText: '80%' }).click();
+    const look = async (label: string) => {
+      await checkAxeAndScroll(page, label);
+      await page.setViewportSize({ width: 390, height: 844 });
+      expect(await smallTargets(page), label).toEqual([]);
+      await page.setViewportSize({ width: 1280, height: 800 });
+    };
+    const finish = async (id: string, last: number) => {
+      await page.goto(unravelUrl(id, last));
+      await page.getByRole('button', { name: 'Concluir' }).click();
+      await expect(end).toBeVisible();
+    };
+
+    const { id } = await makeText(page, TITLE, { sentences: 3, audio: true });
+    await setPhase(TITLE, 'unraveling');
+    await page.goto(unravelUrl(id, 2));
+    await expect(page.getByRole('heading', { name: TITLE, level: 1 })).toBeVisible();
+    await page.goto(unravelUrl(id));
+    await expect(resumeNotice(page)).toBeVisible();
+    await look('aviso');
+
+    await finish(id, 3);
+    await look('fim nada escolhido');
+    await pick();
+    await look('fim escolhido');
+    await page.route('**/_serverFn/**', (route) =>
+      route.request().postData()?.includes('toPhase') ? route.abort('failed') : route.continue(),
+    );
+    await submit.click();
+    await expect(page.getByRole('alert')).toBeVisible();
+    await look('fim com falha');
+    await page.unroute('**/_serverFn/**');
+
+    await setPhase(TITLE, 'mastering');
+    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(page.getByText('A fase mudou em outra aba.')).toBeVisible();
+    await look('fim outra aba');
+    await finish(id, 3);
+    await look('fim ja em Praticar');
+
+    const silent = await makeText(page, 'Sem áudio nenhum', { sentences: 3 });
+    await finish(silent.id, 3);
+    await look('fim sem audio');
+
+    const many = await makeText(page, 'Cento e vinte frases', { sentences: 120 });
+    await page.goto(unravelUrl(many.id, 118));
+    await expect(page.getByRole('button', { name: /abrir a lista$|^Próxima$/ }).first()).toBeVisible();
+    await page.goto(unravelUrl(many.id));
+    await expect(resumeNotice(page)).toContainText('Continuando da frase 118');
+    await look('contador de tres digitos');
+    await finish(many.id, 120);
+    await look('fim de 120 frases');
   });
 
   test('variante sem frases e texto de uma frase só: axe e rolagem', async ({ page }) => {

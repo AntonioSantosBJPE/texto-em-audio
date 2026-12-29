@@ -56,6 +56,15 @@ export const recordStudySessionInput = z
     { message: 'Sessão inconsistente' },
   );
 
+// Última frase vista no Desvendar (spec 4.2, D1 e D5). `sentenceId` vazio é o fim do texto; o horário é o do aparelho.
+export const recordUnravelPositionInput = z.strictObject({
+  userId: z.uuid(),
+  textId: z.uuid(),
+  variantId: z.uuid(),
+  sentenceId: z.union([z.uuid(), z.literal(null)]),
+  seenAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
+});
+
 // Mudança de fase (spec 1.8, D10 a D12). O ID e o horário são do aparelho; a combinação impossível (mesma fase, voltar a
 // `new`, avaliação faltando ou sobrando) é barrada aqui e a tela nunca a envia.
 export const changePhaseInput = z
@@ -66,7 +75,13 @@ export const changePhaseInput = z
     toPhase: z.enum(PHASES),
     selfAssessment: z.union([z.literal(60), z.literal(80), z.literal(95)]).nullable(),
     changedAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
+    // Fim do Desvendar num texto "Novo" (spec 4.2, D9): o ID da passagem por "Desvendando", gravada junto.
+    unraveling: z.strictObject({ id: z.uuid({ version: 'v7' }) }).optional(),
   })
-  .refine((input) => isValidPhaseChange(input.fromPhase, input.toPhase, input.selfAssessment), {
-    message: 'Mudança de fase inválida',
-  });
+  .refine(
+    (input) =>
+      input.fromPhase === 'new' && input.toPhase === 'practicing'
+        ? input.unraveling !== undefined && input.selfAssessment !== null
+        : input.unraveling === undefined && isValidPhaseChange(input.fromPhase, input.toPhase, input.selfAssessment),
+    { message: 'Mudança de fase inválida' },
+  );

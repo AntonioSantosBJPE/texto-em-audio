@@ -48,6 +48,7 @@ const TEXT: StudyText = {
       label: '',
       audioFileId: 'arquivo',
       audioDurationMs: 9000,
+      savedPosition: null,
       sentences: ['The cat ran.', 'The dog sat.'].map((original, index) => ({
         id: `019f0000-0000-7000-8000-0000000b000${index}`,
         original,

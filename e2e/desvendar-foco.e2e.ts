@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
 import { login } from './support/auth';
-import { resetSettings, resetTexts } from './support/db';
+import { resetSettings, resetTexts, setPhase } from './support/db';
 import { expect, test } from './support/fixtures';
-import { detailUrl, expectDetail } from './support/study';
+import { detailUrl, expectDetail, makeText } from './support/study';
 import {
   announcer,
   expectSentence,
@@ -10,7 +10,10 @@ import {
   listen,
   MINI,
   next,
+  pathOf,
   previous,
+  readPosition,
+  resumeNotice,
   reveal,
   search,
   TRACK_SOUND,
@@ -195,6 +198,47 @@ test.describe('C-24: o foco não se perde', () => {
     await expect(page.locator('body')).not.toBeFocused();
     await page.keyboard.press('ArrowRight');
     await expectSentence(page, 4);
+  });
+});
+
+test.describe('4.2, C-12: aviso e fim pelo teclado', () => {
+  test('"Começar do início" leva o foco a "Ouvir"; no fim, rádios, botão e ← pelo teclado', async ({ page }) => {
+    await login(page);
+    const { id } = await makeText(page, 'Fim no teclado', { sentences: 3, audio: true });
+    await setPhase('Fim no teclado', 'unraveling');
+    await page.goto(unravelUrl(id, 2));
+    await expectSentence(page, 2);
+    await expect.poll(() => readPosition('Fim no teclado')).toBe(2);
+    await page.goto(unravelUrl(id));
+    await expect(resumeNotice(page)).toContainText('Continuando da frase 2');
+    await page.getByRole('button', { name: 'Começar do início' }).focus();
+    await page.keyboard.press('Enter');
+    await expectSentence(page, 1);
+    await expect(listen(page)).toBeFocused();
+
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await expectSentence(page, 3);
+    await page.keyboard.press('ArrowRight');
+    const heading = page.getByRole('heading', { name: 'Você chegou ao fim das 3 frases' });
+    await expect(heading).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await expectSentence(page, 3);
+    await page.keyboard.press('ArrowRight');
+    await expect(heading).toBeFocused();
+
+    // Tab entra no grupo, as setas trocam a escolha (sem sair do fim) e o Tab seguinte chega ao botão.
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('radio', { name: /^60%/ })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('radio', { name: /^80%/ })).toBeChecked();
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByRole('radio', { name: /^60%/ })).toBeChecked();
+    await expect(heading).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Mudar para Praticar' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => pathOf(page)).toBe(`/textos/${id}/praticar`);
   });
 });
 

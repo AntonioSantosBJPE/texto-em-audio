@@ -61,6 +61,7 @@ function variant(n: number, overrides: Partial<StudyVariant> = {}): StudyVariant
     label: `Variante ${n}`,
     audioFileId: `arquivo-${n}`,
     audioDurationMs: 24_000,
+    savedPosition: null,
     sentences: [sentence(1), sentence(2), sentence(3)],
     ...overrides,
   };

@@ -5,7 +5,7 @@ import {
   resolveSentenceIndex,
   resolveStudyPosition,
   resolveVariantIndex,
-  sentenceParam,
+  resumeSentenceIndex,
   variantIncompleteReason,
   variantParam,
 } from './study';
@@ -130,14 +130,37 @@ describe('C-01: vizinhas e valores da URL', () => {
     expect(previousSentenceIndex(1)).toBe(0);
     expect(previousSentenceIndex(0)).toBeNull();
   });
-  it('a URL omite a primeira frase e a primeira variante', () => {
-    expect(sentenceParam(0)).toBeUndefined();
-    expect(sentenceParam(1)).toBe(2);
-    expect(sentenceParam(7)).toBe(8);
+  it('a URL omite a primeira variante', () => {
     expect(variantParam(['a', 'b'], 'a')).toBeUndefined();
     expect(variantParam(['a', 'b'], 'b')).toBe('b');
   });
   it('o número escrito na URL volta à mesma posição', () => {
-    for (const index of [0, 1, 5, 19]) expect(resolveSentenceIndex(20, sentenceParam(index))).toBe(index);
+    for (const index of [0, 1, 5, 19]) expect(resolveSentenceIndex(20, index + 1)).toBe(index);
+  });
+});
+
+describe('retomar o Desvendar (4.2)', () => {
+  const ids = ['a', 'b', 'c', 'd'];
+  const at = (sentenceId: string | null, minute: number) => ({
+    sentenceId,
+    seenAt: `2026-12-29T12:0${minute}:00.000Z`,
+  });
+
+  it('sem posição, no fim do texto ou com frase que não existe mais: a primeira', () => {
+    expect(resumeSentenceIndex(ids, null, null)).toBe(0);
+    expect(resumeSentenceIndex(ids, at(null, 1), null)).toBe(0);
+    expect(resumeSentenceIndex(ids, at('z', 1), null)).toBe(0);
+  });
+
+  it('a do servidor ou a do aparelho, a que existir', () => {
+    expect(resumeSentenceIndex(ids, at('c', 1), null)).toBe(2);
+    expect(resumeSentenceIndex(ids, null, at('b', 1))).toBe(1);
+  });
+
+  it('entre as duas vale a vista por último, inclusive quando a última é o fim', () => {
+    expect(resumeSentenceIndex(ids, at('c', 1), at('b', 2))).toBe(1);
+    expect(resumeSentenceIndex(ids, at('c', 3), at('b', 2))).toBe(2);
+    expect(resumeSentenceIndex(ids, at('c', 1), at(null, 2))).toBe(0);
+    expect(resumeSentenceIndex(ids, at(null, 3), at('b', 2))).toBe(0);
   });
 });
