@@ -1,4 +1,6 @@
-import { queryOptions } from '@tanstack/react-query';
+import { type QueryKey, queryOptions } from '@tanstack/react-query';
+import type { FreeDeck } from '@/domain/review-queue';
+import { type FreeSearch, parseScope } from '@/domain/review-scope';
 import { cardEntityKeys } from '@/shared/lib/card-keys';
 import { readWithPendingReviews } from '@/shared/review/review-queue';
 import {
@@ -21,9 +23,10 @@ export const reviewDeckQueryOptions = () =>
     refetchOnWindowFocus: 'always',
   });
 
+// Estudo livre e treino dão a mesma sessão: o mesmo tipo nos dois deixa a fonte ser escolhida pela URL.
 // Os cards do estudo livre são os da entrada: quem relê é o loader.
 export const freeDeckQueryOptions = (numbers: readonly number[]) =>
-  queryOptions({
+  queryOptions<FreeDeck, Error, FreeDeck, QueryKey>({
     queryKey: cardEntityKeys.free(numbers),
     queryFn: async () =>
       numbers.length === 0
@@ -67,7 +70,7 @@ export const hardCountQueryOptions = () =>
   });
 
 export const hardTrainingQueryOptions = ({ tag, numbers }: { tag?: string; numbers?: readonly number[] }) =>
-  queryOptions({
+  queryOptions<FreeDeck, Error, FreeDeck, QueryKey>({
     queryKey: cardEntityKeys.hardTraining(tag ?? '', numbers ?? []),
     queryFn: () =>
       getHardTraining({ data: { ...(tag ? { tag } : {}), ...(numbers?.length ? { numbers: [...numbers] } : {}) } }),
@@ -76,3 +79,11 @@ export const hardTrainingQueryOptions = ({ tag, numbers }: { tag?: string; numbe
     gcTime: 0,
     refetchOnWindowFocus: false,
   });
+
+// O baralho de uma sessão de estudo livre, pela busca da URL: os textos marcados ou, com `dificeis`, o treino do filtro.
+export function freeSessionQueryOptions(search: FreeSearch) {
+  const scope = parseScope(search);
+  const numbers = scope.kind === 'texts' ? scope.numbers : [];
+  if (!search.dificeis) return freeDeckQueryOptions(numbers);
+  return hardTrainingQueryOptions(scope.kind === 'tag' ? { tag: scope.tag } : { numbers });
+}

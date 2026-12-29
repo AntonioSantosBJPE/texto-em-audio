@@ -135,7 +135,7 @@ export async function renderRoute(
   const router = createRouter({
     routeTree: root.addChildren([
       screenRoute,
-      ...['/', '/textos', '/ajustes', '/textos/$textId/desvendar', ...Object.keys(ROUTES)]
+      ...['/', '/textos', '/ajustes', '/cards/dificeis', '/textos/$textId/desvendar', ...Object.keys(ROUTES)]
         .filter((other) => other !== path)
         .map((other) =>
           createRoute({

@@ -27,11 +27,22 @@ export type Grade<R, N extends ReviewRating> = {
   tone: 'again' | 'good' | 'plain';
 };
 
-function LeaveLink({ search }: { search: ScopeParams }) {
+// Para onde a sessão devolve a pessoa: `label` é o nome do botão que leva até lá.
+export type Destination = {
+  to: '/' | '/cards' | '/cards/dificeis';
+  search?: ScopeParams;
+  replace?: boolean;
+  label: string;
+};
+
+export const toCards = (search: ScopeParams): Destination => ({ to: '/cards', search, label: 'Voltar para Cards' });
+
+export function LeaveLink({ to, search = {}, replace = false }: Destination) {
   return (
     <Link
-      to="/cards"
+      to={to}
       search={search}
+      replace={replace}
       aria-label="Sair da sessão"
       className={buttonVariants({ variant: 'ghost', size: 'icon' })}
     >
@@ -59,7 +70,7 @@ function Undo({ undoable, failed, onUndo }: { undoable: string | undefined; fail
 }
 
 // Sessão que abre sem card nenhum.
-export function EmptySession({ message, leave }: { message: string; leave: ScopeParams }) {
+export function EmptySession({ message, note, back }: { message: string; note?: string; back: Destination }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   return (
@@ -67,17 +78,23 @@ export function EmptySession({ message, leave }: { message: string; leave: Scope
       <h1 ref={heading} tabIndex={-1} className="m-0 font-read text-[22px] leading-[1.35] font-medium outline-none">
         {message}
       </h1>
-      <Link to="/cards" search={leave} className={cn(buttonVariants(), 'mt-3 min-h-11 w-full')}>
-        Voltar para Cards
+      {note && <p className="m-0 mt-2 text-[13px] text-muted-foreground">{note}</p>}
+      <Link
+        to={back.to}
+        search={back.search ?? {}}
+        replace={back.replace ?? false}
+        className={cn(buttonVariants(), 'mt-3 min-h-11 w-full')}
+      >
+        {back.label}
       </Link>
     </>
   );
 }
 
-export function SessionError({ title, leave }: { title: string; leave: ScopeParams }) {
+export function SessionError({ title, leave }: { title: string; leave: Destination }) {
   return (
     <FocusFrame>
-      <LeaveLink search={leave} />
+      <LeaveLink {...leave} />
       <h1 className="sr-only">{title}</h1>
       <CardsFailure />
     </FocusFrame>
@@ -106,7 +123,7 @@ export function CardSession<R, N extends ReviewRating>({
   end,
 }: {
   run: ReturnType<typeof useCardRun<R, N>>;
-  leave: ScopeParams;
+  leave: Destination;
   // O título que só o leitor de tela ouve.
   title: string;
   banner?: ReactNode;
@@ -142,7 +159,7 @@ export function CardSession<R, N extends ReviewRating>({
   return (
     <>
       <div className="mb-4 flex items-center gap-3">
-        <LeaveLink search={leave} />
+        <LeaveLink {...leave} />
         <ProgressBar value={done} max={total} aria-label="Progresso da sessão" className="flex-1" />
         <span className="font-mono text-[12px] text-muted-foreground">
           {Math.min(done + 1, total)}/{total} · {formatClock(elapsed)}
