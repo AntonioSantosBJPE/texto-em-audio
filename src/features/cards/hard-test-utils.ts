@@ -9,6 +9,7 @@ export function hardRow(position: number, overrides: Partial<HardRow> = {}): Har
     textNumber: 1,
     textTitle: 'Oliver Grant',
     language: 'en',
+    translationLanguage: 'pt-BR',
     sentencePosition: position,
     original: `Sentence number ${position}.`,
     translation: `Frase número ${position}.`,

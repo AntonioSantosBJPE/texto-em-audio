@@ -42,21 +42,13 @@ async function tabTo(page: Page, target: Locator) {
   throw new Error('o Tab não chegou ao controle');
 }
 
-// Contraste de "Nos cards" em repouso, com o ponteiro e com o foco, nos dois temas: só o axe no navegador mede.
-async function expectReadableInCards(page: Page) {
-  for (const theme of ['claro', 'escuro']) {
-    // biome-ignore-start lint/performance/noAwaitInLoops: o mesmo botão, estado por estado
-    await page.evaluate((dark) => document.documentElement.classList.toggle('dark', dark), theme === 'escuro');
-    await page.mouse.move(0, 0);
-    expect(await axeViolations(page), `${theme}, repouso`).toEqual([]);
-    await inCards(page).hover();
-    expect(await axeViolations(page), `${theme}, ponteiro em cima`).toEqual([]);
-    await page.mouse.move(0, 0);
-    await inCards(page).focus();
-    expect(await axeViolations(page), `${theme}, foco`).toEqual([]);
-    // biome-ignore-end lint/performance/noAwaitInLoops: fim do percurso
-  }
-  await page.evaluate(() => document.documentElement.classList.remove('dark'));
+// Só o axe no navegador mede contraste; o estado (ponteiro ou foco) é de quem chama.
+async function expectReadableInBothThemes(page: Page, state: string) {
+  const dark = (on: boolean) => page.evaluate((value) => document.documentElement.classList.toggle('dark', value), on);
+  expect(await axeViolations(page), `claro, ${state}`).toEqual([]);
+  await dark(true);
+  expect(await axeViolations(page), `escuro, ${state}`).toEqual([]);
+  await dark(false);
 }
 
 test('adicionar no Desvendar, recarregar e continuar; adicionar todas no Detalhe; tirar', async ({ page }) => {
@@ -72,7 +64,13 @@ test('adicionar no Desvendar, recarregar e continuar; adicionar todas no Detalhe
   await expect(add(page)).toBeVisible();
   await previous(page).click();
   await checkAxeAndScroll(page, 'desvendar nos cards');
-  await expectReadableInCards(page);
+  await page.mouse.move(0, 0);
+  await expectReadableInBothThemes(page, 'repouso');
+  await inCards(page).hover();
+  await expectReadableInBothThemes(page, 'ponteiro em cima');
+  await page.mouse.move(0, 0);
+  await inCards(page).focus();
+  await expectReadableInBothThemes(page, 'foco');
 
   await page.goto(detailUrl(id));
   await expect(row(page)).toContainText('1 de 3 frases');

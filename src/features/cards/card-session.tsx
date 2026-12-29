@@ -45,7 +45,7 @@ export function LeaveLink({ to, search = {}, replace = false }: Destination) {
       search={search}
       replace={replace}
       aria-label="Sair da sessão"
-      className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), '-m-[3px] size-11')}
+      className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), '-m-0.75 size-11')}
     >
       <ChevronLeft aria-hidden="true" />
     </Link>

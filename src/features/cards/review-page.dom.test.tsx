@@ -32,6 +32,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  resetPlayer();
   vi.restoreAllMocks();
 });
 
@@ -74,8 +75,6 @@ describe('Sessão de revisão', () => {
     await reveal();
     expect(screen.getByText(card.original).getAttribute('lang')).toBe('es');
     expect(screen.getByText(card.translation).getAttribute('lang')).toBe('fr');
-    cleanup();
-    resetPlayer();
   });
 
   it('escuta toca ao aparecer e P recomeça, só o trecho da frase', async () => {
