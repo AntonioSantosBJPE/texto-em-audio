@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { animationsSettled } from './axe';
 import { addPastReviews, type PastReview } from './db';
 import { expect } from './fixtures';
 import { addAllCards, detailUrl, makeText } from './study';
@@ -51,4 +52,21 @@ export async function openFilteredList(page: Page) {
   await page.getByRole('group', { name: 'Escopo' }).getByRole('button', { name: '#viagem' }).click();
   await expect(train(page, 2)).toBeVisible();
   await expect(hardRow(page, 'Frase 2.')).toContainText('Dias com erro: Escuta 3 · Leitura 1');
+}
+
+// Capturas para conferir com o protótipo, só quando pedidas (`CAPTURAS=<pasta>`): as duas larguras e os dois temas.
+export async function capture(page: Page, name: string) {
+  const dir = process.env.CAPTURAS;
+  if (dir === undefined) return;
+  for (const theme of ['claro', 'escuro'] as const) {
+    for (const width of [1280, 390] as const) {
+      // biome-ignore lint/performance/noAwaitInLoops: o mesmo estado da tela, combinação por combinação
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
+      await page.evaluate((dark) => document.documentElement.classList.toggle('dark', dark), theme === 'escuro');
+      await animationsSettled(page);
+      await page.screenshot({ path: `${dir}/${name}-${width}-${theme}.png`, fullPage: true });
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.evaluate(() => document.documentElement.classList.remove('dark'));
 }

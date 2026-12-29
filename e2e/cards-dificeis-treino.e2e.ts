@@ -9,7 +9,7 @@ import {
   resetTexts,
 } from './support/db';
 import { expect, test } from './support/fixtures';
-import { answers, hardRow, hardSentences, openFilteredList, train } from './support/hard';
+import { answers, capture, hardRow, hardSentences, openFilteredList, train } from './support/hard';
 import { checkAxeAndScroll } from './support/study';
 import { expectSentence, pathOf, search } from './support/unravel';
 
@@ -59,6 +59,7 @@ test('treina só o filtro e os tipos não superados, desfaz e volta à lista sem
   expect(pathOf(page)).toBe('/cards/estudo-livre');
   expect(search(page)).toEqual({ dificeis: '1', tag: 'viagem' });
   await checkAxeAndScroll(page, 'treino das frases difíceis');
+  await capture(page, 'treino-topo');
 
   const first = await answer(page, 1, 2, '2');
   await expect(position(page, 2, 2)).toBeFocused();
@@ -73,6 +74,7 @@ test('treina só o filtro e os tipos não superados, desfaz e volta à lista sem
   await expect(page.getByText('Frases difíceis · treino concluído')).toBeVisible();
   await expect(page.getByText('A frase sai quando você acertar na revisão.')).toBeVisible();
   await checkAxeAndScroll(page, 'fim do treino');
+  await capture(page, 'treino-fim');
   // Três respostas do estudo livre, uma desfeita.
   await expect.poll(() => countCardReviews({ free: true })).toBe(3);
   await expect.poll(countCountedReviews).toBe(counted + 2);
