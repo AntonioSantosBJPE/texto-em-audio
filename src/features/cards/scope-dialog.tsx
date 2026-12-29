@@ -1,17 +1,20 @@
 import { useState } from 'react';
-import type { DeckText } from '@/domain/review-queue';
 import { type ReviewScope, SCOPE_MAX_TEXTS } from '@/domain/review-scope';
 import { numberLabel } from '@/shared/lib/labels';
 import { Button } from '@/shared/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/shared/ui/dialog';
 import { PickList } from './pick-list';
-import { type CountFor, tagOptions, textOptions } from './scope-options';
+import { type CountFor, type ScopeOptionText, tagOptions, textOptions } from './scope-options';
 
 export type ScopeDialogKind = 'tag' | 'texts';
 
+// O que o diálogo diz sobre o número ao lado de cada item.
+export type ScopeDescriptions = Record<ScopeDialogKind, string>;
+
 type Props = {
-  texts: readonly DeckText[];
+  texts: readonly ScopeOptionText[];
   queueFor: CountFor;
+  descriptions: ScopeDescriptions;
   scope: ReviewScope;
   onUse: (scope: ReviewScope) => void;
 };
@@ -27,12 +30,12 @@ function Actions({ label, disabled, onUse }: { label: string; disabled: boolean;
   );
 }
 
-function TagChooser({ texts, queueFor, scope, onUse }: Props) {
+function TagChooser({ texts, queueFor, descriptions, scope, onUse }: Props) {
   const [chosen, setChosen] = useState(scope.kind === 'tag' ? scope.tag : null);
   return (
     <>
       <DialogTitle>Escolher tag</DialogTitle>
-      <DialogDescription>Só aparecem tags com cards. O número é o que há para hoje.</DialogDescription>
+      <DialogDescription>{descriptions.tag}</DialogDescription>
       <PickList
         legend="Tags"
         type="radio"
@@ -54,13 +57,13 @@ function TagChooser({ texts, queueFor, scope, onUse }: Props) {
   );
 }
 
-function TextChooser({ texts, queueFor, scope, onUse }: Props) {
+function TextChooser({ texts, queueFor, descriptions, scope, onUse }: Props) {
   const [chosen, setChosen] = useState<number[]>(scope.kind === 'texts' ? scope.numbers : []);
   const total = chosen.length;
   return (
     <>
       <DialogTitle>Escolher textos</DialogTitle>
-      <DialogDescription>Só aparecem textos com cards. O número é o que há para hoje.</DialogDescription>
+      <DialogDescription>{descriptions.texts}</DialogDescription>
       <PickList
         legend="Textos"
         type="checkbox"

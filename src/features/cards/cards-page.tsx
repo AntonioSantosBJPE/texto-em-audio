@@ -64,6 +64,11 @@ function Count({ newCount, reviewCount }: { newCount: number; reviewCount: numbe
   );
 }
 
+const DIALOG_DESCRIPTIONS = {
+  tag: 'Só aparecem tags com cards. O número é o que há para hoje.',
+  texts: 'Só aparecem textos com cards. O número é o que há para hoje.',
+};
+
 const emptyScope = (scope: ReviewScope) => {
   if (scope.kind === 'tag') return `Nada para revisar em #${scope.tag}.`;
   if (scope.kind === 'texts' && scope.numbers.length === 1) return 'Nada para revisar neste texto.';
@@ -106,7 +111,15 @@ function TodayPanel({ deck, queueFor, loaded }: { deck: ReviewDeck; queueFor: Qu
         </>
       )}
       <div className="flex flex-col">
-        {chips && <ScopeChips texts={deck.texts} queueFor={queueFor} scope={scope} onChange={setScope} />}
+        {chips && (
+          <ScopeChips
+            texts={deck.texts}
+            queueFor={queueFor}
+            descriptions={DIALOG_DESCRIPTIONS}
+            scope={scope}
+            onChange={setScope}
+          />
+        )}
         {state === 'due' && (
           <Link to="/cards/revisar" search={scopeParams(scope)} className={cn(buttonVariants(), WIDE)}>
             Revisar {cardsLabel(total)}

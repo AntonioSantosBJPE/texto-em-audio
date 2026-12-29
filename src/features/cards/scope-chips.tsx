@@ -1,12 +1,11 @@
 import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
-import type { DeckText } from '@/domain/review-queue';
 import type { ReviewScope } from '@/domain/review-scope';
 import { CHIP, CHIP_ON, FOREGROUND_COLOR } from '@/shared/components/filter-chip';
 import { useLazyModule } from '@/shared/lib/use-lazy-module';
 import { cn } from '@/shared/lib/utils';
-import type { ScopeDialogKind } from './scope-dialog';
-import { type CountFor, tagOptions } from './scope-options';
+import type { ScopeDescriptions, ScopeDialogKind } from './scope-dialog';
+import { type CountFor, type ScopeOptionText, tagOptions } from './scope-options';
 
 const TAGS_SHOWN = 5;
 const MORE_ID = 'escopo-mais-tags';
@@ -16,11 +15,13 @@ const importDialog = () => import('./scope-dialog');
 export function ScopeChips({
   texts,
   queueFor,
+  descriptions,
   scope,
   onChange,
 }: {
-  texts: readonly DeckText[];
+  texts: readonly ScopeOptionText[];
   queueFor: CountFor;
+  descriptions: ScopeDescriptions;
   scope: ReviewScope;
   onChange: (scope: ReviewScope) => void;
 }) {
@@ -108,6 +109,7 @@ export function ScopeChips({
           kind={open}
           texts={texts}
           queueFor={queueFor}
+          descriptions={descriptions}
           scope={scope}
           returnFocusTo={opener}
           onClose={() => setOpen(null)}
