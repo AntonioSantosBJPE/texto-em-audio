@@ -12,4 +12,9 @@ Spec: [spec.md](spec.md) (o desenho está nela; sem `design.md`). Verificação:
 
 | Hora | Quem | O quê | Resultado |
 |---|---|---|---|
-| 16:35 | Sonnet (protótipo) · implementer (T01) | em paralelo | |
+| 16:32 | Sonnet (protótipo) · implementer (T01) | em paralelo | `080ce97`, aprovado pelo orquestrador com ajustes, por delegação do dono; `5f80967` |
+| 16:41 | implementer: T02 e T03 | mesmo agente da T01 | `a37cb5a`, `26a9ba9` |
+| 16:58 | verifier (completa: leitura nova no servidor) · conformance | em paralelo | |
+
+Sem T00: há um contrato novo de servidor (só leitura), e o desenho ficou na seção "Desenho" da spec. O dono aceitou seguir sem
+`design.md` em 29/12/2026.
