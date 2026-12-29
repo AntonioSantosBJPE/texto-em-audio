@@ -8,7 +8,8 @@ import { audio, createRig, settle, variantId } from '@/shared/audio/player-test-
 import { axeViolations } from '@/shared/lib/test/axe';
 import { deferred } from '@/shared/lib/test/deferred';
 import { configureStudyQueue, getStudyQueue, resetStudyQueue } from '@/shared/listen/study-queue';
-import { configureReviewQueue, getReviewQueue } from '@/shared/review/review-queue';
+import { getReviewQueue } from '@/shared/review/review-queue';
+import { configureReviewSend } from '@/shared/review/review-send';
 
 const server = vi.hoisted(() => ({
   saveText: vi.fn(),
@@ -392,7 +393,10 @@ describe('C-12: arquivar, desarquivar e apagar', () => {
     });
 
     it('2.1b: resposta de card ainda na fila do aparelho desliga o "Apagar", com o motivo', async () => {
-      configureReviewQueue(() => Promise.reject(new Error('rede')));
+      configureReviewSend(
+        () => Promise.reject(new Error('rede')),
+        () => Promise.reject(new Error('rede')),
+      );
       getReviewQueue()?.signIn('usuario-1');
       getReviewQueue()?.put({
         id: variantId(5),

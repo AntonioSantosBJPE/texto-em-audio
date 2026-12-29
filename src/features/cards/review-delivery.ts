@@ -1,12 +1,19 @@
 import { openDeviceQueue } from '@/shared/listen/queue-singleton';
-import { configureFreeReviewQueue, getFreeReviewQueue } from '@/shared/review/free-review-queue';
-import { configureReviewQueue, getReviewQueue } from '@/shared/review/review-queue';
+import { getFreeReviewQueue } from '@/shared/review/free-review-queue';
+import { getReviewQueue } from '@/shared/review/review-queue';
+import { configureFreeReviewSend, configureReviewSend } from '@/shared/review/review-send';
 import { startWordDelivery } from '@/shared/words/word-delivery';
-import { recordFreeReview, recordReview } from './cards.server';
+import { recordFreeReview, recordReview, undoReview } from './cards.server';
 
 function configure() {
-  configureReviewQueue((answer) => recordReview({ data: answer }));
-  configureFreeReviewQueue((answer) => recordFreeReview({ data: answer }));
+  configureReviewSend(
+    (answer) => recordReview({ data: answer }),
+    (answer) => undoReview({ data: answer }),
+  );
+  configureFreeReviewSend(
+    (answer) => recordFreeReview({ data: answer }),
+    (answer) => undoReview({ data: answer }),
+  );
 }
 
 // O envio das respostas dos cards (spec 2.1b, D8), da revisão e do estudo livre, cada fila por si. Fica fora da primeira

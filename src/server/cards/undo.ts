@@ -1,14 +1,8 @@
 import { and, eq } from 'drizzle-orm';
-import type { ReviewAnswer } from '@/domain/review-queue';
+import type { UndoReviewAnswer, UndoReviewResult } from '@/domain/review-queue';
 import { card, cardReview, textTable } from '../db/schema';
 import { lockUser } from '../texts/lock';
 import type { Executor } from '../texts/texts';
-
-// A resposta a desfazer, como saiu do aparelho; sem rodada no estudo livre.
-export type UndoReviewAnswer = Omit<ReviewAnswer, 'round' | 'previousReviewAt'> & { round: number | null };
-
-// Nunca recusa a resposta em si: o item não pode travar a fila do aparelho.
-export type UndoReviewResult = { status: 'recorded' | 'wrong_account' };
 
 const RECORDED: UndoReviewResult = { status: 'recorded' };
 

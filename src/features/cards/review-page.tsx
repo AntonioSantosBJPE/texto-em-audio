@@ -6,7 +6,7 @@ import { formatInterval, REVIEW_RATINGS, type ReviewRating } from '@/domain/revi
 import { parseScope, scopeParams } from '@/domain/review-scope';
 import { ScreenAudio } from '@/shared/audio/screen-audio';
 import { FocusFrame } from '@/shared/components/focus/focus-frame';
-import { useReviewQueueState } from '@/shared/review/review-queue';
+import { useReviewQueueEmpty } from '@/shared/review/review-waiting';
 import { CardSession, EmptySession, type Grade, SessionError } from './card-session';
 import { cardsLabel, nextReviewWhen } from './next-review';
 import { NewBadge } from './review-card';
@@ -65,7 +65,7 @@ function End({ answers, elapsedMs, next }: { answers: Answer[]; elapsedMs: numbe
 }
 
 function Run({ initial, next }: { initial: DeckCard[]; next: NextReview | null }) {
-  const { pending } = useReviewQueueState();
+  const nothingWaiting = useReviewQueueEmpty();
   const leave = useLeaveSearch();
   const run = useReviewSession(initial);
   return (
@@ -76,7 +76,7 @@ function Run({ initial, next }: { initial: DeckCard[]; next: NextReview | null }
       badge={(card) => card.reps === 0 && <NewBadge />}
       grades={GRADES}
       // Só com as respostas entregues o "próxima revisão" do servidor conta as de agora.
-      end={(elapsedMs) => <End answers={run.answers} elapsedMs={elapsedMs} next={pending === 0 ? next : null} />}
+      end={(elapsedMs) => <End answers={run.answers} elapsedMs={elapsedMs} next={nothingWaiting ? next : null} />}
     />
   );
 }

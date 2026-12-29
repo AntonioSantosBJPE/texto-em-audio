@@ -6,6 +6,7 @@ import { audio, createRig, variantId } from '@/shared/audio/player-test-kit';
 import { axeViolations } from '@/shared/lib/test/axe';
 import { configureStudyQueue, getStudyQueue, resetStudyQueue } from '@/shared/listen/study-queue';
 import { getReviewQueue } from '@/shared/review/review-queue';
+import { splitPending } from '@/shared/review/review-waiting';
 import { deckCard, renderRoute, reviewDeck } from './cards-test-utils';
 
 const server = vi.hoisted(() => ({ getReviewDeck: vi.fn(), recordReview: vi.fn() }));
@@ -200,7 +201,7 @@ describe('2.1b C-02 e C-07: o instante da resposta e o fim do relógio', () => {
     await reveal();
     at('12:05:00.000');
     fireEvent.click(screen.getByRole('button', { name: /Bom/ }));
-    const [item] = getReviewQueue()?.items() ?? [];
+    const [item] = splitPending(getReviewQueue()?.items() ?? []).answers;
     expect([item?.reviewedAt, item?.next.lastReviewAt]).toEqual([
       '2026-12-23T12:00:10.000Z',
       '2026-12-23T12:00:10.000Z',

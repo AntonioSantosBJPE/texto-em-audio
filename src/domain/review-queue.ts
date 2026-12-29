@@ -227,29 +227,14 @@ export type PendingReview = {
 // Uma resposta do aparelho com o ID que o servidor vai gravar.
 export type PendingFact = PendingReview & { id: string };
 
-// O que o aparelho já respondeu entra na leitura do servidor antes da conta: vira resposta do dia (gasta o limite e segura
-// o irmão, em qualquer escopo) e leva o card ao estado novo. A mesma resposta, já gravada ou repetida, conta uma vez.
-export function withPending<T extends QueueCandidate>(
-  pool: readonly T[],
-  facts: readonly ReviewFact[],
-  pending: readonly PendingFact[],
-): { pool: T[]; facts: ReviewFact[] } {
-  const known = new Map(facts.map((fact) => [fact.id, fact]));
-  const latest = new Map<string, PendingFact>();
-  for (const item of pending) {
-    if (item.round >= (latest.get(item.cardId)?.round ?? 0)) latest.set(item.cardId, item);
-    const { id, cardId, sentenceId, round, reviewedAt } = item;
-    if (!known.has(id)) known.set(id, { id, cardId, sentenceId, round, reviewedAt });
-  }
-  return {
-    pool: pool.map((card) => {
-      const item = latest.get(card.cardId);
-      // `round` atrás de `reps`: o servidor já tem esta resposta.
-      return item === undefined || item.round < card.reps ? card : { ...card, ...item.next };
-    }),
-    facts: [...known.values()],
-  };
-}
+// Uma resposta desfeita que o servidor ainda pode contar: o que ela mudou no card e o estado de antes.
+export type PendingUndo = {
+  answerId: string;
+  cardId: string;
+  round: number;
+  reviewedAt: string;
+  previous: CardState;
+};
 
 // O card como a tela o mostra: o candidato, o agendamento inteiro e o que ele traz da frase e do texto.
 export type DeckCard = QueueCandidate &
@@ -312,6 +297,12 @@ export type FreeRating = Extract<ReviewRating, 1 | 3>;
 
 // Uma resposta do estudo livre como sai do aparelho: sem rodada, porque não agenda nada (D6).
 export type FreeReviewAnswer = Omit<ReviewAnswer, 'rating' | 'round' | 'previousReviewAt'> & { rating: FreeRating };
+
+// O desfazer leva a resposta inteira (spec 4.5); sem rodada no estudo livre. Nunca recusa a resposta em si: o item não
+// pode travar a fila do aparelho.
+export type UndoReviewAnswer = Omit<ReviewAnswer, 'round' | 'previousReviewAt'> & { round: number | null };
+
+export type UndoReviewResult = { status: 'recorded' | 'wrong_account' };
 
 export type RecordFreeReviewResult = { status: 'recorded' | 'rejected' | 'wrong_account' };
 

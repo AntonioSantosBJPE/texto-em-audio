@@ -1,12 +1,11 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { z } from 'zod';
-import type { PendingReview, ReviewAnswer } from '@/domain/review-queue';
+import type { PendingReview, PendingUndo, ReviewAnswer } from '@/domain/review-queue';
 import {
   DeviceQueue,
   type DeviceQueueDeps,
   type DeviceQueueState,
   EMPTY_DEVICE_QUEUE_STATE,
-  type SendResult,
 } from '../listen/device-queue';
 import { type BrowserQueueDeps, createQueueSingleton } from '../listen/queue-singleton';
 import { getFreeReviewQueue } from './free-review-queue';
@@ -17,13 +16,31 @@ export type QueuedReview = Omit<ReviewAnswer, 'userId'> &
   // `sentenceId` e `next` (o estado agendado) são só do aparelho: a tela desconta a fila do baralho lido (`withPending`).
   PendingReview;
 
-export type SendReview = (answer: ReviewAnswer) => Promise<SendResult>;
+// O desfazer (spec 4.5) entra na mesma fila, atrás da resposta: assim a nova resposta só sai depois dele. `undo` é o ID
+// da resposta; `previous`, o card de antes, para a tela descontar o que o servidor ainda conta.
+export type QueuedReviewUndo = Omit<PendingUndo, 'answerId'> &
+  Pick<QueuedReview, 'id' | 'sentenceId' | 'textId' | 'kind' | 'rating'> & { undo: string; undoneAt: string };
 
-export const REVIEW_QUEUE_KEY_PREFIX = 'tea.review-queue.v1.';
+export type ReviewQueueItem = QueuedReview | QueuedReviewUndo;
+
+// `.v2`: o código antigo descartaria o desfazer ao regravar a chave dele.
+export const REVIEW_QUEUE_KEY_PREFIX = 'tea.review-queue.v2.';
 
 const date = z.iso.datetime({ offset: true });
 
-const itemSchema = z.strictObject({
+const cardStateSchema = z.strictObject({
+  dueAt: date.nullable(),
+  lastReviewAt: date.nullable(),
+  stability: z.number(),
+  difficulty: z.number(),
+  state: z.literal([0, 1, 2, 3]),
+  learningStep: z.int(),
+  scheduledDays: z.int(),
+  reps: z.int(),
+  lapses: z.int(),
+});
+
+const baseSchema = z.strictObject({
   // v7 como as outras filas (o servidor deduplica por ele).
   id: z.uuid({ version: 'v7' }),
   cardId: z.uuid(),
@@ -33,70 +50,54 @@ const itemSchema = z.strictObject({
   rating: z.literal([1, 2, 3, 4]),
   round: z.int().min(0),
   reviewedAt: date,
-  previousReviewAt: date.nullable(),
-  next: z.strictObject({
-    dueAt: date.nullable(),
-    lastReviewAt: date.nullable(),
-    stability: z.number(),
-    difficulty: z.number(),
-    state: z.literal([0, 1, 2, 3]),
-    learningStep: z.int(),
-    scheduledDays: z.int(),
-    reps: z.int(),
-    lapses: z.int(),
-  }),
 });
 
-export type ReviewQueueDeps = Omit<
-  DeviceQueueDeps<QueuedReview>,
-  'keyPrefix' | 'itemSchema' | 'send' | 'merge' | 'ageOf'
-> & {
-  send: SendReview;
-};
+const answerSchema = baseSchema.extend({ previousReviewAt: date.nullable(), next: cardStateSchema });
 
-// A corrente que perdeu sai inteira: a resposta recusada e as que nasceram dela (cada uma parte do horário da anterior).
-function lostChain(
-  sent: QueuedReview,
-  status: 'discarded' | 'ahead',
-  before: readonly QueuedReview[],
-  now: readonly QueuedReview[],
-): ReadonlySet<string> {
-  // Rodada adiantada com a anterior ainda na fila ao enviar: ela só não chegou.
-  if (status === 'ahead' && before.some((item) => item.cardId === sent.cardId && item.round < sent.round))
-    return new Set();
-  const chain = [sent];
-  for (const item of now.filter((other) => other.cardId === sent.cardId).sort((a, b) => a.round - b.round)) {
-    const born = chain.some((from) => item.round === from.round + 1 && item.previousReviewAt === from.reviewedAt);
-    if (born) chain.push(item);
-  }
-  return new Set(chain.map((item) => item.id));
-}
+const undoSchema = baseSchema.extend({
+  undo: z.uuid({ version: 'v7' }),
+  undoneAt: date,
+  previous: cardStateSchema,
+});
 
-export class ReviewQueue extends DeviceQueue<QueuedReview> {
-  constructor({ send, ...deps }: ReviewQueueDeps) {
+const itemSchema = z.union([answerSchema, undoSchema]);
+
+export const isAnswer = (item: ReviewQueueItem): item is QueuedReview => !('undo' in item);
+
+// Como o item vai ao servidor e o que sai junto de uma recusa. Vem de `review-send.ts`, que só carrega depois da
+// primeira tela: sem ele nada é enviado.
+export type ReviewWire = Pick<DeviceQueueDeps<ReviewQueueItem>, 'send' | 'drop' | 'beforeRead'>;
+
+export type ReviewQueueDeps = Omit<DeviceQueueDeps<ReviewQueueItem>, 'keyPrefix' | 'itemSchema' | 'merge' | 'ageOf'>;
+
+export class ReviewQueue extends DeviceQueue<ReviewQueueItem> {
+  constructor(deps: ReviewQueueDeps) {
     super({
       ...deps,
       keyPrefix: REVIEW_QUEUE_KEY_PREFIX,
       itemSchema,
-      send: ({ sentenceId: _sentence, next: _next, ...answer }, userId) => send({ ...answer, userId }),
-      drop: lostChain,
       // A resposta não muda depois de dada: o mesmo ID de novo é a mesma.
       merge: (existing) => existing,
-      ageOf: (item) => Date.parse(item.reviewedAt),
+      ageOf: (item) => Date.parse('undo' in item ? item.undoneAt : item.reviewedAt),
     });
   }
 }
 
 // A fila existe antes de haver quem envie: a casca do app carrega o envio depois da primeira tela, e quem só lê a fila
 // (o menu "Apagar") já a acompanha. Sem envio, o item fica guardado.
-let sender: SendReview = () => Promise.reject(new Error('fila de respostas sem envio'));
+let wire: ReviewWire = { send: () => Promise.reject(new Error('fila sem envio')) };
+const singleton = createQueueSingleton(
+  (deps: BrowserQueueDeps<ReviewWire['send']>) =>
+    new ReviewQueue({
+      ...deps,
+      drop: (...args) => wire.drop?.(...args) ?? new Set(),
+      beforeRead: (userId) => wire.beforeRead?.(userId),
+    }),
+);
+singleton.configure((item, userId) => wire.send(item, userId));
 
-const singleton = createQueueSingleton((deps: BrowserQueueDeps<SendReview>) => new ReviewQueue(deps));
-const forward: SendReview = (answer) => sender(answer);
-singleton.configure(forward);
-
-export function configureReviewQueue(send: SendReview): void {
-  sender = send;
+export function configureReviewQueue(next: ReviewWire): void {
+  wire = next;
 }
 
 export const getReviewQueue = singleton.get;
@@ -104,15 +105,13 @@ export const getReviewQueue = singleton.get;
 const noopSubscribe = () => () => undefined;
 const emptyState = () => EMPTY_DEVICE_QUEUE_STATE;
 
-type ReadableQueue = Pick<DeviceQueue<QueuedReview>, 'subscribe' | 'getSnapshot'>;
+type ReadableQueue = Pick<DeviceQueue<ReviewQueueItem>, 'subscribe' | 'getSnapshot'>;
 
 function useQueueState(queue: ReadableQueue | null): DeviceQueueState {
   return useSyncExternalStore(queue?.subscribe ?? noopSubscribe, queue?.getSnapshot ?? emptyState, emptyState);
 }
 
 function sumStates(a: DeviceQueueState, b: DeviceQueueState): DeviceQueueState {
-  if (b.pending === 0) return a;
-  if (a.pending === 0) return b;
   const pendingByText = { ...a.pendingByText };
   for (const [textId, count] of Object.entries(b.pendingByText))
     pendingByText[textId] = (pendingByText[textId] ?? 0) + count;
@@ -133,7 +132,7 @@ export function useReviewQueueState(): DeviceQueueState {
 // Lê o que depende das respostas de card levando junto as que esperavam envio antes de ler: saindo da fila, a leitura
 // pode já estar velha.
 export async function readWithPendingReviews<T>(read: () => Promise<T>) {
-  const pendingAtRead: readonly QueuedReview[] = getReviewQueue()?.items() ?? [];
+  const pendingAtRead: readonly ReviewQueueItem[] = getReviewQueue()?.items() ?? [];
   return { ...(await read()), pendingAtRead };
 }
 

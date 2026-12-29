@@ -41,6 +41,8 @@ export type DeviceQueueDeps<T extends { id: string; textId: string | null }> = {
   // O que sai da fila quando o servidor não vai gravar: os IDs; nenhum mantém o item para depois. `before` é a fila como
   // estava ao enviar, `now` como está na volta.
   drop?: (sent: T, status: 'discarded' | 'ahead', before: readonly T[], now: readonly T[]) => ReadonlySet<string>;
+  // Antes de cada leitura que vai enviar ou acrescentar: traz o que outra chave guarda desta conta (spec 4.5, `.v1`).
+  beforeRead?: ((userId: string) => void) | undefined;
   // Mesmo ID já na fila: o que fica no lugar dos dois.
   merge: (existing: T, incoming: T) => T;
   // Horário (ms) em que o item nasceu, para o aviso de item parado.
@@ -51,6 +53,10 @@ export type DeviceQueueDeps<T extends { id: string; textId: string | null }> = {
   // Janela (eventos `online` e `storage`) e documento (visibilidade); `null` fora do navegador.
   page: Target | null;
 };
+
+// O ID do item que este desfaz (spec 4.5); só as filas de respostas têm. Entregue, ele leva o desfeito junto, e nenhum dos
+// dois entra em `pending`, o número que a tela mostra (o resto do estado conta todos).
+const undoneId = (item: object): string | undefined => (item as { undo?: string }).undo;
 
 function parse<T>(raw: string | null, itemSchema: z.ZodType<T>): T[] {
   if (raw === null) return [];
@@ -113,6 +119,7 @@ export class DeviceQueue<T extends { id: string; textId: string | null }> {
     if (this.#userId !== userId) {
       this.#userId = userId;
       this.#wrongAccount = false;
+      this.#deps.beforeRead?.(userId);
       this.#items = this.#read();
       this.#publish();
     }
@@ -130,6 +137,7 @@ export class DeviceQueue<T extends { id: string; textId: string | null }> {
   // ID que já está na fila é fundido por `merge`.
   put(item: T): boolean {
     if (this.#userId === null) return false;
+    this.#deps.beforeRead?.(this.#userId);
     // Relê antes de gravar: outra aba pode ter mexido na fila desde a última vez.
     const current = this.#read();
     const index = current.findIndex((existing) => existing.id === item.id);
@@ -170,6 +178,7 @@ export class DeviceQueue<T extends { id: string; textId: string | null }> {
       }
       for (;;) {
         if (this.#userId !== userId) return;
+        this.#deps.beforeRead?.(userId);
         this.#items = this.#read();
         const before = this.#items;
         const next = this.#items.find((item) => !skipped.has(item.id));
@@ -214,7 +223,8 @@ export class DeviceQueue<T extends { id: string; textId: string | null }> {
           this.#publish();
           continue;
         }
-        this.#items = stored.filter((item) => item.id !== next.id);
+        const undone = undoneId(next);
+        this.#items = stored.filter((item) => item.id !== next.id && item.id !== undone);
         this.#write();
         this.#publish();
         for (const listener of this.#deliveredListeners) listener(next);
@@ -343,19 +353,21 @@ export class DeviceQueue<T extends { id: string; textId: string | null }> {
       if (item.textId !== null) pendingByText[item.textId] = (pendingByText[item.textId] ?? 0) + 1;
       oldest = Math.min(oldest, this.#deps.ageOf(item));
     }
+    const gone = new Set(this.#items.map(undoneId));
+    const pending = this.#items.filter((item) => !gone.has(item.id) && undoneId(item) === undefined).length;
     const stale = this.#items.length > 0 && this.#deps.now() - oldest > DEVICE_QUEUE_STALE_AFTER_MS;
     const unsaved = this.#memoryOnly();
     const previous = this.#state;
     const same =
       previous.unsaved === unsaved &&
-      previous.pending === this.#items.length &&
+      previous.pending === pending &&
       previous.stale === stale &&
       Object.keys(pendingByText).length === Object.keys(previous.pendingByText).length &&
       Object.entries(pendingByText).every(([key, value]) => previous.pendingByText[key] === value);
     const ids = this.#items.map((item) => item.id).join(' ');
     if (same && ids === this.#publishedIds) return;
     this.#publishedIds = ids;
-    if (!same) this.#state = { pending: this.#items.length, pendingByText, stale, unsaved };
+    if (!same) this.#state = { pending, pendingByText, stale, unsaved };
     for (const callback of this.#subscribers) callback();
   }
 }

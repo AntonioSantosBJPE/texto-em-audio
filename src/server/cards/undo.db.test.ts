@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { DeckCard, FreeReviewAnswer, ReviewAnswer } from '@/domain/review-queue';
+import type { DeckCard, FreeReviewAnswer, ReviewAnswer, UndoReviewAnswer } from '@/domain/review-queue';
 import { previewReview, type ReviewRating } from '@/domain/review-schedule';
 import { newId } from '@/shared/lib/id';
 import { card, cardReview } from '../db/schema';
@@ -9,7 +9,7 @@ import { removeCards } from './cards';
 import { createCardsUser, seedCards } from './cards.fixtures';
 import { recordFreeReview } from './free-review';
 import { readCandidates, recordReview } from './review';
-import { type UndoReviewAnswer, undoReview } from './undo';
+import { undoReview } from './undo';
 
 const NOW = new Date('2027-01-10T15:00:00.000Z');
 const later = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);

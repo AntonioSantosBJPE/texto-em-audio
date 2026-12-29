@@ -1,6 +1,7 @@
 // O agendamento FSRS de um card (spec 2.1b). Puro e usado dos dois lados: o cliente calcula a prévia dos botões e o
 // servidor grava, com o mesmo instante e sem fuzz, então o intervalo mostrado é o gravado (C-02).
 import { DefaultScheduler } from 'ts-fsrs';
+import { effectiveReviewTime } from './review-time';
 
 // 1 De novo, 2 Difícil, 3 Bom, 4 Fácil.
 export const REVIEW_RATINGS = [1, 2, 3, 4] as const;
@@ -55,15 +56,6 @@ export function loadScheduler(): ReturnType<typeof createScheduler> {
     throw error;
   });
   return scheduler;
-}
-
-// Relógio do aparelho atrasado: a resposta não pode ser anterior ao card nem à última resposta (a biblioteca recusa).
-export function effectiveReviewTime(
-  reviewedAt: string,
-  card: { createdAt: string; lastReviewAt: string | null },
-): string {
-  const floors = [reviewedAt, card.createdAt, card.lastReviewAt ?? card.createdAt];
-  return new Date(Math.max(...floors.map((value) => Date.parse(value)))).toISOString();
 }
 
 export async function scheduleReview(

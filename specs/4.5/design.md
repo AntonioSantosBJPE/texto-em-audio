@@ -50,6 +50,9 @@ depois do desfazer (senão a D9 a descartaria).
   estrita; `ageOf` = `undoneAt`; os campos enviados passam no schema do servidor por construção (teste). `configureReviewQueue(send, sendUndo)`, e o mesmo na livre.
 - **Chave nova `.v2.`** nas duas filas. Aba com o código antigo descarta item que não reconhece ao regravar a `v1`; ela não toca na `v2`. `DeviceQueue` ganha `legacyKeyPrefix`: ao entrar a conta, a
   cada volta do envio e antes do `put`, move o que houver na `v1` para a `v2` (só esvazia a `v1` depois de gravar a `v2`). Itens antigos continuam válidos.
+  Na T02, para o `/login` ficar em 219,6 KB (as filas vão na primeira visita): envio, corrente perdida e a adoção da `v1` (gancho `beforeRead`, antes
+  das mesmas três leituras) foram para `shared/review/review-send.ts`, tardio; `configure*Queue` recebe o que ele monta. Sem espaço, a `v1` espera. O
+  desfazer entregue tira da fila a resposta desfeita; `withPending` foi para `domain/review-pending.ts` e o piso para `domain/review-time.ts`.
 - `DeviceQueue` ganha `counts?(item, todos)`: só decide `pending` (o "N respostas serão enviadas"): fora o desfazer e a resposta desfeita. `pendingByText` e `unsaved` seguem com tudo (texto com
   desfazer a caminho não se apaga). `sumStates` deixa de ignorar o lado com `pending` 0.
 - `lostChain` olha só respostas (um desfazer não é "a anterior" nem elo). A nova resposta tem a mesma `round` e `reviewedAt` novo: não nasce da desfeita.
@@ -94,7 +97,7 @@ consulta.
 
 - **Sem rede:** resposta, desfazer e nova resposta ficam nessa ordem na fila e sobrevivem a recarregar.
 - **Em voo ou resposta perdida no caminho:** o desfazer vai atrás; se o servidor não a tem, grava a lápide. Reenvio posterior não ressuscita.
-- **Resposta `rejected` (relógio adiantado):** o desfazer passa na frente e grava a lápide; a resposta sai quando o relógio alcançar.
+- **Resposta `rejected` (relógio adiantado):** o desfazer passa na frente e grava a lápide; entregue, ele tira da fila a resposta junto (o servidor já a tem).
 - **Duas abas (mesmo localStorage, sem lock):** cada volta relê e segue a ordem guardada; envio repetido é idempotente e o servidor serializa por `lockUser`. Card respondido pela outra aba depois: D5,
   nada muda.
 - **Voltar rápido / clique duplo:** `ref` consumido na hora. **Sair no meio:** a fila entrega; o desfazer na tela some. **Recarregar:** sessão nova.

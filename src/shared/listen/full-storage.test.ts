@@ -74,7 +74,11 @@ const kinds: Kind[] = [
   {
     name: 'respostas da revisão',
     prefix: REVIEW_QUEUE_KEY_PREFIX,
-    create: (storage, send) => new ReviewQueue({ ...deps(storage), send: (answer) => send(answer.id) }) as never,
+    create: (storage, send) =>
+      new ReviewQueue({
+        ...deps(storage),
+        send: (item) => send(item.id),
+      }) as never,
     item: () => ({
       id: newId(),
       cardId: newId(),
@@ -101,7 +105,11 @@ const kinds: Kind[] = [
   {
     name: 'respostas do estudo livre',
     prefix: FREE_REVIEW_QUEUE_KEY_PREFIX,
-    create: (storage, send) => new FreeReviewQueue({ ...deps(storage), send: (answer) => send(answer.id) }) as never,
+    create: (storage, send) =>
+      new FreeReviewQueue({
+        ...deps(storage),
+        send: (item) => send(item.id),
+      }) as never,
     item: () => ({ id: newId(), cardId: newId(), textId: newId(), kind: 'reading', rating: 3, reviewedAt: at }),
   },
   {
