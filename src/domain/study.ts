@@ -65,11 +65,8 @@ export function previousSentenceIndex(index: number): number | null {
   return index > 0 ? index - 1 : null;
 }
 
-// Para escrever a URL: a primeira frase e a primeira variante ficam de fora.
-export function sentenceParam(index: number): number | undefined {
-  return index > 0 ? index + 1 : undefined;
-}
-
+// Para escrever a URL: a primeira variante fica de fora. A frase vai sempre, inclusive a primeira: sem ela, o Desvendar
+// retoma a posição salva.
 export function variantParam(variantIds: readonly string[], variantId: string): string | undefined {
   return variantIds[0] === variantId ? undefined : variantId;
 }
@@ -86,6 +83,23 @@ export type StudySentence = {
 };
 
 export type SavedPosition = { sentenceId: string | null; seenAt: string };
+
+// Entre duas posições da mesma variante vale a vista por último.
+export function newerPosition(a: SavedPosition | null, b: SavedPosition | null): SavedPosition | null {
+  if (a === null || b === null) return a ?? b;
+  return Date.parse(b.seenAt) > Date.parse(a.seenAt) ? b : a;
+}
+
+// A frase em que o Desvendar retoma: a da posição mais nova entre a do servidor e a do aparelho. Sem posição, no fim do
+// texto ou com a frase apagada, a primeira.
+export function resumeSentenceIndex(
+  sentenceIds: readonly string[],
+  saved: SavedPosition | null,
+  local: SavedPosition | null,
+): number {
+  const sentenceId = newerPosition(local, saved)?.sentenceId;
+  return sentenceId == null ? 0 : Math.max(sentenceIds.indexOf(sentenceId), 0);
+}
 
 export type StudyVariant = {
   id: string;

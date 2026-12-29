@@ -16,19 +16,24 @@ export function useCanonicalSearch({
   textId,
   search,
   canonical,
+  enabled = true,
 }: {
   to: StudyRoute;
   textId: string;
   search: Search;
   canonical: Search;
+  // Falso enquanto a tela ainda não sabe o que mostrar (o Desvendar, ao retomar).
+  enabled?: boolean;
 }) {
   const navigate = useNavigate();
   // Os objetos nascem a cada desenho: o efeito reage ao conteúdo deles (chave, valor da URL, valor certo).
   const pairs = JSON.stringify(Object.keys(canonical).map((key) => [key, search[key] ?? null, canonical[key] ?? null]));
   useEffect(() => {
+    if (!enabled) return;
     const entries = JSON.parse(pairs) as [string, unknown, unknown][];
     if (entries.every(([, current, wanted]) => current === wanted)) return;
     const next = Object.fromEntries(entries.map(([key, , wanted]) => [key, wanted ?? undefined]));
-    void navigate({ to, params: { textId }, search: next as never, replace: true, state: true });
-  }, [to, textId, pairs, navigate]);
+    // Sem rolar: é a mesma tela, e a lista de frases já rolou até a atual.
+    void navigate({ to, params: { textId }, search: next as never, replace: true, state: true, resetScroll: false });
+  }, [to, textId, pairs, navigate, enabled]);
 }

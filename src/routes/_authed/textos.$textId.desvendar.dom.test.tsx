@@ -14,6 +14,13 @@ import type { StudySentence, StudyText, StudyTextResult, StudyVariant } from '@/
 import { configurePlayer, getPlayer, resetPlayer } from '@/shared/audio/player';
 import { audio, createRig, type Rig, settle, variantId } from '@/shared/audio/player-test-kit';
 import { axeViolations } from '@/shared/lib/test/axe';
+import {
+  configurePositionQueue,
+  getPositionQueue,
+  POSITION_QUEUE_KEY_PREFIX,
+  type QueuedPosition,
+  resetPositionQueue,
+} from '@/shared/listen/position-queue';
 import { configureStudyQueue, getStudyQueue, resetStudyQueue } from '@/shared/listen/study-queue';
 import type { QueuedStudySession } from '@/shared/listen/study-session-queue';
 
@@ -142,6 +149,7 @@ afterEach(() => {
   vi.useRealTimers();
   cleanup();
   resetPlayer();
+  resetPositionQueue();
 });
 
 async function open(text: StudyText = study(), url = base) {
@@ -202,18 +210,18 @@ describe('C-11: passar pelas frases, terminar e ver de novo', () => {
 });
 
 describe('C-12: a URL guarda a frase', () => {
-  it('a primeira não escreve nada; trocar escreve o número, sem empilhar e sem buscar no servidor', async () => {
+  it('escreve o número desde a primeira frase; trocar não empilha nem busca no servidor', async () => {
     const user = userEvent.setup();
     const { router } = await open();
     const length = router.history.length;
-    expect(search(router)).toEqual({});
+    await waitFor(() => expect(search(router)).toEqual({ frase: 1 }));
     await user.click(next());
     await waitFor(() => expect(search(router)).toEqual({ frase: 2 }));
     await user.click(next());
     await waitFor(() => expect(search(router)).toEqual({ frase: 3 }));
     await user.click(previous());
     await user.click(previous());
-    await waitFor(() => expect(search(router)).toEqual({}));
+    await waitFor(() => expect(search(router)).toEqual({ frase: 1 }));
     expect(router.history.length).toBe(length);
     expect(server.getStudyText).toHaveBeenCalledTimes(1);
   });
@@ -227,22 +235,22 @@ describe('C-12: a URL guarda a frase', () => {
   });
 
   it.each([
-    ['zero', '0', 'Original 1', {}],
-    ['texto', 'abc', 'Original 1', {}],
-    ['negativa', '-2', 'Original 1', {}],
+    ['zero', '0', 'Original 1', { frase: 1 }],
+    ['texto', 'abc', 'Original 1', { frase: 1 }],
+    ['negativa', '-2', 'Original 1', { frase: 1 }],
     ['além do fim', '99', 'Original 4', { frase: 4 }],
-    ['a primeira por extenso', '1', 'Original 1', {}],
+    ['a primeira por extenso', '1', 'Original 1', { frase: 1 }],
   ])('frase %s: abre a certa e a URL passa a dizer o que a tela mostra', async (_name, raw, shown, expected) => {
     const { router } = await open(study(), `${base}?frase=${raw}`);
     expect(sentenceText()).toBe(shown);
     await waitFor(() => expect(search(router)).toEqual(expected));
   });
 
-  it('variante apagada abre a primeira variante na primeira frase, e a URL perde os dois', async () => {
+  it('variante apagada abre a primeira variante sem usar o número da outra', async () => {
     const two = study({ variants: [variant(1), variant(2, { label: 'Outra' })] });
     const { router } = await open(two, `${base}?variante=${variantId(9)}&frase=3`);
     expect(sentenceText()).toBe('Original 1');
-    await waitFor(() => expect(search(router)).toEqual({}));
+    await waitFor(() => expect(search(router)).toEqual({ frase: 1 }));
   });
 
   it('a variante da URL vale e é mantida ao trocar de frase; "Voltar" leva ao Detalhe nessa variante', async () => {
@@ -255,6 +263,119 @@ describe('C-12: a URL guarda a frase', () => {
     expect(back.getAttribute('href')).toBe(`/textos/${TEXT_ID}?variante=${variantId(2)}`);
     await user.click(back);
     expect(await screen.findByText('Detalhe')).toBeTruthy();
+  });
+});
+
+describe('4.2: retomar na última frase vista', () => {
+  let sent: QueuedPosition[];
+  const notice = () => screen.queryByText(/^Continuando da frase/)?.textContent ?? null;
+  const at = (minute: number) => `2026-12-29T12:0${minute}:00.000Z`;
+  const savedAt = (n: number | null, minute = 1) => ({
+    sentenceId: n === null ? null : sentence(n).id,
+    seenAt: at(minute),
+  });
+  const studyAt = (n: number | null, minute?: number) =>
+    study({ variants: [variant(1, { savedPosition: savedAt(n, minute) })] });
+  const sentIds = () => sent.map((item) => item.sentenceId);
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    resetPositionQueue();
+    sent = [];
+    configurePositionQueue(async (item) => {
+      sent.push(item);
+      return { status: 'recorded' };
+    });
+  });
+  const signIn = () => getPositionQueue()?.signIn('usuario-1');
+
+  it('sem `frase` abre na frase salva, com o aviso, que some ao trocar de frase e não volta', async () => {
+    signIn();
+    const user = userEvent.setup();
+    const { router } = await open(studyAt(3));
+    expect(sentenceText()).toBe('Original 3');
+    expect(notice()).toBe('Continuando da frase 3');
+    await waitFor(() => expect(search(router)).toEqual({ frase: 3 }));
+    await user.click(next());
+    await screen.findByText('Original 4', { selector: 'p' });
+    expect(notice()).toBeNull();
+    await user.click(previous());
+    await screen.findByText('Original 3', { selector: 'p' });
+    expect(notice()).toBeNull();
+    await waitFor(() => expect(sentIds()).toEqual([3, 4, 3].map((n) => sentence(n).id)));
+  });
+
+  it('"Começar do início" abre a primeira, grava a primeira e leva o foco a "Ouvir"', async () => {
+    signIn();
+    const user = userEvent.setup();
+    const { router } = await open(studyAt(3));
+    await user.click(screen.getByRole('button', { name: 'Começar do início' }));
+    await screen.findByText('Original 1', { selector: 'p' });
+    await waitFor(() => expect(search(router)).toEqual({ frase: 1 }));
+    expect(notice()).toBeNull();
+    expect(document.activeElement).toBe(listenButton());
+    await waitFor(() => expect(sentIds().at(-1)).toBe(sentence(1).id));
+  });
+
+  it('com `frase` na URL ela vence a salva, inclusive a primeira, sem aviso', async () => {
+    signIn();
+    await open(studyAt(3), `${base}?frase=1`);
+    expect(sentenceText()).toBe('Original 1');
+    expect(notice()).toBeNull();
+    await waitFor(() => expect(sentIds()).toEqual([sentence(1).id]));
+  });
+
+  it.each([
+    ['parada na primeira', 1],
+    ['no fim do texto', null],
+  ])('posição salva %s: primeira frase, sem aviso', async (_name, saved) => {
+    signIn();
+    await open(studyAt(saved));
+    expect(sentenceText()).toBe('Original 1');
+    expect(notice()).toBeNull();
+  });
+
+  it('chegar ao fim grava o fim; voltar do painel grava a frase', async () => {
+    signIn();
+    const user = userEvent.setup();
+    await open(study(), `${base}?frase=4`);
+    await user.click(next());
+    await waitFor(() => expect(sentIds().at(-1)).toBeNull());
+    await user.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(sentIds().at(-1)).toBe(sentence(4).id));
+  });
+
+  it('enquanto a fila não sabe a conta nada é gravado; depois vale a do aparelho, se for mais nova', async () => {
+    window.localStorage.setItem(
+      `${POSITION_QUEUE_KEY_PREFIX}usuario-1`,
+      JSON.stringify([{ id: variantId(1), textId: TEXT_ID, ...savedAt(4, 5) }]),
+    );
+    // Sem rede: o item espera na fila.
+    resetPositionQueue();
+    configurePositionQueue(async (item) => {
+      sent.push(item);
+      throw new Error('rede fora');
+    });
+    const { router } = await open(studyAt(2, 1));
+    await act(() => settle());
+    expect(sentenceText()).toBe('Original 2');
+    expect(search(router)).toEqual({});
+    expect(sent).toEqual([]);
+    act(() => signIn());
+    await screen.findByText('Original 4', { selector: 'p' });
+    expect(notice()).toBe('Continuando da frase 4');
+    await waitFor(() => expect(search(router)).toEqual({ frase: 4 }));
+    expect(sentIds()).not.toContain(sentence(2).id);
+  });
+
+  it('cada variante retoma a sua', async () => {
+    signIn();
+    const two = study({
+      variants: [variant(1, { savedPosition: savedAt(2) }), variant(2, { savedPosition: savedAt(3) })],
+    });
+    await open(two, `${base}?variante=${variantId(2)}`);
+    expect(sentenceText()).toBe('Original 3');
+    expect(notice()).toBe('Continuando da frase 3');
   });
 });
 

@@ -32,6 +32,7 @@ it('uma chave diferente troca a entrada pelo que a tela mostra', () => {
     params: { textId: 't' },
     search: { variante: undefined, frase: 2 },
     replace: true,
+    resetScroll: false,
     state: true,
   });
 });

@@ -7,7 +7,6 @@ import {
   resolveStudyPosition,
   type StudyText,
   type StudyVariant,
-  sentenceParam,
   variantParam,
 } from '@/domain/study';
 import { useScreenAudio } from '@/shared/audio/use-clip';
@@ -26,6 +25,7 @@ import {
   EndPanel,
   KeysHint,
   NoSentences,
+  ResumeNotice,
   SentenceSheet,
   SideList,
   StepButtons,
@@ -38,6 +38,7 @@ import { useReadingWords } from './use-reading-words';
 import { useSentenceAudio } from './use-sentence-audio';
 import { sentenceCards, useStudyCards } from './use-study-cards';
 import { useStudyTime } from './use-study-time';
+import { resumeIndex, usePositionReady, useRecordPosition } from './use-unravel-position';
 import { useWordColors, WordColorsToggle, WordLegend } from './word-colors-controls';
 
 type FocusTarget = 'end' | 'listen';
@@ -47,17 +48,24 @@ function Session({
   variant,
   index,
   variante,
+  resumed,
+  ready,
 }: {
   text: StudyText;
   variant: StudyVariant;
   index: number;
   // O que a URL deve dizer sobre a variante (a primeira fica de fora).
   variante: string | undefined;
+  // Abriu sem `frase` na URL: a frase veio da posição salva.
+  resumed: boolean;
+  ready: boolean;
 }) {
   const navigate = useNavigate();
   const total = variant.sentences.length;
   const sentence = variant.sentences[index] as StudyVariant['sentences'][number];
   const [ended, setEnded] = useState(false);
+  // O aviso vale até a primeira troca de frase (ou o fim).
+  const [resuming, setResuming] = useState(resumed);
   const [sheetOpen, setSheetOpen] = useState(false);
   // A tradução volta a se esconder sozinha ao trocar de frase: guarda de qual frase foi revelada, não "sim ou não".
   const [revealedId, setRevealedId] = useState<string | null>(null);
@@ -74,6 +82,7 @@ function Session({
   const [colorsOn, setColorsOn] = useWordColors();
   const colored = colorsOn && reading.ready;
   useStudyTime({ textId: text.id, variantId: variant.id, mode: 'unravel' });
+  useRecordPosition({ textId: text.id, variantId: variant.id, sentenceId: ended ? null : sentence.id, ready });
   const items = useMemo(
     () => variant.sentences.map((item) => ({ id: item.id, original: item.original })),
     [variant.sentences],
@@ -102,10 +111,11 @@ function Session({
     // Voltar à frase em que a tradução estava aberta não a reabre: ao trocar, ela se esconde nos dois sentidos.
     setRevealedId(null);
     setEnded(false);
+    setResuming(false);
     void navigate({
       to: '/textos/$textId/desvendar',
       params: { textId: text.id },
-      search: { variante, frase: sentenceParam(next) },
+      search: { variante, frase: next + 1 },
       replace: true,
       state: true,
       // O roteador devolveria a lista de frases à rolagem da entrada anterior (a mesma chave, com `state: true`) e a frase
@@ -124,6 +134,7 @@ function Session({
     focusAfter.current = 'end';
     stop();
     setEnded(true);
+    setResuming(false);
   });
   const previous = useStableCallback(() => {
     if (ended) {
@@ -197,6 +208,7 @@ function Session({
               </>
             ) : (
               <>
+                {resuming && index > 0 && <ResumeNotice sentence={position} onRestart={again} />}
                 <SentencePanel
                   sentence={{
                     original: sentence.original,
@@ -278,20 +290,25 @@ function StudyUnravel({
   frase: number | undefined;
 }) {
   const ids = useMemo(() => text.variants.map((variant) => variant.id), [text.variants]);
+  const ready = usePositionReady();
   const position = resolveStudyPosition(
     text.variants.map((variant) => ({ id: variant.id, sentenceCount: variant.sentences.length })),
     { variant: variante, sentence: frase },
   );
   const variant = position === null ? undefined : text.variants[position.variantIndex];
-  const index = position?.sentenceIndex ?? null;
+  // Sem `frase` (ou com a de uma variante que não existe mais) a tela retoma a posição salva.
+  const fromUrl = frase !== undefined && (variante === undefined || variante === variant?.id);
+  let index = position?.sentenceIndex ?? null;
+  if (index !== null && variant !== undefined && !fromUrl) index = resumeIndex(variant, ready);
   const canonicalVariant = variant === undefined ? undefined : variantParam(ids, variant.id);
-  const canonicalSentence = index === null ? undefined : sentenceParam(index);
+  const canonicalSentence = index === null ? undefined : index + 1;
 
   useCanonicalSearch({
     to: '/textos/$textId/desvendar',
     textId: text.id,
     search: { variante, frase },
     canonical: { variante: canonicalVariant, frase: canonicalSentence },
+    enabled: ready,
   });
 
   if (variant === undefined || index === null) {
@@ -301,7 +318,17 @@ function StudyUnravel({
       </FocusFrame>
     );
   }
-  return <Session key={variant.id} text={text} variant={variant} index={index} variante={canonicalVariant} />;
+  return (
+    <Session
+      key={variant.id}
+      text={text}
+      variant={variant}
+      index={index}
+      variante={canonicalVariant}
+      resumed={!fromUrl}
+      ready={ready}
+    />
+  );
 }
 
 export function UnravelPage({

@@ -56,10 +56,11 @@ ordena por `received_at` e depois `id` (`study.ts:100`; os carimbos, por `change
 - `domain/study.ts`: `resumeSentenceIndex(sentenceIds, saved, local)` → índice do mais novo por `seenAt`; nulo, ausente ou frase que não existe → 0.
 - `shared/listen/position-queue.ts` (novo): `DeviceQueue` (`device-queue.ts:88`) com `id = variantId`, `merge = (_, incoming) => incoming` (a última
   escrita no aparelho é a última vista, mesmo se o relógio voltar), `ageOf` por `seenAt`; `put` também guarda no `Map`; `latest(variantId)` = o mais
-  novo entre `Map` e `items()`. Singleton como `study-queue.ts`; `configure` e `useDeviceQueue` em `_authed.tsx:28-34,133`, envio com `keepalive`. A
-  base não muda. Os itens ficam na chave da conta, como nas outras filas. Conferir o teto do pacote no build.
-- `features/study/use-unravel-position.ts` (novo): resolve o índice quando a URL não tem `frase`, grava e diz se está pronto. `ready` =
-  `useSyncExternalStore(nada, () => true, () => false)`.
+  novo entre `Map` e `items()`. Singleton como `study-queue.ts`. A base não muda. Os itens ficam na chave da conta, como nas outras filas.
+- `features/study/position-delivery.ts` (novo): `configure` (envio com `keepalive`) e `startPositionDelivery(userId)`. A casca importa sob demanda,
+  como o das respostas, e o Desvendar importa direto: na casca, a fila passava o `/login` do teto (220,1 de 220 KB; assim fica em 219,6).
+- `features/study/use-unravel-position.ts` (novo): resolve o índice quando a URL não tem `frase`, grava e diz se está pronto. `ready` = falso no
+  servidor e na hidratação, e até a fila saber a conta (os efeitos da tela rodam antes dos da casca); sem fila configurada, vale no cliente.
 - `UnravelPage` (`unravel-page.tsx:271-304`): com `frase`, manda a URL; sem, o hook. **Canônico e gravação só com `ready`**. `Session` recebe
   `resumed` (abriu sem `frase`); aviso = `resumed && índice > 0`, acima da frase (`role="status"`, como no protótipo); "Começar do início" é o `again`
   de `:154` (foco em "Ouvir").

@@ -69,7 +69,7 @@ test.describe('C-22: duas abas de verdade, com o Desvendar aberto na outra', () 
 
     await other.goto(unravelUrl(id, 2, second));
     await expectSentence(other, 1);
-    await expect.poll(() => search(other)).toEqual({});
+    await expect.poll(() => search(other)).toEqual({ frase: '1' });
     await expect(other.getByText(/Longa/).first()).toBeVisible();
     await other.close();
   });

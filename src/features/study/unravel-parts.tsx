@@ -268,6 +268,27 @@ export function KeysHint() {
   );
 }
 
+// Abriu direto na frase salva (spec 4.2, D3): diz onde está e deixa voltar ao começo.
+export function ResumeNotice({ sentence, onRestart }: { sentence: number; onRestart: () => void }) {
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-border bg-card py-1 pr-1 pl-3.5 text-[13.5px] text-muted-foreground max-desk:mt-2.5 max-desk:flex-nowrap max-desk:gap-1 max-desk:pr-0.5 max-desk:pl-2.5 max-desk:text-[13px] max-desk:whitespace-nowrap"
+    >
+      <span>Continuando da frase {sentence}</span>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="min-h-11 text-foreground max-desk:px-1.5 max-desk:text-[13px]"
+        onClick={onRestart}
+      >
+        Começar do início
+      </Button>
+    </div>
+  );
+}
+
 // Depois da última frase. A fase do texto não muda.
 export function EndPanel({
   total,

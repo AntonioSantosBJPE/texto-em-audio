@@ -112,3 +112,21 @@ export async function removeSentenceAt(title: string, position: number) {
     ),
   );
 }
+
+// A última frase vista que o banco guarda na primeira variante: o número na tela, `fim` ou `null` sem registro.
+export async function readPosition(title: string): Promise<number | 'fim' | null> {
+  return withDb(async (client, owner) => {
+    const { rows } = await client.query(
+      `select s.position from unravel_position p
+         join text_variant v on v.id = p.variant_id and v.position = 0
+         join text t on t.id = v.text_id
+         left join sentence s on s.id = p.sentence_id
+        where t.title = $1 and t.user_id = ${owner}`,
+      [title],
+    );
+    if (rows.length === 0) return null;
+    return rows[0].position === null ? 'fim' : (rows[0].position as number) + 1;
+  });
+}
+
+export const resumeNotice = (page: Page) => page.getByRole('status').filter({ hasText: /^Continuando da frase/ });

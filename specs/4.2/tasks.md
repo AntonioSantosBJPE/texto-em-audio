@@ -7,7 +7,7 @@ Verificação: completa, porque muda dados, progresso do usuário e servidor.
   · feito quando: o orquestrador revisou · prova: `design.md`
 - [x] **T01** Tabela, migração, leitura junto do texto e gravação; `arquitetura.md` §2 e §4.
   · feito quando: segue D1, D5 e D7 · prova: C-05, C-07, C-08
-- [ ] **T02** Envio pela fila do aparelho e abertura na frase salva, com o aviso.
+- [x] **T02** Envio pela fila do aparelho e abertura na frase salva, com o aviso.
   · feito quando: segue D2 a D6 · prova: C-01 a C-04, C-06
 - [ ] **T03** Servidor: as duas passagens de Novo numa transação.
   · feito quando: segue D9 · prova: C-10
