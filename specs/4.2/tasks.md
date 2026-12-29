@@ -27,7 +27,8 @@ Verificação: completa, porque muda dados, progresso do usuário e servidor.
 - Estudo técnico levado ao dono em 29/12/2026: tabela própria, abrir direto com aviso, recomeçar depois do fim.
 - Dono aprovou protótipo, spec e plano em 29/12/2026, com autorização para ir até o fim; o merge espera o "sim" dele.
 - T00: implementador Sonnet, 29/12 09:15 a 09:19, `e9d0cf3`; revisada e aprovada pelo orquestrador.
-- Lote 1 (T01 e T02): mesmo implementador, 29/12 09:22.
+- Lote 1 (T01 e T02): mesmo implementador, 29/12 09:19 a 09:31: `73ddca1`, `e9db806`. Login em 219,6 KB (teto 220).
+- Lote 2 (T03 a T05): mesmo implementador, 29/12 09:32.
 
 ## Tempo
 
