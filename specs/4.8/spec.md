@@ -55,3 +55,5 @@ primeiro" ajuda a escolher o próximo.
 ## Limites aceitos
 
 - Com a leitura falhando e números já lidos antes, o cartão e a ordem mantêm os últimos números.
+- Com a falha na tela, uma releitura automática (voltar à janela) troca o aviso por "Calculando" até terminar. Se o foco estava em
+  "Tentar de novo", ele se perde; se a leitura falhar outra vez, o aviso volta.
