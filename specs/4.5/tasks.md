@@ -32,6 +32,7 @@ Verificação: completa, porque muda dados, progresso, fila do aparelho e servid
 - Lotes 1a (T01) e 1b (T04) em paralelo, o 1b em worktree fora da pasta do projeto, 29/12 a partir das 10:58.
 - Lote 1a: 10:57 a 11:05, `2bc76ec`. Lote 1b: 10:57 a 11:07, trazido por cherry-pick. Login em 219,6 KB. A cópia dentro de `.cache` fazia o Biome
   perder as regras de React.
+- Lote 2 (T02): 11:08 a 11:20, `f3999ed`. Lote 3 (T03): 11:20 a 11:28, `660421b`. Login em 219,6 KB, no limite.
 
 ## Tempo
 
@@ -40,3 +41,4 @@ Verificação: completa, porque muda dados, progresso, fila do aparelho e servid
 | Estudo, protótipo e spec | 10:46 | 10:52 | 6 |
 | Design (T00 e revisão) | 10:52 | 10:58 | 6 |
 | Lotes 1a e 1b | 10:57 | 11:07 | 10 |
+| Lotes 2 e 3 | 11:08 | 11:28 | 20 |
