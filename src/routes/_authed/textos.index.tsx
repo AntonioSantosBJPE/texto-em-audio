@@ -3,7 +3,9 @@ import { listSearchParams, parseListSearch } from '@/domain/text-list';
 import { searchQueryOptions, searchTermKey, textsQueryOptions } from '@/features/texts/queries';
 import { TextList } from '@/features/texts/text-list';
 import { TextListError, TextListSkeleton } from '@/features/texts/text-states';
+import type { VocabularyRead } from '@/features/texts/use-vocabulary';
 import { vocabularyByTextQueryOptions } from '@/shared/words/queries';
+import { journalMark } from '@/shared/words/word-journal';
 
 export const Route = createFileRoute('/_authed/textos/')({
   // Busca, fase, tags e ordem na URL; valor inválido é ignorado (domain/text-list).
@@ -16,20 +18,24 @@ export const Route = createFileRoute('/_authed/textos/')({
     const { search, order } = parseListSearch(location.search as Record<string, unknown>);
     const term = searchTermKey(search);
     const vocabulary = vocabularyByTextQueryOptions();
-    const [, , vocabularyReadAt] = await Promise.all([
+    const mark = journalMark();
+    const [, , vocabularyRead] = await Promise.all([
       context.queryClient.fetchQuery({ ...textsQueryOptions(), staleTime: 0 }),
       term === ''
         ? undefined
         : context.queryClient.fetchQuery({ ...searchQueryOptions(term), staleTime: 0 }).catch(() => undefined),
       order === 'easiest'
         ? context.queryClient.fetchQuery({ ...vocabulary, staleTime: 0 }).then(
-            () => context.queryClient.getQueryState(vocabulary.queryKey)?.dataUpdatedAt,
+            (): VocabularyRead => ({
+              at: context.queryClient.getQueryState(vocabulary.queryKey)?.dataUpdatedAt ?? 0,
+              mark,
+            }),
             () => undefined,
           )
         : undefined,
     ]);
-    // Quando o vocabulário foi lido, para a tela não o ler de novo ao montar.
-    return { vocabularyReadAt };
+    // O que foi lido, para a tela decidir se lê de novo ao montar.
+    return { vocabularyRead };
   },
   // Mudar a busca ou os filtros não busca a lista de novo: só entrar na tela ou invalidar.
   shouldReload: false,
@@ -41,8 +47,8 @@ export const Route = createFileRoute('/_authed/textos/')({
 
 function ListPage() {
   // Sem `Route.useLoaderData`: os testes montam a rota pelas opções, com outro id.
-  const data = useLoaderData({ strict: false }) as { vocabularyReadAt?: number | undefined } | undefined;
-  return <TextList vocabularyReadAt={data?.vocabularyReadAt} />;
+  const data = useLoaderData({ strict: false }) as { vocabularyRead?: VocabularyRead | undefined } | undefined;
+  return <TextList vocabularyRead={data?.vocabularyRead} />;
 }
 
 function ListError() {

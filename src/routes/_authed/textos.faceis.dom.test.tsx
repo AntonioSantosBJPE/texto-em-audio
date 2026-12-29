@@ -15,6 +15,7 @@ import type { TextVocabulary } from '@/domain/words/count';
 import { newId } from '@/shared/lib/id';
 import { axeViolations } from '@/shared/lib/test/axe';
 import { deferred } from '@/shared/lib/test/deferred';
+import { wordKeys } from '@/shared/lib/word-keys';
 import { createWordDelivery } from '@/shared/words/word-delivery';
 import { getWordQueue, resetWordQueue } from '@/shared/words/word-queue';
 
@@ -73,8 +74,9 @@ const ROWS = [row(rain, 37, 15), row(snow, 12, 1)];
 const RECENT = ['Rain', 'Sun', 'Snow', 'Mud'];
 const EASIEST = ['Snow', 'Rain', 'Sun', 'Mud'];
 
-async function renderRoute(url = '/textos') {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
+const newClient = () => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
+
+async function renderRoute(url = '/textos', queryClient = newClient()) {
   const root = createRootRoute({ component: Outlet });
   const list = createRoute({
     ...(ListRoute.options as object),
@@ -270,6 +272,24 @@ describe('C-02 e C-04: a ordem "Mais fáceis primeiro"', () => {
   });
 });
 
+// A entrega do aparelho com o envio solto pelo teste.
+async function deliver() {
+  const send = deferred<{ status: 'applied' }>();
+  createWordDelivery(() => send.promise)(newId());
+  await act(async () => {
+    getWordQueue()?.add({
+      id: newId(),
+      at: new Date().toISOString(),
+      source: 'words',
+      language: 'en',
+      kind: 'status',
+      terms: ['cat'],
+      status: 'known',
+    });
+  });
+  return () => act(async () => send.resolve({ status: 'applied' }));
+}
+
 describe('avisos: região viva', () => {
   it('existe vazia nas outras ordens e é a mesma que recebe o aviso que já nasce pronto, uma vez só', async () => {
     words.getVocabularyByText.mockImplementation(async () => [row(rain, 0, 5)]);
@@ -329,14 +349,42 @@ describe('escolher a ordem depois de uma falha', () => {
     await act(async () => {});
     const again = deferred<TextVocabulary[]>();
     words.getVocabularyByText.mockImplementation(() => again.promise);
+    // Nem de passagem: a região viva anunciaria a falha antiga.
+    let flashed = false;
+    const observer = new MutationObserver(() => {
+      flashed ||= notice(FAILED) !== null;
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     await chooseEasiest();
 
     await screen.findByText(CALCULATING);
+    observer.disconnect();
+    expect(flashed).toBe(false);
     expect(notice(FAILED)).toBeNull();
     expect(words.getVocabularyByText).toHaveBeenCalledTimes(2);
 
     await act(async () => again.resolve(ROWS));
     await waitFor(() => expect(titles()).toEqual(EASIEST));
+  });
+
+  it('apagar um texto com a releitura falhando cai na falha, não fica calculando', async () => {
+    words.getVocabularyByText.mockRejectedValueOnce(new Error('fora'));
+    await renderRoute();
+    await waitFor(() => expect(words.getVocabularyByText).toHaveBeenCalled());
+    await act(async () => {});
+    await chooseEasiest();
+    await waitFor(() => expect(titles()).toEqual(EASIEST));
+
+    words.getVocabularyByText.mockRejectedValue(new Error('fora'));
+    server.deleteText.mockResolvedValue({ status: 'deleted' });
+    server.getTexts.mockImplementation(async () => [rain, snow, mud]);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Ações do texto Sun' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Apagar' }));
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Apagar texto' }));
+
+    await screen.findByText(FAILED);
+    expect(notice(CALCULATING)).toBeNull();
   });
 
   it('se a nova tentativa também falha, mostra a falha', async () => {
@@ -351,25 +399,35 @@ describe('escolher a ordem depois de uma falha', () => {
   });
 });
 
-describe('D11: os números com a lista aberta', () => {
-  // A entrega do aparelho com o envio solto pelo teste.
-  async function deliver() {
-    const send = deferred<{ status: 'applied' }>();
-    createWordDelivery(() => send.promise)(newId());
-    await act(async () => {
-      getWordQueue()?.add({
-        id: newId(),
-        at: new Date().toISOString(),
-        source: 'words',
-        language: 'en',
-        kind: 'status',
-        terms: ['cat'],
-        status: 'known',
-      });
-    });
-    return () => act(async () => send.resolve({ status: 'applied' }));
+describe('o que envelhece entre a leitura do loader e a tela', () => {
+  // A lista chega depois do vocabulário: o loader já leu e a tela ainda não montou.
+  async function enterWithSlowList(meanwhile: (queryClient: QueryClient) => Promise<void>) {
+    const texts = deferred<TextSummary[]>();
+    server.getTexts.mockImplementation(() => texts.promise);
+    const queryClient = newClient();
+    const entering = renderRoute('/textos?ordem=faceis', queryClient);
+    await waitFor(() => expect(queryClient.getQueryData(wordKeys.byText())).toEqual(ROWS));
+    words.getVocabularyByText.mockImplementation(async () => [row(rain, 1, 0)]);
+    await meanwhile(queryClient);
+    await act(async () => texts.resolve([rain, sun, snow, mud]));
+    await entering;
   }
 
+  it('invalidado: relê ao montar', async () => {
+    await enterWithSlowList((queryClient) => queryClient.invalidateQueries({ queryKey: wordKeys.byText() }));
+    await waitFor(() => expect(cardOf('Rain').textContent).toContain('100% conhecidas'));
+  });
+
+  it('escolha entregue sem ninguém ouvindo: relê ao montar', async () => {
+    await enterWithSlowList(async () => {
+      const confirm = await deliver();
+      await confirm();
+    });
+    await waitFor(() => expect(cardOf('Rain').textContent).toContain('100% conhecidas'));
+  });
+});
+
+describe('D11: os números com a lista aberta', () => {
   it('a escolha entregue atualiza número e ordem sem tirar o foco do cartão', async () => {
     await renderRoute('/textos?ordem=faceis');
     await waitFor(() => expect(titles()).toEqual(EASIEST));

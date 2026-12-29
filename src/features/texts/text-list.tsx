@@ -20,7 +20,7 @@ import { searchQueryOptions, searchTermKey, textKeys, textsQueryOptions } from '
 import { type CardActions, cardLinkId, TextCard } from './text-card';
 import { useListState } from './use-list-state';
 import { useTextActions } from './use-text-actions';
-import { useVocabulary } from './use-vocabulary';
+import { useVocabulary, type VocabularyRead } from './use-vocabulary';
 
 export const TITLE_ID = 'texts-title';
 
@@ -142,13 +142,13 @@ export function useRefreshOnDelivery() {
   });
 }
 
-export function TextList({ vocabularyReadAt }: { vocabularyReadAt?: number | undefined } = {}) {
+export function TextList({ vocabularyRead }: { vocabularyRead?: VocabularyRead | undefined } = {}) {
   const { data: all } = useSuspenseQuery(textsQueryOptions());
   useRefreshOnDelivery();
   const list = useListState();
   const { filters } = list;
   const easiest = filters.order === 'easiest';
-  const ease = useVocabulary({ easiest, readByLoader: vocabularyReadAt });
+  const ease = useVocabulary({ easiest, readByLoader: vocabularyRead });
   const { vocabulary } = ease;
   const [deleting, setDeleting] = useState<DeleteTarget | null>(null);
   const { notice, show } = useNotice();
