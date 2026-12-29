@@ -42,6 +42,8 @@ Em [`design.md`](design.md), escrito na T00 e revisado antes da T01.
 
 - Sem rede nenhuma o app não abre o texto, como antes: a D6 vale quando o texto abre e só o envio da posição falhou ou ainda espera.
 - Depois do fim, recarregar a página ou voltar pelo histórico do navegador reabre a frase que está na URL (D2), e ela volta a ser a salva.
+- Se a mudança de fase foi gravada mas a resposta se perdeu, e a porcentagem é trocada antes de tentar de novo, a tela diz "A fase mudou
+  em outra aba.". Os dados ficam certos, com a primeira escolha.
 - Juntar frases apaga a de baixo: se a posição estava nela, recomeça da primeira (D7).
 
 ## Critérios
