@@ -158,15 +158,16 @@ export function ReviewCard({
           </p>
           <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono text-[11.5px] font-medium text-muted-foreground">
             <Badge variant={phase.variant}>{phase.label}</Badge>
-            {/* Botão com cara de link: em outra aba o histórico se perderia, e a consulta gravaria a posição. */}
+            {/* Botão com cara de link: em outra aba o histórico se perderia, e a consulta gravaria a posição. A margem negativa
+                dá os 32 px de toque sem crescer o card (o aviso tem de caber em 320×568). */}
             <button
               type="button"
-              aria-label={`Abrir no texto: ${card.textTitle}, frase ${card.sentencePosition + 1}`}
               onClick={onOpen}
-              className="inline-flex min-h-8 items-center gap-0.5 text-left underline decoration-border underline-offset-[3px] hover:text-foreground hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="-my-1.5 inline-flex min-h-8 items-center gap-0.5 text-left underline decoration-border underline-offset-[3px] hover:text-foreground hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              #{numberLabel(card.textNumber)} · {card.textTitle} · frase{' '}
-              {String(card.sentencePosition + 1).padStart(2, '0')}
+              {/* O nome contém o texto visível (WCAG 2.5.3): por isso um prefixo, e não `aria-label`. */}
+              <span className="sr-only">Abrir no texto: </span>#{numberLabel(card.textNumber)} · {card.textTitle} ·
+              frase {String(card.sentencePosition + 1).padStart(2, '0')}
               <ChevronRight aria-hidden="true" className="size-3.5 shrink-0" />
             </button>
             {!listening && playable && (

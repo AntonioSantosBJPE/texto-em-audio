@@ -36,7 +36,7 @@ const OFFLINE = /Failed to load resource|net::ERR|Failed to fetch|dynamically im
 const TITLE = 'Consulta';
 
 const show = (page: Page) => page.getByRole('button', { name: 'Mostrar resposta' });
-const link = (page: Page) => page.getByRole('button', { name: /^Abrir no texto: Consulta, frase \d$/ });
+const link = (page: Page) => page.getByRole('button', { name: /^Abrir no texto: #\d+ · Consulta · frase \d\d$/ });
 const counter = (page: Page, text: string) => page.getByText(new RegExp(`^${text} · \\d\\d:\\d\\d$`));
 const cardSentence = (page: Page) => page.getByText(/^Frase \d\.$/);
 const status = (page: Page, text: string) => page.getByRole('status').filter({ hasText: text });
@@ -315,4 +315,51 @@ test('sem rede, sem o Desvendar baixado: o erro aparece na própria sessão, que
   expect(new URL(page.url()).pathname).toBe(`/textos/${id}/desvendar`);
   await backTo(page).first().click();
   await expectSameCard(page, at, n);
+});
+
+test('só com o teclado: desfazer, abrir no texto e voltar, com o foco no lugar e sem falha no axe (C-13)', async ({
+  page,
+}) => {
+  await login(page);
+  await textWithCards(page, 3);
+  await page.goto('/cards/revisar');
+  const answer = page.getByRole('region', { name: /^Tradução/ });
+  const card = page.getByRole('heading', { name: /^Leitura ?, card \d de 3$/ });
+  await expect(card).toBeFocused();
+  await page.keyboard.press('Space');
+  await page.keyboard.press('4');
+  await expect(card).toBeFocused();
+  await checkAxeAndScroll(page, 'depois de responder');
+
+  await page.keyboard.press('z');
+  await expect(answer).toBeFocused();
+  await expect(page.getByRole('status').filter({ hasText: 'Resposta desfeita.' })).toHaveCount(1);
+  await checkAxeAndScroll(page, 'desfeito, com o link');
+  const n = await numberOnCard(page);
+  // O link vem logo depois da resposta: sem áudio, não há "Ouvir" no meio.
+  await answer.focus();
+  await page.keyboard.press('Tab');
+  await expect(link(page)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expectSentence(page, n);
+  const back = backTo(page).first();
+  await back.focus();
+  await page.keyboard.press('Enter');
+  await expect(answer).toBeFocused();
+  await expect(cardSentence(page)).toHaveText(`Frase ${n}.`);
+
+  for (let left = 3; left > 0; left--) {
+    // biome-ignore-start lint/performance/noAwaitInLoops: cada tecla depende da tela que a anterior deixou
+    await page.keyboard.press('4');
+    if (left > 1) {
+      await expect(card).toBeFocused();
+      await page.keyboard.press('Space');
+      await expect(answer).toBeFocused();
+    }
+    // biome-ignore-end lint/performance/noAwaitInLoops: fim do percurso
+  }
+  await expect(page.getByRole('heading', { name: '3 cards revisados' })).toBeFocused();
+  await checkAxeAndScroll(page, 'fim com desfazer');
+  await page.keyboard.press('z');
+  await expect(answer).toBeFocused();
 });

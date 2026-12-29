@@ -183,7 +183,9 @@ test('o foco segue a sessão pelo teclado, sem rolar a tela em 390 px', async ({
   await expect(answer).toBeFocused();
   expect(await scroll()).toBe(0);
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Ouvir' })).toBeFocused();
+  await expect(page.getByRole('button', { name: /^Abrir no texto/ })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Ouvir', exact: true })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: /De novo$/ })).toBeFocused();
   await page.keyboard.press('Enter');

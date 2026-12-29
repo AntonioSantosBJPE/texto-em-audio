@@ -15,7 +15,7 @@ Verificação: completa, porque muda dados, progresso, fila do aparelho e servid
   · feito quando: igual ao protótipo, D6, D7 e D9 · prova: C-09, C-10, C-12
 - [x] **T05** Link no card, sessão guardada na memória e volta ao mesmo card.
   · feito quando: segue a D8 · prova: C-11, C-12
-- [ ] **T06** Capturas, axe, teclado e tetos do pacote.
+- [x] **T06** Capturas, axe, teclado e tetos do pacote.
   · feito quando: conferidas com o protótipo · prova: C-13
 
 ## Checagens

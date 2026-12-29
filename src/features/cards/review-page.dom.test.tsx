@@ -439,7 +439,7 @@ describe('4.5 C-06: desfazer na revisão', () => {
 describe('4.5 C-09 e C-12: abrir a frase no texto', () => {
   const link = () => screen.queryByRole('button', { name: /^Abrir no texto/ });
   const openText = async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Abrir no texto: Oliver Grant, frase 5' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir no texto: #001 · Oliver Grant · frase 05' }));
     await screen.findByText('/textos/$textId/desvendar');
   };
   // Dentro do dia do baralho: depois dele a sessão guardada vence.
