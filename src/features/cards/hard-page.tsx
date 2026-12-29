@@ -252,6 +252,10 @@ export function HardPage() {
     void queryClient.invalidateQueries({ queryKey: cardEntityKeys.hardCount });
   });
   useEffect(() => preloadScreens(['/cards/estudo-livre']), []);
+  // Na abertura direta o loader rodou só no servidor: o código dele vem agora, para a volta do texto também sem rede.
+  useEffect(() => {
+    void import('./load-hard').catch(() => undefined);
+  }, []);
   // Entrar aqui não pausa o que toca (spec 4.4, D10): a tela não usa `useScreenAudio`.
   return <HardScreen userId={userId} data={data} isRefetchError={isRefetchError} onRetry={() => refetch()} />;
 }

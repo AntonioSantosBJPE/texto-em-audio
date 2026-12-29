@@ -8,7 +8,7 @@ import { newId } from '@/shared/lib/id';
 import { axeViolations } from '@/shared/lib/test/axe';
 import { getReviewQueue, REVIEW_QUEUE_KEY_PREFIX } from '@/shared/review/review-queue';
 import { getHardSentences, recordReview } from './cards.server';
-import { deckCard, pendingAnswer, renderRoute } from './cards-test-utils';
+import { deckCard, deferred, pendingAnswer, renderRoute } from './cards-test-utils';
 import { hardList, hardRow, hardRows, hardText } from './hard-test-utils';
 
 vi.mock('./cards.server', () => ({ getHardSentences: vi.fn(), getHardCount: vi.fn(), recordReview: vi.fn() }));
@@ -193,11 +193,16 @@ describe('4.4 C-04: a lista das frases difíceis', () => {
     const userId = newId();
     window.localStorage.setItem(`${REVIEW_QUEUE_KEY_PREFIX}${userId}`, JSON.stringify([pendingAnswer(deckCard())]));
     serve(hardList([hardRow(0)]));
-    await open('', userId);
+    const delivery = deferred<void>();
+    vi.mocked(recordReview).mockImplementation(() => delivery.promise.then(() => Promise.reject(new Error('rede'))));
+    const opening = open('', userId);
+    await waitFor(() => expect(recordReview).toHaveBeenCalled());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    // Com o envio ainda no ar, a lista não foi pedida.
+    expect(getHardSentences).not.toHaveBeenCalled();
+    delivery.resolve();
+    await opening;
     await screen.findByText('Sentence number 0.');
-    const [sent = 0] = vi.mocked(recordReview).mock.invocationCallOrder;
-    const [read = 0] = vi.mocked(getHardSentences).mock.invocationCallOrder;
-    expect(sent).toBeLessThan(read);
     serve(hardList([hardRow(7)]));
     vi.mocked(recordReview).mockResolvedValue({ status: 'ok' } as never);
     await act(async () => {
