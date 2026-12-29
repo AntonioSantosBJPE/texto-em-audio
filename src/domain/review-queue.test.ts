@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { findNextReview } from './review-next';
+import { withPending } from './review-pending';
 import {
   buildReviewQueue,
   countReviewQueue,
   mix,
   type PendingFact,
+  type PendingUndo,
   type QueueCandidate,
   type ReviewFact,
   type ReviewLimits,
   scheduledToday,
-  withPending,
 } from './review-queue';
-import { NEW_CARD_STATE } from './review-schedule';
+import { type CardState, NEW_CARD_STATE } from './review-schedule';
 import { type DayWindow, dayWindow } from './today';
 
 // Recife é UTC−3: o dia 23 vai de 03:00Z do dia 23 a 03:00Z do dia 24.
@@ -445,5 +446,66 @@ describe('4.1: contar sem montar a fila', () => {
       }
     }
     expect(countReviewQueue(pool, facts, window, { limits: limits() })).toEqual({ newCount: 3, reviewCount: 5 });
+  });
+});
+
+describe('4.5 C-04: withPending com respostas desfeitas', () => {
+  const before: CardState = {
+    ...NEW_CARD_STATE,
+    state: 2,
+    reps: 3,
+    dueAt: '2026-12-23T09:00:00.000Z',
+    lastReviewAt: '2026-12-10T12:00:00.000Z',
+  };
+  const undone = (cardId: string, overrides: Partial<PendingUndo> = {}): PendingUndo => ({
+    answerId: `a-${cardId}`,
+    cardId,
+    round: 3,
+    reviewedAt: NOW,
+    previous: before,
+    ...overrides,
+  });
+  // Como o servidor ainda o devolve: a resposta gravada, o desfazer não. O desfeito não é o primeiro do baralho.
+  const read = (cardId: string, overrides: Partial<QueueCandidate> = {}) =>
+    due(cardId, '2026-12-30T12:00:00.000Z', { reps: 4, lastReviewAt: NOW, ...overrides });
+  const pool = [read('outro'), read('a'), read('b')];
+  const facts = [fact('outro', 3), fact('a', 3, { id: 'a-a' }), fact('b', 3)];
+
+  it('o card volta ao estado de antes e a resposta sai do dia', () => {
+    const merged = withPending(pool, facts, [], [undone('a')]);
+    expect(merged.pool[1]).toMatchObject(before);
+    expect([merged.pool[0], merged.pool[2]]).toEqual([pool[0], pool[2]]);
+    expect(merged.facts.map((item) => item.id)).toEqual(['r-outro-3', 'r-b-3']);
+  });
+
+  it('a resposta desfeita que ainda está na fila não se aplica', () => {
+    const next = { ...NEW_CARD_STATE, state: 2 as const, reps: 4, dueAt: NOW, lastReviewAt: NOW };
+    const item = { id: 'a-a', cardId: 'a', sentenceId: 's-a', round: 3, reviewedAt: NOW, next };
+    const stale = [due('outro'), due('a'), due('b')];
+    const merged = withPending(stale, [], [item], [undone('a')]);
+    expect(merged).toEqual({ pool: stale, facts: [] });
+  });
+
+  it('compara o horário efetivo: relógio atrasado ainda reconhece o card', () => {
+    const late = undone('a', { reviewedAt: '2026-12-01T00:00:00.000Z' });
+    const floored = [read('a', { lastReviewAt: before.lastReviewAt })];
+    expect(withPending(floored, [], [], [late]).pool[0]).toMatchObject(before);
+  });
+
+  it('o card que já mudou por outra resposta fica como está', () => {
+    const answered = [read('a', { lastReviewAt: '2026-12-23T15:05:00.000Z' }), read('b', { reps: 5 })];
+    expect(withPending(answered, [], [], [undone('a'), undone('b')]).pool).toEqual(answered);
+  });
+
+  it('a nova nota depois do desfazer entra sobre o estado de antes', () => {
+    const next = {
+      ...NEW_CARD_STATE,
+      state: 1 as const,
+      reps: 4,
+      dueAt: NOW,
+      lastReviewAt: '2026-12-23T15:05:00.000Z',
+    };
+    const again = { id: 'b-1', cardId: 'a', sentenceId: 's-a', round: 3, reviewedAt: next.lastReviewAt, next };
+    expect(withPending(pool, facts, [again], [undone('a')]).pool[1]).toMatchObject(next);
   });
 });

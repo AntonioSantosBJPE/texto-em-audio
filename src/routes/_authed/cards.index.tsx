@@ -10,9 +10,10 @@ export const Route = createFileRoute('/_authed/cards/')({
   ssr: false,
   // O escopo na URL; valor inválido é ignorado (domain/review-scope).
   validateSearch: (raw: Record<string, unknown>) => scopeParams(parseScope(raw)),
-  loader: async ({ context }) => {
+  loader: async (load) => {
     const { loadReviewDeck } = await import('@/features/cards/load-review');
-    await loadReviewDeck(context.queryClient, context.user.id);
+    // Sem `location`: entrar nos Cards joga fora a sessão guardada.
+    await loadReviewDeck({ context: load.context, preload: load.preload });
   },
   // Trocar de escopo não relê o baralho.
   shouldReload: false,

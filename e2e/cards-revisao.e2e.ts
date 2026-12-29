@@ -1,7 +1,15 @@
 import type { Page } from '@playwright/test';
 import { login } from './support/auth';
-import { cardStudySeconds, countCardReviews, keepCards, resetSettings, resetTexts } from './support/db';
-import { expect, test } from './support/fixtures';
+import {
+  cardStudySeconds,
+  countCardReviews,
+  countCountedReviews,
+  keepCards,
+  readCardRows,
+  resetSettings,
+  resetTexts,
+} from './support/db';
+import { expect, test, waitForHydration } from './support/fixtures';
 import { boxes, buttonsUnder, fillQueueStorage, storageNotice } from './support/notice';
 import { checkAxeAndScroll, detailUrl, makeText } from './support/study';
 import { heard, TRACK_SOUND, unravelUrl } from './support/unravel';
@@ -175,7 +183,9 @@ test('o foco segue a sessão pelo teclado, sem rolar a tela em 390 px', async ({
   await expect(answer).toBeFocused();
   expect(await scroll()).toBe(0);
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Ouvir' })).toBeFocused();
+  await expect(page.getByRole('button', { name: /^Abrir no texto/ })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Ouvir', exact: true })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: /De novo$/ })).toBeFocused();
   await page.keyboard.press('Enter');
@@ -295,3 +305,122 @@ for (const width of [1280, 320]) {
     expect(await buttonsUnder(page, notice)).toEqual([]);
   });
 }
+
+const undoButton = (page: Page, rating: string) => page.getByRole('button', { name: `Desfazer “${rating}”` });
+const revealedAnswer = (page: Page) => page.getByRole('region', { name: /^Tradução/ });
+// O que ainda espera envio neste aparelho.
+const waiting = (page: Page) =>
+  page.evaluate(() =>
+    Object.entries(localStorage)
+      .filter(([key]) => key.startsWith('tea.review-queue.v2.'))
+      .flatMap(([, value]) => JSON.parse(value as string) as unknown[]),
+  );
+
+test('desfazer sem rede volta o card revelado, e só a nova nota vale quando a rede volta (4.5 C-04, C-06)', async ({
+  page,
+  context,
+  consoleGuard,
+}) => {
+  consoleGuard.allow(/Failed to load resource|Failed to fetch/);
+  await login(page);
+  await textWithCards(page);
+  await keepCards('reading');
+  await page.goto('/cards/revisar');
+  await expect(counter(page, '1/3')).toBeVisible();
+  const first = await sentence(page).textContent();
+
+  await context.setOffline(true);
+  await answerByKeys(page, '1');
+  await expect(counter(page, '2/4')).toBeVisible();
+  await page.keyboard.press('z');
+  await expect(counter(page, '1/3')).toBeVisible();
+  await expect(sentence(page)).toHaveText(first ?? '');
+  await expect(revealedAnswer(page)).toBeFocused();
+  await expect(page.getByText('Resposta desfeita.')).toBeAttached();
+  await expect(undoButton(page, 'De novo')).toHaveCount(0);
+  await expect(page.getByText(/respostas? ser/)).toHaveCount(0);
+  await checkAxeAndScroll(page, 'card desfeito');
+
+  // "Fácil": o card novo não volta nesta sessão.
+  await page.keyboard.press('4');
+  await expect(counter(page, '2/3')).toBeVisible();
+  await expect(undoButton(page, 'Fácil')).toBeVisible();
+  await expect(page.getByText('Sem conexão. 1 resposta será enviada quando a rede voltar.')).toBeVisible();
+  await checkAxeAndScroll(page, 'desfazer com resposta esperando a rede');
+  expect(await countCardReviews()).toBe(0);
+
+  await context.setOffline(false);
+  await expect.poll(async () => (await waiting(page)).length, { timeout: 40_000 }).toBe(0);
+  expect(await countCountedReviews()).toBe(1);
+  expect(await countCardReviews()).toBe(2);
+  await page.reload();
+  await expect(counter(page, '1/2')).toBeVisible();
+  await expect(sentence(page)).not.toHaveText(first ?? '');
+});
+
+test('na tela de fim o desfazer volta ao último card e desfaz no servidor (4.5 C-06)', async ({ page }) => {
+  await login(page);
+  await textWithCards(page);
+  await keepCards('reading');
+  await page.goto('/cards/revisar');
+  await answerByKeys(page, '4');
+  await answerByKeys(page, '4');
+  await answerByKeys(page, '4');
+  await expect(page.getByRole('heading', { name: '3 cards revisados' })).toBeFocused();
+  await expect.poll(countCountedReviews).toBe(3);
+  await checkAxeAndScroll(page, 'fim com desfazer');
+
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Voltar para Hoje' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(undoButton(page, 'Fácil')).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(counter(page, '3/3')).toBeVisible();
+  await expect(revealedAnswer(page)).toBeFocused();
+  await expect.poll(countCountedReviews).toBe(2);
+  await page.keyboard.press('4');
+  await expect(page.getByRole('heading', { name: '3 cards revisados' })).toBeFocused();
+  await expect.poll(countCountedReviews).toBe(3);
+});
+
+test('card respondido depois em outro aparelho: desfazer não muda nada (4.5 C-05)', async ({ page, browser }) => {
+  await login(page);
+  await textWithCards(page);
+  await keepCards('reading');
+  await page.goto('/cards/revisar');
+  await expect(counter(page, '1/3')).toBeVisible();
+  const first = (await sentence(page).textContent()) ?? '';
+  await answerByKeys(page, '1');
+  await expect.poll(countCountedReviews).toBe(1);
+
+  const other = await browser.newContext({ extraHTTPHeaders: { 'x-forwarded-for': '10.45.0.1' } });
+  let answeredAgain = false;
+  try {
+    const second = await other.newPage();
+    await login(second);
+    await second.goto('/cards/revisar');
+    await waitForHydration(second);
+    // O que está em passo de aprendizado vem depois dos novos: responde até chegar nele.
+    for (let at = 0; at < 3; at += 1) {
+      // biome-ignore-start lint/performance/noAwaitInLoops: cada resposta leva ao card seguinte
+      await expect(show(second)).toBeVisible();
+      const current = await sentence(second).textContent();
+      await answerByKeys(second, '4');
+      await expect.poll(countCountedReviews).toBe(2 + at);
+      answeredAgain = current === first;
+      if (answeredAgain) break;
+      // biome-ignore-end lint/performance/noAwaitInLoops: fim do percurso
+    }
+  } finally {
+    await other.close();
+  }
+  expect(answeredAgain).toBe(true);
+  const cards = await readCardRows();
+  const counted = await countCountedReviews();
+
+  await undoButton(page, 'De novo').click();
+  await expect(revealedAnswer(page)).toBeVisible();
+  await expect.poll(async () => (await waiting(page)).length).toBe(0);
+  expect(await countCountedReviews()).toBe(counted);
+  expect(await readCardRows()).toEqual(cards);
+});

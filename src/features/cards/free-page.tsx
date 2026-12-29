@@ -9,6 +9,7 @@ import { FocusFrame } from '@/shared/components/focus/focus-frame';
 import { newId } from '@/shared/lib/id';
 import { getFreeReviewQueue } from '@/shared/review/free-review-queue';
 import { CardSession, EmptySession, type Grade, SessionError } from './card-session';
+import { type HeldSession, nothingLeft, useAccountId, useHeldSession } from './held-session';
 import { freeDeckQueryOptions } from './queries';
 import { ReviewEnd } from './review-end';
 import { type CardRules, useCardRun } from './use-card-run';
@@ -21,9 +22,19 @@ const RULES: CardRules<string, FreeRating> = {
   reveal: () => new Date().toISOString(),
   answer: (card, reviewedAt, rating) => {
     const { cardId, textId, kind } = card;
-    const stored = getFreeReviewQueue()?.put({ id: newId(), cardId, textId, kind, rating, reviewedAt });
-    if (!stored) return { stored: false };
-    return { stored: true, again: rating === 1 ? card : null };
+    const answered = { id: newId(), cardId, textId, kind, rating, reviewedAt };
+    if (!getFreeReviewQueue()?.put(answered)) return { stored: false };
+    return {
+      stored: true,
+      again: rating === 1 ? card : null,
+      undo: () =>
+        getFreeReviewQueue()?.put({
+          ...answered,
+          id: newId(),
+          undo: answered.id,
+          undoneAt: new Date().toISOString(),
+        }) ?? false,
+    };
   },
 };
 
@@ -33,8 +44,9 @@ const GRADES: readonly Grade<string, FreeRating>[] = [
   { rating: 3, label: 'Acertei', detail: () => key('2'), tone: 'good' },
 ];
 
-function Run({ initial }: { initial: DeckCard[] }) {
-  const run = useCardRun(initial, RULES);
+function Run({ initial, held }: { initial: DeckCard[]; held: HeldSession<string, FreeRating> | null }) {
+  const userId = useAccountId();
+  const run = useCardRun(initial, RULES, { kind: 'free', userId, dayEndMs: null, next: null }, held);
   const count = (rating: FreeRating) => run.answers.filter((answer) => answer.rating === rating).length;
   return (
     <CardSession
@@ -72,13 +84,23 @@ function Run({ initial }: { initial: DeckCard[] }) {
   );
 }
 
+const NOTHING = 'Nada para estudar nestes textos.';
+
+// Voltando do texto, a sessão continua com a mesma ordem, sem ler os cards de novo.
 function Session() {
+  const held = useHeldSession<string, FreeRating>('free');
+  if (held === null) return <FreshSession />;
+  if (nothingLeft(held)) return <EmptySession message={NOTHING} leave={MENU} />;
+  return <Run initial={held.run.remaining} held={held} />;
+}
+
+function FreshSession() {
   const scope = parseScope(useSearch({ strict: false }) as Record<string, unknown>);
   const { data } = useSuspenseQuery(freeDeckQueryOptions(scope.kind === 'texts' ? scope.numbers : []));
   // A sessão é uma foto da entrada, embaralhada uma vez.
   const [initial] = useState(() => mix(data.cards));
-  if (initial.length === 0) return <EmptySession message="Nada para estudar nestes textos." leave={MENU} />;
-  return <Run initial={initial} />;
+  if (initial.length === 0) return <EmptySession message={NOTHING} leave={MENU} />;
+  return <Run initial={initial} held={null} />;
 }
 
 export function FreePage() {

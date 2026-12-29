@@ -12,6 +12,7 @@ import { startReviewDelivery } from './review-delivery';
 vi.mock('./cards.server', () => ({
   recordReview: vi.fn(async () => ({ status: 'recorded' })),
   recordFreeReview: vi.fn(async () => ({ status: 'recorded' })),
+  undoReview: vi.fn(async () => ({ status: 'recorded' })),
 }));
 
 vi.mock('@/shared/words/words.server', () => ({ applyWordOp: vi.fn(async () => ({ status: 'applied' })) }));

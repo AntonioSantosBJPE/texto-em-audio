@@ -317,6 +317,16 @@ export async function countCardReviews({ free = false } = {}): Promise<number> {
   });
 }
 
+// As respostas que valem: o desfazer marca a linha, não a apaga (spec 4.5).
+export async function countCountedReviews(): Promise<number> {
+  return withClient(async (client, owner) => {
+    const result = await client.query(
+      `select count(*)::int as total from card_review_counted where user_id = ${owner}`,
+    );
+    return result.rows[0].total;
+  });
+}
+
 // Os cards da conta com todas as colunas, para provar que nada neles mudou.
 export async function readCardRows(): Promise<unknown[]> {
   return withClient(async (client, owner) => {

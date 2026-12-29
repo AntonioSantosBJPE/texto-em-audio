@@ -7,7 +7,8 @@ import { configureListenQueue, getListenQueue, resetListenQueue } from '@/shared
 import type { QueuedListen } from '@/shared/listen/listen-queue';
 import { configureStudyQueue, getStudyQueue, resetStudyQueue } from '@/shared/listen/study-queue';
 import type { QueuedStudySession } from '@/shared/listen/study-session-queue';
-import { configureReviewQueue, getReviewQueue, type QueuedReview } from '@/shared/review/review-queue';
+import { getReviewQueue, type QueuedReview } from '@/shared/review/review-queue';
+import { configureReviewSend } from '@/shared/review/review-send';
 import { renderToday, todayData } from './today-test-utils';
 
 const server = vi.hoisted(() => ({ getToday: vi.fn() }));
@@ -141,7 +142,8 @@ describe('4.1 D10: a Hoje relê quando as respostas de card chegam ao servidor',
   function reviewQueue(answers: number) {
     const sends = Array.from({ length: answers }, () => deferred<{ status: 'recorded' }>());
     let next = 0;
-    configureReviewQueue(() => (sends[next++] as (typeof sends)[number]).promise);
+    const send = () => (sends[next++] as (typeof sends)[number]).promise;
+    configureReviewSend(send, send);
     const queue = getReviewQueue();
     if (!queue) throw new Error('fila ausente');
     queue.signIn(newId());

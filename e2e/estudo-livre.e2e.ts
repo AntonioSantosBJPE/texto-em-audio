@@ -1,6 +1,14 @@
 import type { Page } from '@playwright/test';
 import { login } from './support/auth';
-import { cardStudySeconds, countCardReviews, keepCards, readCardRows, resetSettings, resetTexts } from './support/db';
+import {
+  cardStudySeconds,
+  countCardReviews,
+  countCountedReviews,
+  keepCards,
+  readCardRows,
+  resetSettings,
+  resetTexts,
+} from './support/db';
 import { expect, test } from './support/fixtures';
 import { addAllCards, checkAxeAndScroll, detailUrl, makeText } from './support/study';
 
@@ -95,4 +103,32 @@ test('estudo livre com 500 números carrega, também ao recarregar', async ({ pa
   await page.reload();
   await expect(position(page, 1, 3)).toBeVisible();
   expect(new URL(page.url()).searchParams.get('textos')?.split(',')).toHaveLength(500);
+});
+
+test('desfazer no estudo livre tira a resposta das contas sem tocar no agendamento (4.5 C-07)', async ({ page }) => {
+  await login(page);
+  await textWithCards(page);
+  const before = await readCardRows();
+  await page.goto('/cards');
+  await panel(page).getByRole('checkbox', { name: /Livre/ }).check();
+  await panel(page).getByRole('link', { name: 'Estudar 3 cards' }).click();
+  await answer(page, 1, 3, '1');
+  await expect(position(page, 2, 4)).toBeFocused();
+  await expect.poll(() => countCardReviews({ free: true })).toBe(1);
+
+  await page.getByRole('button', { name: 'Desfazer “Errei”' }).click();
+  await expect(position(page, 1, 3)).toBeVisible();
+  await expect(page.getByRole('region', { name: /^Tradução/ })).toBeFocused();
+  await checkAxeAndScroll(page, 'estudo livre desfeito');
+  await expect.poll(countCountedReviews).toBe(0);
+  await page.keyboard.press('2');
+  await answer(page, 2, 3, '2');
+  await answer(page, 3, 3, '2');
+  await expect(page.getByRole('heading', { name: '3 cards revisados' })).toBeFocused();
+  await expect(page.getByText('errei 0')).toBeVisible();
+  await page.keyboard.press('z');
+  await expect(position(page, 3, 3)).toBeVisible();
+  await expect.poll(countCountedReviews).toBe(2);
+  expect(await countCardReviews({ free: true })).toBe(4);
+  expect(await readCardRows()).toEqual(before);
 });

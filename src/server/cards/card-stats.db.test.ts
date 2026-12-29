@@ -31,7 +31,14 @@ describe('2.1c: números dos cards (banco)', () => {
       .set({ reps: 1, state: 2, dueAt: new Date(dueAt), scheduledDays, lastReviewAt: NOW, stability: 1, difficulty: 5 })
       .where(inArray(card.id, [id].flat()));
 
-  async function answer(cardId: string, rating: number, at: string, round: number | null = 1, userId = me) {
+  async function answer(
+    cardId: string,
+    rating: number,
+    at: string,
+    round: number | null = 1,
+    userId = me,
+    undoneAt?: Date,
+  ) {
     const [found] = await getDb()
       .select({ kind: card.kind })
       .from(card)
@@ -47,6 +54,7 @@ describe('2.1c: números dos cards (banco)', () => {
         rating,
         round,
         reviewedAt: new Date(at),
+        undoneAt,
       });
   }
   let textOfSeed: string;
@@ -186,5 +194,13 @@ describe('2.1c: números dos cards (banco)', () => {
     await seed(other);
     expect(await stats(other)).toMatchObject({ total: 6, mature: 0, retention: null });
     expect((await stats()).total).toBe(6);
+  });
+
+  it('4.5 C-02: a resposta desfeita não entra no acerto, e a nova nota vale como a primeira do dia', async () => {
+    const [a] = await six();
+    await answer(a, 1, '2027-01-09T12:00:00.000Z', 1, me, NOW);
+    expect((await stats()).retention).toBeNull();
+    await answer(a, 3, '2027-01-09T12:01:00.000Z');
+    expect((await stats()).retention).toBe(100);
   });
 });

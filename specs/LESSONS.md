@@ -10,6 +10,17 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 - **Aconteceu:** <fato, sem culpa>
 - **Mudar:** <o que fazer diferente; se repetir, regra ou script>
 
+### 2026-12-29 · 4.5 · Toque duplo num link que sai da tela
+
+- **Aconteceu:** dois toques no link do card guardavam a sessão com a chave da entrada errada, e a volta abria uma sessão nova. O toque duplo
+  era testado nas notas e no desfazer, não na navegação. No DOM, o teste passava sem a correção porque a sorte fixa repetia a chave do histórico.
+- **Mudar:** ação que guarda estado e navega se testa com dois toques, sem atraso e com 200 ms, e a volta confere o estado.
+
+### 2026-12-29 · 4.5 · Cópia de trabalho em pasta ignorada pelo Biome
+
+- **Aconteceu:** a cópia em `~/.cache` fez o Biome perder as regras de React e o lint falhar sem mudança nenhuma.
+- **Mudar:** cópia para lote paralelo ou verificação fica fora da pasta do projeto e fora de pastas com ponto.
+
 ### 2026-12-29 · 4.2 · Falha do gate completo sem a saída guardada
 
 - **Aconteceu:** o `gate:all` falhou uma vez nos testes e a saída tinha sido cortada; passou nas três rodadas seguintes e o teste instável

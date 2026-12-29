@@ -121,7 +121,8 @@ i18n, RLS/multi-tenant, prova de plano de consulta, camadas por módulo de API.
 
 ### Fases seguintes (esboço, criadas quando chegarem)
 
-- Fase 2: `card` (frase, tipo `listening` | `reading`, estado FSRS), `card_review`,
+- Fase 2: `card` (frase, tipo `listening` | `reading`, estado FSRS), `card_review` (com `undone_at` e o estado do card antes da
+  resposta, que o desfazer restaura; 4.5),
   `word` (termo, idioma, status, `base_word_id` para agrupar), `word_occurrence`, `word_status_change`.
 - Fase 3 (criada na 3.2): `achievement`: `id`, `user_id`, `key`, `earned_on` (dia em que o marco foi alcançado, não o da gravação),
   `seen_at` (vazio até a janela do carimbo novo aparecer), `created_at`; único por `user_id` e `key`. Carimbo gravado não se perde.
@@ -179,7 +180,7 @@ Cada tipo de estado tem um lugar só.
 |---|---|
 | Dados do servidor | TanStack Query (`queries.ts` da feature) |
 | Filtros, critério da playlist, posição no Desvendar, variante aberta, passo do cadastro | URL (search params validados com Zod) |
-| Última frase vista no Desvendar (só vale quando se abre sem `frase` na URL) | servidor; no aparelho, a fila do que falta enviar |
+| Última frase vista no Desvendar (só vale quando se abre sem `frase` na URL; aberto a partir de um card, o Desvendar não grava a posição) | servidor; no aparelho, a fila do que falta enviar |
 | Tema, menu recolhido e cores das palavras | cookie (lido no SSR) |
 | Player e fila em reprodução | motor em `shared/audio`; fila no localStorage do aparelho |
 | Coisas passageiras (tradução revelada, menu aberto) | `useState` |
@@ -249,6 +250,8 @@ Cada tipo de estado tem um lugar só.
   e guarda `received_at`.
 - Eventos são **imutáveis**: só se acrescenta. Exceção: `active_seconds` e `ended_at` da sessão aberta,
   que só sobem.
+  Exceção: a resposta de card pode ser marcada como desfeita (`undone_at`), uma vez e sem volta; ela fica no histórico e não entra em
+  nenhuma conta (4.5).
   Voltar de fase é um novo `phase_change`.
 
 ## 6. Autenticação e segurança

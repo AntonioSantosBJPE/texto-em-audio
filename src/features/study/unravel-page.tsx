@@ -12,12 +12,15 @@ import {
 import { useScreenAudio } from '@/shared/audio/use-clip';
 import { CardButton } from '@/shared/cards/card-button';
 import { RemoveCardsDialog } from '@/shared/cards/remove-cards-dialog';
+import { rememberRemovedSentence } from '@/shared/cards/removed-sentences';
 import { FocusFrame } from '@/shared/components/focus/focus-frame';
 import { PlayFailure } from '@/shared/components/play-failure';
+import { BACK_TO_CARDS_LABEL } from '@/shared/lib/cards-origin';
 import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { useStableCallback } from '@/shared/lib/use-stable-callback';
 import { cn } from '@/shared/lib/utils';
 import { WordNotices } from '@/shared/words/word-notices';
+import { type Consult, ConsultNotice } from './consult-notice';
 import { DetailNotFound } from './detail-states';
 import { studyTextQueryOptions } from './queries';
 import { ReadingWordPanel, ReadingWordsFailure, SentenceWords } from './reading-word-panel';
@@ -25,15 +28,16 @@ import { EndPanel } from './unravel-end';
 import {
   KeysHint,
   NoSentences,
-  ResumeNotice,
   SentenceSheet,
   SideList,
   StepButtons,
+  StudyNotice,
   ThinProgress,
   TopBar,
 } from './unravel-parts';
 import { SentencePanel } from './unravel-sentence';
 import { useCanonicalSearch } from './use-canonical-search';
+import { useBackToCards, useCardsOrigin } from './use-cards-consult';
 import { useReadingWords } from './use-reading-words';
 import { useSentenceAudio } from './use-sentence-audio';
 import { sentenceCards, useStudyCards } from './use-study-cards';
@@ -50,6 +54,7 @@ function Session({
   variante,
   resumed,
   ready,
+  consult,
 }: {
   text: StudyText;
   variant: StudyVariant;
@@ -58,7 +63,9 @@ function Session({
   variante: string | undefined;
   // Abriu sem `frase` na URL: a frase veio da posição salva.
   resumed: boolean;
+  // Falso enquanto nada pode ser gravado: a fila sem conta, ou a tela aberta pelos cards.
   ready: boolean;
+  consult: Consult | null;
 }) {
   const navigate = useNavigate();
   const total = variant.sentences.length;
@@ -181,6 +188,7 @@ function Session({
         language={text.language}
         variantLabel={variant.label}
         counter={ended ? null : { current: position, total, onOpen: () => setSheetOpen(true) }}
+        back={consult === null ? undefined : { label: BACK_TO_CARDS_LABEL[consult.kind], onBack: consult.onBack }}
         action={
           reading.failed ? undefined : (
             <WordColorsToggle on={colorsOn} onChange={setColorsOn} pending={!reading.ready} />
@@ -204,6 +212,7 @@ function Session({
               {ended ? '' : `Frase ${position} de ${total}: `}
               {ended ? '' : <span lang={text.language}>{sentence.original}</span>}
             </p>
+            {consult !== null && <ConsultNotice consult={consult} />}
             {ended ? (
               <>
                 <EndPanel
@@ -219,7 +228,13 @@ function Session({
               </>
             ) : (
               <>
-                {resuming && index > 0 && <ResumeNotice sentence={position} onRestart={again} />}
+                {consult === null && resuming && index > 0 && (
+                  <StudyNotice
+                    message={`Continuando da frase ${position}`}
+                    action="Começar do início"
+                    onAction={again}
+                  />
+                )}
                 <SentencePanel
                   sentence={{
                     original: sentence.original,
@@ -301,16 +316,32 @@ function StudyUnravel({
   frase: number | undefined;
 }) {
   const ids = useMemo(() => text.variants.map((variant) => variant.id), [text.variants]);
-  const ready = usePositionReady();
+  const positionReady = usePositionReady();
+  const { fromCards, origin } = useCardsOrigin(text.id);
+  const backToCards = useBackToCards();
+  // Em consulta não há posição a esperar da fila: só a hidratação, para saber que é consulta.
+  const ready = fromCards ? origin !== null : positionReady;
+  const holds = (variant: StudyVariant) => variant.sentences.some((sentence) => sentence.id === origin?.sentenceId);
+  const missing = origin !== null && !text.variants.some(holds) ? origin.sentenceId : null;
+  useEffect(() => {
+    if (missing !== null) rememberRemovedSentence(missing);
+  }, [missing]);
   const position = resolveStudyPosition(
     text.variants.map((variant) => ({ id: variant.id, sentenceCount: variant.sentences.length })),
     { variant: variante, sentence: frase },
   );
-  const variant = position === null ? undefined : text.variants[position.variantIndex];
+  let variant = position === null ? undefined : text.variants[position.variantIndex];
   // Sem `frase` (ou com a de uma variante que não existe mais) a tela retoma a posição salva.
   const fromUrl = frase !== undefined && (variante === undefined || variante === variant?.id);
   let index = position?.sentenceIndex ?? null;
-  if (index !== null && variant !== undefined && !fromUrl) index = resumeIndex(variant, ready);
+  if (origin !== null && !fromUrl) {
+    // Pelos cards vale a frase do card, onde quer que esteja; a posição salva não entra.
+    const found = text.variants.find(holds);
+    if (found !== undefined) {
+      variant = found;
+      index = found.sentences.findIndex((sentence) => sentence.id === origin.sentenceId);
+    }
+  } else if (index !== null && variant !== undefined && !fromUrl) index = resumeIndex(variant, positionReady);
   const canonicalVariant = variant === undefined ? undefined : variantParam(ids, variant.id);
   const canonicalSentence = index === null ? undefined : index + 1;
 
@@ -322,10 +353,15 @@ function StudyUnravel({
     enabled: ready,
   });
 
+  const consult = origin === null ? null : { kind: origin.kind, missing: missing !== null, onBack: backToCards };
   if (variant === undefined || index === null) {
     return (
       <FocusFrame>
-        <NoSentences textId={text.id} variante={canonicalVariant} />
+        <NoSentences
+          textId={text.id}
+          variante={canonicalVariant}
+          notice={consult === null ? undefined : <ConsultNotice consult={consult} />}
+        />
       </FocusFrame>
     );
   }
@@ -337,7 +373,8 @@ function StudyUnravel({
       index={index}
       variante={canonicalVariant}
       resumed={!fromUrl}
-      ready={ready}
+      ready={ready && !fromCards}
+      consult={consult}
     />
   );
 }
@@ -353,6 +390,12 @@ export function UnravelPage({
 }) {
   const { data } = useSuspenseQuery(studyTextQueryOptions(textId));
   useScreenAudio();
+  const { origin } = useCardsOrigin(textId);
+  // O texto apagado leva a frase junto.
+  const gone = data.status === 'not-found' ? (origin?.sentenceId ?? null) : null;
+  useEffect(() => {
+    if (gone !== null) rememberRemovedSentence(gone);
+  }, [gone]);
   if (data.status === 'not-found') {
     return (
       <FocusFrame>

@@ -3,7 +3,7 @@ import { ChevronLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { originState } from '@/shared/lib/history-state';
 import { cn } from '@/shared/lib/utils';
-import { buttonVariants } from '@/shared/ui/button';
+import { Button, buttonVariants } from '@/shared/ui/button';
 
 type Props = {
   textId: string;
@@ -15,23 +15,38 @@ type Props = {
   // `row`: no computador o rótulo vem depois do título, na mesma linha, e o bloco centraliza no celular (Desvendar).
   // `stacked`: o rótulo fica sempre acima do título, alinhado à esquerda (Praticar).
   layout: 'row' | 'stacked';
+  // Troca a seta que leva ao Detalhe por uma ação (o Desvendar aberto pelos cards volta à sessão).
+  back?: { label: string; onBack: () => void } | undefined;
 };
 
-export function FocusHeading({ textId, variant, number, title, language, label, layout }: Props) {
+export function FocusHeading({ textId, variant, number, title, language, label, layout, back }: Props) {
   const origin = originState(useLocation({ select: (location) => location.state }));
   const row = layout === 'row';
   return (
     <div className={row ? 'flex min-w-0 flex-1 items-center gap-2' : 'flex min-w-0 items-center gap-2'}>
-      <Link
-        to="/textos/$textId"
-        params={{ textId }}
-        search={{ variante: variant }}
-        state={origin}
-        aria-label="Voltar ao texto"
-        className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'size-11 shrink-0')}
-      >
-        <ChevronLeft aria-hidden />
-      </Link>
+      {back === undefined ? (
+        <Link
+          to="/textos/$textId"
+          params={{ textId }}
+          search={{ variante: variant }}
+          state={origin}
+          aria-label="Voltar ao texto"
+          className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'size-11 shrink-0')}
+        >
+          <ChevronLeft aria-hidden />
+        </Link>
+      ) : (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={back.label}
+          className="size-11 shrink-0"
+          onClick={back.onBack}
+        >
+          <ChevronLeft aria-hidden />
+        </Button>
+      )}
       <div
         className={
           row

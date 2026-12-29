@@ -28,7 +28,7 @@ async function dueCards(page: Page) {
 async function answer(page: Page, n: number, total: number, key: '1' | '4') {
   await expect(page.getByRole('heading', { name: new RegExp(`card ${n} de ${total}$`) })).toBeFocused();
   await page.keyboard.press('Space');
-  await expect(page.getByRole('button', { name: /Fácil/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Fácil$/ })).toBeVisible();
   await page.keyboard.press(key);
 }
 

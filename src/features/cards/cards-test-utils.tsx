@@ -105,6 +105,15 @@ export function pendingAnswer(card: DeckCard): QueuedReview {
   };
 }
 
+// Uma promessa que o teste solta quando quiser.
+export function deferred<T = void>() {
+  let resolve: (value: T) => void = () => undefined;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
 // A tela montada pela rota de verdade (loader, esqueleto e falha). O teste precisa de `vi.mock('./cards.server')`.
 const ROUTES = {
   '/cards': () => import('@/routes/_authed/cards.index'),
@@ -112,7 +121,13 @@ const ROUTES = {
   '/cards/estudo-livre': () => import('@/routes/_authed/cards.estudo-livre'),
 };
 
-export async function renderRoute(path: keyof typeof ROUTES, userId = newId(), search = '') {
+export async function renderRoute(
+  path: keyof typeof ROUTES,
+  userId = newId(),
+  search = '',
+  // Segura a ida ao Desvendar, como a leitura do texto na rede.
+  desvendarLoader?: () => Promise<unknown>,
+) {
   const { Route } = await ROUTES[path]();
   const queryClient = new QueryClient();
   const root = createRootRoute({ component: Outlet });
@@ -120,9 +135,16 @@ export async function renderRoute(path: keyof typeof ROUTES, userId = newId(), s
   const router = createRouter({
     routeTree: root.addChildren([
       screenRoute,
-      ...['/', '/textos', '/ajustes', ...Object.keys(ROUTES)]
+      ...['/', '/textos', '/ajustes', '/textos/$textId/desvendar', ...Object.keys(ROUTES)]
         .filter((other) => other !== path)
-        .map((other) => createRoute({ getParentRoute: () => root, path: other, component: () => <p>{other}</p> })),
+        .map((other) =>
+          createRoute({
+            getParentRoute: () => root,
+            path: other,
+            component: () => <p>{other}</p>,
+            ...(other === '/textos/$textId/desvendar' && desvendarLoader && { loader: desvendarLoader }),
+          }),
+        ),
     ]),
     history: createMemoryHistory({ initialEntries: [`${path}${search}`] }),
     context: { queryClient, user: { id: userId } },

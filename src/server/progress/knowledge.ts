@@ -110,7 +110,7 @@ export async function readCards(
     with counted as (${counted}), mine as (
       select card_id, round, rating, reviewed_at,
         least((reviewed_at at time zone ${timezone})::date, ${today}::date) as day
-      from card_review
+      from card_review_counted
       where user_id = ${userId} and round is not null and ${inTag}
     ), ranked as (
       select day, rating, round, counted.id is not null as counted,

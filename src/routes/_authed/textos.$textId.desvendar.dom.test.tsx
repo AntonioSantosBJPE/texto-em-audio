@@ -12,7 +12,7 @@ import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StudySentence, StudyText, StudyTextResult, StudyVariant } from '@/domain/study';
-import { ResumeNotice } from '@/features/study/unravel-parts';
+import { StudyNotice } from '@/features/study/unravel-parts';
 import { configurePlayer, getPlayer, resetPlayer } from '@/shared/audio/player';
 import { audio, createRig, type Rig, settle, variantId } from '@/shared/audio/player-test-kit';
 import { axeViolations } from '@/shared/lib/test/axe';
@@ -335,7 +335,9 @@ describe('4.2: retomar na última frase vista', () => {
   });
 
   it('no HTML do servidor a região do aviso vai vazia', () => {
-    const html = renderToString(<ResumeNotice sentence={3} onRestart={() => undefined} />);
+    const html = renderToString(
+      <StudyNotice message="Continuando da frase 3" action="Começar do início" onAction={() => undefined} />,
+    );
     expect(html).toMatch(/<span role="status" class="sr-only"><\/span>/);
   });
 

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  effectiveReviewTime,
   formatInterval,
   NEW_CARD_STATE,
   previewReview,
@@ -8,6 +7,7 @@ import {
   type SchedulableCard,
   scheduleReview,
 } from './review-schedule';
+import { effectiveReviewTime } from './review-time';
 
 const CREATED = '2026-12-20T10:00:00.000Z';
 const NOW = '2026-12-23T12:00:00.000Z';

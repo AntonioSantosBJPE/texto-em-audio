@@ -2,13 +2,16 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { FreeReviewAnswer, ReviewAnswer } from '@/domain/review-queue';
 import { NEW_CARD_STATE } from '@/domain/review-schedule';
 import { newId } from '@/shared/lib/id';
+import { FREE_REVIEW_QUEUE_KEY_PREFIX, FreeReviewQueue, type QueuedFreeReview } from './free-review-queue';
+import { REVIEW_QUEUE_KEY_PREFIX, ReviewQueue } from './review-queue';
 import {
-  FREE_REVIEW_QUEUE_KEY_PREFIX,
-  FreeReviewQueue,
-  type QueuedFreeReview,
+  freeReviewWire,
+  LEGACY_REVIEW_QUEUE_KEY_PREFIX,
+  reviewWire,
   type SendFreeReview,
-} from './free-review-queue';
-import { REVIEW_QUEUE_KEY_PREFIX, ReviewQueue, type SendReview } from './review-queue';
+  type SendReview,
+  type SendUndo,
+} from './review-send';
 
 const ME = newId();
 const OTHER = newId();
@@ -26,8 +29,10 @@ const deps = {
   clearInterval: () => undefined,
   page: null,
 };
-const freeQueue = (send: SendFreeReview) => new FreeReviewQueue({ ...deps, send });
-const reviewQueue = (send: SendReview) => new ReviewQueue({ ...deps, send });
+const freeQueue = (send: SendFreeReview, sendUndo: SendUndo = send as never) =>
+  new FreeReviewQueue({ ...deps, ...freeReviewWire(send, sendUndo, deps.storage) });
+const reviewQueue = (send: SendReview) =>
+  new ReviewQueue({ ...deps, ...reviewWire(send, send as never, deps.storage) });
 
 const answer = (): QueuedFreeReview => ({
   id: newId(),
@@ -109,7 +114,7 @@ describe('2.1c C-06: fila do estudo livre', () => {
 
   it('o guardado pela 2.1b antes da atualização ainda é entregue, com a fila livre ao lado', async () => {
     const old = reviewItem();
-    table.set(`${REVIEW_QUEUE_KEY_PREFIX}${ME}`, JSON.stringify([old]));
+    table.set(`${LEGACY_REVIEW_QUEUE_KEY_PREFIX}${ME}`, JSON.stringify([old]));
     const api = server();
     const free = freeQueue(api.send);
     free.signIn(ME);
@@ -143,5 +148,40 @@ describe('2.1c C-06: fila do estudo livre', () => {
     await Promise.all([stuckFree.flush(), review.flush()]);
     expect(stored(REVIEW_QUEUE_KEY_PREFIX)).toEqual([]);
     expect(stored(FREE_REVIEW_QUEUE_KEY_PREFIX)).toHaveLength(1);
+  });
+});
+
+describe('4.5 C-03 e C-04: o desfazer na fila do estudo livre', () => {
+  beforeEach(() => {
+    table = new Map();
+  });
+
+  it('sem rede: resposta, desfazer e a nova nota vão nessa ordem depois de recarregar, e só a nova conta', async () => {
+    const a = answer();
+    const other = answer();
+    const undo = { ...a, id: newId(), undo: a.id, undoneAt: NOW };
+    const b = { ...a, id: newId(), rating: 3 as const };
+    const writer = freeQueue(offline, offline);
+    writer.signIn(ME);
+    for (const item of [other, a, undo, b]) writer.put(item);
+    await writer.flush();
+    expect(writer.getSnapshot()).toMatchObject({ pending: 2, pendingByText: { [TEXT]: 4 } });
+
+    const log: unknown[] = [];
+    const queue = freeQueue(
+      async (item) => {
+        log.push(item.id);
+        return { status: 'recorded' };
+      },
+      async (item) => {
+        log.push(item);
+        return { status: 'recorded' };
+      },
+    );
+    queue.signIn(ME);
+    await queue.flush();
+    const { id, ...rest } = a;
+    expect(log).toEqual([other.id, id, { ...rest, id, userId: ME, round: null }, b.id]);
+    expect(stored(FREE_REVIEW_QUEUE_KEY_PREFIX)).toEqual([]);
   });
 });

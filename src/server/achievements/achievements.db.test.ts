@@ -195,6 +195,40 @@ describe('carimbos no banco', () => {
     expect(earnedDay(clamped, 'cards-1')).toBe(dayOfItem(1));
   });
 
+  const answered = async (textId: string, day: string, undone: boolean) => {
+    const reviewedAt = new Date(`${day}T15:00:00Z`);
+    await getDb()
+      .insert(schema.cardReview)
+      .values({
+        id: newId(),
+        userId: me,
+        textId,
+        kind: 'reading',
+        rating: 3,
+        round: 0,
+        reviewedAt,
+        undoneAt: undone ? reviewedAt : null,
+      });
+  };
+
+  it('4.5 C-02: a resposta desfeita não dá o dia do carimbo', async () => {
+    const text = await createText(getDb(), me);
+    await answered(text.id, '2027-03-01', true);
+    await answered(text.id, '2027-03-05', false);
+    expect(earnedDay(await check(), 'cards-1')).toBe('2027-03-05');
+  });
+
+  it('4.5 C-02: a resposta desfeita sai da contagem, e o carimbo já gravado fica', async () => {
+    const text = await createText(getDb(), me);
+    await answered(text.id, '2027-03-01', false);
+    await answered(text.id, '2027-03-05', true);
+    expect((await check()).progress).toMatchObject({ answers: 1, answerDays: 1 });
+    await getDb().update(schema.cardReview).set({ undoneAt: NOW }).where(eq(schema.cardReview.userId, me));
+    const after = await check();
+    expect(after.progress).toMatchObject({ answers: 0, answerDays: 0 });
+    expect(earnedDay(after, 'cards-1')).toBe('2027-03-01');
+  });
+
   it('C-05: agrupar duas conhecidas na mesma operação não alcança o marco', async () => {
     await SEEDS.words(getDb(), me, 1, 99);
     const ids = await getDb().execute<{ id: string }>(sql`select id from word where user_id = ${me} limit 1`);

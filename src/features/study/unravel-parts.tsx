@@ -56,6 +56,7 @@ export function TopBar({
   variantLabel,
   counter,
   action,
+  back,
 }: {
   textId: string;
   variante: string | undefined;
@@ -65,6 +66,7 @@ export function TopBar({
   variantLabel: string;
   counter: CounterView | null;
   action?: ReactNode;
+  back?: { label: string; onBack: () => void } | undefined;
 }) {
   return (
     <header className="flex flex-wrap items-center gap-x-2 border-b border-border bg-card py-1.5 pr-3 pl-2 desk:flex-nowrap desk:gap-3 desk:px-[22px] desk:py-3.5">
@@ -75,6 +77,7 @@ export function TopBar({
         title={title}
         language={language}
         layout="row"
+        back={back}
         label={
           variantLabel === '' ? (
             'Desvendar'
@@ -270,9 +273,19 @@ export function KeysHint() {
 
 const ANNOUNCE_DELAY_MS = 100;
 
-// Abriu direto na frase salva (spec 4.2, D3): diz onde está e deixa voltar ao começo.
-export function ResumeNotice({ sentence, onRestart }: { sentence: number; onRestart: () => void }) {
-  const message = `Continuando da frase ${sentence}`;
+// O aviso acima da frase, com a saída dele: a frase retomada (spec 4.2, D3) e a consulta aberta pelos cards (4.5).
+export function StudyNotice({
+  message,
+  action,
+  onAction,
+  wrap = false,
+}: {
+  message: string;
+  action: string;
+  onAction: () => void;
+  // Texto longo quebra a linha no celular; o curto fica numa linha só.
+  wrap?: boolean;
+}) {
   // O leitor de tela só anuncia o que muda numa região que já existe: ela nasce vazia (também no HTML do servidor) e recebe
   // o texto logo depois. O texto à vista fica fora da leitura, para não ser dito duas vezes.
   const [said, setSaid] = useState('');
@@ -281,7 +294,12 @@ export function ResumeNotice({ sentence, onRestart }: { sentence: number; onRest
     return () => window.clearTimeout(timer);
   }, [message]);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-border bg-card py-1 pr-1 pl-3.5 text-[13.5px] text-muted-foreground max-desk:mt-2.5 max-desk:flex-nowrap max-desk:gap-1 max-desk:pr-0.5 max-desk:pl-2.5 max-desk:text-[13px] max-desk:whitespace-nowrap">
+    <div
+      className={cn(
+        'flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-border bg-card py-1 pr-1 pl-3.5 text-[13.5px] text-muted-foreground max-desk:mt-2.5 max-desk:gap-1 max-desk:pr-0.5 max-desk:pl-2.5 max-desk:text-[13px]',
+        !wrap && 'max-desk:flex-nowrap max-desk:whitespace-nowrap',
+      )}
+    >
       <span aria-hidden>{message}</span>
       <span role="status" className="sr-only">
         {said}
@@ -291,19 +309,28 @@ export function ResumeNotice({ sentence, onRestart }: { sentence: number; onRest
         variant="ghost"
         size="sm"
         className="min-h-11 text-foreground max-desk:px-1.5 max-desk:text-[13px]"
-        onClick={onRestart}
+        onClick={onAction}
       >
-        Começar do início
+        {action}
       </Button>
     </div>
   );
 }
 
 // Variante sem frases (pela URL): nada para desvendar, o caminho é completar o texto.
-export function NoSentences({ textId, variante }: { textId: string; variante: string | undefined }) {
+export function NoSentences({
+  textId,
+  variante,
+  notice,
+}: {
+  textId: string;
+  variante: string | undefined;
+  notice?: ReactNode;
+}) {
   const origin = originState(useLocation({ select: (location) => location.state }));
   return (
     <div className="grid justify-items-center gap-2 px-2 py-[26px] text-center">
+      {notice}
       <h1 className="font-read text-xl leading-tight font-medium">Este texto ainda não tem frases</h1>
       <p className="text-[13px] text-muted-foreground">Adicione as frases para começar a estudar.</p>
       <Link

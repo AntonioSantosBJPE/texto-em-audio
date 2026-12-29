@@ -10,10 +10,9 @@ export const Route = createFileRoute('/_authed/cards/estudo-livre')({
   // Os textos marcados, por número; o resto é ignorado.
   validateSearch: (raw: Record<string, unknown>) => scopeParams(parseScope({ textos: raw.textos })),
   loaderDeps: ({ search }) => ({ textos: search.textos }),
-  loader: async ({ context, deps }) => {
+  loader: async (load) => {
     const { loadFreeDeck } = await import('@/features/cards/load-free');
-    const scope = parseScope(deps);
-    await loadFreeDeck(context.queryClient, context.user.id, scope.kind === 'texts' ? scope.numbers : []);
+    await loadFreeDeck(load);
   },
   shouldReload: false,
   gcTime: 0,

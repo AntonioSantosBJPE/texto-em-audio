@@ -4,6 +4,7 @@ import { buildReviewQueue, type DeckCard, type ReviewAnswer } from '@/domain/rev
 import { previewReview, type ReviewRating } from '@/domain/review-schedule';
 import { newId } from '@/shared/lib/id';
 import { type QueuedReview, ReviewQueue } from '@/shared/review/review-queue';
+import { reviewWire } from '@/shared/review/review-send';
 import { card, cardReview } from '../db/schema';
 import { useTestDb } from '../db/test-db';
 import { saveSettings } from '../settings/settings';
@@ -11,6 +12,7 @@ import { archiveText, deleteText, listTexts } from '../texts/texts';
 import { removeCards } from './cards';
 import { createCardsUser, seedCards, tagText } from './cards.fixtures';
 import { readReviewDeck, recordReview } from './review';
+import { undoReview } from './undo';
 
 // Meio-dia no Recife (UTC-3), o fuso padrão dos Ajustes.
 const NOW = new Date('2027-01-10T15:00:00.000Z');
@@ -114,7 +116,10 @@ describe('2.1b: fila de revisão e respostas (banco)', () => {
     const table = new Map<string, string>();
     const queue = new ReviewQueue({
       storage: { getItem: (key) => table.get(key) ?? null, setItem: (key, value) => void table.set(key, value) },
-      send: (answer) => (online ? send(answer, me, later(10)) : Promise.reject(new Error('rede'))),
+      ...reviewWire(
+        (answer) => (online ? send(answer, me, later(10)) : Promise.reject(new Error('rede'))),
+        () => Promise.reject(new Error('sem desfazer aqui')),
+      ),
       now: () => NOW.getTime(),
       setInterval: () => 1,
       clearInterval: () => undefined,
@@ -336,5 +341,17 @@ describe('2.1b: fila de revisão e respostas (banco)', () => {
     const after = await queueOf();
     expect(after.facts).toEqual([]);
     expect(after.cards.map((item) => item.cardId)).toEqual(before.cards.map((item) => item.cardId));
+  });
+
+  it('4.5 C-02: a resposta desfeita não gasta o limite do dia nem segura o irmão', async () => {
+    await seed(me, { audio: true });
+    const before = await queueOf();
+    const answer = answerOf(await firstCard(), 4);
+    await send(answer);
+    const { previousReviewAt: _previous, ...undone } = answer;
+    await undoReview(getDb(), me, undone, NOW);
+    const after = await queueOf();
+    expect(after.facts).toEqual([]);
+    expect([after.newCount, after.cards.length]).toEqual([before.newCount, before.cards.length]);
   });
 });

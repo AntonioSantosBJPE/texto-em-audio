@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { cardEntityKeys } from '@/shared/lib/card-keys';
 import { textEntityKeys } from '@/shared/lib/text-keys';
 import { addAllCards, addCards, removeCards } from './cards.server';
+import { rememberRemovedSentence } from './removed-sentences';
 
 export type CardsFailure = 'add' | 'remove';
 
@@ -51,8 +52,10 @@ export function useCards(
   const remove = (textId: string, sentenceId: string, confirmed: boolean) =>
     send(textId, sentenceId, 'remove', async () => {
       const result = await removeCards({ data: { sentenceId, confirmed } });
-      if (result.status === 'ok') onChanged(textId, [sentenceId], false);
-      else setConfirming({ textId, sentenceId });
+      if (result.status === 'ok') {
+        rememberRemovedSentence(sentenceId);
+        onChanged(textId, [sentenceId], false);
+      } else setConfirming({ textId, sentenceId });
     });
 
   return {

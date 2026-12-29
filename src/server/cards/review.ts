@@ -18,7 +18,17 @@ import { type CardState, type FsrsState, scheduleReview } from '@/domain/review-
 import type { Settings } from '@/domain/settings';
 import type { Phase } from '@/domain/texts';
 import { type DayWindow, dayWindow } from '@/domain/today';
-import { audioFile, card, cardReview, sentence, tag, textTable, textTag, textVariant } from '../db/schema';
+import {
+  audioFile,
+  card,
+  cardReview,
+  cardReviewCounted,
+  sentence,
+  tag,
+  textTable,
+  textTag,
+  textVariant,
+} from '../db/schema';
 import { readSettings } from '../settings/settings';
 import { lockUser } from '../texts/lock';
 import type { Executor } from '../texts/texts';
@@ -134,20 +144,20 @@ const limitsOf = (settings: Settings): ReviewLimits => ({
 async function readDayFacts(db: Executor, userId: string, window: DayWindow): Promise<ReviewFact[]> {
   const rows = await db
     .select({
-      id: cardReview.id,
-      cardId: cardReview.cardId,
+      id: cardReviewCounted.id,
+      cardId: cardReviewCounted.cardId,
       sentenceId: card.sentenceId,
-      round: cardReview.round,
-      reviewedAt: cardReview.reviewedAt,
+      round: cardReviewCounted.round,
+      reviewedAt: cardReviewCounted.reviewedAt,
     })
-    .from(cardReview)
-    .leftJoin(card, eq(card.id, cardReview.cardId))
+    .from(cardReviewCounted)
+    .leftJoin(card, eq(card.id, cardReviewCounted.cardId))
     .where(
       and(
-        eq(cardReview.userId, userId),
-        isNotNull(cardReview.round),
-        gte(cardReview.reviewedAt, new Date(window.startMs)),
-        lt(cardReview.reviewedAt, new Date(window.endMs)),
+        eq(cardReviewCounted.userId, userId),
+        isNotNull(cardReviewCounted.round),
+        gte(cardReviewCounted.reviewedAt, new Date(window.startMs)),
+        lt(cardReviewCounted.reviewedAt, new Date(window.endMs)),
       ),
     );
   return rows.map((row) => ({ ...row, round: row.round ?? 0, reviewedAt: row.reviewedAt.toISOString() }));
@@ -317,6 +327,7 @@ export async function recordReview(
         textId: found.textId,
         kind: current.kind,
         reviewedAt: new Date(at),
+        previousState: stateOf(current),
       })
       .onConflictDoNothing()
       .returning({ id: cardReview.id });

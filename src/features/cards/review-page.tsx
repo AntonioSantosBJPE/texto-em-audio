@@ -6,8 +6,9 @@ import { formatInterval, REVIEW_RATINGS, type ReviewRating } from '@/domain/revi
 import { parseScope, scopeParams } from '@/domain/review-scope';
 import { ScreenAudio } from '@/shared/audio/screen-audio';
 import { FocusFrame } from '@/shared/components/focus/focus-frame';
-import { useReviewQueueState } from '@/shared/review/review-queue';
+import { useReviewQueueEmpty } from '@/shared/review/review-waiting';
 import { CardSession, EmptySession, type Grade, SessionError } from './card-session';
+import { type HeldSession, nothingLeft, useAccountId, useHeldSession } from './held-session';
 import { cardsLabel, nextReviewWhen } from './next-review';
 import { NewBadge } from './review-card';
 import { ReviewEnd } from './review-end';
@@ -64,10 +65,18 @@ function End({ answers, elapsedMs, next }: { answers: Answer[]; elapsedMs: numbe
   );
 }
 
-function Run({ initial, next }: { initial: DeckCard[]; next: NextReview | null }) {
-  const { pending } = useReviewQueueState();
+type RunProps = {
+  initial: DeckCard[];
+  next: NextReview | null;
+  dayEndMs: number | null;
+  held: HeldSession<Preview, ReviewRating> | null;
+};
+
+function Run({ initial, next, dayEndMs, held }: RunProps) {
+  const nothingWaiting = useReviewQueueEmpty();
   const leave = useLeaveSearch();
-  const run = useReviewSession(initial);
+  const userId = useAccountId();
+  const run = useReviewSession(initial, { kind: 'review', userId, dayEndMs, next }, held);
   return (
     <CardSession
       run={run}
@@ -76,19 +85,30 @@ function Run({ initial, next }: { initial: DeckCard[]; next: NextReview | null }
       badge={(card) => card.reps === 0 && <NewBadge />}
       grades={GRADES}
       // Só com as respostas entregues o "próxima revisão" do servidor conta as de agora.
-      end={(elapsedMs) => <End answers={run.answers} elapsedMs={elapsedMs} next={pending === 0 ? next : null} />}
+      end={(elapsedMs) => <End answers={run.answers} elapsedMs={elapsedMs} next={nothingWaiting ? next : null} />}
     />
   );
 }
 
+const NOTHING = 'Nada para revisar agora.';
+
+// Voltando do texto, a sessão continua sem ler o baralho (vale sem rede).
 function Session() {
+  const held = useHeldSession<Preview, ReviewRating>('review');
+  const leave = useLeaveSearch();
+  if (held === null) return <FreshSession />;
+  if (nothingLeft(held)) return <EmptySession message={NOTHING} leave={leave} />;
+  return <Run initial={held.run.remaining} next={held.next} dayEndMs={held.dayEndMs} held={held} />;
+}
+
+function FreshSession() {
   const { queueFor, deck, isRefetchError } = useReviewDeck();
   const { textIds } = useScope('/cards/revisar', deck.texts, !isRefetchError);
   // A sessão é uma foto da entrada: escopo ou limite que mudem depois não a alteram.
   const [initial] = useState(() => queueFor(textIds).cards);
   const leave = useLeaveSearch();
-  if (initial.length === 0) return <EmptySession message="Nada para revisar agora." leave={leave} />;
-  return <Run initial={initial} next={deck.next} />;
+  if (initial.length === 0) return <EmptySession message={NOTHING} leave={leave} />;
+  return <Run initial={initial} next={deck.next} dayEndMs={Date.parse(deck.dayEndIso)} held={null} />;
 }
 
 export function ReviewPage() {

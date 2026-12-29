@@ -4,7 +4,7 @@ import type { DeckText } from '@/domain/review-queue';
 import { axeViolations } from '@/shared/lib/test/axe';
 import { getFreeReviewQueue } from '@/shared/review/free-review-queue';
 import { getReviewQueue } from '@/shared/review/review-queue';
-import { deckCard, renderRoute, reviewDeck } from './cards-test-utils';
+import { deckCard, deferred, renderRoute, reviewDeck } from './cards-test-utils';
 
 const server = vi.hoisted(() => ({
   getReviewDeck: vi.fn(),
@@ -161,5 +161,54 @@ describe('2.1c: sessão de estudo livre', () => {
     await open();
     fireEvent.click(await screen.findByRole('button', { name: 'Tentar de novo' }));
     await waitFor(() => expect(screen.getByText('I am a nurse.')).toBeTruthy());
+  });
+});
+
+describe('4.5 C-07: desfazer no estudo livre', () => {
+  it('o errado volta na frente, sem a cópia do fim, e o desfazer vai atrás da resposta', async () => {
+    await open();
+    await reveal();
+    fireEvent.click(screen.getByRole('button', { name: /Errei$/ }));
+    await screen.findByText(/^2\/3 · /);
+    fireEvent.click(screen.getByRole('button', { name: 'Desfazer “Errei”' }));
+    await screen.findByText(/^1\/2 · /);
+    expect(screen.getByText('I am a nurse.')).toBeTruthy();
+    const [answered, undo] = queued();
+    expect(undo).toMatchObject({ undo: answered?.id, cardId: first.cardId, rating: 1 });
+    fireEvent.click(screen.getByRole('button', { name: /Acertei$/ }));
+    await reveal();
+    act(() => void press('2'));
+    await screen.findByRole('heading', { name: '2 cards revisados' });
+    expect(screen.getByText('errei 0')).toBeTruthy();
+    expect(screen.getByText('acertei 2')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Desfazer “Acertei”' }));
+    await screen.findByText(/^2\/2 · /);
+    expect(screen.getByText('I am British.')).toBeTruthy();
+    expect(queued()).toHaveLength(5);
+  });
+});
+
+describe('4.5 C-11: abrir a frase no texto pelo estudo livre', () => {
+  it('o segundo toque, já a caminho do texto, não perde a sessão nem empilha outra entrada', async () => {
+    // As chaves das entradas do histórico saem de `Math.random`: com a sorte fixa seriam todas iguais.
+    vi.mocked(Math.random).mockRestore();
+    const trip = deferred();
+    const { router } = await renderRoute('/cards/estudo-livre', undefined, '?textos=1', () => trip.promise);
+    await reveal();
+    fireEvent.click(screen.getByRole('button', { name: /Acertei$/ }));
+    await reveal();
+    const link = () => screen.getByRole('button', { name: /^Abrir no texto/ });
+    fireEvent.click(link());
+    fireEvent.click(link());
+    await act(async () => undefined);
+    expect(router.history.location.pathname).toContain('/desvendar');
+    fireEvent.click(link());
+    await act(async () => trip.resolve());
+    await screen.findByText('/textos/$textId/desvendar');
+    act(() => router.history.back());
+    expect(await screen.findByText(/^2\/2 · /)).toBeTruthy();
+    expect(router.history.location.pathname).toBe('/cards/estudo-livre');
+    expect(screen.getByRole('button', { name: /Acertei$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Desfazer “Acertei”' })).toBeTruthy();
   });
 });
