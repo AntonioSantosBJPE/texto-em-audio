@@ -58,7 +58,8 @@ export const search = (page: Page) => Object.fromEntries(new URL(page.url()).sea
 export const pathOf = (page: Page) => new URL(page.url()).pathname;
 
 // A frase na tela (o parágrafo grande), os botões e a região que anuncia.
-export const sentenceText = (page: Page) => page.locator('p[lang]:not([data-translation])').first();
+// Só a do Desvendar: os cards e as difíceis também têm `p[lang]`, e a tela de onde se veio ainda está lá quando a URL muda.
+export const sentenceText = (page: Page) => page.locator('[data-unravel-sentence]');
 export const next = (page: Page) => page.getByRole('button', { name: /^(Próxima|Concluir)$/ });
 export const previous = (page: Page) => page.getByRole('button', { name: 'Anterior' });
 export const listen = (page: Page) => page.getByRole('button', { name: /^(Ouvir|Carregando…)$/ });
