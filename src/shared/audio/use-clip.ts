@@ -10,7 +10,7 @@ export type Clip = { id: string; variantId: string; startMs: number | null; endM
 
 // Para o trecho que esta tela pôs a tocar (a pausa do motor também vale com a URL do áudio ainda pendente: o pedido
 // deixa de valer e a resposta atrasada não toca).
-function stopClip(): void {
+export function stopClip(): void {
   const player = getPlayer();
   if (player?.getSnapshot().clip) player.pause();
 }

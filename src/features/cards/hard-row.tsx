@@ -1,4 +1,4 @@
-import { Eye, Info, Pause, Volume2 } from 'lucide-react';
+import { ChevronRight, Eye, Info, Pause, Volume2 } from 'lucide-react';
 import { useRef } from 'react';
 import type { HardKind, HardRow } from '@/domain/hard-sentences';
 import { useClip } from '@/shared/audio/use-clip';
@@ -35,6 +35,7 @@ export function HardSentence({
   onListen,
   onStop,
   onReveal,
+  onOpen,
 }: {
   row: HardRow;
   // Só a linha que pediu o som o mostra: duas frases do mesmo áudio apareceriam tocando.
@@ -43,6 +44,7 @@ export function HardSentence({
   onListen: () => void;
   onStop: () => void;
   onReveal: () => void;
+  onOpen: () => void;
 }) {
   const box = useRef<HTMLLIElement>(null);
   const justRevealed = useRef(false);
@@ -116,6 +118,11 @@ export function HardSentence({
             {playing ? 'Parar' : 'Ouvir'}
           </Button>
         )}
+        {/* Botão com cara de link: em outra aba o histórico se perderia, e a consulta gravaria a posição (spec 4.5). */}
+        <Button type="button" variant="ghost" data-open className="min-h-11" onClick={onOpen}>
+          Abrir no texto
+          <ChevronRight aria-hidden="true" />
+        </Button>
       </div>
       {playing && startMs !== null && endMs !== null && (
         <ClipBar playing startMs={startMs} endMs={endMs} className="w-full" />

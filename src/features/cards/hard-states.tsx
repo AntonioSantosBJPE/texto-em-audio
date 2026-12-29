@@ -20,7 +20,10 @@ export function HardHeader() {
         <ChevronLeft aria-hidden="true" />
         Cards
       </Link>
-      <h1 className="t-page mb-2">Frases difíceis</h1>
+      {/* Recebe o foco quando a frase de onde se saiu não está mais na lista. */}
+      <h1 data-title tabIndex={-1} className="t-page mb-2">
+        Frases difíceis
+      </h1>
     </>
   );
 }
