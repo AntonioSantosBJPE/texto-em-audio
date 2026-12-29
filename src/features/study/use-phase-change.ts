@@ -14,7 +14,7 @@ export type PhaseChangeOutcome = { status: 'recorded' | 'conflict' | 'not-found'
 // tentativa por vez; `null` quando a tela já saiu (a resposta é de uma tentativa que ninguém mais espera).
 export function usePhaseChange(textId: string) {
   const queryClient = useQueryClient();
-  const attempt = useRef<{ key: string; id: string } | null>(null);
+  const attempt = useRef<{ key: string; id: string; unraveling: { id: string } | undefined } | null>(null);
   const inFlight = useRef(false);
   const alive = useRef(true);
   useEffect(() => {
@@ -28,15 +28,26 @@ export function usePhaseChange(textId: string) {
     from: Phase,
     to: Phase,
     selfAssessment: SelfAssessment | null,
+    // De "Novo" direto para "Praticando" (spec 4.2, D9): o servidor grava também a passagem por "Desvendando".
+    { throughUnraveling = false }: { throughUnraveling?: boolean } = {},
   ): Promise<PhaseChangeOutcome | null> {
     if (inFlight.current) return null;
     const key = `${from}>${to}:${selfAssessment ?? ''}`;
-    if (attempt.current?.key !== key) attempt.current = { key, id: newId() };
-    const { id } = attempt.current;
+    if (attempt.current?.key !== key)
+      attempt.current = { key, id: newId(), unraveling: throughUnraveling ? { id: newId() } : undefined };
+    const { id, unraveling } = attempt.current;
     inFlight.current = true;
     try {
       const result = await changeStudyPhase({
-        data: { id, textId, fromPhase: from, toPhase: to, selfAssessment, changedAt: new Date().toISOString() },
+        data: {
+          id,
+          textId,
+          fromPhase: from,
+          toPhase: to,
+          selfAssessment,
+          changedAt: new Date().toISOString(),
+          ...(unraveling && { unraveling }),
+        },
       });
       if (result.status === 'rejected') return alive.current ? { status: 'failed' } : null;
       // Gravou, outra aba chegou antes ou o texto sumiu: o Detalhe precisa da versão atual. O cliente é o do app, então a

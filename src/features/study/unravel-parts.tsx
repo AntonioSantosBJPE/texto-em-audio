@@ -1,6 +1,6 @@
 import { Link, useLocation } from '@tanstack/react-router';
-import { Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
-import { type ReactNode, type Ref, useRef } from 'react';
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { type ReactNode, useRef } from 'react';
 import { FocusHeading } from '@/shared/components/focus/focus-heading';
 import { originState } from '@/shared/lib/history-state';
 import { useCssVar } from '@/shared/lib/use-css-var';
@@ -284,49 +284,6 @@ export function ResumeNotice({ sentence, onRestart }: { sentence: number; onRest
         onClick={onRestart}
       >
         Começar do início
-      </Button>
-    </div>
-  );
-}
-
-// Depois da última frase. A fase do texto não muda.
-export function EndPanel({
-  total,
-  textId,
-  variante,
-  onAgain,
-  headingRef,
-}: {
-  total: number;
-  textId: string;
-  variante: string | undefined;
-  onAgain: () => void;
-  headingRef: Ref<HTMLHeadingElement>;
-}) {
-  const origin = originState(useLocation({ select: (location) => location.state }));
-  return (
-    <div className="m-auto w-full max-w-[340px] px-2.5 py-[26px] text-center">
-      <div className="mx-auto mb-3.5 grid size-[54px] place-items-center rounded-full bg-[color-mix(in_oklab,var(--phase-desvendar)_14%,transparent)] text-phase-desvendar">
-        <Check aria-hidden className="size-[26px]" />
-      </div>
-      <h2
-        ref={headingRef}
-        tabIndex={-1}
-        className="mb-[18px] font-read text-2xl leading-tight font-medium outline-none"
-      >
-        {total === 1 ? 'Você chegou ao fim da única frase' : `Você chegou ao fim das ${total} frases`}
-      </h2>
-      <Link
-        to="/textos/$textId"
-        params={{ textId }}
-        search={{ variante }}
-        state={origin}
-        className={cn(buttonVariants(), 'h-[46px] w-full text-[15px]')}
-      >
-        Voltar ao texto
-      </Link>
-      <Button type="button" variant="ghost" className="mt-1.5 h-11 w-full" onClick={onAgain}>
-        Ver de novo
       </Button>
     </div>
   );

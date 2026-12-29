@@ -21,8 +21,8 @@ import { WordNotices } from '@/shared/words/word-notices';
 import { DetailNotFound } from './detail-states';
 import { studyTextQueryOptions } from './queries';
 import { ReadingWordPanel, ReadingWordsFailure, SentenceWords } from './reading-word-panel';
+import { EndPanel } from './unravel-end';
 import {
-  EndPanel,
   KeysHint,
   NoSentences,
   ResumeNotice,
@@ -154,7 +154,10 @@ function Session({
   });
   // Espaço ouve onde quer que esteja o foco; `←` e `→` trocam de frase; `T` mostra ou esconde a tradução. O Enter fica com
   // o botão focado (comportamento do navegador): aqui ele não é tocado.
-  useFocusKeys({ Space: listen, arrowleft: previous, arrowright: next, t: toggleReveal });
+  // No fim só `←` vale: Espaço é do botão ou do rádio com o foco.
+  useFocusKeys(
+    ended ? { arrowleft: previous } : { Space: listen, arrowleft: previous, arrowright: next, t: toggleReveal },
+  );
 
   function pick(to: number) {
     setSheetOpen(false);
@@ -203,7 +206,15 @@ function Session({
             </p>
             {ended ? (
               <>
-                <EndPanel total={total} textId={text.id} variante={variante} onAgain={again} headingRef={endHeading} />
+                <EndPanel
+                  total={total}
+                  textId={text.id}
+                  variante={variante}
+                  phase={text.phase}
+                  hasAudio={variant.audioFileId !== null}
+                  onAgain={again}
+                  headingRef={endHeading}
+                />
                 <ReadingWordsFailure reading={reading} className="mt-3" />
               </>
             ) : (

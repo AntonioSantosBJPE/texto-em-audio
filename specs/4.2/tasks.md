@@ -11,7 +11,7 @@ Verificação: completa, porque muda dados, progresso do usuário e servidor.
   · feito quando: segue D2 a D6 · prova: C-01 a C-04, C-06
 - [x] **T03** Servidor: as duas passagens de Novo numa transação.
   · feito quando: segue D9 · prova: C-10
-- [ ] **T04** Painel de fim com a autoavaliação e a ida ao Praticar.
+- [x] **T04** Painel de fim com a autoavaliação e a ida ao Praticar.
   · feito quando: igual ao protótipo, D8 a D12 · prova: C-09, C-10, C-11
 - [ ] **T05** Capturas, axe e teclado.
   · feito quando: conferidas com o protótipo · prova: C-12

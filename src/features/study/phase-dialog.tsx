@@ -1,11 +1,11 @@
 import { useId, useState } from 'react';
-import { assessmentQuestion, nextPhase, SELF_ASSESSMENTS, type SelfAssessment } from '@/domain/phase';
+import { assessmentQuestion, nextPhase, type SelfAssessment } from '@/domain/phase';
 import { PHASES, type Phase } from '@/domain/texts';
-import { RetryButton } from '@/shared/components/retry-button';
 import { PHASE_INFO } from '@/shared/lib/phases';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog';
+import { AssessmentChoice, PhaseFailure } from './assessment-choice';
 import type { PhaseChangeOutcome } from './use-phase-change';
 
 const DOT: Record<Phase, string> = {
@@ -14,12 +14,6 @@ const DOT: Record<Phase, string> = {
   practicing: 'bg-phase-praticar',
   mastering: 'bg-phase-dominar',
   done: 'bg-phase-concluido',
-};
-
-const ASSESSMENT_TEXT: Record<SelfAssessment, string> = {
-  60: 'Ainda tropeço em várias frases',
-  80: 'Entendo quase tudo',
-  95: 'Soa natural',
 };
 
 // No celular o painel sobe da borda de baixo; no computador é um diálogo no centro (o mesmo `Dialog`, sem editar `shared/ui`).
@@ -100,44 +94,14 @@ function Panel({
       <p className="m-0 text-[13px] text-muted-foreground">
         Fica no histórico do texto.{returning || from === 'done' ? ' As escutas continuam.' : ''}
       </p>
-      <div role="radiogroup" aria-labelledby={questionId} className="my-4 grid gap-2">
-        {SELF_ASSESSMENTS.map((value) => (
-          <label
-            key={value}
-            className={cn(
-              'flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-border px-3.5 py-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
-              assessment === value && 'border-foreground bg-muted',
-            )}
-          >
-            <input
-              type="radio"
-              name="self-assessment"
-              value={value}
-              checked={assessment === value}
-              onChange={() => setAssessment(value)}
-              className="sr-only"
-            />
-            <b className="w-14 font-read text-[22px] font-medium">{value}%</b>
-            <span className="text-[13.5px] text-muted-foreground">{ASSESSMENT_TEXT[value]}</span>
-          </label>
-        ))}
-      </div>
-      {failed && (
-        <div
-          role="alert"
-          className="mb-2.5 flex flex-wrap items-center justify-between gap-2.5 rounded-[10px] border border-destructive/45 bg-card px-3 py-2 text-[13px]"
-        >
-          {/* Um nó novo depois de cada tentativa: o alerta segue montado, e a falha repetida é anunciada de novo. */}
-          <span key={pending ? 'trying' : 'failed'} aria-hidden={pending || undefined}>
-            Não foi possível mudar a fase. Confira a conexão.
-          </span>
-          <RetryButton
-            className="max-desk:min-h-11 aria-disabled:opacity-50"
-            aria-disabled={pending || undefined}
-            onClick={() => void submit()}
-          />
-        </div>
-      )}
+      <AssessmentChoice
+        labelledBy={questionId}
+        name="self-assessment"
+        value={assessment}
+        onChange={setAssessment}
+        className="my-4"
+      />
+      {failed && <PhaseFailure pending={pending} onRetry={() => void submit()} className="mb-2.5" />}
       <Button
         type="button"
         aria-disabled={!ready || pending}

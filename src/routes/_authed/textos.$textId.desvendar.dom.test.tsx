@@ -183,6 +183,24 @@ describe('C-11: passar pelas frases, terminar e ver de novo', () => {
     for (const write of [server.addCards, server.removeCards, server.addAllCards]) expect(write).not.toHaveBeenCalled();
   });
 
+  it('no fim só `←` vale: Espaço fica com o rádio focado e as setas são do grupo', async () => {
+    const user = userEvent.setup();
+    await open(study({ phase: 'unraveling' }), `${base}?frase=4`);
+    await user.click(next());
+    await user.keyboard('{ArrowRight}t ');
+    expect(screen.getByRole('heading', { name: 'Você chegou ao fim das 4 frases' })).toBeTruthy();
+    const radio = screen.getByRole<HTMLInputElement>('radio', { name: /^80%/ });
+    radio.focus();
+    await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('heading', { name: 'Você chegou ao fim das 4 frases' })).toBeTruthy();
+    screen.getByRole<HTMLInputElement>('radio', { name: /^60%/ }).focus();
+    await user.keyboard(' ');
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: /^60%/ }).checked).toBe(true);
+    screen.getByRole('button', { name: 'Ver de novo' }).focus();
+    await user.keyboard('{ArrowLeft}');
+    expect(await screen.findByText('Original 4', { selector: 'p' })).toBeTruthy();
+  });
+
   it('o fim de um texto com uma frase só fala no singular', async () => {
     const user = userEvent.setup();
     await open(study({ variants: [variant(1, { sentences: [sentence(1)] })] }));
