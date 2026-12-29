@@ -44,6 +44,10 @@ Sem T00: há um contrato novo de servidor (só leitura), e o desenho ficou na se
 | T02 e T03 | 16:41 | 16:55 | 14 |
 | Verificação e conformance | 16:56 | 17:05 | 9 |
 | Correções | 17:05 | 17:20 | 15 |
-| Reverificação, fechamento e CI | 17:21 | | |
+| Reverificação e fechamento | 17:21 | 17:30 | 9 |
+| CI | 17:30 | | |
 
 Horários aproximados de 29/12. Referência do porte médio: 75 min.
+
+CI: na execução 52607650689, todas as etapas dos seis grupos de e2e terminaram com sucesso, mas o GitHub não encerrou os grupos 5 e 6,
+nem com o cancelamento. Um commit novo disparou outra execução.
