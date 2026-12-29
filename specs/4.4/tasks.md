@@ -15,6 +15,7 @@ Spec: [spec.md](spec.md) · Design: [design.md](design.md)
 |---|---|---|---|
 | 14:29 | Sonnet (protótipo) e implementer (T00) | em paralelo | protótipo aprovado por delegação do dono; design aprovado com 4 ajustes |
 | 14:36 | implementer A: T01 · implementer B (cópia): preparo da T02 (rota vazia medida, `ClipBar`, `useOpenInText`, origem `hard`) | em paralelo | |
+| 14:46 | implementer B (cópia): T02 e T03 · implementer A: T04 | em paralelo; T01 em `c0cdc1b`; preparo junto (rota coube no `/login` com `editorSearch` fora da entrada: 217,7 KB) | |
 
 ## Tempo por etapa
 
