@@ -9,7 +9,7 @@ Verificação: completa, porque muda dados, progresso do usuário e servidor.
   · feito quando: segue D1, D5 e D7 · prova: C-05, C-07, C-08
 - [x] **T02** Envio pela fila do aparelho e abertura na frase salva, com o aviso.
   · feito quando: segue D2 a D6 · prova: C-01 a C-04, C-06
-- [ ] **T03** Servidor: as duas passagens de Novo numa transação.
+- [x] **T03** Servidor: as duas passagens de Novo numa transação.
   · feito quando: segue D9 · prova: C-10
 - [ ] **T04** Painel de fim com a autoavaliação e a ida ao Praticar.
   · feito quando: igual ao protótipo, D8 a D12 · prova: C-09, C-10, C-11

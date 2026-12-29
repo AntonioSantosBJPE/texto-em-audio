@@ -13,6 +13,8 @@ export type ChangePhaseInput = {
   toPhase: Phase;
   selfAssessment: SelfAssessment | null;
   changedAt: Date;
+  // Só em "Novo" → "Praticando": o ID da passagem por "Desvendando". A avaliação e o `id` são da segunda passagem.
+  unraveling?: { id: string } | undefined;
 };
 
 // `recorded`: gravada, ou o ID já estava gravado neste texto (reenvio com a resposta perdida). `conflict`: o texto já está
@@ -61,21 +63,12 @@ export async function changePhase(
         .where(and(eq(textTable.id, input.textId), eq(textTable.userId, userId)));
       const inserted = await tx
         .insert(phaseChange)
-        .values({
-          id: input.id,
-          userId,
-          textId: input.textId,
-          fromPhase: input.fromPhase,
-          toPhase: input.toPhase,
-          selfAssessment: input.selfAssessment,
-          changedAt: input.changedAt,
-          receivedAt: now,
-        })
+        .values(historyRows(userId, input, now))
         .onConflictDoNothing()
         .returning({ id: phaseChange.id });
       // ID de outra conta: a consulta acima não o enxerga, e o conflito na chave primária não grava. Desfaz o `update`
       // lançando, sem revelar que o ID existe.
-      if (inserted.length === 0) throw new IdTakenElsewhere();
+      if (inserted.length < (input.unraveling ? 2 : 1)) throw new IdTakenElsewhere();
       return { status: 'recorded' };
     })
     .catch((error: unknown) => {
@@ -85,3 +78,22 @@ export async function changePhase(
 }
 
 class IdTakenElsewhere extends Error {}
+
+// Um evento; em "Novo" → "Praticando", os dois que a mudança resume. O histórico ordena pelo recebimento: a primeira
+// passagem fica 1 ms antes, sem depender da ordem dos IDs.
+function historyRows(userId: string, input: ChangePhaseInput, now: Date) {
+  const { id, textId, fromPhase, toPhase, selfAssessment, changedAt, unraveling } = input;
+  const base = { userId, textId, changedAt };
+  if (!unraveling) return [{ ...base, id, fromPhase, toPhase, selfAssessment, receivedAt: now }];
+  return [
+    {
+      ...base,
+      id: unraveling.id,
+      fromPhase,
+      toPhase: 'unraveling' as const,
+      selfAssessment: null,
+      receivedAt: new Date(now.getTime() - 1),
+    },
+    { ...base, id, fromPhase: 'unraveling' as const, toPhase, selfAssessment, receivedAt: now },
+  ];
+}

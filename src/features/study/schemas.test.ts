@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newId } from '@/shared/lib/id';
-import { recordStudySessionInput } from './schemas';
+import { changePhaseInput, recordStudySessionInput } from './schemas';
 
 const base = () => ({
   id: newId(),
@@ -48,5 +48,30 @@ describe('C-02: entrada da batida da sessão de estudo', () => {
 
   it('recusa ID que não é UUID v7', () => {
     expect(recordStudySessionInput.safeParse({ ...base(), id: crypto.randomUUID() }).success).toBe(false);
+  });
+});
+
+describe('4.2, C-10: entrada da mudança de fase de "Novo" para "Praticando"', () => {
+  const through = () => ({
+    id: newId(),
+    textId: newId(),
+    fromPhase: 'new',
+    toPhase: 'practicing',
+    selfAssessment: 80,
+    changedAt: '2026-12-14T12:00:00.000Z',
+    unraveling: { id: newId() },
+  });
+
+  it('só vale com os dois IDs e a avaliação', () => {
+    expect(changePhaseInput.safeParse(through()).success).toBe(true);
+    expect(changePhaseInput.safeParse({ ...through(), unraveling: undefined }).success).toBe(false);
+    expect(changePhaseInput.safeParse({ ...through(), selfAssessment: null }).success).toBe(false);
+  });
+
+  it('o ID da primeira passagem não entra em nenhuma outra mudança', () => {
+    const from = { ...through(), fromPhase: 'unraveling' };
+    expect(changePhaseInput.safeParse(from).success).toBe(false);
+    expect(changePhaseInput.safeParse({ ...from, unraveling: undefined }).success).toBe(true);
+    expect(changePhaseInput.safeParse({ ...through(), toPhase: 'mastering' }).success).toBe(false);
   });
 });

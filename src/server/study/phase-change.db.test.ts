@@ -333,4 +333,53 @@ describe('mudar de fase (banco)', () => {
       expect((await study(text.id)).phaseChanges[0]?.selfAssessment).toBe(95);
     });
   });
+
+  describe('4.2, C-10: "Novo" para "Praticando" grava as duas passagens', () => {
+    const through = (textId: string, overrides: Partial<ChangePhaseInput> = {}) =>
+      input(textId, { toPhase: 'practicing', selfAssessment: 80, unraveling: { id: newId() }, ...overrides });
+    const history = async (textId: string) => {
+      const found = await readStudyText(getDb(), me, textId);
+      if (found.status !== 'found') throw new Error('esperava o texto');
+      return found.text.phaseChanges.map((c) => [c.fromPhase, c.toPhase, c.selfAssessment]);
+    };
+    const both = [
+      ['unraveling', 'practicing', 80],
+      ['new', 'unraveling', null],
+    ];
+
+    it('muda a fase e grava as duas, com a avaliação na segunda, na ordem mesmo com os IDs ao contrário', async () => {
+      const text = await save(me);
+      // O ID da primeira passagem nasce depois do da segunda: a ordem não pode vir dele.
+      const id = newId();
+      expect(await move(me, through(text.id, { id }))).toEqual({ status: 'recorded' });
+      expect(await phaseOf(text.id)).toBe('practicing');
+      expect(await history(text.id)).toEqual(both);
+    });
+
+    it('reenvio não duplica', async () => {
+      const text = await save(me);
+      const value = through(text.id);
+      await move(me, value);
+      expect(await move(me, value, new Date(NOW.getTime() + minutes(1)))).toEqual({ status: 'recorded' });
+      expect(await rows()).toHaveLength(2);
+    });
+
+    it('a fase já mudou: conflito, sem gravar nenhuma', async () => {
+      const text = await save(me);
+      await setPhase(text.id, 'unraveling');
+      expect(await move(me, through(text.id))).toEqual({ status: 'conflict', currentPhase: 'unraveling' });
+      expect(await rows()).toHaveLength(0);
+    });
+
+    it.each(['primeira', 'segunda'] as const)('ID da %s passagem já usado: nada fica pela metade', async (which) => {
+      const theirs = await save(other);
+      const used = input(theirs.id);
+      await move(other, used);
+      const text = await save(me);
+      const value = through(text.id, which === 'primeira' ? { unraveling: { id: used.id } } : { id: used.id });
+      expect(await move(me, value)).toEqual({ status: 'not-found' });
+      expect(await phaseOf(text.id)).toBe('new');
+      expect(await rows()).toHaveLength(1);
+    });
+  });
 });

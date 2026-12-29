@@ -75,7 +75,13 @@ export const changePhaseInput = z
     toPhase: z.enum(PHASES),
     selfAssessment: z.union([z.literal(60), z.literal(80), z.literal(95)]).nullable(),
     changedAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
+    // Fim do Desvendar num texto "Novo" (spec 4.2, D9): o ID da passagem por "Desvendando", gravada junto.
+    unraveling: z.strictObject({ id: z.uuid({ version: 'v7' }) }).optional(),
   })
-  .refine((input) => isValidPhaseChange(input.fromPhase, input.toPhase, input.selfAssessment), {
-    message: 'Mudança de fase inválida',
-  });
+  .refine(
+    (input) =>
+      input.fromPhase === 'new' && input.toPhase === 'practicing'
+        ? input.unraveling !== undefined && input.selfAssessment !== null
+        : input.unraveling === undefined && isValidPhaseChange(input.fromPhase, input.toPhase, input.selfAssessment),
+    { message: 'Mudança de fase inválida' },
+  );
