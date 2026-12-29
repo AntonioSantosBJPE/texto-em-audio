@@ -1,4 +1,4 @@
-import { Link, useNavigate, useRouter } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { ChevronLeft, Undo2 } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { formatClock } from '@/domain/repeat';
@@ -9,15 +9,14 @@ import { ConsultFailure } from '@/shared/components/consult-failure';
 import { FocusFrame } from '@/shared/components/focus/focus-frame';
 import { ProgressBar } from '@/shared/components/progress-bar';
 import { RetryNotice } from '@/shared/components/retry-notice';
-import { preloadScreens } from '@/shared/lib/route-chunks';
 import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { cn } from '@/shared/lib/utils';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { Kbd } from '@/shared/ui/kbd';
 import { CardsFailure } from './cards-states';
 import { ReviewCard } from './review-card';
-import { loadUnravel } from './unravel-chunk';
 import type { useCardRun } from './use-card-run';
+import { useOpenInText } from './use-open-in-text';
 import { AnswersStorageNotice, WaitingNotice } from './waiting-notice';
 
 // Uma nota; a posição na lista é a tecla que a dá.
@@ -96,49 +95,6 @@ function useElapsed(startedAt: number, running: boolean): number {
   return Math.max(0, now - startedAt);
 }
 
-// Abrir a frase do card no texto (spec 4.5): o Desvendar em consulta, na mesma aba.
-function useOpenInText<R, N extends ReviewRating>(run: ReturnType<typeof useCardRun<R, N>>) {
-  const router = useRouter();
-  const navigate = useNavigate();
-  const [failed, setFailed] = useState(false);
-  const asked = useRef(false);
-  const { card, turn } = run;
-  const latest = useRef(turn);
-  useEffect(() => {
-    latest.current = turn;
-  });
-  const studying = card !== undefined;
-  // O código vem já na abertura, porque a rede pode cair antes do toque: o do Desvendar, para ir, e o desta tela inteira,
-  // para voltar sem esperar a conferência da sessão.
-  useEffect(() => {
-    if (!studying) return;
-    void loadUnravel(router);
-    preloadScreens([router.state.location.pathname]);
-  }, [studying, router]);
-  // Depois do toque que navega, do "Sair" ou do voltar, a sessão ainda está montada, mas o histórico já saiu dela. Um
-  // segundo toque guardaria a entrada errada e empilharia outra; o pedaço que chega tarde levaria para longe.
-  const here = () => router.history.location;
-  const open = async () => {
-    if (!card || asked.current || !here().pathname.startsWith('/cards/')) return;
-    const from = here().state.__TSR_key;
-    asked.current = true;
-    const loaded = await loadUnravel(router);
-    asked.current = false;
-    // Respondeu ou saiu enquanto carregava: o toque não vale mais.
-    if (latest.current !== turn || here().state.__TSR_key !== from) return;
-    setFailed(!loaded);
-    if (!loaded) return;
-    run.keepEntry();
-    await navigate({
-      to: '/textos/$textId/desvendar',
-      params: { textId: card.textId },
-      search: { variante: card.variantId },
-      state: { cardsOrigin: { kind: run.kind, sentenceId: card.sentenceId } },
-    });
-  };
-  return { failed, open, dismiss: () => setFailed(false) };
-}
-
 // A sessão de cards na tela: o que muda entre a revisão e o estudo livre vem por propriedade.
 export function CardSession<R, N extends ReviewRating>({
   run,
@@ -160,7 +116,13 @@ export function CardSession<R, N extends ReviewRating>({
 }) {
   const { card, revealed, answers } = run;
   const elapsed = useElapsed(run.startedAt, card !== undefined);
-  const text = useOpenInText(run);
+  const text = useOpenInText({
+    kind: run.kind,
+    ready: card !== undefined,
+    stamp: run.turn,
+    beforeLeave: run.keepEntry,
+  });
+  const openInText = () => card && text.open(card);
   const reveal = () => void run.reveal();
   const undo = () => void run.undo();
   const undoable = grades.find((grade) => grade.rating === run.undoable);
@@ -176,7 +138,7 @@ export function CardSession<R, N extends ReviewRating>({
   const done = answers.length;
   const total = done + run.left;
   // A sessão fica montada por baixo do erro: voltar mostra o mesmo card, revelado.
-  if (text.failed) return <ConsultFailure kind={run.kind} onRetry={text.open} onBack={text.dismiss} />;
+  if (text.failed) return <ConsultFailure kind={run.kind} onRetry={openInText} onBack={text.dismiss} />;
   return (
     <>
       <div className="mb-4 flex items-center gap-3">
@@ -201,7 +163,7 @@ export function CardSession<R, N extends ReviewRating>({
             position={`card ${done + 1} de ${total}`}
             revealed={revealed !== null}
             badge={badge(card)}
-            onOpen={() => void text.open()}
+            onOpen={() => void openInText()}
           />
           {run.saveFailed && (
             <RetryNotice role="alert" className="mt-3">

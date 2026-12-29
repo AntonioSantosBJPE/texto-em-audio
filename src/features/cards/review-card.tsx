@@ -2,28 +2,13 @@ import { ChevronRight, Eye, Headphones, Play, Volume2 } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import type { DeckCard } from '@/domain/review-queue';
 import { useClip } from '@/shared/audio/use-clip';
-import { usePlayerPosition } from '@/shared/audio/use-player';
-import { ProgressBar } from '@/shared/components/progress-bar';
+import { ClipBar } from '@/shared/components/clip-bar';
 import { RetryNotice } from '@/shared/components/retry-notice';
 import { numberLabel } from '@/shared/lib/labels';
 import { PHASE_INFO } from '@/shared/lib/phases';
 import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
-
-// Quanto do trecho já tocou, como no protótipo: vazia parada.
-function ClipBar({ playing, startMs, endMs }: { playing: boolean; startMs: number; endMs: number }) {
-  const position = usePlayerPosition(100);
-  const length = endMs - startMs;
-  return (
-    <ProgressBar
-      aria-hidden
-      max={length}
-      value={playing ? Math.min(length, Math.max(0, position - startMs)) : 0}
-      className="h-[3px] w-40 [&::-moz-progress-bar]:bg-[var(--phase-praticar)] [&::-webkit-progress-value]:bg-[var(--phase-praticar)]"
-    />
-  );
-}
 
 export function NewBadge() {
   return (
