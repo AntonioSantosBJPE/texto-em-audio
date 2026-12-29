@@ -20,8 +20,11 @@ export type RunSnapshot<R, N> = {
   startedAt: number;
 };
 
+// A lista das frases difíceis não é sessão: não tem o que guardar aqui.
+export type SessionKind = Exclude<CardsOrigin['kind'], 'hard'>;
+
 export type SessionInfo = {
-  kind: CardsOrigin['kind'];
+  kind: SessionKind;
   userId: string;
   // Fim do dia da revisão: depois dele a fila é outra. `null` no estudo livre.
   dayEndMs: number | null;
@@ -46,7 +49,7 @@ export function dropHeldSession(): void {
   held = null;
 }
 
-type Wanted = { kind: CardsOrigin['kind']; userId: string; entry: string | undefined };
+type Wanted = { kind: SessionKind; userId: string; entry: string | undefined };
 
 export function matchingSession({ kind, userId, entry }: Wanted): HeldSession | null {
   if (held === null || held.kind !== kind || held.userId !== userId || held.entry !== entry) return null;
@@ -82,7 +85,7 @@ export type CardsLoad = {
 
 // Do loader: há sessão a continuar? Qualquer outra entrada nos cards joga a guardada fora, menos a pré-carga, que não entra
 // em tela nenhuma.
-export function keepHeld(kind: CardsOrigin['kind'], userId: string, { entry, preload }: CardsEntry): boolean {
+export function keepHeld(kind: SessionKind, userId: string, { entry, preload }: CardsEntry): boolean {
   if (matchingSession({ kind, userId, entry })) return true;
   if (!preload) dropHeldSession();
   return false;
@@ -101,7 +104,7 @@ export function useAccountId(): string {
 }
 
 // A sessão a restaurar nesta entrada, se houver; de um jeito ou de outro, nada fica guardado depois de a tela abrir.
-export function useHeldSession<R, N>(kind: CardsOrigin['kind']): HeldSession<R, N> | null {
+export function useHeldSession<R, N>(kind: SessionKind): HeldSession<R, N> | null {
   const router = useRouter();
   const userId = useAccountId();
   const [session] = useState(() => resumeSession<R, N>({ kind, userId, entry: router.state.location.state.__TSR_key }));

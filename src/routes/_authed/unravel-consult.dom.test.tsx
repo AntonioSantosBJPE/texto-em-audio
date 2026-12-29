@@ -128,6 +128,7 @@ async function fromCards(url: string, state: CardsState, { load = true } = {}) {
 const review = (n: number): CardsState => ({ cardsOrigin: { kind: 'review', sentenceId: sentence(n).id } });
 const base = `/textos/${TEXT_ID}/desvendar`;
 const CONSULT = 'Aberta pelos cards. O ponto onde você parou no texto não muda.';
+const HARD_CONSULT = 'Aberta pelas frases difíceis. O ponto onde você parou no texto não muda.';
 const MISSING = 'Esta frase não está mais no texto. O ponto onde você parou não muda.';
 const shown = () => screen.getByText(/^Original \d$/, { selector: 'p' }).textContent;
 const notice = (text: string) => screen.queryByText(text, { selector: '[aria-hidden]' });
@@ -275,10 +276,12 @@ describe('4.5: voltar aos cards', () => {
   it.each([
     ['review', 'Voltar à revisão'],
     ['free', 'Voltar ao estudo livre'],
+    ['hard', 'Voltar às frases difíceis'],
   ])('%s: a seta e o aviso dizem "%s"', async (kind, label) => {
     await open(study(), base, { cardsOrigin: { kind, sentenceId: sentence(2).id } });
     await screen.findByText('Original 2', { selector: 'p' });
     expect(backButtons(label)).toHaveLength(2);
+    expect(notice(kind === 'hard' ? HARD_CONSULT : CONSULT)).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Voltar ao texto' })).toBeNull();
   });
 
