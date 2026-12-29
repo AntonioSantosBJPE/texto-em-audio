@@ -120,7 +120,7 @@ export async function renderRoute(path: keyof typeof ROUTES, userId = newId(), s
   const router = createRouter({
     routeTree: root.addChildren([
       screenRoute,
-      ...['/', '/textos', '/ajustes', ...Object.keys(ROUTES)]
+      ...['/', '/textos', '/ajustes', '/textos/$textId/desvendar', ...Object.keys(ROUTES)]
         .filter((other) => other !== path)
         .map((other) => createRoute({ getParentRoute: () => root, path: other, component: () => <p>{other}</p> })),
     ]),

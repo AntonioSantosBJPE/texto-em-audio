@@ -1,4 +1,4 @@
-import { Eye, Headphones, Play, Volume2 } from 'lucide-react';
+import { ChevronRight, Eye, Headphones, Play, Volume2 } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import type { DeckCard } from '@/domain/review-queue';
 import { useClip } from '@/shared/audio/use-clip';
@@ -40,6 +40,7 @@ export function ReviewCard({
   position,
   revealed,
   badge,
+  onOpen,
 }: {
   card: DeckCard;
   turn: number;
@@ -48,6 +49,8 @@ export function ReviewCard({
   revealed: boolean;
   // O selo do card ("NOVO" na revisão).
   badge?: ReactNode;
+  // Abre a frase no texto (spec 4.5, D7).
+  onOpen: () => void;
 }) {
   const listening = card.kind === 'listening';
   const clip = useClip({
@@ -155,10 +158,17 @@ export function ReviewCard({
           </p>
           <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono text-[11.5px] font-medium text-muted-foreground">
             <Badge variant={phase.variant}>{phase.label}</Badge>
-            <span>
+            {/* Botão com cara de link: em outra aba o histórico se perderia, e a consulta gravaria a posição. */}
+            <button
+              type="button"
+              aria-label={`Abrir no texto: ${card.textTitle}, frase ${card.sentencePosition + 1}`}
+              onClick={onOpen}
+              className="inline-flex min-h-8 items-center gap-0.5 text-left underline decoration-border underline-offset-[3px] hover:text-foreground hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
               #{numberLabel(card.textNumber)} · {card.textTitle} · frase{' '}
               {String(card.sentencePosition + 1).padStart(2, '0')}
-            </span>
+              <ChevronRight aria-hidden="true" className="size-3.5 shrink-0" />
+            </button>
             {!listening && playable && (
               <>
                 <span aria-hidden="true">·</span>

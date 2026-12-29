@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { configurePlayer, resetPlayer } from '@/shared/audio/player';
 import { audio, createRig, variantId } from '@/shared/audio/player-test-kit';
+import { rememberRemovedSentence } from '@/shared/cards/removed-sentences';
 import { axeViolations } from '@/shared/lib/test/axe';
 import { configureStudyQueue, getStudyQueue, resetStudyQueue } from '@/shared/listen/study-queue';
 import { getReviewQueue } from '@/shared/review/review-queue';
@@ -432,5 +433,53 @@ describe('4.5 C-06: desfazer na revisão', () => {
     await waitFor(() => expect(play).toHaveBeenCalled());
     cleanup();
     resetPlayer();
+  });
+});
+
+describe('4.5 C-09 e C-12: abrir a frase no texto', () => {
+  const link = () => screen.queryByRole('button', { name: /^Abrir no texto/ });
+  const openText = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir no texto: Oliver Grant, frase 5' }));
+    await screen.findByText('/textos/$textId/desvendar');
+  };
+  // Dentro do dia do baralho: depois dele a sessão guardada vence.
+  beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T12:00:00.000Z') }));
+  afterEach(() => vi.useRealTimers());
+
+  it('o link só existe revelado e leva a frase e a variante do card; a volta mostra o mesmo card, sem reler', async () => {
+    const { router } = await renderRoute('/cards/revisar');
+    await screen.findByText('I am a nurse.');
+    expect(link()).toBeNull();
+    await reveal();
+    await openText();
+    expect(router.state.location.pathname).toBe(`/textos/${first.textId}/desvendar`);
+    expect(router.state.location.search).toEqual({ variante: first.variantId });
+    expect(router.state.location.state).toMatchObject({
+      cardsOrigin: { kind: 'review', sentenceId: first.sentenceId },
+    });
+    server.getReviewDeck.mockClear();
+    act(() => router.history.back());
+    expect(await screen.findByText('I am a nurse.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Bom$/ })).toBeTruthy();
+    expect(server.getReviewDeck).not.toHaveBeenCalled();
+  });
+
+  it('o card tirado na consulta não volta, e o seguinte aparece sem revelar', async () => {
+    const { router } = await renderRoute('/cards/revisar');
+    await reveal();
+    await openText();
+    rememberRemovedSentence(first.sentenceId);
+    act(() => router.history.back());
+    expect(await screen.findByText('I am British.')).toBeTruthy();
+    expect(screen.queryByText('I am a nurse.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Mostrar resposta' })).toBeTruthy();
+  });
+
+  it('entrar de novo na revisão, sem ser voltando, começa outra sessão', async () => {
+    const { router } = await renderRoute('/cards/revisar');
+    await reveal();
+    await openText();
+    await act(() => router.navigate({ to: '/cards/revisar' }));
+    expect(await screen.findByRole('button', { name: 'Mostrar resposta' })).toBeTruthy();
   });
 });

@@ -222,3 +222,16 @@ export async function sentenceId(title: string, position: number): Promise<strin
     return rows.rows[0]?.id as string;
   });
 }
+
+// A frase de posição `at` (a primeira é 0) passa da primeira variante para a segunda, no mesmo lugar e com o mesmo ID; a
+// cópia que estava ali sai.
+export async function moveSentenceToSecondVariant(title: string, at: number) {
+  await withDb(async (client, owner) => {
+    await client.query(`delete from sentence where position = $3 and variant_id = ${variantOf(owner)}`, [title, 1, at]);
+    await client.query(
+      `update sentence set variant_id = ${variantOf(owner)}
+       where position = $3 and variant_id = (select id from text_variant where position = 0 and text_id = ${textOf(owner)})`,
+      [title, 1, at],
+    );
+  });
+}

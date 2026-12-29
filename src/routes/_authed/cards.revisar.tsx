@@ -11,9 +11,9 @@ export const Route = createFileRoute('/_authed/cards/revisar')({
   // O escopo na URL; valor inválido é ignorado (domain/review-scope).
   validateSearch: (raw: Record<string, unknown>) => scopeParams(parseScope(raw)),
   // Sem o envio das respostas carregado não há sessão: a falha aparece com "Tentar de novo".
-  loader: async ({ context }) => {
+  loader: async (load) => {
     const { loadReviewDeck } = await import('@/features/cards/load-review');
-    await loadReviewDeck(context.queryClient, context.user.id);
+    await loadReviewDeck(load);
   },
   // Voltar à tela lê de novo; a sessão aberta não é recarregada por baixo.
   shouldReload: false,

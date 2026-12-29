@@ -20,7 +20,7 @@ const NOT_REVIEW =
 // `tooltip` e sem o rastreio da playlist: juntá-los não melhorou a primeira carga. O `useLazyModule` vai junto: solto, é mais
 // um arquivo no Praticar, e no pedaço da leitura os Cards baixariam as palavras sem usar (spec 2.2).
 const SHELL =
-  /shared[\\/]components[\\/](app-shell|mini-player|notice-region)|use-focus-rescue|use-lazy-module|domain[\\/](?:listen|words[\\/]count)\./;
+  /shared[\\/]components[\\/](app-shell|mini-player|notice-region|consult-failure)|shared[\\/]lib[\\/]cards-origin|use-focus-rescue|use-lazy-module|domain[\\/](?:listen|words[\\/]count)\./;
 // Diálogo e navegação em lista do Base UI, fora do `common`: a tela do Hoje não abre nenhum dos dois. O `dialog` nosso e o
 // `alert-dialog` vão juntos: no `common`, eles fecham um ciclo entre os dois pedaços e o app quebra ao carregar.
 const POPUPS =
@@ -44,6 +44,9 @@ const CLIENT_CHUNKS = {
       test: /shared[\\/]words[\\/](queries|words\.server|word-delivery|word-queue|schemas|use-words|word-notices)|domain[\\/]words[\\/](extract|ops)\.|shared[\\/]ui[\\/]switch|useTriggerSwitchTransition/,
       priority: 3,
     },
+    // A sessão guardada vai com as queries dos cards: os dois loaders e as duas sessões usam as duas coisas, e um pedaço a
+    // mais cresce a lista de pré-carga que o `/login` baixa (spec 4.5).
+    { name: 'cards-data', test: /features[\\/]cards[\\/](queries|held-session)\./, priority: 3 },
     { name: 'common', test: NOT_REVIEW, minShareCount: 5, priority: 2 },
     { name: 'icons', test: /lucide-react/, priority: 1 },
   ],

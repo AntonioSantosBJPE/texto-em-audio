@@ -8,6 +8,7 @@ import { ScreenAudio } from '@/shared/audio/screen-audio';
 import { FocusFrame } from '@/shared/components/focus/focus-frame';
 import { useReviewQueueEmpty } from '@/shared/review/review-waiting';
 import { CardSession, EmptySession, type Grade, SessionError } from './card-session';
+import { type HeldSession, useAccountId, useHeldSession } from './held-session';
 import { cardsLabel, nextReviewWhen } from './next-review';
 import { NewBadge } from './review-card';
 import { ReviewEnd } from './review-end';
@@ -64,10 +65,18 @@ function End({ answers, elapsedMs, next }: { answers: Answer[]; elapsedMs: numbe
   );
 }
 
-function Run({ initial, next }: { initial: DeckCard[]; next: NextReview | null }) {
+type RunProps = {
+  initial: DeckCard[];
+  next: NextReview | null;
+  dayEndMs: number | null;
+  held: HeldSession<Preview, ReviewRating> | null;
+};
+
+function Run({ initial, next, dayEndMs, held }: RunProps) {
   const nothingWaiting = useReviewQueueEmpty();
   const leave = useLeaveSearch();
-  const run = useReviewSession(initial);
+  const userId = useAccountId();
+  const run = useReviewSession(initial, { kind: 'review', userId, dayEndMs, next }, held);
   return (
     <CardSession
       run={run}
@@ -81,14 +90,26 @@ function Run({ initial, next }: { initial: DeckCard[]; next: NextReview | null }
   );
 }
 
+const NOTHING = 'Nada para revisar agora.';
+
+// Voltando do texto, a sessão continua sem ler o baralho (vale sem rede).
 function Session() {
+  const held = useHeldSession<Preview, ReviewRating>('review');
+  const leave = useLeaveSearch();
+  if (held === null) return <FreshSession />;
+  const { remaining, answers } = held.run;
+  if (remaining.length === 0 && answers.length === 0) return <EmptySession message={NOTHING} leave={leave} />;
+  return <Run initial={remaining} next={held.next} dayEndMs={held.dayEndMs} held={held} />;
+}
+
+function FreshSession() {
   const { queueFor, deck, isRefetchError } = useReviewDeck();
   const { textIds } = useScope('/cards/revisar', deck.texts, !isRefetchError);
   // A sessão é uma foto da entrada: escopo ou limite que mudem depois não a alteram.
   const [initial] = useState(() => queueFor(textIds).cards);
   const leave = useLeaveSearch();
-  if (initial.length === 0) return <EmptySession message="Nada para revisar agora." leave={leave} />;
-  return <Run initial={initial} next={deck.next} />;
+  if (initial.length === 0) return <EmptySession message={NOTHING} leave={leave} />;
+  return <Run initial={initial} next={deck.next} dayEndMs={Date.parse(deck.dayEndIso)} held={null} />;
 }
 
 export function ReviewPage() {

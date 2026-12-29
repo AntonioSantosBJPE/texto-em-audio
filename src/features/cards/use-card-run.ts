@@ -1,7 +1,10 @@
+import { useRouter } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import type { DeckCard } from '@/domain/review-queue';
 import type { ReviewRating } from '@/domain/review-schedule';
+import { cardsOriginOf } from '@/shared/lib/cards-origin';
 import { createStudyTimeTracker } from '@/shared/study-time/study-time-tracker';
+import { type HeldSession, holdSession, type RunSnapshot, type SessionInfo, type Step } from './held-session';
 
 export type Answer = { cardId: string; rating: ReviewRating };
 
@@ -16,9 +19,6 @@ export type CardRules<R, N extends ReviewRating> = {
     rating: N,
   ) => { stored: false } | { stored: true; again: DeckCard | null; undo: () => boolean };
 };
-
-// A última resposta, com o que a sessão era antes dela (spec 4.5, D2: um passo só).
-type Step<N> = { remaining: DeckCard[]; answers: Answer[]; rating: N; undo: () => boolean };
 
 // O tempo da sessão de cards conta como estudo (spec 2.1b, D10).
 function useCardStudyTime(studying: boolean) {
@@ -38,24 +38,55 @@ function useCardStudyTime(studying: boolean) {
 }
 
 // Os cards são os da entrada: a releitura do baralho não mexe na sessão aberta. O card que volta vai para o fim.
-export function useCardRun<R, N extends ReviewRating>(initial: DeckCard[], rules: CardRules<R, N>) {
-  const [remaining, setRemaining] = useState(initial);
-  const [answers, setAnswers] = useState<Answer[]>([]);
-  const [revealed, setRevealed] = useState<R | null>(null);
+export function useCardRun<R, N extends ReviewRating>(
+  initial: DeckCard[],
+  rules: CardRules<R, N>,
+  info: SessionInfo,
+  // A sessão que volta do texto (spec 4.5, D8).
+  held: HeldSession<R, N> | null,
+) {
+  const from = held?.run;
+  const [remaining, setRemaining] = useState(from?.remaining ?? initial);
+  const [answers, setAnswers] = useState<Answer[]>(from?.answers ?? []);
+  const [revealed, setRevealed] = useState<R | null>(from?.revealed ?? null);
   const [saveFailed, setSaveFailed] = useState(false);
   // A nota que dá para desfazer; o passo dela fica no `ref`.
-  const [undoable, setUndoable] = useState<N | null>(null);
+  const [undoable, setUndoable] = useState<N | null>(from?.step?.rating ?? null);
   const [undoFailed, setUndoFailed] = useState(false);
   const [undone, setUndone] = useState(false);
   // A vez de cada card na tela: o mesmo card que volta toca de novo.
-  const [turn, setTurn] = useState(0);
-  const [startedAt] = useState(() => Date.now());
+  const [turn, setTurn] = useState(from?.turn ?? 0);
+  const [startedAt] = useState(() => from?.startedAt ?? Date.now());
   // Lidos e consumidos na hora: duplo clique ou tecla repetida chega antes de a tela redesenhar.
-  const shown = useRef<R | null>(null);
+  const shown = useRef<R | null>(from?.revealed ?? null);
   const revealing = useRef(false);
-  const step = useRef<Step<N> | null>(null);
+  const step = useRef<Step<N> | null>(from?.step ?? null);
   const card = remaining[0];
   useCardStudyTime(card !== undefined);
+
+  // Sair para o texto guarda a sessão; para qualquer outro lugar, não.
+  const router = useRouter();
+  const entry = useRef(held?.entry);
+  const leaving = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    leaving.current = () => {
+      if (entry.current === undefined || !cardsOriginOf(router.state.location.state)) return;
+      const run: RunSnapshot<R, N> = {
+        remaining,
+        answers,
+        revealed: shown.current,
+        step: step.current,
+        turn,
+        startedAt,
+      };
+      holdSession({ ...info, entry: entry.current, run });
+    };
+  });
+  useEffect(() => () => leaving.current(), []);
+  // Antes de abrir o texto: a entrada da sessão é a de agora (trocar a URL dela muda a chave).
+  const keepEntry = () => {
+    entry.current = router.state.location.state.__TSR_key;
+  };
 
   const reveal = async () => {
     if (!card || revealing.current || shown.current !== null) return;
@@ -123,6 +154,8 @@ export function useCardRun<R, N extends ReviewRating>(initial: DeckCard[], rules
   };
 
   return {
+    kind: info.kind,
+    keepEntry,
     card,
     left: remaining.length,
     answers,

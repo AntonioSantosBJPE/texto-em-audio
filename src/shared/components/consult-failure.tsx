@@ -14,14 +14,18 @@ export function ConsultFailure({
   onBack: () => void;
 }) {
   return (
-    <LoadFailure
-      heading="Não foi possível carregar o texto"
-      onRetry={onRetry}
-      actions={
-        <Button type="button" variant="ghost" size="sm" className="max-desk:min-h-11" onClick={onBack}>
-          {BACK_TO_CARDS_LABEL[kind]}
-        </Button>
-      }
-    />
+    <>
+      {/* A tela fica sem o título do texto: este é o dela. */}
+      <h1 className="sr-only">Desvendar</h1>
+      <LoadFailure
+        heading="Não foi possível carregar o texto"
+        onRetry={onRetry}
+        actions={
+          <Button type="button" variant="ghost" size="sm" className="max-desk:min-h-11" onClick={onBack}>
+            {BACK_TO_CARDS_LABEL[kind]}
+          </Button>
+        }
+      />
+    </>
   );
 }

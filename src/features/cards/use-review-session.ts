@@ -2,6 +2,7 @@ import { type DeckCard, isLearningState } from '@/domain/review-queue';
 import { previewReview, type ReviewRating, type ScheduledReview } from '@/domain/review-schedule';
 import { newId } from '@/shared/lib/id';
 import { getReviewQueue } from '@/shared/review/review-queue';
+import type { HeldSession, SessionInfo } from './held-session';
 import { type CardRules, useCardRun } from './use-card-run';
 
 export type Preview = Record<ReviewRating, ScheduledReview>;
@@ -38,4 +39,8 @@ const RULES: CardRules<Preview, ReviewRating> = {
   },
 };
 
-export const useReviewSession = (initial: DeckCard[]) => useCardRun(initial, RULES);
+export const useReviewSession = (
+  initial: DeckCard[],
+  info: SessionInfo,
+  held: HeldSession<Preview, ReviewRating> | null,
+) => useCardRun(initial, RULES, info, held);

@@ -13,7 +13,7 @@ Verificação: completa, porque muda dados, progresso, fila do aparelho e servid
   · feito quando: igual ao protótipo, D2 a D4 · prova: C-04, C-05, C-06, C-07
 - [x] **T04** Desvendar em consulta sem gravar a posição e casos da D9.
   · feito quando: igual ao protótipo, D6, D7 e D9 · prova: C-09, C-10, C-12
-- [ ] **T05** Link no card, sessão guardada na memória e volta ao mesmo card.
+- [x] **T05** Link no card, sessão guardada na memória e volta ao mesmo card.
   · feito quando: segue a D8 · prova: C-11, C-12
 - [ ] **T06** Capturas, axe, teclado e tetos do pacote.
   · feito quando: conferidas com o protótipo · prova: C-13
