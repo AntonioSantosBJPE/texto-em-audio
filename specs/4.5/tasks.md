@@ -44,6 +44,8 @@ Verificação: completa, porque muda dados, progresso, fila do aparelho e servid
 - Verificação completa (dados, progresso, fila e servidor), 11:57 a 12:06: um achado que bloqueia (toque duplo no link perdia a sessão). Conformance: ajustes de
   texto do design, regra do servidor e código repetido.
 - Correções: 12:06 a 12:16, `4939a31`, `c0d0a82`, `15286bc`, `af05557`. `ConsultFailure` e `UnravelError` ficam separados: juntar leva o login a 219,9 KB.
+- Reverificação só do diff das correções, 12:18 a 12:26, no `6a01f97`: aprovada. `gate:all` verde. Observação sem correção: voltar e avançar no navegador com
+  o Desvendar ainda baixando leva ao texto; nada se perde.
 
 ## Tempo
 
@@ -56,5 +58,7 @@ Verificação: completa, porque muda dados, progresso, fila do aparelho e servid
 | Lotes 4 e 5 | 11:29 | 11:56 | 27 |
 | Verificação e conformance | 11:57 | 12:06 | 9 |
 | Correções | 12:06 | 12:16 | 10 |
+| Reverificação | 12:18 | 12:26 | 8 |
+| Fechamento e CI | 12:27 | | |
 
 Horários de 29/12. Referência do porte médio: 75 min; passou por ter migração, fila do aparelho e duas telas.
