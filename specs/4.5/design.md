@@ -146,4 +146,6 @@ outro aparelho durante a consulta: a sessão é uma foto, como hoje. Sem regra n
 
 ## Revisão do orquestrador
 
-(pendente)
+29/12/2026: aprovado, com três ajustes. (1) Em `withPending`, o horário comparado com o do card é o efetivo (com o piso da 2.1b), não o `reviewedAt` cru. (2) A C-11 se prova também
+depois de trocar de frase, de variante e de recarregar no texto: `history.back()` só serve se nada empilhar. (3) A frase movida para outra variante corrige a variante na URL. §7: aceito pelo
+orquestrador, por decorrer da D1 aprovada e não remover coluna; vai no relatório final para o dono conferir. O link passa da T04 para a T05.
