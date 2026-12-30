@@ -4,7 +4,7 @@ import { createS3Storage } from './s3-storage';
 import { READ_URL_TTL_SECONDS, READ_WINDOW_SECONDS } from './storage';
 
 const config = {
-  endpoint: 'http://localhost:39000',
+  endpoint: 'http://localhost:23900',
   region: 'garage',
   bucket: 'b',
   accessKeyId: 'GKtest',

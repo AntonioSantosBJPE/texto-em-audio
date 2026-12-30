@@ -97,7 +97,7 @@ test('áudio do card que não carrega avisa, e o "Tentar de novo" toca a frase',
   await textWithCards(page);
   await keepCards('listening');
   // Barrado antes de o trecho carregar: a sessão pede o áudio ao abrir o card.
-  const storage = /localhost:39000/;
+  const storage = /localhost:23900/;
   await page.route(storage, (route) => route.abort('failed'));
   await page.goto('/cards');
   await start(page).click();

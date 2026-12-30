@@ -53,7 +53,6 @@ Mediana do CI de até 5 min e nenhuma rodada normal acima de 7 min, sem perder p
 
 ## Limites aceitos
 
-- As portas do Postgres (55441) e do Garage (39000) de teste seguem na faixa efêmera; só as das filas saíram.
 - A análise com atraso cobriu a rede local simulada; candidatos da leitura que não falharam ficaram como estavam.
 - Oito testes citados pelos leitores como possível prova fraca não foram conferidos: `desvendar-fim:57`, `carimbos:69`, `leitura-cores:260`,
   `desvendar-audio:54`, `hoje-revisar:73`, `triagem:53`, `tempo-estudo:83` e `praticar-fila:160`.

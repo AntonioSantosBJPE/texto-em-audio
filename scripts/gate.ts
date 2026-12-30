@@ -90,7 +90,7 @@ const FULL_ARGS = ['exec', 'vitest', 'run', '--passWithNoTests'];
 
 type TestPlan = { label: string; args: string[]; needsDb: boolean };
 
-const DEFAULT_TEST_DB_PORT = 55441;
+const DEFAULT_TEST_DB_PORT = 25441;
 
 function testDbEndpoint(): { host: string; port: number } {
   if (existsSync('.env') && process.env.TEST_DATABASE_URL === undefined) process.loadEnvFile('.env');

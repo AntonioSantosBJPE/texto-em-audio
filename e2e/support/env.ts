@@ -20,7 +20,7 @@ export const E2E_DB_NAME = `app_e2e${E2E_LANE}`;
 // A conta do seed no e2e: frases de teste, nada que pareça segredo.
 export const E2E_USER = { email: 'e2e@exemplo.com', password: 'frase de teste do e2e' } as const;
 
-const DEFAULT_TEST_DATABASE_URL = 'postgres://app:app@localhost:55441/app_test';
+const DEFAULT_TEST_DATABASE_URL = 'postgres://app:app@localhost:25441/app_test';
 
 // Lê o .env sem carregá-lo em process.env: o banco de desenvolvimento nunca pode vazar para o e2e.
 export function testDatabaseUrl(): string {

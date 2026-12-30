@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SYSTEM_THEME_SCRIPT } from '@/shared/lib/theme';
 import { buildCsp, newNonce, securityHeaders, sha256Base64 } from './headers';
 
-const input = { nonce: 'abc123', scriptHashes: ['HASH='], storageOrigin: 'http://localhost:39000' };
+const input = { nonce: 'abc123', scriptHashes: ['HASH='], storageOrigin: 'http://localhost:23900' };
 
 function directive(csp: string, name: string): string[] {
   const found = csp.split('; ').find((part) => part.startsWith(`${name} `));
@@ -24,8 +24,8 @@ describe('buildCsp', () => {
   });
 
   it('áudio e envio só para o app e para a origem do storage', () => {
-    expect(directive(csp, 'media-src')).toEqual(["'self'", 'http://localhost:39000']);
-    expect(directive(csp, 'connect-src')).toEqual(["'self'", 'http://localhost:39000']);
+    expect(directive(csp, 'media-src')).toEqual(["'self'", 'http://localhost:23900']);
+    expect(directive(csp, 'connect-src')).toEqual(["'self'", 'http://localhost:23900']);
   });
 
   it('o resto fica fechado ao próprio app', () => {
