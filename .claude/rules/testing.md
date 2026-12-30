@@ -26,8 +26,16 @@ O porquê está em `arquitetura.md` §1 (Testes) e §7 (Verificação).
   abortada (que pode ficar no teste DOM): sem rede de verdade o Query pausava a consulta e a tela ficava no esqueleto para sempre (lições 1.2 e 1.11).
   Abra a tela antes (os arquivos vêm do cache) e derrube a rede antes do clique: a troca de tela não espera a sessão
   (1.11b); modelo em `e2e/hoje-falha.e2e.ts`. O `pnpm lint` cobra isso em todo `*-falha.e2e.ts` (`scripts/check-offline-e2e.ts`).
-- Erro que aparece uma vez (teste instável, erro no console, espera extra para passar) é reproduzido e explicado
-  antes de mexer no teste. Guarde a saída; se não reproduzir, relate, não contorne.
+- Teste que falha sem o app estar errado (corrida, localizador largo, espera que falta) é consertado na hora, na mesma entrega, sem
+  perguntar ao dono. A rotina, para falha no CI, na máquina ou achada em leitura:
+  1. Guarde a saída e o trace, e explique a causa. Rodar de novo não é conserto. Se não reproduzir, relate; não contorne.
+  2. Decida de quem é o erro. App errado: não mexa no teste; registre e leve ao dono.
+  3. Force a causa (resposta segurada, rede caída, atraso) e veja o teste atual falhar.
+  4. Conserte a causa: esperar o estado certo, localizador dentro do bloco, rota depois de a tela abrir. Nunca repetição
+     automática, `.first()` para calar, espera fixa, limite maior ou asserção mais fraca.
+  5. Com a causa forçada, o teste novo passa; com o comportamento quebrado, ele ainda falha.
+  6. Procure o mesmo padrão nos outros arquivos e conserte onde puder mesmo acontecer.
+  7. Commit próprio, com a causa e a prova. Padrão que se repete vai para `specs/LESSONS.md`.
 - Nenhum teste depende da duração de uma animação ou transição. Depois de cada ação, afirme o estado esperado (o diálogo
   segue aberto e focado, a cor final); a medição espera as animações terminarem (`animationsSettled`), sem espera fixa.
   Lições da 1.2c e da 1.6: na máquina rápida passou, no CI caiu.
