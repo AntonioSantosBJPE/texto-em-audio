@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { login } from './support/auth';
-import { countCardReviews, keepCards, makeCardsDue, resetSettings, resetTexts } from './support/db';
+import { countCardReviews, keepCards, makeCardsDue, markAllStampsSeen, resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
 import { detailUrl, makeText } from './support/study';
 import { makeTodayTexts } from './support/today';
@@ -10,6 +10,8 @@ test.setTimeout(60_000);
 test.beforeEach(async () => {
   await resetTexts();
   await resetSettings();
+  // Responder o primeiro card dá um carimbo; a janela dele cobriria a Hoje.
+  await markAllStampsSeen();
 });
 test.afterEach(async () => {
   await resetTexts();
