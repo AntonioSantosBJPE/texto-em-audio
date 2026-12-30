@@ -6,17 +6,20 @@ import { FRAME_MS, findPauses, type Pause, type YieldControl } from './sentence-
 
 export { measureLoudness } from './sentence-pauses';
 
+// Calibrados com fala real (spec 4.3, "Medição").
 export const TUNING = {
   // Quanto a divisa cai antes da fala seguinte.
   leadMs: 80,
   // Peso do erro de tamanho contra os segundos de pausa.
-  lengthWeight: 1.5,
+  lengthWeight: 3.5,
+  // Pausa mais longa que isto não vale mais.
+  pauseCapMs: 1350,
   // Somado à duração obtida e à esperada, para a frase curta não dominar a conta.
-  smoothingFrames: 30,
+  smoothingFrames: 60,
   // Divisa no meio da fala, quando não há pausa.
   noPausePenalty: 2,
   // Conferir: vantagem mínima sobre a segunda melhor divisa, pausa mínima e desvio de tamanho.
-  doubtMargin: 0.3,
+  doubtMargin: 0.6,
   doubtPauseMs: 250,
   doubtRatio: 1.8,
 };
@@ -76,7 +79,8 @@ function candidatesIn(gap: Gap, pauses: readonly Pause[], count: number, tuning:
     at = to;
     // Silêncio na ponta do buraco não divide nada.
     if (from === first || to === end) continue;
-    const ms = Math.max(from * FRAME_MS, to * FRAME_MS - tuning.leadMs);
+    // A menor pausa é maior que a antecipação: a divisa cai sempre dentro dela.
+    const ms = to * FRAME_MS - tuning.leadMs;
     if (fits(ms)) candidates.push({ ms, speech, pause: to - from });
   }
   addSpoken(end);
@@ -136,7 +140,7 @@ function problemOf(
     speech,
     expected,
     reward: Float64Array.from(candidates, ({ pause }) =>
-      pause === 0 ? -tuning.noPausePenalty : Math.min(pause * FRAME_MS, 1000) / 1000,
+      pause === 0 ? -tuning.noPausePenalty : Math.min(pause * FRAME_MS, tuning.pauseCapMs) / 1000,
     ),
     lengthScore: (sentence, frames) => {
       const ratio = (logOfFrames[frames] as number) - (logOfExpected[sentence] as number);

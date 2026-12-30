@@ -66,3 +66,33 @@ ajusta o que ficou errado e salva. Marcar tocando continua como está.
   (DOM e e2e).
 - **C-09** Axe claro e escuro, alvo de 44 px, sem rolagem horizontal em 390 px, capturas em 1280 e 390 conferem com o protótipo;
   `/login` até 220 KB. `gate:all` e CI verdes.
+
+## Medição (C-02 e C-03)
+
+Feita em 30/12/2026, fora do repositório, com `measureLoudness` e `suggestTimings` do app e todas as frases sem tempo.
+Fala real do LibriVox (domínio público); nenhum áudio entra no repositório. Acerto: início proposto a até 0,3 s do real, da
+2ª frase em diante. Valores calibrados só no conjunto de ajuste (6 curtos e 2 longos, em inglês); o conjunto de prova foi
+olhado duas vezes: com os valores antigos e com os finais.
+
+| Classe (prova) | Itens | Acerto antes | Acerto | Erro mediano / máximo | Erradas com "Conferir" | Certas com "Conferir" |
+|---|---|---|---|---|---|---|
+| Curto (até 1 min) | 7 | 90% | **95%** (56 de 59) | 0,11 / 2,7 s | 2 de 3 | 21% |
+| Longo (13 a 30 min) | 4 | 82% | **93%** (513 de 551) | 0,10 / 4,9 s | 84% (32 de 38) | 29% |
+| Outras línguas (fr, es, pt), curtos | 3 | 91% | 91% (20 de 22) | 0,10 / 2,2 s | 2 de 2 | 30% |
+| Ruído 20 dB, curto e longo | 2 | 0% | 96% (105 de 109) | 0,12 / 1,8 s | 3 de 4 | 16% |
+| Ruído 10 dB, curto e longo | 2 | recusa | recusa | | | |
+| Música 15 dB abaixo, curto e longo | 2 | recusa | 15% (24 de 158) | 3,0 / 18,8 s | 85% (114 de 134) | 70% |
+| Diálogo dramatizado | 2 | 81% | **16%** (10 de 64) | 3,5 / 6,3 s | 85% (46 de 54) | 30% |
+
+- **Metas:** atingidas no curto e no longo. "Conferir" nas erradas, curto e longo juntos: 34 de 41 (83%); no curto sozinho são
+  só 3 erradas.
+- **Longo por item:** 98%, 96%, 97% e 73%. O pior subiu de 10% com os valores antigos.
+- **Ajuste:** curto 92% e longo 82%, com 83% das erradas do longo marcadas e 49% das certas também.
+- **Casos ruins:** no diálogo com falas curtas o acerto caiu de 78% para 4% num dos dois áudios, e com música os valores
+  antigos recusavam e os atuais preenchem quase tudo errado (a maioria marcada). Não foram usados para calibrar.
+- **Gabarito:** alinhamento forçado MMS_FA. Contra wav2vec2, diferença mediana de 14 ms, p90 de 52 ms, nenhuma de 44 acima de
+  0,3 s. Francês, espanhol e português só foram conferidos por Whisper.
+- **Limites:** poucos narradores, gravação de leitura em voz alta, ruído e música sintéticos, classes ruins com um ou dois
+  áudios. O alarme falso é alto: uma em cada cinco a três certas pede conferência.
+- **C-03:** 30 min e 500 frases (sinal sintético, Node 24, 5 execuções com a máquina carregada): total de 0,49 a 0,53 s, maior
+  trecho sem devolver o controle de 40 ms. Não medido no navegador.

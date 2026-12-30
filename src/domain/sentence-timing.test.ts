@@ -57,15 +57,6 @@ describe('suggestTimings', () => {
     ]);
   });
 
-  it('não recua a divisa para antes da própria pausa', async () => {
-    const audio = signal(1000, -50, 1000);
-
-    expect(await spans(audio, [sentence(10), sentence(10)])).toEqual([
-      [0, 0, 1000],
-      [1, 1000, 2050],
-    ]);
-  });
-
   it('prefere o tamanho esperado à pausa mais longa no lugar errado', async () => {
     // A pausa de 900 ms é no meio da segunda frase.
     const audio = signal(2000, -300, 1000, -900, 1000, -300, 2000);
@@ -97,9 +88,11 @@ describe('suggestTimings', () => {
   });
 
   it('marca para conferir a duração muito diferente da esperada', async () => {
-    const audio = signal(2800, -600, 700);
+    const audio = signal(2300, -1400, 1200);
+    // Sem a dúvida por margem, para que só o tamanho decida.
+    const tuning = { ...TUNING, doubtMargin: 0 };
 
-    expect(await doubts(audio, [sentence(10), sentence(20)])).toEqual([true, false]);
+    expect(await doubts(audio, [sentence(10), sentence(30)], audio.length * 10, tuning)).toEqual([true, false]);
   });
 
   it('marca para conferir a divisa sem pausa', async () => {
@@ -139,7 +132,7 @@ describe('suggestTimings', () => {
   });
 
   it('cabe exatamente o mínimo por frase', async () => {
-    expect(await spans(signal(200, -50, 150), [sentence(5), sentence(5)])).toEqual([
+    expect(await spans(signal(150, -130, 120), [sentence(5), sentence(5)])).toEqual([
       [0, 0, 200],
       [1, 200, 400],
     ]);

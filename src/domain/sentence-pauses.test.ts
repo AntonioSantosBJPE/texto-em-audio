@@ -39,19 +39,19 @@ describe('measureLoudness', () => {
 });
 
 describe('findPauses', () => {
-  it('acha o trecho 25 dB abaixo da fala, e não o que fica acima disso', () => {
-    const loudness = frames([1, 100], [0.05, 20], [1, 100], [0.07, 20], [1, 100]);
+  it('acha o trecho 20 dB abaixo da fala, e não o que fica acima disso', () => {
+    const loudness = frames([1, 100], [0.09, 20], [1, 100], [0.12, 20], [1, 100]);
 
     expect(findPauses(loudness)).toEqual([{ from: 100, to: 120 }]);
   });
 
-  it('ignora pausa menor que 40 ms', () => {
-    expect(findPauses(frames([1, 50], [0, 3], [1, 50], [0, 4], [1, 50]))).toEqual([{ from: 103, to: 107 }]);
+  it('ignora pausa menor que 120 ms', () => {
+    expect(findPauses(frames([1, 50], [0, 11], [1, 50], [0, 12], [1, 50]))).toEqual([{ from: 111, to: 123 }]);
   });
 
-  it('junta pausas separadas por menos de 50 ms, e não por 50 ms', () => {
-    expect(findPauses(frames([1, 50], [0, 10], [1, 4], [0, 10], [1, 50]))).toEqual([{ from: 50, to: 74 }]);
-    expect(findPauses(frames([1, 50], [0, 10], [1, 5], [0, 10], [1, 50]))).toHaveLength(2);
+  it('junta pausas separadas por menos de 80 ms, e não por 80 ms', () => {
+    expect(findPauses(frames([1, 50], [0, 12], [1, 7], [0, 12], [1, 50]))).toEqual([{ from: 50, to: 81 }]);
+    expect(findPauses(frames([1, 50], [0, 12], [1, 8], [0, 12], [1, 50]))).toHaveLength(2);
   });
 
   it('mede o nível da fala pelo próprio áudio, mesmo com ruído no fundo', () => {

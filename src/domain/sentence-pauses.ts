@@ -4,9 +4,10 @@ export const FRAME_MS = 10;
 
 const FRAMES_PER_SLICE = 6000;
 // Pausa: quanto abaixo do nível alto da fala (percentil 90), a menor que conta e a brecha que não a interrompe.
-const PAUSE_DROP_DB = 25;
-const MIN_PAUSE_FRAMES = 4;
-const MERGE_GAP_FRAMES = 5;
+// Calibrados com fala real (spec 4.3, "Medição").
+const PAUSE_DROP_DB = 20;
+const MIN_PAUSE_FRAMES = 12;
+const MERGE_GAP_FRAMES = 8;
 
 export type YieldControl = () => Promise<void>;
 
