@@ -15,8 +15,9 @@ test.afterEach(async () => {
   await resetSettings();
 });
 
-const retry = (page: Page) => page.getByRole('button', { name: 'Tentar de novo' });
 const notDownloaded = (page: Page) => page.getByRole('alert').filter({ hasText: 'Não foi possível baixar o áudio.' });
+// Com a rede toda fora o cartão do áudio e o mini-player também podem falhar, cada um com o seu "Tentar de novo".
+const retry = (page: Page) => notDownloaded(page).getByRole('button', { name: 'Tentar de novo' });
 const ready = (page: Page) => page.getByRole('status').filter({ hasText: 'Sugestão pronta: 4 frases' });
 const card = (page: Page) => page.getByRole('group', { name: 'Áudio da variante' });
 
