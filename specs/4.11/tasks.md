@@ -59,6 +59,9 @@ renderizar no servidor; o HTML sai em partes, e se o navegador faz uma pausa ent
 ele mesmo já tirou (react/react#35056, aberta). Reproduzido cortando o HTML nesse ponto. Nada falta na tela e ela responde. Não
 apareceu em 40 cargas a frio sem forçar. Já existia na `main`; só reprova o e2e porque o guarda não aceita erro de console.
 
+Corrigido com o "sim" do dono em 30/12/2026: o `pendingComponent` saiu do `codeSplitGroupings` das três rotas, e o esqueleto vai
+no pedaço de entrada (mais 13 B em gzip no que toda tela logada baixa). Regressão em `src/routes/ssr-false-pending.test.ts`.
+
 ## Despachos
 
 - Lote 1 (T01 a T05): implementer (Sonnet), 09:19 a 09:28. Commits `7e1db0d`, `9e63d48`, `b91f0e5`, `61e09e3`, `a4e5825`.

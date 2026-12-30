@@ -21,5 +21,7 @@ export const Route = createFileRoute('/_authed/cards/revisar')({
   component: ReviewPage,
   pendingComponent: CardsSkeleton,
   errorComponent: ReviewError,
-  codeSplitGroupings: [['component', 'pendingComponent', 'errorComponent']],
+  // O esqueleto fica fora do agrupamento: em pedaço lazy, o primeiro SSR de cada processo suspende nele e o script do
+  // React pode lançar no navegador (react/react#35056).
+  codeSplitGroupings: [['component', 'errorComponent']],
 });

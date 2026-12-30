@@ -19,5 +19,7 @@ export const Route = createFileRoute('/_authed/cards/estudo-livre')({
   component: FreePage,
   pendingComponent: CardsSkeleton,
   errorComponent: FreeError,
-  codeSplitGroupings: [['component', 'pendingComponent', 'errorComponent']],
+  // O esqueleto fica fora do agrupamento: em pedaço lazy, o primeiro SSR de cada processo suspende nele e o script do
+  // React pode lançar no navegador (react/react#35056).
+  codeSplitGroupings: [['component', 'errorComponent']],
 });
