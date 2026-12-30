@@ -7,7 +7,7 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '@/shared/lib/test/axe';
@@ -200,7 +200,7 @@ describe('4.11: vale a última escolha de passo depois de "Próximo"', () => {
 
   type Input = Parameters<typeof echoSaved>[0];
   // Cada envio fica preso até o teste responder.
-  let sends: { input: Input; respond: (status?: 'failed' | 'conflict') => Promise<void> }[];
+  let sends: { input: Input; respond: (status?: 'failed' | 'conflict' | 'cards') => Promise<void> }[];
   let stored: ReturnType<typeof echoSaved> | undefined;
 
   function holdSends() {
@@ -215,6 +215,7 @@ describe('4.11: vale a última escolha de passo depois de "Próximo"', () => {
               act(async () => {
                 if (status === 'failed') reject(new Error('rede'));
                 else if (status === 'conflict') resolve({ status, currentRevision: 5 });
+                else if (status === 'cards') resolve({ status: 'cards-at-risk', sentenceIds: [data.id] });
                 else {
                   stored = echoSaved(data);
                   resolve({ status: 'saved', text: stored, timingsDiscarded: [] });
@@ -364,5 +365,94 @@ describe('4.11: vale a última escolha de passo depois de "Próximo"', () => {
     await release();
     await at(router);
     await back(router, '/textos');
+  });
+
+  it.each(
+    (['Próximo: traduções', 'Salvar'] as const).flatMap((button) =>
+      [
+        [3, 1],
+        [3, 2],
+        [2, 3, 1],
+      ].map((picks) => ({ button, picks, name: picks.join(' → ') })),
+    ),
+  )('texto novo, "$button" e $name com a edição carregando: vale o último', async ({ button, picks }) => {
+    const { router, release, path } = await openNew();
+    await userEvent.click(screen.getByRole('button', { name: button }));
+    await sends[0]?.respond();
+    await vi.waitFor(() => expect(server.getText).toHaveBeenCalled());
+    for (const pick of picks) {
+      // biome-ignore lint/performance/noAwaitInLoops: um clique por vez, na ordem
+      await userEvent.click(step(pick));
+    }
+    await release();
+    const last = picks.at(-1) as number;
+    await at(router, last === 1 ? undefined : last);
+    if (last !== 1) {
+      await back(router, path());
+      await at(router);
+    }
+    await back(router, '/textos');
+  });
+
+  it('texto existente com a leitura lenta: a troca de passo não fica pendente', async () => {
+    const { router, path } = await openSaved();
+    vi.mocked(server.getText).mockReturnValue(new Promise(() => undefined));
+    await userEvent.click(step(3));
+    await at(router, 3);
+    await userEvent.click(step(1));
+    await at(router);
+    await back(router, path);
+    await at(router, 3);
+  });
+
+  // No passo 2, com mudança por salvar, e "Próximo: áudio".
+  async function nextFromStep2() {
+    const opened = await openSaved();
+    await userEvent.click(step(2));
+    await at(opened.router, 2);
+    await userEvent.click(screen.getByRole('button', { name: 'Próximo: áudio' }));
+    return opened;
+  }
+
+  it('o Voltar do navegador antes de o salvamento responder é uma escolha: fica no 1', async () => {
+    const { router, path } = await nextFromStep2();
+    await back(router, path);
+    await at(router);
+    await sends[0]?.respond();
+    await at(router);
+    await back(router, '/textos');
+  });
+
+  it('aviso de cards: confirmar leva ao passo seguinte', async () => {
+    const { router } = await nextFromStep2();
+    await sends[0]?.respond('cards');
+    const box = await screen.findByRole('alertdialog');
+    await userEvent.click(within(box).getByRole('button', { name: 'Salvar' }));
+    await sends[1]?.respond();
+    await at(router, 3);
+  });
+
+  it('aviso de cards: o Voltar do navegador antes de confirmar vale', async () => {
+    const { router, path } = await nextFromStep2();
+    await sends[0]?.respond('cards');
+    await screen.findByRole('alertdialog');
+    await back(router, path);
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Salvar' }));
+    await sends[1]?.respond();
+    await at(router);
+  });
+
+  it('passo bloqueado por frases não divididas: não navega e não trava o "Próximo" seguinte', async () => {
+    const { router } = await openSaved();
+    const entries = router.history.length;
+    await userEvent.click(screen.getByRole('button', { name: 'Editar texto completo' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Texto completo' }), ' Bye.');
+    await userEvent.click(step(2));
+    await at(router);
+    expect(router.history.length).toBe(entries);
+    await userEvent.click(screen.getByRole('button', { name: /Dividir/ }));
+    await userEvent.click(next());
+    await sends[0]?.respond();
+    await at(router, 2);
   });
 });

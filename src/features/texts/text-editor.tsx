@@ -1,7 +1,7 @@
 import { useStore } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
-import { type MutableRefObject, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type MutableRefObject, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { missingCount } from '@/domain/marking';
 import { MARK_OFFSET_DEFAULT } from '@/domain/settings';
 import type { TextDocument } from '@/domain/texts';
@@ -247,11 +247,15 @@ export function TextEditor({
     if (active === null || active === document.body) document.getElementById(id)?.focus();
   }, [meta.saving]);
 
-  // Conta os passos escolhidos pela pessoa (o atual também), para o "Próximo" não passar por cima do que veio depois.
+  // Conta as escolhas de passo, para o "Próximo" não passar por cima do que veio depois: o clique num passo (o atual
+  // também) e a troca do passo pedido, que é como o Voltar e o Avançar do navegador chegam aqui.
   const stepChoices = useRef(0);
+  useLayoutEffect(() => {
+    if (requested) stepChoices.current += 1;
+  }, [requested]);
   function selectStep(next: Step) {
     stepChoices.current += 1;
-    if (next === current) return;
+    // O atual também segue adiante: com uma navegação pendente para outro passo, é ela que ele cancela.
     if (next !== 1 && (!meta.hasSaved || !editor.checkDivided())) return;
     changeStep(next);
   }
