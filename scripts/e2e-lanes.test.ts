@@ -1,11 +1,12 @@
 import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_E2E_PORT, parseLane } from '../e2e/support/env';
-import { parseDurations } from './e2e-groups';
+import { parseDurations, SOLO_FILES } from './e2e-groups';
 import { lanePassed, linePrefixer, parseGroup, parseNames, planGroup, planLanes } from './e2e-lanes';
 
 const files = ['0-seed', 'a', 'b', 'c', 'd', 'e', 'f'];
 const durations = { '0-seed': 1, a: 60, b: 50, c: 40, d: 30, e: 20, f: 10 };
+const ciFiles = [...files, ...SOLO_FILES];
 
 describe('parseNames', () => {
   it('sem argumento é erro com o uso', () => {
@@ -42,7 +43,7 @@ describe('planLanes', () => {
 
 describe('portas', () => {
   it('a padrão e as das filas ficam abaixo da faixa efêmera do Linux (32768)', () => {
-    const ci = planGroup(['1/2'], files, durations);
+    const ci = planGroup(['1/2'], ciFiles, durations);
     const ports = [DEFAULT_E2E_PORT, ...[...planLanes(files, durations), ...ci].map((lane) => lane.port)];
     expect(ports).toHaveLength(7);
     for (const port of ports) expect(port).toBeLessThan(32_768);
@@ -51,11 +52,15 @@ describe('portas', () => {
 
 describe('grupo do CI', () => {
   it('duas filas, cada uma com número, porta e saída próprios', () => {
-    const lanes = planGroup(['2/3'], files, durations);
+    const lanes = planGroup(['2/3'], ciFiles, durations);
     expect(lanes.map(({ lane, port, output }) => [lane, port, output])).toEqual([
       [1, 25181, 'test-results/fila-1'],
       [2, 25182, 'test-results/fila-2'],
     ]);
+  });
+
+  it('a última máquina tem uma fila só', () => {
+    expect(planGroup(['3/3'], ciFiles, durations).map((lane) => lane.lane)).toEqual([1]);
   });
 
   it('só aceita <n>/<total> com n dentro do total', () => {

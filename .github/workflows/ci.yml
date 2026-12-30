@@ -141,9 +141,10 @@ jobs:
           ffprobe -version | head -n 1
       - run: pnpm gate:all
 
-  # Seis máquinas, cada uma com o próprio Postgres, Garage e app, e duas filas com banco, bucket, chave e porta próprios
-  # (scripts/e2e-lanes.ts). Os arquivos são divididos por duração entre todas as filas (scripts/e2e-groups.ts); o total de
-  # grupos é o tamanho da matriz (`strategy.job-total`), uma fonte só.
+  # Oito máquinas, cada uma com o próprio Postgres, Garage e app, e até duas filas com banco, bucket, chave e porta próprios
+  # (scripts/e2e-lanes.ts). A última tem uma fila só, com os testes que medem fluidez ou precisão; os demais arquivos são
+  # divididos por duração entre as filas das outras (scripts/e2e-groups.ts). O total de grupos é o tamanho da matriz
+  # (`strategy.job-total`), uma fonte só.
   e2e-grupo:
     name: e2e (grupo ${{ matrix.grupo }})
     needs: mudancas
@@ -153,7 +154,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        grupo: [1, 2, 3, 4, 5, 6]
+        grupo: [1, 2, 3, 4, 5, 6, 7, 8]
     services:
       postgres:
         image: postgres:18.7-alpine
@@ -181,7 +182,7 @@ jobs:
       # Só o Garage: o `services:` do GitHub sobe antes do checkout e não alcança infra/garage/garage.toml.
       # Os buckets, as chaves e o CORS do e2e os próprios scripts criam.
       - run: docker compose up -d --wait garage
-      # Um build só e duas filas; a saída sai ao vivo, para o log de um job morto por tempo ainda servir.
+      # Um build só para as filas da máquina; a saída sai ao vivo, para o log de um job morto por tempo ainda servir.
       - name: e2e do grupo
         run: pnpm e2e:lanes --grupo "${{ matrix.grupo }}/${{ strategy.job-total }}"
       - if: failure()
@@ -196,7 +197,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # O nome `e2e` é o que a proteção da `main` exige. Passa em dois casos: os seis grupos terminaram em `success`, ou o job
+  # O nome `e2e` é o que a proteção da `main` exige. Passa em dois casos: os oito grupos terminaram em `success`, ou o job
   # `mudancas` teve sucesso e decidiu pular (só documentação), e então os grupos ficam `skipped`. Todo o resto reprova: `mudancas`
   # falhou, grupo falhou, foi cancelado ou foi pulado sem ser por documentação. `if: always()` impede que este job fique pulado
   # quando um `needs` não roda, e pulado conta como aprovado na proteção.

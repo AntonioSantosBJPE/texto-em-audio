@@ -12,6 +12,9 @@ const SUFFIX = '.e2e.ts';
 const SEED_FILE = '0-seed';
 const LANES_PER_MACHINE = 2;
 
+// Os testes que medem fluidez ou precisão. Rodam na última máquina, numa fila só: sem outra fila disputando os núcleos.
+export const SOLO_FILES = ['marcacao-200', 'marcacao-desktop', 'leitura-cores', 'praticar-200', 'desvendar-200'];
+
 export function listE2eFiles(dir = E2E_DIR): string[] {
   // Recursivo, como o `testMatch` do Playwright (`**/*.e2e.ts`): arquivo em subpasta também entra num grupo.
   return readdirSync(dir, { recursive: true, encoding: 'utf8' })
@@ -43,14 +46,24 @@ export function splitGroups(files: string[], durations: Durations, total: number
   return groups.map((group) => group.files.sort());
 }
 
-// Máquinas, filas e arquivos. Todas as filas saem de uma divisão só, para equilibrar o total; cada máquina fica com uma
-// das primeiras e uma das últimas. Fila vazia falha: sem arquivo, o Playwright rodaria a suíte inteira.
-export function planMachines(files: string[], durations: Durations, machines: number): string[][][] {
-  const lanes = splitGroups(files, durations, machines * LANES_PER_MACHINE);
+// Máquinas, filas e arquivos. A última máquina leva só `solo`, numa fila; as demais têm duas filas, que saem de uma
+// divisão só do resto, para equilibrar o total, e cada máquina fica com uma das primeiras e uma das últimas. Fila vazia
+// falha: sem arquivo, o Playwright rodaria a suíte inteira.
+export function planMachines(files: string[], durations: Durations, machines: number, solo = SOLO_FILES): string[][][] {
+  if (machines < 2) throw new Error('são precisas pelo menos duas máquinas: a última só roda os testes de medição');
+  const absent = solo.filter((name) => !files.includes(name));
+  if (solo.length === 0 || absent.length > 0)
+    throw new Error(`fila de medição sem arquivo em e2e/: ${absent.join(', ')}`);
+  const rest = files.filter((file) => !solo.includes(file));
+  const lanes = splitGroups(rest, durations, (machines - 1) * LANES_PER_MACHINE);
   if (lanes.some((lane) => lane.length === 0)) {
-    throw new Error(`fila sem arquivos: ${files.length} arquivos para ${lanes.length} filas`);
+    throw new Error(`fila sem arquivos: ${rest.length} arquivos para ${lanes.length} filas`);
   }
-  return Array.from({ length: machines }, (_, index) => [lanes[index] ?? [], lanes[lanes.length - 1 - index] ?? []]);
+  const shared = Array.from({ length: machines - 1 }, (_, index) => [
+    lanes[index] ?? [],
+    lanes[lanes.length - 1 - index] ?? [],
+  ]);
+  return [...shared, [[...solo].sort()]];
 }
 
 // Argumentos do Playwright de uma fila. Com semente (`E2E_SHUFFLE_SEED`, ordem diferente da alfabética, C-05), o

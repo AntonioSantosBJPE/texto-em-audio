@@ -8,7 +8,7 @@ Verificação: completa, porque retira testes e mexe nos jobs exigidos pela `mai
 - [x] **T02** Portas do e2e e das filas abaixo de 32768 (`e2e/support/env.ts`, `scripts/e2e-lanes.ts`), com teste. · prova: C-04
 - [x] **T03** `ffmpeg` e `ffprobe` por download com SHA-256 fixado no lugar do apt, em `verificar`. · prova: C-05
 - [x] **T04** Duas filas por máquina no CI, pelo `e2e-lanes`, com a saída ao vivo e `regravar` ainda funcionando. · prova: C-02, C-03
-- [ ] **T05** Oito máquinas, a última de fila única com os testes de medição. · prova: C-01, C-02
+- [x] **T05** Oito máquinas, a última de fila única com os testes de medição. · prova: C-01, C-02
 - [ ] **T06** Corrigir os três testes fracos: progresso de 25% do `audio-upload`, fim do `marcacao-celular`, fim de "apagar a variante" do
   `player-lifecycle`. · prova: C-07
 - [ ] **T07** Retirar R1 a R10 e juntar J1, com a mutação de cada linha feita antes. · prova: C-06

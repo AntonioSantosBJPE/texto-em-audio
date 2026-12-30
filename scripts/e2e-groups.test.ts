@@ -10,6 +10,7 @@ import {
   missingDurations,
   parseDurations,
   planMachines,
+  SOLO_FILES,
   splitGroups,
 } from './e2e-groups';
 
@@ -140,30 +141,44 @@ const MACHINES =
   /^\s*grupo: \[([\d, ]+)\]/m.exec(readFileSync('.github/workflows/ci.yml', 'utf8'))?.[1]?.split(',').length ?? 0;
 
 describe('planMachines', () => {
+  const plan = () => planMachines(files, durations, MACHINES);
+
   it('com os arquivos reais e as máquinas do CI, cada um roda exatamente uma vez, sem fila vazia', () => {
     expect(MACHINES).toBeGreaterThan(1);
-    const machines = planMachines(files, durations, MACHINES);
+    const machines = plan();
     expect(machines).toHaveLength(MACHINES);
-    for (const lanes of machines) {
-      expect(lanes).toHaveLength(2);
-      for (const lane of lanes) expect(lane.length).toBeGreaterThan(0);
-    }
+    for (const lane of machines.flat()) expect(lane.length).toBeGreaterThan(0);
     expect(machines.flat(2).sort()).toEqual([...files].sort());
   });
 
-  it('equilibra todas as filas de todas as máquinas, não só as máquinas', () => {
-    const loads = planMachines(FIXED_FILES, FIXED, 2)
+  it('todo nome da fila de medição existe em e2e/', () => {
+    expect(SOLO_FILES.filter((name) => !files.includes(name))).toEqual([]);
+  });
+
+  it('a última máquina tem uma fila só, com os testes de medição, e as outras duas', () => {
+    const machines = plan();
+    expect(machines.at(-1)).toEqual([
+      ['desvendar-200', 'leitura-cores', 'marcacao-200', 'marcacao-desktop', 'praticar-200'],
+    ]);
+    for (const lanes of machines.slice(0, -1)) expect(lanes).toHaveLength(2);
+  });
+
+  it('equilibra todas as filas das máquinas compartilhadas, não só as máquinas', () => {
+    const loads = planMachines([...FIXED_FILES, 'medicao'], FIXED, 3, ['medicao'])
+      .slice(0, -1)
       .flat()
       .map((lane) => groupLoad(lane, FIXED_FILES, FIXED));
     expect(loads.sort((a, b) => a - b)).toEqual([35, 35, 40, 50]);
   });
 
   it('é determinístico, qualquer que seja a ordem da lista', () => {
-    expect(planMachines([...files].reverse(), durations, MACHINES)).toEqual(planMachines(files, durations, MACHINES));
+    expect(planMachines([...files].reverse(), durations, MACHINES)).toEqual(plan());
   });
 
-  it('fila vazia falha', () => {
-    expect(() => planMachines(FIXED_FILES, FIXED, 4)).toThrow(/fila sem arquivos/);
+  it('fila vazia, nome de medição inexistente ou uma máquina só falham', () => {
+    expect(() => planMachines([...FIXED_FILES, 'medicao'], FIXED, 5, ['medicao'])).toThrow(/fila sem arquivos/);
+    expect(() => planMachines(FIXED_FILES, FIXED, 2, ['sumiu'])).toThrow(/sem arquivo em e2e\/: sumiu/);
+    expect(() => planMachines(FIXED_FILES, FIXED, 1, ['a'])).toThrow(/duas máquinas/);
   });
 });
 
