@@ -78,8 +78,6 @@ export function TextEditorPage() {
     };
   }, [session.id]);
   const dirty = useRef(false);
-  // Conta os passos escolhidos na tela, para o "Próximo" não passar por cima de uma escolha feita depois dele.
-  const stepChoices = useRef(0);
   // Envio de áudio em andamento: quem manda é o editor, que guarda os envios acima dos passos.
   const uploads = useRef<UploadGuard>({ busy: false, cancelAll: () => undefined });
   const trackDirty = useCallback((value: boolean) => {
@@ -137,14 +135,13 @@ export function TextEditorPage() {
   // O primeiro Salvar leva à URL de edição, no lugar da de "novo". Por "Próximo", o passo 2 vem numa entrada própria
   // do histórico, e voltar leva ao passo 1 do texto salvo.
   function afterSave(text: TextDocument, options: SavedOptions) {
-    const { next } = options;
+    const { next, stillWanted = () => true } = options;
     if (!stillHere()) return;
     if (textId === undefined) {
-      const chosen = stepChoices.current;
       void goStep(1, { replace: true, textId: text.id }).then(() =>
-        next === null || stepChoices.current !== chosen || !stillHere() ? undefined : goStep(next, { textId: text.id }),
+        next === null || !stillWanted() || !stillHere() ? undefined : goStep(next, { textId: text.id }),
       );
-    } else if (next !== null) void goStep(next);
+    } else if (next !== null && stillWanted()) void goStep(next);
   }
 
   function changeMarking(on: boolean, options: { replace?: boolean } = {}) {
@@ -192,10 +189,7 @@ export function TextEditorPage() {
         onSaved={afterSave}
         onFinish={finish}
         step={step}
-        onStepChange={(next, options) => {
-          stepChoices.current += 1;
-          void goStep(next, options);
-        }}
+        onStepChange={(next, options) => void goStep(next, options)}
         marking={marking}
         onMarkingChange={changeMarking}
         markOffsetMs={'status' in data && data.status === 'found' ? data.markOffsetMs : undefined}

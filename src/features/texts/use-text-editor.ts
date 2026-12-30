@@ -155,10 +155,11 @@ function mergeTags(known: readonly string[], used: readonly string[]): string[] 
 }
 
 // `then` roda quando o texto é gravado, também na repetição depois do aviso de cards.
-export type SaveOptions = { next?: Step; finish?: boolean; then?: () => void };
+// `stillWanted` diz, a quem vai levar ao `next`, se a pessoa não escolheu outro passo depois de pedir.
+export type SaveOptions = { next?: Step; stillWanted?: () => boolean; finish?: boolean; then?: () => void };
 
 // O que o Salvar diz a quem o pediu: para onde "Próximo" leva, se era "Concluir" e se nada mudou na tela durante a espera.
-export type SavedOptions = { next: Step | null; finish: boolean; clean: boolean };
+export type SavedOptions = { next: Step | null; stillWanted?: () => boolean; finish: boolean; clean: boolean };
 
 type EditorOptions = {
   source: EditorSource;
@@ -432,7 +433,13 @@ export function useTextEditor({ source, onSaved, step, onStepChange, initialVari
       });
       setSavedTranslationLanguage(response.text.translationLanguage);
       cacheSaved(response.text);
-      onSavedRef.current?.(response.text, { next: options.next ?? null, finish: options.finish === true, clean });
+      const { next = null, stillWanted } = options;
+      onSavedRef.current?.(response.text, {
+        next,
+        ...(stillWanted && { stillWanted }),
+        finish: options.finish === true,
+        clean,
+      });
       options.then?.();
       return response.text;
     } catch {

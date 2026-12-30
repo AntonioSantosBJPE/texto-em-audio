@@ -93,7 +93,8 @@ export function TextEditor({
     onSaved: (text, options) => {
       onSaved?.(text, options);
       if (options.finish && options.clean) onFinish?.();
-      if (options.next !== null && onStepChange === undefined) setLocalStep(options.next);
+      if (options.next !== null && options.stillWanted?.() !== false && onStepChange === undefined)
+        setLocalStep(options.next);
     },
   });
   const { form, meta, status, errors } = editor;
@@ -246,7 +247,10 @@ export function TextEditor({
     if (active === null || active === document.body) document.getElementById(id)?.focus();
   }, [meta.saving]);
 
+  // Conta os passos escolhidos pela pessoa (o atual também), para o "Próximo" não passar por cima do que veio depois.
+  const stepChoices = useRef(0);
   function selectStep(next: Step) {
+    stepChoices.current += 1;
     if (next === current) return;
     if (next !== 1 && (!meta.hasSaved || !editor.checkDivided())) return;
     changeStep(next);
@@ -258,7 +262,8 @@ export function TextEditor({
       selectStep(target);
       return;
     }
-    await editor.save({ next: target });
+    const chosen = stepChoices.current;
+    await editor.save({ next: target, stillWanted: () => stepChoices.current === chosen });
   }
 
   // "Concluir" salva o que faltar e volta à lista; sem mudanças, só volta.

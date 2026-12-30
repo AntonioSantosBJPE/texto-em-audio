@@ -11,7 +11,7 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '@/shared/lib/test/axe';
-import { echoSaved } from './editor-fixtures';
+import { echoSaved, savedText } from './editor-fixtures';
 
 // O código do editor fica retido até o teste liberar.
 let releaseCode: () => void;
@@ -189,5 +189,180 @@ describe('4.11: passo escolhido logo depois do primeiro Salvar', () => {
     await back(editPath());
     await current(1);
     await back('/textos');
+  });
+});
+
+describe('4.11: vale a última escolha de passo depois de "Próximo"', () => {
+  const step = (n: number) => document.getElementById(`wizard-step-${n}`) as HTMLButtonElement;
+  const current = (n: number) => vi.waitFor(() => expect(step(n).getAttribute('aria-current')).toBe('step'));
+  const next = () => screen.getByRole('button', { name: 'Próximo: traduções' });
+  const save = () => screen.getByRole('button', { name: 'Salvar' });
+
+  type Input = Parameters<typeof echoSaved>[0];
+  // Cada envio fica preso até o teste responder.
+  let sends: { input: Input; respond: (status?: 'failed' | 'conflict') => Promise<void> }[];
+  let stored: ReturnType<typeof echoSaved> | undefined;
+
+  function holdSends() {
+    sends = [];
+    stored = undefined;
+    vi.mocked(server.saveText).mockImplementation(
+      (({ data }: { data: Input }) =>
+        new Promise((resolve, reject) => {
+          sends.push({
+            input: data,
+            respond: (status) =>
+              act(async () => {
+                if (status === 'failed') reject(new Error('rede'));
+                else if (status === 'conflict') resolve({ status, currentRevision: 5 });
+                else {
+                  stored = echoSaved(data);
+                  resolve({ status: 'saved', text: stored, timingsDiscarded: [] });
+                }
+              }),
+          });
+        })) as never,
+    );
+  }
+
+  async function at(router: Awaited<ReturnType<typeof open>>['router'], passo?: number) {
+    await current(passo ?? 1);
+    expect(router.state.location.search).toEqual(passo === undefined ? {} : { passo });
+  }
+
+  async function back(router: Awaited<ReturnType<typeof open>>['router'], pathname: string) {
+    await act(async () => router.history.back());
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe(pathname));
+  }
+
+  // Texto que já existia, com uma mudança por salvar.
+  async function openSaved() {
+    holdSends();
+    const text = savedText();
+    vi.mocked(server.getText).mockImplementation((async () => ({
+      status: 'found',
+      text: stored ?? text,
+      userTags: [],
+      markOffsetMs: 0,
+    })) as never);
+    releaseCode();
+    const path = `/textos/${text.id}/editar`;
+    const { router } = await open(path);
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Título' }), ' novo');
+    return { router, path };
+  }
+
+  // Texto novo; a leitura da tela de edição fica presa até `release`.
+  async function openNew() {
+    holdSends();
+    vi.mocked(server.getNewTextData).mockResolvedValue({
+      language: 'en',
+      translationLanguage: 'pt-BR',
+      userTags: [],
+    } as never);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.mocked(server.getText).mockImplementation((async () => {
+      await gate;
+      return { status: 'found', text: stored, userTags: [], markOffsetMs: 0 };
+    }) as never);
+    releaseCode();
+    const { router } = await open('/textos/novo');
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Título' }), 'Oliver');
+    return { router, release: () => act(async () => release()), path: () => `/textos/${stored?.id}/editar` };
+  }
+
+  it('texto existente, "Próximo" sozinho: passo 2 em entrada própria', async () => {
+    const { router, path } = await openSaved();
+    await userEvent.click(next());
+    await sends[0]?.respond();
+    await at(router, 2);
+    await back(router, path);
+    await at(router);
+    await back(router, '/textos');
+  });
+
+  it('texto existente, passo 3 antes de o salvamento responder: fica no 3', async () => {
+    const { router, path } = await openSaved();
+    await userEvent.click(next());
+    await userEvent.click(step(3));
+    await at(router, 3);
+    await sends[0]?.respond();
+    await at(router, 3);
+    await back(router, path);
+    await at(router);
+    await back(router, '/textos');
+  });
+
+  it('texto existente, passo atual antes de o salvamento responder: fica no 1, sem entrada extra', async () => {
+    const { router } = await openSaved();
+    const entries = router.history.length;
+    await userEvent.click(next());
+    await userEvent.click(step(1));
+    await sends[0]?.respond();
+    await at(router);
+    expect(router.history.length).toBe(entries);
+    await back(router, '/textos');
+  });
+
+  it('texto novo, passo 1 com a edição ainda carregando: fica no 1, sem entrada extra', async () => {
+    const { router, release } = await openNew();
+    await userEvent.click(next());
+    await sends[0]?.respond();
+    await vi.waitFor(() => expect(server.getText).toHaveBeenCalled());
+    await userEvent.click(step(1));
+    await release();
+    await at(router);
+    await back(router, '/textos');
+  });
+
+  it('texto novo, clique antes do primeiro salvamento responder: 2 e 3 desligados; no 1, fica no 1', async () => {
+    const { router, release } = await openNew();
+    await userEvent.click(next());
+    expect(step(2).disabled).toBe(true);
+    expect(step(3).disabled).toBe(true);
+    await userEvent.click(step(1));
+    await sends[0]?.respond();
+    await release();
+    await at(router);
+    await back(router, '/textos');
+  });
+
+  it('passo atual sem "Próximo" pendente: não navega nem mexe no histórico ou no foco', async () => {
+    const { router, path } = await openSaved();
+    const entries = router.history.length;
+    const href = router.history.location.href;
+    await userEvent.click(step(1));
+    expect(router.history.length).toBe(entries);
+    expect(router.history.location.href).toBe(href);
+    expect(router.history.location.pathname).toBe(path);
+    expect(document.activeElement).toBe(step(1));
+  });
+
+  it.each(['failed', 'conflict'] as const)(
+    'texto existente, envio com %s depois de "Próximo": a escolha anterior não afeta o "Próximo" seguinte',
+    async (status) => {
+      const { router } = await openSaved();
+      await userEvent.click(next());
+      await userEvent.click(step(1));
+      await sends[0]?.respond(status);
+      await at(router);
+      await userEvent.click(next());
+      await sends[1]?.respond();
+      await at(router, 2);
+    },
+  );
+
+  it('texto novo, "Próximo" que falhou não fica pendente: o Salvar seguinte fica no passo 1', async () => {
+    const { router, release } = await openNew();
+    await userEvent.click(next());
+    await sends[0]?.respond('failed');
+    await userEvent.click(save());
+    await sends[1]?.respond();
+    await release();
+    await at(router);
+    await back(router, '/textos');
   });
 });
