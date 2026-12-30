@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
 
 // O React marca os nós que hidratou com `__reactFiber$…`: sem JavaScript (ex.: CSP barrando o script) isso nunca
 // aparece e o teste falha, em vez de passar só com o HTML do servidor.
@@ -18,6 +18,10 @@ export async function waitForHydration(page: Page) {
     { timeout: 10_000 },
   );
 }
+
+// Para o teste que segura o código de um pedaço da tela: espera só o controle que ele vai usar.
+export const waitForControl = (control: Locator) =>
+  expect.poll(() => control.evaluate((node) => Object.keys(node).some((k) => k.startsWith('__reactFiber')))).toBe(true);
 
 // Cada carga completa (goto, reload) só termina depois da hidratação; navegação pelo cliente já é React.
 function loadHydrated(page: Page) {

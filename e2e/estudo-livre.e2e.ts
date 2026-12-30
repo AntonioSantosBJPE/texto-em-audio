@@ -125,7 +125,8 @@ test('desfazer no estudo livre tira a resposta das contas sem tocar no agendamen
   await expect(page.getByText('errei 0')).toBeVisible();
   await page.keyboard.press('z');
   await expect(position(page, 3, 3)).toBeVisible();
+  // Todas as respostas no servidor antes das contas: com duas entregues e a terceira no ar as contas também dão 2.
+  await expect.poll(() => countCardReviews({ free: true })).toBe(4);
   await expect.poll(countCountedReviews).toBe(2);
-  expect(await countCardReviews({ free: true })).toBe(4);
   expect(await readCardRows()).toEqual(before);
 });
