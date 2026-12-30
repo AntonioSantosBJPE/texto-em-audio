@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises';
 import type { Page } from '@playwright/test';
 import { login } from './support/auth';
 import { readStudySessions, resetSettings, resetTexts } from './support/db';
@@ -81,8 +82,10 @@ test.describe('C-03: fechar a aba', () => {
     await study(page, 'Tempo curto');
     await skipTime(page, 20_000);
     await page.close();
-    // Nada a esperar chegar: a conferência é o que o servidor tem depois de a aba fechar de verdade.
-    await expect.poll(async () => (await readStudySessions()).length, { timeout: 2000 }).toBe(0);
+    // Com a aba fechada não há sinal a esperar, e conferir já passaria antes de o envio chegar. O de 40 s chega em bem
+    // menos que isto.
+    await setTimeout(2000);
+    expect(await readStudySessions()).toEqual([]);
   });
 });
 

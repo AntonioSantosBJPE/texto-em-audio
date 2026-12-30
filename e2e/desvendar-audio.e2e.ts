@@ -63,6 +63,8 @@ test.describe('C-13: "Ouvir" e a parada no fim da frase', () => {
     expect(Math.min(...result.times)).toBeGreaterThanOrEqual(1.7);
     expect(Math.max(...result.times)).toBeLessThanOrEqual(3.3 + 0.1);
     expect(result.at).toBeLessThanOrEqual(3.3 + 0.1);
+    // E chegou ao fim dela: parar logo depois de começar também passaria pelos tetos.
+    expect(result.at).toBeGreaterThanOrEqual(3.3 - 0.1);
     expect(result.plays.every((at) => at >= 1.7 && at <= 3.3)).toBe(true);
   });
 

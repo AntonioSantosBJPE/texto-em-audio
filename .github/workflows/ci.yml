@@ -14,11 +14,11 @@ concurrency:
 
 # Valores de teste, sem segredo: o CI não usa nenhum segredo do repositório.
 env:
-  DATABASE_URL: postgres://app:app@localhost:55441/app_test
-  TEST_DATABASE_URL: postgres://app:app@localhost:55441/app_test
+  DATABASE_URL: postgres://app:app@localhost:25441/app_test
+  TEST_DATABASE_URL: postgres://app:app@localhost:25441/app_test
   APP_URL: http://localhost:5173
   BETTER_AUTH_SECRET: teste-teste-teste-teste-teste-teste-teste
-  S3_ENDPOINT: http://localhost:39000
+  S3_ENDPOINT: http://localhost:23900
   S3_REGION: garage
   S3_BUCKET: ci
   S3_ACCESS_KEY_ID: ci
@@ -109,7 +109,7 @@ jobs:
           POSTGRES_DB: app_test
           POSTGRES_INITDB_ARGS: -c log_min_duration_statement=1000
         ports:
-          - 55441:5432
+          - 25441:5432
         # Banco em memória, como no compose.yaml: uma pausa do disco da máquina não prende os testes.
         options: >-
           --tmpfs /var/lib/postgresql
@@ -167,7 +167,7 @@ jobs:
           POSTGRES_DB: app_test
           POSTGRES_INITDB_ARGS: -c log_min_duration_statement=1000
         ports:
-          - 55441:5432
+          - 25441:5432
         # Banco em memória, como no compose.yaml: uma pausa do disco da máquina não prende os testes.
         options: >-
           --tmpfs /var/lib/postgresql

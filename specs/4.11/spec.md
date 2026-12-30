@@ -53,10 +53,13 @@ Mediana do CI de até 5 min e nenhuma rodada normal acima de 7 min, sem perder p
 
 ## Limites aceitos
 
-- As portas do Postgres (55441) e do Garage (39000) de teste seguem na faixa efêmera; só as das filas saíram.
 - A análise com atraso cobriu a rede local simulada; candidatos da leitura que não falharam ficaram como estavam.
-- Oito testes citados pelos leitores como possível prova fraca não foram conferidos: `desvendar-fim:57`, `carimbos:69`, `leitura-cores:260`,
-  `desvendar-audio:54`, `hoje-revisar:73`, `triagem:53`, `tempo-estudo:83` e `praticar-fila:160`.
 - `src/routes/ssr-false-pending.test.ts` roda no `gate:all` e no CI, mas o gate de afetados não o escolhe.
-- App, sem mudança nesta entrega: fechar o mini-player durante uma troca de tela pode perder o foco do teclado; "Próximo" seguido de um
-  clique no passo 3, com o texto novo ainda carregando, termina no passo 2.
+
+## Pendências resolvidas depois do merge (30/12/2026)
+
+- Portas locais do Postgres (25440 e 25441) e do Garage (23900) fora da faixa efêmera.
+- App: depois de "Próximo", vale o último passo que a pessoa escolher, em texto novo ou existente, antes ou depois de o salvamento responder;
+  fechar o mini-player durante uma troca de tela leva o foco ao conteúdo principal.
+- Oito testes conferidos quebrando o app: três já provavam (`desvendar-fim`, `hoje-revisar`, `triagem`); quatro foram reforçados (`carimbos`,
+  `leitura-cores`, `desvendar-audio`, `tempo-estudo`); `praticar-fila` provava, mas a criação da segunda conta dependia de um `.env`.

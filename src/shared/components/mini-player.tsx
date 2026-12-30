@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router';
+import { Link, useRouter } from '@tanstack/react-router';
 import { Pause, Play, RotateCw, SkipForward, X } from 'lucide-react';
 import { useLayoutEffect, useRef } from 'react';
 import { canGoNext } from '@/domain/playlist';
@@ -13,12 +13,12 @@ import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 
 // Onde o foco cai quando o "x" tira o mini-player da tela: o botão de tocar de um cartão que esteja à vista, senão o
-// conteúdo principal. Nunca o body.
+// conteúdo principal. Nunca o body. Com uma troca de tela pendente, o cartão à vista é o da tela que vai sair: só o
+// conteúdo continua.
 export const MAIN_CONTENT_ID = 'conteudo';
-const focusAfterClose = () => {
-  const target =
-    document.querySelector<HTMLElement>('[data-player-toggle]') ?? document.getElementById(MAIN_CONTENT_ID);
-  target?.focus();
+const focusAfterClose = (leaving: boolean) => {
+  const toggle = leaving ? null : document.querySelector<HTMLElement>('[data-player-toggle]');
+  (toggle ?? document.getElementById(MAIN_CONTENT_ID))?.focus();
 };
 
 // A faixa fina de progresso no pé do mini-player. Só este pedaço acompanha a posição.
@@ -111,6 +111,7 @@ function Title({ layout }: { layout: Layout }) {
 // lugar que existe.
 function useControls(root: React.RefObject<HTMLElement | null>) {
   const player = usePlayer();
+  const router = useRouter();
   const { status } = usePlayerState();
   const rescue = useRef(false);
   const retryHasFocus = useRef(false);
@@ -147,7 +148,8 @@ function useControls(root: React.RefObject<HTMLElement | null>) {
     },
     close: () => {
       player?.close();
-      focusAfterClose();
+      const { location, resolvedLocation } = router.state;
+      focusAfterClose(resolvedLocation !== undefined && resolvedLocation.pathname !== location.pathname);
     },
   };
 }

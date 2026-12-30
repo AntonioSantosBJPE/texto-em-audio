@@ -3,7 +3,7 @@ import { provisionStorage } from '../../scripts/storage-lib';
 import { E2E_LANE, E2E_ORIGIN } from './env';
 
 export const E2E_STORAGE = {
-  endpoint: 'http://localhost:39000',
+  endpoint: 'http://localhost:23900',
   region: 'garage',
   bucket: `e2e${E2E_LANE}`,
   keyName: `texto-em-audio-e2e${E2E_LANE}`,

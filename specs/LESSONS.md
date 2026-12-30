@@ -10,6 +10,11 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 - **Aconteceu:** <fato, sem culpa>
 - **Mudar:** <o que fazer diferente; se repetir, regra ou script>
 
+### 2026-12-30 · 4.11 · "Nada aparece" conferido antes de o momento passar
+
+- **Aconteceu:** dois e2e afirmavam ausência logo de cara e passavam com o app quebrado, bastando a rede ou o banco atrasar.
+- **Mudar:** antes de afirmar ausência, esperar um sinal de que o momento passou; sem sinal, tempo fixo com o porquê no comentário.
+
 ### 2026-12-30 · 4.11 · Clique antes de a tela inteira responder se perdia, e o CI pagava em rodadas vermelhas
 
 - **Aconteceu:** a espera de hidratação dos e2e aceitava o primeiro elemento pronto; a casca responde antes do pedaço da tela, e o clique

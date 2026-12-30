@@ -72,7 +72,7 @@ O porquê está em `arquitetura.md` §1 (Testes) e §7 (Verificação).
 - No CI são oito máquinas (`scripts/e2e-groups.ts`): sete com duas filas (`pnpm e2e:lanes --grupo <n>/<total>`) e a última com
   uma só, para os arquivos de `SOLO_FILES`, que medem fluidez ou precisão. Teste novo que mede tempo de quadro ou precisão de
   relógio entra em `SOLO_FILES`; os outros têm de passar com outra fila ao lado.
-- Portas do app nos testes ficam abaixo de 32768: acima disso o Linux as empresta a outras conexões (lição da 4.3).
+- Portas do app nos testes, do Postgres (25440 e 25441) e do Garage (23900) ficam abaixo de 32768: acima disso o Linux as empresta a outras conexões (lição da 4.3).
 - Rota ou contador de chamadas entra depois de `login` e de a tela do teste abrir: a Hoje, aberta pelo login, também envia
   `POST` (lições 1.2 e 4.11).
 - O CI pula os grupos de e2e quando a mudança é só documentação (`*.md`, `specs/`, `design/`, `captures/`, `.claude/`;

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { parseEnv } from './env-schema';
 
 const valid = {
-  DATABASE_URL: 'postgres://app:app@localhost:55440/app',
-  S3_ENDPOINT: 'http://localhost:39000',
+  DATABASE_URL: 'postgres://app:app@localhost:25440/app',
+  S3_ENDPOINT: 'http://localhost:23900',
   S3_REGION: 'garage',
   S3_BUCKET: 'audio',
   S3_ACCESS_KEY_ID: 'GKabc',
