@@ -96,14 +96,21 @@ Histórico: a primeira calibração, só com capítulo lido, caiu para 16% num p
 | Ruído 10 dB, visto | 2 | recusa | 93% (101 de 109) | 0,10 / 3,5 s | 7 de 8 | 51% |
 | Música 15 dB abaixo, visto | 2 | 15% | 96% (152 de 158) | 0,07 / 2,5 s | 6 de 6 | 45% |
 
-- **Metas:** acerto atingido no curto e no longo. "Conferir" nas erradas: 53 de 61 em toda a fala sem ruído nem música;
-  no capítulo lido (curto e longo) são 9 de 12 (75%), abaixo de 80%, com poucas erradas.
-- **Ajuste:** curto 96%, longo 85%, diálogo 96%, frases curtas 95%; "Conferir" em 34 de 41 erradas e em metade das certas.
+- **Acerto:** metas atingidas no curto e no longo.
+- **"Conferir" nas erradas: meta de 80% não atingida no curto e longo**, 9 de 12 (75%): curto 2 de 4, longo 7 de 8. São poucas
+  erradas, e não se ajustou olhando a prova. No conjunto todo são 68 de 78 (87%), mas 45 delas vêm de um par de diálogos.
+  A primeira calibração marcava 34 de 41 (83%): sobravam 7 erradas sem marca; agora sobram 3.
+- **Diálogo:** a regra anterior já fazia 98% nos inéditos, e dois deles são da mesma gravação, muito limpa. A melhora provada na
+  prova é a do par ruim, de 16% para 30%, que continua ruim.
+- **O que piorou:** curto de 95% para 93%; certas com "Conferir" de 21% para 25% no curto, de 29% para 33% no longo e de 16% para
+  31% com ruído de 20 dB.
+- **Ajuste:** curto 96%, longo 85%, diálogo 96%, frases curtas 95%; "Conferir" em 34 de 41 erradas e em metade das certas (62% no longo).
 - **Casos ruins:** um diálogo de falas curtas acerta 9 de 50 e o outro 10 de 14, quase tudo marcado. Com ruído ou música, o
   longo do ajuste é recusado (e a música curta), e os da prova são preenchidos.
 - **Gabarito:** alinhamento forçado MMS_FA. Contra wav2vec2, diferença mediana de 14 ms, p90 de 52 ms, nenhuma de 44 acima de
   0,3 s. Francês, espanhol e português só foram conferidos por Whisper.
 - **Limites:** poucos narradores, leitura em voz alta, ruído e música sintéticos. O alarme falso é alto: de uma em cada cinco a
   metade das certas pede conferência. A recusa por ruído depende de dois números (contraste e dúvidas) vistos em poucos áudios.
+  Áudio mudo com uma frase só não é recusado: a frase ocupa o áudio inteiro.
 - **C-03:** 30 min e 500 frases (sinal sintético, 5 execuções, máquina carregada). Node 24: 0,51 a 0,53 s, maior trecho sem
   devolver o controle de 43 ms. Chromium: 0,50 a 0,56 s, nenhuma tarefa longa (acima de 50 ms).
