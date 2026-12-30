@@ -332,6 +332,17 @@ describe('C-16: teclado, foco e anúncios', () => {
     expect(document.activeElement).toBe(document.getElementById('conteudo'));
   });
 
+  it('troca só de parâmetros na mesma tela: o foco fica no botão do cartão', async () => {
+    const { playing, router, release } = await setup();
+    await playing();
+    release();
+    await act(async () => router.history.push('/com-cartao'));
+    // Pendente só a busca: a tela, e o cartão, continuam.
+    router.state.resolvedLocation = { ...router.state.location, href: '/com-cartao?antes=1' };
+    await userEvent.click(screen.getByRole('button', { name: 'Fechar o player' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Tocar do cartão' }));
+  });
+
   it('"Tentar de novo" some ao ser usado e o foco vai para o botão de tocar/pausar', async () => {
     const { rig, playing } = await setup();
     await playing();

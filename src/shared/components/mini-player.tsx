@@ -149,7 +149,7 @@ function useControls(root: React.RefObject<HTMLElement | null>) {
     close: () => {
       player?.close();
       const { location, resolvedLocation } = router.state;
-      focusAfterClose(resolvedLocation !== undefined && resolvedLocation.href !== location.href);
+      focusAfterClose(resolvedLocation !== undefined && resolvedLocation.pathname !== location.pathname);
     },
   };
 }
