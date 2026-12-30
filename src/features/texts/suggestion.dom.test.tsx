@@ -771,3 +771,108 @@ describe('C-05: sugerir de novo depois de dividir uma frase sugerida', () => {
     },
   );
 });
+
+const marking = () => within(screen.getByRole('region', { name: 'Marcação' })).getByRole('status');
+const leave = () => fireEvent.click(button(/^Texto e frases/));
+const comeBack = () => fireEvent.click(button(/^Áudio/));
+const wait = (ms: number) => act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+
+describe('C-06: áudio trocado em outra aba e salvo no meio do cálculo', () => {
+  it('com a releitura dos áudios pendente, descarta: os tempos eram do áudio antigo', async () => {
+    renderEditor();
+    vi.mocked(audioServer.getTextAudios).mockImplementation(() => new Promise<TextAudio[]>(() => undefined));
+    vi.mocked(texts.saveText).mockImplementation(async ({ data }) => {
+      const text = echoSaved(data);
+      const [first] = text.variants;
+      if (first !== undefined) first.audioFileId = newId();
+      return { status: 'saved', text, timingsDiscarded: [] };
+    });
+    await suggest();
+    await userEvent.click(button(/^Traduções/));
+    await userEvent.type(screen.getAllByRole('textbox')[0] as HTMLElement, 'tradução');
+    await userEvent.click(button('Salvar'));
+    await waitFor(() => expect(footer()).toBe('Salvo'));
+    await userEvent.click(button(/^Áudio/));
+    await deliver();
+    await settleRun();
+    expect(times()).toEqual(EMPTY);
+    expect(screen.getByText('A sugestão foi descartada.')).toBeTruthy();
+  });
+});
+
+describe('C-08: cada resultado é anunciado uma vez', () => {
+  it('quem já ouviu não ouve de novo ao voltar, nem com o número velho', async () => {
+    await suggested();
+    leave();
+    comeBack();
+    await wait(250);
+    expect(marking().textContent).toBe('');
+  });
+
+  it('a falha ouvida volta sem se anunciar', async () => {
+    renderEditor();
+    await suggest();
+    await act(async () => downloads[0]?.fail());
+    expect((await screen.findByRole('alert')).textContent).toContain('Não foi possível baixar o áudio.');
+    await wait(250);
+    leave();
+    comeBack();
+    expect(screen.getByText('Não foi possível baixar o áudio.')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('terminou fora do passo 3: anuncia na primeira volta; sair antes do anúncio não o gasta', async () => {
+    renderEditor();
+    await suggest();
+    leave();
+    await deliver();
+    await settleRun();
+    comeBack();
+    // Sai antes de o texto entrar: o temporizador tem de ser limpo.
+    leave();
+    await wait(250);
+    comeBack();
+    await waitFor(() => expect(marking().textContent).toContain('Sugestão pronta'));
+  });
+});
+
+describe('C-07: avisos velhos e texto depois de falha', () => {
+  it('"Carregar a versão salva" tira o aviso de falha anterior', async () => {
+    const { source } = renderEditor();
+    vi.mocked(texts.saveText).mockResolvedValue({ status: 'conflict', currentRevision: 5 });
+    vi.mocked(texts.getText).mockResolvedValue({
+      status: 'found',
+      text: { ...source, revision: 5 },
+      userTags: [],
+      markOffsetMs: 150,
+    });
+    await suggest();
+    await act(async () => downloads[0]?.fail());
+    await screen.findByText('Não foi possível baixar o áudio.');
+    await userEvent.click(button('Salvar'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Carregar a versão salva' }));
+    await waitFor(() => expect(screen.queryByText('Não foi possível baixar o áudio.')).toBeNull());
+  });
+
+  it('depois de uma falha o aviso não diz "Sugestão pronta"', async () => {
+    await suggestedThenSplit();
+    await suggestAgain();
+    await act(async () => downloads[1]?.fail());
+    await screen.findByText('Não foi possível baixar o áudio.');
+    expect(screen.queryByText(/Sugestão pronta:/, { selector: 'b' })).toBeNull();
+    // A dividida perdeu os tempos: sobram três, uma a conferir.
+    expect(screen.getByText('3 frases têm tempo sugerido.').parentElement?.textContent).toContain('1 pede conferência');
+  });
+});
+
+describe('C-05: a frase já conferida continua sugerida', () => {
+  it('"Desfazer sugestão" a apaga também', async () => {
+    await suggested();
+    await open(1);
+    await listen();
+    await play(5);
+    expect(checks()).toEqual([]);
+    await userEvent.click(button('Desfazer sugestão'));
+    expect(times()).toEqual(EMPTY);
+  });
+});

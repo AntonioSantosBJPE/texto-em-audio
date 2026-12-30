@@ -83,7 +83,8 @@ lista de pré-carga do `/login`) nem a falha "o código não baixou sem rede". O
 ## 4. Concorrência
 
 - **Aplicar:** no começo guarda o `audioFileId` e, por frase, chave, texto, início e fim. No fim, a variante precisa existir, ter o
-  mesmo áudio na tela, nenhum envio em andamento e a mesma sequência. Tradução e nota podem mudar. Senão, descarta e avisa.
+  mesmo áudio na tela e o mesmo `audioFileId` no formulário (o Salvar traz o áudio trocado em outra aba antes de a
+  releitura dos áudios voltar), nenhum envio em andamento e a mesma sequência. Tradução e nota podem mudar. Senão, descarta e avisa.
   Confere e grava no mesmo instante síncrono, lendo o formulário (nunca o valor de um render antigo).
 - **Áudio trocado em outra aba:** se o `audioFileId` de `freshAudio` não é o da tela (ou vem `null`), descarta, avisa e invalida a
   consulta de áudios. A guarda do Salvar (1.5) continua valendo para o que passar.

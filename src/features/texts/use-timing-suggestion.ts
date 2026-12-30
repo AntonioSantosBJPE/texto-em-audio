@@ -17,7 +17,12 @@ type Editor = ReturnType<typeof useTextEditor>;
 
 // O aviso do último cálculo de uma variante. O que há para desfazer e conferir não mora aqui: sai das frases.
 // `audioFileId`: vale só enquanto a tela mostra aquele áudio (`null`, sempre).
-export type SuggestionNotice = { audioFileId: string | null } & (
+export type SuggestionNotice = {
+  audioFileId: string | null;
+  // Um por resultado. `heard`: já foi anunciado, e voltar à tela não repete.
+  id: number;
+  heard: boolean;
+} & (
   | { kind: 'too-few-pauses' | 'not-downloaded' | 'unreadable' | 'discarded' }
   // `announcement`: o que foi dito ao terminar (os totais de depois não se anunciam). `focus`: o foco estava no
   // "Sugerir tempos" desta variante.
@@ -25,6 +30,13 @@ export type SuggestionNotice = { audioFileId: string | null } & (
 );
 
 type Run = { controller: AbortController };
+
+// Omite em cada variante da união, não no que elas têm em comum.
+type Outcome = SuggestionNotice extends infer Notice
+  ? Notice extends SuggestionNotice
+    ? Omit<Notice, 'id' | 'heard'>
+    : never
+  : never;
 
 // A marcação sugerida, um cálculo por variante, pelo id dela: a chave local muda em "Carregar a versão salva". Mora acima dos passos: trocar de passo ou de variante não interrompe.
 // Resposta de um cálculo cancelado é descartada pela identidade do controlador.
@@ -40,8 +52,12 @@ export function useTimingSuggestion(editor: Editor, uploads: AudioUploads['state
   const variantOf = (id: string): VariantState | undefined =>
     latest.current.editor.form.state.values.variants.find((variant) => variant.id === id);
 
-  const notify = (id: string, notice: SuggestionNotice | undefined) =>
+  const results = useRef(0);
+  const notify = (id: string, outcome: Outcome | undefined) => {
+    results.current += 1;
+    const notice = outcome === undefined ? undefined : { ...outcome, id: results.current, heard: false };
     setNotices((previous) => ({ ...previous, [id]: notice }));
+  };
 
   const finish = (id: string) => {
     runs.current.delete(id);
@@ -78,6 +94,8 @@ export function useTimingSuggestion(editor: Editor, uploads: AudioUploads['state
       return (
         now !== undefined &&
         shown?.id === audio.id &&
+        // O Salvar traz o áudio trocado em outra aba antes de a releitura dos áudios voltar.
+        now.audioFileId === before.audioFileId &&
         !isUploading(latest.current.uploads[id]) &&
         sameTimingBase(before.sentences, now.sentences)
       );
@@ -143,10 +161,23 @@ export function useTimingSuggestion(editor: Editor, uploads: AudioUploads['state
     for (const id of [...runs.current.keys()]) if (!present.has(id)) cancel(id);
   }, [ids, cancel]);
 
+  // Texto do servidor no lugar do da tela: os avisos eram do que saiu. O de descarte de um cálculo em curso vem depois.
+  const { loads } = editor.meta;
+  useEffect(() => {
+    if (loads > 0) setNotices({});
+  }, [loads]);
+
   // Sair da tela.
   useEffect(() => cancelAll, [cancelAll]);
 
   const dismiss = useStableCallback((id: string) => notify(id, undefined));
+
+  const markHeard = useStableCallback((id: string) =>
+    setNotices((previous) => {
+      const notice = previous[id];
+      return notice === undefined || notice.heard ? previous : { ...previous, [id]: { ...notice, heard: true } };
+    }),
+  );
 
   // O foco pedido no fim do cálculo vale uma vez.
   const consumeFocus = useStableCallback((id: string) =>
@@ -156,7 +187,7 @@ export function useTimingSuggestion(editor: Editor, uploads: AudioUploads['state
     }),
   );
 
-  return { progress, notices, start, cancelAll, dismiss, consumeFocus };
+  return { progress, notices, start, cancelAll, dismiss, consumeFocus, markHeard };
 }
 
 export type TimingSuggestion = ReturnType<typeof useTimingSuggestion>;

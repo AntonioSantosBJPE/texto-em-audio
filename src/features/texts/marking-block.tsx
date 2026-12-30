@@ -2,6 +2,7 @@ import { Flag, RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { TextAudio } from '@/domain/audio';
 import { currentGap, markedCount, restart } from '@/domain/marking';
+import { useStableCallback } from '@/shared/lib/use-stable-callback';
 import { Button } from '@/shared/ui/button';
 import { nextToCheck, undoSuggestion, type VariantState } from './editor-model';
 import { TOUCH } from './form-parts';
@@ -21,14 +22,22 @@ export const MARK_ENTER_ID = 'mark-enter';
 // O bloco "Marcação" do passo 3: quantas frases têm tempo, o botão que abre a marcação e a lista com o ajuste fino.
 const SPOKEN_DELAY_MS = 100;
 
-// A região viva monta vazia e o texto entra depois: quem volta ao passo 3 também ouve o fim do cálculo.
-function useSpoken(text: string): string {
-  const [spoken, setSpoken] = useState('');
+// A região viva monta vazia e o texto entra depois, para ser ouvido. Cada resultado (`id`) é dito uma vez: `pending` vem
+// vazio quando já foi, e o texto só sai da região quando o resultado muda.
+function useSpoken(id: number | undefined, pending: string, onHeard: () => void): string {
+  const [spoken, setSpoken] = useState<{ id: number | undefined; text: string }>();
+  const heard = useStableCallback(onHeard);
   useEffect(() => {
-    const timer = setTimeout(() => setSpoken(text), SPOKEN_DELAY_MS);
+    if (pending === '') return;
+    const timer = setTimeout(() => {
+      setSpoken({ id, text: pending });
+      heard();
+    }, SPOKEN_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [text]);
-  return spoken;
+  }, [id, pending, heard]);
+  // Trocar de resultado apaga o anterior: voltar a ele não o diz de novo.
+  if (spoken !== undefined && spoken.id !== id) setSpoken(undefined);
+  return spoken?.id === id ? (spoken?.text ?? '') : '';
 }
 
 export function MarkingBlock({
@@ -77,7 +86,17 @@ export function MarkingBlock({
     (problem?.kind === 'too-few-pauses'
       ? 'Há poucas pausas neste áudio para sugerir os tempos. Nada foi preenchido.'
       : '');
-  const spoken = useSpoken(announcement);
+  // Falha e descarte são anunciados pelo próprio quadro (`alert`); os outros, pela região de estado.
+  const { markHeard } = suggestion;
+  const spoken = useSpoken(current?.id, current === undefined || current.heard ? '' : announcement, () =>
+    markHeard(variantId),
+  );
+  const alerting = problem !== undefined && problem.kind !== 'too-few-pauses' && !problem.heard;
+  useEffect(() => {
+    if (!alerting) return;
+    const timer = setTimeout(() => markHeard(variantId), SPOKEN_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [alerting, markHeard, variantId]);
   // Com tudo preenchido "Sugerir tempos" sai da tela: o foco que estava nele vai para o aviso.
   const readyBox = useRef<HTMLDivElement>(null);
   const wantsFocus = ready?.focus === true;
@@ -186,10 +205,19 @@ export function MarkingBlock({
         {spoken}
       </span>
       {suggested && (
-        <ReadyNotice ref={readyBox} counts={counts} unsaved={editor.meta.dirty} onNext={goToNext} onUndo={undo} />
+        <ReadyNotice
+          ref={readyBox}
+          counts={counts}
+          fresh={current?.kind === 'ready'}
+          unsaved={editor.meta.dirty}
+          onNext={goToNext}
+          onUndo={undo}
+        />
       )}
       {problem !== undefined && (
         <SuggestionNoticeBox
+          key={problem.id}
+          announce={!problem.heard}
           kind={problem.kind}
           uploading={uploading}
           onMark={onStart}

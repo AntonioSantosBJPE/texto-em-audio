@@ -1,17 +1,27 @@
 import { Check, ChevronDown, Flag, Undo2 } from 'lucide-react';
-import type { ReactNode, Ref } from 'react';
+import { type ReactNode, type Ref, useState } from 'react';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import { MESSAGE } from './form-parts';
-import { readyMessage, type SuggestionCounts } from './suggestion-counts';
+import { readyMessage, type SuggestionCounts, suggestedMessage } from './suggestion-counts';
 import type { SuggestionNotice } from './use-timing-suggestion';
 
 const BOX = 'grid justify-items-start gap-2.5 max-desk:justify-items-stretch';
 
-function Failure({ title, detail, action }: { title: string; detail: string; action: ReactNode }) {
+function Failure({
+  role,
+  title,
+  detail,
+  action,
+}: {
+  role: 'alert' | undefined;
+  title: string;
+  detail: string;
+  action: ReactNode;
+}) {
   return (
     <div
-      role="alert"
+      role={role}
       className={cn(BOX, 'rounded-xl border border-destructive/45 bg-destructive/8 px-3.5 py-3 text-sm')}
     >
       <b>{title}</b>
@@ -26,17 +36,20 @@ function Failure({ title, detail, action }: { title: string; detail: string; act
 export function ReadyNotice({
   ref,
   counts,
+  fresh,
   unsaved,
   onNext,
   onUndo,
 }: {
   ref: Ref<HTMLDivElement>;
   counts: SuggestionCounts;
+  // O último resultado é esta sugestão; depois de falha, recusa ou descarte o aviso não a chama de pronta.
+  fresh: boolean;
   unsaved: boolean;
   onNext: () => void;
   onUndo: () => void;
 }) {
-  const [title, rest] = readyMessage(counts);
+  const [title, rest] = fresh ? readyMessage(counts) : suggestedMessage(counts);
   const done = counts.check === 0;
   const undo = (
     <Button variant="ghost" className="min-h-11" onClick={onUndo}>
@@ -75,17 +88,21 @@ export function ReadyNotice({
 // O que o último cálculo não conseguiu fazer. "Poucas pausas" é anunciado pela região de estado do bloco.
 export function SuggestionNoticeBox({
   kind,
+  announce,
   uploading,
   onMark,
   onRetry,
   onDismiss,
 }: {
   kind: Exclude<SuggestionNotice['kind'], 'ready'>;
+  // Já ouvido: voltar à tela não o anuncia de novo.
+  announce: boolean;
   uploading: boolean;
   onMark: () => void;
   onRetry: () => void;
   onDismiss: () => void;
 }) {
+  const [role] = useState(announce ? ('alert' as const) : undefined);
   const mark = (
     <Button variant="outline" className="min-h-11" disabled={uploading} onClick={onMark}>
       <Flag aria-hidden />
@@ -105,6 +122,7 @@ export function SuggestionNoticeBox({
     case 'not-downloaded':
       return (
         <Failure
+          role={role}
           title="Não foi possível baixar o áudio."
           detail="Nada mudou. Confira a conexão."
           action={
@@ -117,6 +135,7 @@ export function SuggestionNoticeBox({
     case 'unreadable':
       return (
         <Failure
+          role={role}
           title="Não foi possível ler este áudio."
           detail="Nada foi preenchido. Os tempos podem ser marcados tocando."
           action={mark}
@@ -124,7 +143,7 @@ export function SuggestionNoticeBox({
       );
     case 'discarded':
       return (
-        <div role="alert" className={cn(MESSAGE, BOX)}>
+        <div role={role} className={cn(MESSAGE, BOX)}>
           <span>
             <b>A sugestão foi descartada.</b> As frases, os tempos ou o áudio mudaram durante o cálculo.
           </span>

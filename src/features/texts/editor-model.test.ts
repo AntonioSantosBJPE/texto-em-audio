@@ -29,6 +29,7 @@ import {
   withPendingTag,
 } from './editor-model';
 import { editorSearch } from './editor-search';
+import { countSuggestion } from './suggestion-counts';
 
 const base = { id: '0190a000-0000-7000-8000-000000000001', revision: 0 };
 const newValues = (): EditorValues =>
@@ -599,6 +600,12 @@ describe('a marca da sugestão (spec 4.3)', () => {
       [null, undefined],
       [null, undefined],
     ]);
+  });
+
+  it('a conferida segue sugerida: conta no total e o desfazer a apaga', () => {
+    const list = [marked('a', 0, 'confirmed'), marked('b', 1000, 'check')];
+    expect(countSuggestion(list)).toEqual({ filled: 2, check: 1, confirmed: true, others: false });
+    expect(undoSuggestion(list).map((s) => s.startMs)).toEqual([null, null]);
   });
 
   it('a marca sai quando a frase perde os tempos (recomeçar, desfazer da marcação)', () => {

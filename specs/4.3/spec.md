@@ -51,6 +51,10 @@ ajusta o que ficou errado e salva. Marcar tocando continua como está.
 - Ajuste que bate no limite, sem mudar o tempo, também tira a marca.
 - O passo 3 não ganha a faixa do protótipo.
 - "Salve para guardar os tempos." aparece só enquanto há mudança não salva.
+- Cada resultado é anunciado uma vez: quem já ouviu não ouve de novo ao voltar ao passo 3.
+- Carregar a versão salva tira os avisos anteriores; o de descarte, que nasce ali, fica.
+- Depois de falha, recusa ou descarte, o aviso não diz "Sugestão pronta": diz "N frases têm tempo sugerido." e quantas pedem
+  conferência. "Desfazer sugestão" e "Próxima para conferir" continuam.
 
 ### Falhas
 

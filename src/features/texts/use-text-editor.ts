@@ -48,6 +48,8 @@ type Meta = {
   hasSaved: boolean;
   revision: number;
   number: number | null;
+  // Quantas vezes o texto do servidor tomou o lugar do que estava na tela.
+  loads: number;
 };
 
 type Action =
@@ -106,6 +108,7 @@ function reducer(state: Meta, action: Action): Meta {
         dirty: false,
         revision: action.revision,
         number: action.number,
+        loads: state.loads + 1,
       };
   }
 }
@@ -181,6 +184,7 @@ export function useTextEditor({ source, onSaved, step, onStepChange, initialVari
     source.kind === 'edit' ? source.text.variants.map((variant) => variant.id) : [],
   );
   const [meta, dispatch] = useReducer(reducer, {
+    loads: 0,
     dirty: false,
     saving: false,
     failed: false,
