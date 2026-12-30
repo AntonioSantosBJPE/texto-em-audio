@@ -11,6 +11,7 @@ import { wordKeys } from '@/shared/lib/word-keys';
 import {
   applyServerIds,
   clearSuggestions,
+  dropOrphanTiming,
   type EditorErrors,
   type EditorSource,
   type FocusTarget,
@@ -263,7 +264,7 @@ export function useTextEditor({ source, onSaved, step, onStepChange, initialVari
 
   // `silent`: mudança de modo da tela que não altera o conteúdo.
   function updateVariants(update: (variants: VariantState[]) => VariantState[], options?: { silent?: boolean }) {
-    form.setFieldValue('variants', update(form.state.values.variants));
+    form.setFieldValue('variants', dropOrphanTiming(update(form.state.values.variants)));
     if (options?.silent !== true) markEdited();
   }
 

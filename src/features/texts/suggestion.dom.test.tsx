@@ -5,10 +5,10 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TextAudio } from '@/domain/audio';
 import type { TextDocument } from '@/domain/texts';
-import { configurePlayer, resetPlayer } from '@/shared/audio/player';
-import { audio, createRig, type Rig } from '@/shared/audio/player-test-kit';
+import { configurePlayer, getPlayer, resetPlayer } from '@/shared/audio/player';
+import { audio, createRig, type Rig, settle } from '@/shared/audio/player-test-kit';
 import { newId } from '@/shared/lib/id';
-import { savedText } from './editor-fixtures';
+import { echoSaved, savedText } from './editor-fixtures';
 import type { Step } from './editor-model';
 import { textKeys } from './queries';
 
@@ -23,6 +23,7 @@ vi.mock('./audio-transfer', async (importOriginal) => ({ ...(await importOrigina
 const audioServer = await import('./audio.server');
 const reader = await import('./audio-reader');
 const transfer = await import('./audio-transfer');
+const texts = await import('./texts.server');
 const { TextEditor } = await import('./text-editor');
 
 // Fala em blocos (s): as pausas entre eles são as divisas certas. Com a antecipação da regra: 1,72, 4,12 e 6,22 s.
@@ -150,6 +151,11 @@ beforeEach(() => {
   );
   rig = createRig([audio(A, { audioFileId: FILE, durationMs: DURATION_MS })]);
   configurePlayer(rig.fetchPlayable, { ...rig.deps });
+  vi.mocked(texts.saveText).mockImplementation(async ({ data }) => ({
+    status: 'saved',
+    text: echoSaved(data),
+    timingsDiscarded: [],
+  }));
   vi.mocked(audioServer.getTextAudios).mockImplementation(async () => [audioFor(A, FILE)]);
   vi.mocked(reader.readAudio).mockResolvedValue({ durationMs: DURATION_MS, peaks: new Array(1000).fill(40) });
   vi.mocked(audioServer.startAudioUpload).mockResolvedValue({
@@ -384,5 +390,132 @@ describe('C-07: falhas avisam e deixam tentar de novo ou marcar tocando', () => 
     await waitFor(() => expect(screen.getAllByRole('status').map((item) => item.textContent)).toContain(text));
     expect(times()).toEqual(EMPTY);
     expect(button('Marcar tocando')).toBeTruthy();
+  });
+});
+
+// Uma pausa de 0,2 s entre a segunda e a terceira fala: curta demais para dar certeza.
+const SHORT_PAUSE = [
+  [0, 1.2],
+  [1.8, 4.0],
+  [4.2, 5.7],
+  [6.3, 8.3],
+] as const;
+
+const checks = () => SENTENCES.flatMap((_, index) => (within(row(index)).queryByText('Conferir') ? [index] : []));
+const announced = () => screen.getAllByRole('status').map((item) => item.textContent);
+const open = (index: number) => userEvent.click(within(row(index)).getAllByRole('button')[0] as HTMLElement);
+
+async function suggested(marks?: Parameters<typeof build>[0]) {
+  blocks = SHORT_PAUSE;
+  const view = renderEditor(build(marks));
+  await suggest();
+  await deliver();
+  await waitFor(() => expect(checks().length).toBeGreaterThan(0));
+  return view;
+}
+
+// "Ouvir trecho" da frase aberta, até o elemento começar a tocar.
+async function listen() {
+  await act(async () => {
+    await userEvent.click(button('Ouvir trecho'));
+    await settle();
+    rig.element.loaded();
+    rig.element.startPlayback();
+  });
+}
+const play = (seconds: number) =>
+  act(async () => {
+    rig.element.advance(seconds);
+    rig.runFrame();
+  });
+
+describe('C-08: conferir o que foi sugerido', () => {
+  it('avisa quantas ganharam tempo e pedem conferência, anuncia e leva o foco ao aviso', async () => {
+    await suggested();
+    expect(checks()).toEqual([1]);
+    const text = 'Sugestão pronta: 4 frases ganharam tempo. 1 pede conferência: ouça o trecho ou ajuste o tempo.';
+    expect(announced()).toContain(text);
+    const notice = button('Desfazer sugestão').closest('[tabindex="-1"]');
+    await waitFor(() => expect(document.activeElement).toBe(notice));
+  });
+
+  it('"Próxima para conferir" abre o ajuste da frase marcada e leva o foco a ela', async () => {
+    await suggested();
+    await userEvent.click(button('Próxima para conferir'));
+    const line = within(row(1)).getAllByRole('button')[0];
+    expect(line?.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(line);
+  });
+
+  it('ouvir o trecho inteiro tira a marca, sem novo anúncio e com "Tudo conferido"', async () => {
+    await suggested();
+    const before = announced();
+    await open(1);
+    await listen();
+    await play(1);
+    expect(checks()).toEqual([1]);
+    await play(5);
+    expect(checks()).toEqual([]);
+    expect(screen.getByText('Tudo conferido.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Próxima para conferir' })).toBeNull();
+    expect(announced()).toEqual(before);
+  });
+
+  it('parar ou pular dentro do trecho mantém a marca', async () => {
+    await suggested();
+    await open(1);
+    await listen();
+    await play(1);
+    await act(async () => getPlayer()?.seekTo(3900));
+    await play(10);
+    expect(checks()).toEqual([1]);
+  });
+
+  it('ajustar o tempo tira a marca da frase ajustada', async () => {
+    await suggested();
+    await open(1);
+    await userEvent.click(button('Fim: mais 0,1 segundo'));
+    expect(checks()).toEqual([]);
+  });
+
+  it('só a marca mudando não suja o documento já salvo', async () => {
+    await suggested();
+    await userEvent.click(button('Salvar'));
+    await waitFor(() => expect(footer()).toBe('Salvo'));
+    expect(checks()).toEqual([1]);
+    await open(1);
+    await listen();
+    await play(5);
+    expect(checks()).toEqual([]);
+    expect(footer()).toBe('Salvo');
+  });
+});
+
+describe('C-05: desfazer apaga só o sugerido', () => {
+  it('com buraco no meio: as marcas à mão ficam e o ajustado depois também sai; o foco volta', async () => {
+    renderEditor(build([[0, 1500], null, null, [6000, 8300]]));
+    await suggest();
+    await deliver();
+    await screen.findByRole('button', { name: 'Desfazer sugestão' });
+    expect(announced().join()).toContain('As outras marcações não mudaram.');
+    await open(1);
+    await userEvent.click(button('Fim: mais 0,1 segundo'));
+    await userEvent.click(button('Desfazer sugestão'));
+    expect(times()).toEqual(['0:00.0 – 0:01.5', 'sem tempo', 'sem tempo', '0:06.0 – 0:08.3']);
+    expect(screen.queryByRole('button', { name: 'Desfazer sugestão' })).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(suggestButton()));
+  });
+});
+
+describe('C-05: a marca não sobrevive aos tempos', () => {
+  it('"Recomeçar" tira a sugestão: não sobra aviso nem desfazer que apague o que for marcado depois', async () => {
+    renderEditor();
+    await suggest();
+    await deliver();
+    await filled();
+    await userEvent.click(button('Recomeçar'));
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Recomeçar' }));
+    expect(times()).toEqual(EMPTY);
+    expect(screen.queryByRole('button', { name: 'Desfazer sugestão' })).toBeNull();
   });
 });

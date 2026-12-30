@@ -7,17 +7,21 @@ import { useStableCallback } from '@/shared/lib/use-stable-callback';
 import { isUploading } from './audio-step';
 import { applySuggestion, sameTimingBase, type VariantState } from './editor-model';
 import { textKeys } from './queries';
+import { SUGGEST_ID } from './suggest-button';
 import { AudioNotDownloaded, runSuggestion } from './suggest-run';
+import { countSuggestion, readyMessage } from './suggestion-counts';
 import type { AudioUploads } from './use-audio-uploads';
 import type { useTextEditor } from './use-text-editor';
 
 type Editor = ReturnType<typeof useTextEditor>;
 
 // O aviso do último cálculo de uma variante. `audioFileId`: vale só enquanto a tela mostra aquele áudio (`null`, sempre).
-export type SuggestionNotice = {
-  kind: 'too-few-pauses' | 'not-downloaded' | 'unreadable' | 'discarded';
-  audioFileId: string | null;
-};
+export type SuggestionNotice = { audioFileId: string | null } & (
+  | { kind: 'too-few-pauses' | 'not-downloaded' | 'unreadable' | 'discarded' }
+  // `doubts`: veio alguma frase a conferir. `announcement`: o que foi dito ao terminar (os totais de depois não se
+  // anunciam). `focus`: o foco estava em "Sugerir tempos".
+  | { kind: 'ready'; doubts: boolean; announcement: string; focus: boolean }
+);
 
 type Run = { controller: AbortController; variantId: string };
 
@@ -104,10 +108,19 @@ export function useTimingSuggestion(editor: Editor, uploads: AudioUploads['state
       } else if (result.status === 'too-few-pauses') {
         notify(key, { kind: 'too-few-pauses', audioFileId: audio.id });
       } else {
+        const focus = document.activeElement?.id === SUGGEST_ID;
         latest.current.editor.updateVariant(key, (current) => ({
           ...current,
           sentences: applySuggestion(current.sentences, result.timings),
         }));
+        const counts = countSuggestion(variantOf(key)?.sentences ?? []);
+        notify(key, {
+          kind: 'ready',
+          audioFileId: audio.id,
+          doubts: counts.check > 0,
+          announcement: readyMessage(counts).join(' '),
+          focus,
+        });
       }
     } catch (error) {
       if (!owns()) return;
@@ -135,7 +148,15 @@ export function useTimingSuggestion(editor: Editor, uploads: AudioUploads['state
 
   const dismiss = useStableCallback((key: string) => notify(key, undefined));
 
-  return { progress, notices, start, cancelAll, dismiss };
+  // O foco pedido no fim do cálculo vale uma vez.
+  const consumeFocus = useStableCallback((key: string) =>
+    setNotices((previous) => {
+      const notice = previous[key];
+      return notice?.kind === 'ready' ? { ...previous, [key]: { ...notice, focus: false } } : previous;
+    }),
+  );
+
+  return { progress, notices, start, cancelAll, dismiss, consumeFocus };
 }
 
 export type TimingSuggestion = ReturnType<typeof useTimingSuggestion>;

@@ -1,4 +1,4 @@
-import { Check, Minus, Plus, Volume2 } from 'lucide-react';
+import { Check, Eye, Minus, Plus, Volume2 } from 'lucide-react';
 import { memo } from 'react';
 import { isMarked, isStartAdjustable } from '@/domain/marking';
 import { formatTenths } from '@/shared/lib/format-duration';
@@ -107,18 +107,31 @@ const ROW_LINE =
 
 const MarkingRow = memo(function MarkingRow({ item, index, lang, current, open, startAdjustable, actions }: RowProps) {
   const marked = isMarked(item);
+  const check = marked && item.timing === 'check';
   const content = (
     <>
-      <span className="font-mono text-[11.5px] font-medium text-muted-foreground">
+      <span className={cn('font-mono text-[11.5px] font-medium text-muted-foreground', check && 'text-foreground')}>
         {String(index + 1).padStart(2, '0')}
       </span>
       <span lang={lang} className="[overflow-wrap:anywhere]">
         {item.original}
       </span>
-      <span className="flex items-center gap-1.5 font-mono text-xs font-medium whitespace-nowrap text-muted-foreground max-desk:col-start-2">
+      <span
+        className={cn(
+          'flex items-center gap-1.5 font-mono text-xs font-medium whitespace-nowrap text-muted-foreground max-desk:col-start-2 max-desk:flex-wrap',
+          check && 'text-foreground',
+        )}
+      >
         {marked ? (
           <>
-            <Check aria-hidden className="size-3.5 stroke-[2.6] text-phase-dominar" />
+            {check ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-phase-praticar/55 bg-card px-2 py-1 font-sans text-xs leading-none font-semibold text-[color-mix(in_oklab,var(--phase-praticar)_60%,var(--foreground))]">
+                <Eye aria-hidden className="size-[13px] stroke-[2.2]" />
+                Conferir
+              </span>
+            ) : (
+              <Check aria-hidden className="size-3.5 stroke-[2.6] text-phase-dominar" />
+            )}
             {formatTenths(item.startMs)} – {formatTenths(item.endMs)}
           </>
         ) : current ? (
@@ -138,7 +151,8 @@ const MarkingRow = memo(function MarkingRow({ item, index, lang, current, open, 
         !marked && 'text-muted-foreground',
         current &&
           'bg-highlight-soft text-foreground shadow-[inset_3px_0_0_var(--foreground)] [&_.font-mono]:text-foreground',
-        open && marked && 'bg-muted/60',
+        open && marked && !check && 'bg-muted/60',
+        check && 'bg-phase-praticar/8',
       )}
     >
       {marked ? (

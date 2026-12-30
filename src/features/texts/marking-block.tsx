@@ -1,14 +1,15 @@
 import { Flag, RotateCcw } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { TextAudio } from '@/domain/audio';
 import { currentGap, markedCount, restart } from '@/domain/marking';
 import { Button } from '@/shared/ui/button';
-import type { VariantState } from './editor-model';
+import { nextToCheck, undoSuggestion, type VariantState } from './editor-model';
 import { TOUCH } from './form-parts';
 import { MarkingList } from './marking-list';
 import { RestartDialog } from './restart-dialog';
 import { SUGGEST_ID, SuggestButton } from './suggest-button';
-import { SuggestionNoticeBox } from './suggestion-notice';
+import { countSuggestion } from './suggestion-counts';
+import { ReadyNotice, SuggestionNoticeBox } from './suggestion-notice';
 import { useFineActions } from './use-fine-actions';
 import type { useTextEditor } from './use-text-editor';
 import type { TimingSuggestion } from './use-timing-suggestion';
@@ -43,21 +44,54 @@ export function MarkingBlock({
   const marked = markedCount(sentences);
   const full = total > 0 && marked === total;
   const gap = currentGap(sentences, audio.durationMs);
-  const { openKey, actions } = useFineActions(editor, variant, audio.durationMs);
+  const { openKey, open, actions } = useFineActions(editor, variant, audio.durationMs);
   const [confirming, setConfirming] = useState(false);
   const progress = suggestion.progress[variant.key];
   const calculating = progress !== undefined;
   const notice = suggestion.notices[variant.key];
   // O aviso de um áudio que já saiu da tela não vale; os de falha também não, quando já não há o que preencher.
-  const shown =
-    notice !== undefined &&
-    (notice.audioFileId === null || notice.audioFileId === audio.id) &&
-    (notice.kind === 'discarded' || !full)
-      ? notice
-      : undefined;
+  const counts = countSuggestion(sentences);
+  const current =
+    notice !== undefined && (notice.audioFileId === null || notice.audioFileId === audio.id) ? notice : undefined;
+  const ready = current?.kind === 'ready' && counts.filled > 0 ? current : undefined;
+  const problem =
+    current !== undefined && current.kind !== 'ready' && (current.kind === 'discarded' || !full) ? current : undefined;
+  const announcement =
+    ready?.announcement ??
+    (problem?.kind === 'too-few-pauses'
+      ? 'Há poucas pausas neste áudio para sugerir os tempos. Nada foi preenchido.'
+      : '');
+  // Com tudo preenchido "Sugerir tempos" sai da tela: o foco que estava nele vai para o aviso.
+  const readyBox = useRef<HTMLDivElement>(null);
+  const wantsFocus = ready?.focus === true;
+  const { consumeFocus } = suggestion;
+  useEffect(() => {
+    if (!wantsFocus) return;
+    if (full) readyBox.current?.focus();
+    consumeFocus(variant.key);
+  }, [wantsFocus, full, consumeFocus, variant.key]);
+  const section = useRef<HTMLElement>(null);
   const suggest = () => void suggestion.start(variant.key, audio);
   // O botão do aviso sai da tela junto com ele: o foco vai para "Sugerir tempos".
   const focusSuggest = () => requestAnimationFrame(() => document.getElementById(SUGGEST_ID)?.focus());
+
+  // Abre o ajuste da próxima frase a conferir e põe o foco na linha dela.
+  function goToNext() {
+    const index = nextToCheck(
+      sentences,
+      sentences.findIndex((item) => item.key === openKey),
+    );
+    const item = sentences[index];
+    if (item === undefined) return;
+    open(item.key);
+    section.current?.querySelector<HTMLElement>(`[data-row="${item.key}"] > button`)?.focus();
+  }
+
+  function undo() {
+    editor.updateVariant(variant.key, (current) => ({ ...current, sentences: undoSuggestion(current.sentences) }));
+    suggestion.dismiss(variant.key);
+    focusSuggest();
+  }
 
   function restartAll() {
     setConfirming(false);
@@ -88,7 +122,12 @@ export function MarkingBlock({
   }
 
   return (
-    <section aria-labelledby="mark-title" className="grid gap-3.5">
+    // Os controles do passo 3 têm alvo de 44 px também no computador.
+    <section
+      ref={section}
+      aria-labelledby="mark-title"
+      className="grid gap-3.5 [&_li_button]:min-h-11 [&_li_button[aria-label]]:min-w-11"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="mark-title" className="m-0 font-read text-[22px] leading-tight font-medium">
@@ -127,13 +166,14 @@ export function MarkingBlock({
       </div>
       {/* Sempre montada: quem lê a tela ouve o fim do cálculo. */}
       <span role="status" className="sr-only">
-        {shown?.kind === 'too-few-pauses'
-          ? 'Há poucas pausas neste áudio para sugerir os tempos. Nada foi preenchido.'
-          : ''}
+        {announcement}
       </span>
-      {shown !== undefined && (
+      {ready !== undefined && (
+        <ReadyNotice ref={readyBox} counts={counts} doubts={ready.doubts} onNext={goToNext} onUndo={undo} />
+      )}
+      {problem !== undefined && (
         <SuggestionNoticeBox
-          kind={shown.kind}
+          kind={problem.kind}
           uploading={uploading}
           onMark={onStart}
           onRetry={() => {
@@ -146,7 +186,7 @@ export function MarkingBlock({
           }}
         />
       )}
-      {(calculating || uploading || marked > 0 || shown === undefined) && (
+      {(calculating || uploading || marked > 0 || problem === undefined) && (
         <p className="-mt-2 text-[12.5px] text-muted-foreground">{ruleText()}</p>
       )}
       <MarkingList sentences={sentences} lang={language} currentIndex={-1} openKey={openKey} actions={actions} />
