@@ -38,7 +38,7 @@ src/
 
 ### Gates
 
-- `pnpm gate`: Biome, typecheck e testes afetados, em paralelo, com orçamento de 60 s. Teste lento é defeito.
+- `pnpm gate`: Biome, typecheck e testes afetados, em paralelo, com orçamento de 120 s. Teste lento é defeito.
   Mudança em `package.json`, lockfile, configs ou `src/server/db/**` roda a suíte inteira.
 - `pnpm gate:all`: suíte inteira e `pnpm build`.
 - Pre-commit (`.githooks`) roda gitleaks e `pnpm gate`; o GitHub Actions roda `gate:all`, e2e, gitleaks e `pnpm audit`.
