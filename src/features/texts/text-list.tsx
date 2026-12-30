@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery, useQueryClient, useSuspenseQuery } from '@t
 import { Link } from '@tanstack/react-router';
 import { BookOpen, Plus, Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { filterTexts, sortTexts } from '@/domain/text-list';
+import { filterTexts, lowTriageTarget, sortTexts, type VocabularyByText } from '@/domain/text-list';
 import { PHASES, type Phase, type TextSummary } from '@/domain/texts';
 import { EmptyPanel } from '@/shared/components/empty-panel';
 import { CHIP_ROW } from '@/shared/components/filter-chip';
@@ -14,13 +14,17 @@ import { cn } from '@/shared/lib/utils';
 import { useOnListenDelivered } from '@/shared/listen/use-listen-queue';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { type DeleteTarget, DeleteTextDialog } from './delete-text-dialog';
+import { EaseNotice } from './ease-notice';
 import { PhaseFilter, SortMenu, TagFilter } from './list-controls';
 import { searchQueryOptions, searchTermKey, textKeys, textsQueryOptions } from './queries';
 import { type CardActions, cardLinkId, TextCard } from './text-card';
 import { useListState } from './use-list-state';
 import { useTextActions } from './use-text-actions';
+import { useVocabulary, type VocabularyRead } from './use-vocabulary';
 
 export const TITLE_ID = 'texts-title';
+
+const NO_VOCABULARY: VocabularyByText = new Map();
 
 export function countLabel(total: number, done: number): string {
   const texts = total === 1 ? '1 texto' : `${total} textos`;
@@ -85,24 +89,37 @@ export function CardList({
   actions,
   dim,
   fromList,
+  vocabulary,
 }: {
   texts: readonly TextSummary[];
   actions: CardActions;
   dim?: boolean;
   fromList?: boolean;
+  // Só a lista principal mostra o vocabulário; vazio enquanto a leitura não chega.
+  vocabulary?: VocabularyByText;
 }) {
   return (
-    <ul
-      aria-busy={dim === true}
-      className={cn(
-        'grid grid-cols-[minmax(0,1fr)] gap-2 transition-opacity desk:grid-cols-[repeat(2,minmax(0,1fr))] desk:gap-2.5',
-        dim === true && 'opacity-50',
-      )}
-    >
-      {texts.map((text) => (
-        <TextCard key={text.id} text={text} actions={actions} fromList={fromList === true} />
-      ))}
-    </ul>
+    // Duas colunas só quando a lista tem largura para elas: perto do ponto de quebra, o menu aberto ao lado deixaria
+    // cartões estreitos demais para o que mostram.
+    <div className="@container">
+      <ul
+        aria-busy={dim === true}
+        className={cn(
+          'grid grid-cols-[minmax(0,1fr)] gap-2 transition-opacity desk:gap-2.5 desk:@min-[560px]:grid-cols-[repeat(2,minmax(0,1fr))]',
+          dim === true && 'opacity-50',
+        )}
+      >
+        {texts.map((text) => (
+          <TextCard
+            key={text.id}
+            text={text}
+            actions={actions}
+            fromList={fromList === true}
+            {...(vocabulary === undefined ? {} : { vocabulary: vocabulary.get(text.id) ?? null })}
+          />
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -125,11 +142,14 @@ export function useRefreshOnDelivery() {
   });
 }
 
-export function TextList() {
+export function TextList({ vocabularyRead }: { vocabularyRead?: VocabularyRead | undefined } = {}) {
   const { data: all } = useSuspenseQuery(textsQueryOptions());
   useRefreshOnDelivery();
   const list = useListState();
   const { filters } = list;
+  const easiest = filters.order === 'easiest';
+  const ease = useVocabulary({ easiest, readByLoader: vocabularyRead });
+  const { vocabulary } = ease;
   const [deleting, setDeleting] = useState<DeleteTarget | null>(null);
   const { notice, show } = useNotice();
 
@@ -161,8 +181,9 @@ export function TextList() {
       sortTexts(
         filterTexts(found === null ? active : active.filter((text) => found.has(text.id)), filters),
         filters.order,
+        vocabulary,
       ),
-    [active, found, filters],
+    [active, found, filters, vocabulary],
   );
 
   const onLeave = useFocusAfterLeave(shown, deleting !== null);
@@ -265,6 +286,17 @@ export function TextList() {
         <SortMenu order={filters.order} onChange={(order) => list.change({ order })} />
       </div>
 
+      <EaseNotice
+        waiting={easiest && vocabulary === undefined}
+        failed={easiest && ease.failed}
+        onRetry={ease.retry}
+        target={
+          !easiest || vocabulary === undefined || searchFailed || shown.length === 0
+            ? null
+            : lowTriageTarget(active, shown, vocabulary)
+        }
+      />
+
       {searchFailed ? (
         <LoadFailure heading="Não foi possível buscar" onRetry={() => search.refetch()} />
       ) : shown.length === 0 && !dim ? (
@@ -280,7 +312,7 @@ export function TextList() {
           </EmptyPanel>
         </div>
       ) : (
-        <CardList texts={shown} actions={cardActions} dim={dim} fromList />
+        <CardList texts={shown} actions={cardActions} dim={dim} fromList vocabulary={vocabulary ?? NO_VOCABULARY} />
       )}
 
       <ArchivedLink count={archivedCount} />

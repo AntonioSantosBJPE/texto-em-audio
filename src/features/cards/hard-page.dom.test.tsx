@@ -82,6 +82,7 @@ describe('4.4 C-04: a lista das frases difíceis', () => {
     expect(screen.queryByText('Frase número 1.')).toBeNull();
     await userEvent.click(row(1).getByRole('button', { name: 'Ver tradução' }));
     expect(document.activeElement?.textContent).toBe('Frase número 1.');
+    expect(document.activeElement?.getAttribute('lang')).toBe('pt-BR');
     expect(screen.queryByText('Frase número 0.')).toBeNull();
     expect(row(1).queryByRole('button', { name: 'Ver tradução' })).toBeNull();
   });

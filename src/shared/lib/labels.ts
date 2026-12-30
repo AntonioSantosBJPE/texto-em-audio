@@ -22,3 +22,14 @@ export function sentencesLabel(count: number): string {
 export function listensLabel(count: number): string {
   return count === 1 ? '1 escuta' : `${count} escutas`;
 }
+
+// O vocabulário do texto no cartão (spec 4.8, D2) e como o leitor de tela o diz.
+export function vocabularyLabel(percent: number, fresh: number): string {
+  const known = `${percent}% conhecidas`;
+  return fresh === 0 ? known : `${known} · ${plural(fresh, 'nova', 'novas')}`;
+}
+
+export function vocabularySpoken(percent: number, fresh: number): string {
+  const known = `${percent}% das palavras conhecidas`;
+  return fresh === 0 ? known : `${known}, ${plural(fresh, 'nova', 'novas')}`;
+}

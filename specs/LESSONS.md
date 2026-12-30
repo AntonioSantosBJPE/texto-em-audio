@@ -10,6 +10,18 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 - **Aconteceu:** <fato, sem culpa>
 - **Mudar:** <o que fazer diferente; se repetir, regra ou script>
 
+### 2026-12-29 · 4.8 · Seletor de e2e por estrutura casou com a tela anterior
+
+- **Aconteceu:** dar `lang` à frase do card fez o seletor "primeiro parágrafo com `lang`" do Desvendar aceitar o card que ainda estava na tela. O teste
+  recarregava antes da troca e caiu só no CI; os arquivos rodados na máquina não incluíam o que falhou.
+- **Mudar:** ajudante de e2e aponta para um marcador da própria tela. Ao mudar um atributo usado por seletores, buscar quem o usa em `e2e/`. Segunda vez com
+  a tela anterior ainda visível (ver 4.4): candidata a regra em `testing.md`, à espera do dono.
+
+### 2026-12-29 · 4.8 · Regra "nenhum texto com 10%" valia para lista vazia
+
+- **Aconteceu:** com tudo concluído, não havia texto por concluir, e o aviso "poucas palavras marcadas" aparecia ao lado de cartões com 100%.
+- **Mudar:** regra escrita com "nenhum" ou "todos" diz na spec o que vale quando o conjunto é vazio.
+
 ### 2026-12-29 · 4.4 · Aberta direto, a tela com SSR não baixa o código do loader
 
 - **Aconteceu:** a lista aberta direto pelo endereço era lida no servidor, e o navegador nunca baixava o pedaço do loader. Sem rede, a volta do texto

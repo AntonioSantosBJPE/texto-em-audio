@@ -4,9 +4,11 @@ import {
   incompleteReason,
   type ListFilters,
   listSearchParams,
+  lowTriageTarget,
   NO_FILTERS,
   parseListSearch,
   sortTexts,
+  vocabularyByTextId,
 } from './text-list';
 import type { Phase } from './texts';
 
@@ -249,5 +251,119 @@ describe('C-01: URL', () => {
   it('escrever e ler de volta dá os mesmos filtros', () => {
     const filters: ListFilters = { search: '007', phase: 'done', tags: ['x'], order: 'title' };
     expect(parseListSearch(listSearchParams(filters))).toEqual(filters);
+  });
+});
+
+// `[conhecidas, novas]`; o resto do total é o que está aprendendo.
+const vocabularyOfTexts = (entries: Record<string, [known: number, fresh: number, learning?: number]>) =>
+  vocabularyByTextId(
+    Object.entries(entries).map(([textId, [known, fresh, learning = 0]]) => ({
+      textId,
+      known,
+      learning,
+      new: fresh,
+    })),
+  );
+const ids = (list: readonly Item[]) => list.map((entry) => entry.id);
+
+describe('C-02: ordem por facilidade', () => {
+  it('maior porcentagem primeiro; empate pela porcentagem mostrada, menos novas e depois o número', () => {
+    const list = [
+      item('metade', { number: 1 }),
+      // 66,6% e 66% aparecem iguais: decide quem tem menos novas.
+      item('dois-tercos', { number: 3 }),
+      item('sessenta-e-seis', { number: 2 }),
+      item('igual-depois', { number: 5 }),
+      item('igual-antes', { number: 4 }),
+      item('facil', { number: 9 }),
+    ];
+    const vocabulary = vocabularyOfTexts({
+      metade: [1, 1],
+      'dois-tercos': [2, 1],
+      'sessenta-e-seis': [66, 34],
+      'igual-depois': [3, 3],
+      'igual-antes': [3, 3],
+      facil: [9, 1],
+    });
+
+    expect(ids(sortTexts(list, 'easiest', vocabulary))).toEqual([
+      'facil',
+      'dois-tercos',
+      'sessenta-e-seis',
+      'metade',
+      'igual-antes',
+      'igual-depois',
+    ]);
+  });
+
+  it('concluídos depois dos outros, também por facilidade; sem número por último, em Recentes', () => {
+    const list = [
+      item('concluido-dificil', { phase: 'done' }),
+      item('sem-numero-velho', { createdAt: '2026-01-01T00:00:00.000Z' }),
+      item('concluido-facil', { phase: 'done' }),
+      item('sem-numero-concluido', { phase: 'done', createdAt: '2026-02-01T00:00:00.000Z' }),
+      item('dificil', { phase: 'practicing' }),
+      item('sem-numero-novo', { createdAt: '2026-03-01T00:00:00.000Z' }),
+    ];
+    const vocabulary = vocabularyOfTexts({
+      'concluido-dificil': [1, 9],
+      'concluido-facil': [9, 1],
+      dificil: [0, 5],
+    });
+
+    expect(ids(sortTexts(list, 'easiest', vocabulary))).toEqual([
+      'dificil',
+      'concluido-facil',
+      'concluido-dificil',
+      'sem-numero-novo',
+      'sem-numero-concluido',
+      'sem-numero-velho',
+    ]);
+  });
+
+  it('sem a leitura do vocabulário fica em Recentes', () => {
+    const list = [item('velho'), item('novo', { createdAt: '2026-05-01T00:00:00.000Z' })];
+    expect(ids(sortTexts(list, 'easiest'))).toEqual(['novo', 'velho']);
+  });
+
+  it('ordem=faceis na URL, ida e volta, e somada aos filtros', () => {
+    const filters = { ...NO_FILTERS, order: 'easiest' as const, phase: 'new' as const };
+    expect(listSearchParams(filters)).toEqual({ fase: 'novo', ordem: 'faceis' });
+    expect(parseListSearch({ fase: 'novo', ordem: 'faceis' })).toEqual(filters);
+  });
+});
+
+describe('C-02: aviso de pouca triagem', () => {
+  const list = [
+    item('a', { number: 1 }),
+    item('b', { number: 2, lastStudiedAt: '2026-02-01T00:00:00.000Z' }),
+    item('c', { number: 3, lastStudiedAt: '2026-03-01T00:00:00.000Z' }),
+    item('feito', { number: 4, phase: 'done' }),
+  ];
+
+  it('some quando um texto por estudar chega a 10%; concluído não conta', () => {
+    expect(lowTriageTarget(list, list, vocabularyOfTexts({ a: [1, 9], b: [0, 4] }))).toBeNull();
+    expect(lowTriageTarget(list, list, vocabularyOfTexts({ a: [99, 901], feito: [9, 1], b: [0, 4] }))?.id).toBe('b');
+  });
+
+  it('sem texto por concluir com número não há aviso, mesmo com concluído por triar', () => {
+    expect(lowTriageTarget(list, list, vocabularyOfTexts({ feito: [0, 3] }))).toBeNull();
+  });
+
+  it('leva ao estudado mais recentemente que tenha novas', () => {
+    expect(lowTriageTarget(list, list, vocabularyOfTexts({ a: [0, 3], b: [0, 3], c: [0, 3] }))?.id).toBe('c');
+    // O mais recente sem novas não serve para triar.
+    expect(lowTriageTarget(list, list, vocabularyOfTexts({ a: [0, 3], b: [0, 3], c: [0, 0, 3] }))?.id).toBe('b');
+  });
+
+  it('sem estudado com novas, o primeiro da lista na tela que as tenha', () => {
+    const vocabulary = vocabularyOfTexts({ a: [0, 3], feito: [0, 3], c: [0, 0, 2] });
+    const shown = [list[2], list[3], list[0]] as Item[];
+    expect(lowTriageTarget(list, shown, vocabulary)?.id).toBe('feito');
+  });
+
+  it('sem texto com palavra nova não há o que triar nem aviso', () => {
+    expect(lowTriageTarget(list, list, vocabularyOfTexts({ a: [0, 0, 3] }))).toBeNull();
+    expect(lowTriageTarget(list, list, vocabularyOfTexts({}))).toBeNull();
   });
 });

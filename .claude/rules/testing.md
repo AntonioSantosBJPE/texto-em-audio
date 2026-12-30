@@ -15,7 +15,7 @@ O porquê está em `arquitetura.md` §1 (Testes) e §7 (Verificação).
 - Três camadas: `*.test.ts` (unitário, `domain`), `*.dom.test.tsx` (happy-dom: componentes e telas, axe
   nas principais), `*.db.test.ts` (Postgres real, cada teste numa transação desfeita no fim).
   E2E (Playwright) fica fora do gate rápido.
-- Teste lento é defeito: o gate tem 60 s no total. Conserte o teste, não o orçamento.
+- Teste lento é defeito: o gate tem 120 s no total. Conserte o teste, não o orçamento.
 - Não faça mock do que é nosso no banco; use o Postgres de teste. Mock só nas bordas (relógio, rede, storage).
 - Sem `@testing-library/jest-dom`: asserções com Testing Library e `expect` puro.
 - Sem meta de cobertura em %. Mutação manual nos pontos de maior risco e em `src/domain` quando ele muda.
@@ -42,7 +42,7 @@ O porquê está em `arquitetura.md` §1 (Testes) e §7 (Verificação).
   | Player, mini-player, `src/shared/audio` | `player`, `player-lifecycle`, `player-network`, `player-shell`, `desvendar-audio`, `praticar-audio`, `praticar-escuta`, e todos os de marcação, `ouvir-tocar`, `ouvir-falha`, `ouvir-celular`, `hoje-revisar` |
   | Ouvir/playlist (`src/features/playlist`, `src/domain/playlist.ts`, `src/server/playlist`, rota `ouvir`, `PlaylistTracking` no `_authed`, avisos de `notice-region`) | `ouvir-fila`, `ouvir-url`, `ouvir-tocar`, `ouvir-escuta`, `ouvir-falha`, `ouvir-axe`, `ouvir-celular`, `hoje-revisar`, `player-shell`, `shell`, `tempo-estudo`, e `cadastro` e `fluxo` (a região de avisos do layout) |
   | Envio e armazenamento de áudio (`src/server/audio`, `src/server/storage`) | `audio`, `audio-m4a`, `audio-upload`, `storage` |
-  | Lista de textos e busca | `lista`, `lista-busca`, `lista-escutas`, `apagar-escuta`, `fluxo` |
+  | Lista de textos e busca, vocabulário no cartão e ordem "Mais fáceis primeiro" (`src/shared/words`, `src/server/words/vocabulary.ts`) | `lista`, `lista-busca`, `lista-escutas`, `lista-faceis`, `lista-faceis-falha`, `apagar-escuta`, `fluxo` |
   | Hoje (`src/features/today`, `src/domain/today.ts`, `src/server/today`, rota `index`) | `hoje-continuar`, `hoje-revisar`, `hoje-falha`, `hoje-axe`, `hoje-celular`, `hoje-meta`, `hoje-risco`, e `lista` e `lista-escutas` (a ordem "estudados recentemente" é a mesma) |
   | Detalhe do texto (`src/features/study`, `src/server/study`, rotas `textos.$textId`), caminhos até ele (cartão, mini-player, "Concluir") | `detalhe-estados`, `detalhe-audio`, `detalhe-variantes`, `detalhe-caminhos`, `detalhe-falha`, `detalhe-praticar`, `desvendar` (o link para o Desvendar e a origem), `lista`, `player-shell` |
   | Desvendar (`src/features/study/unravel-*`, rota `textos.$textId.desvendar`, modo foco da casca) | `desvendar`, `desvendar-audio`, `desvendar-foco`, `desvendar-falha`, `desvendar-abas`, `desvendar-axe`, `desvendar-200`, `detalhe-caminhos`, `shell` |

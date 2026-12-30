@@ -115,7 +115,9 @@ export function ReviewCard({
           )}
         </div>
       ) : (
-        <p className="m-0 font-read text-2xl leading-[1.35]">{card.original}</p>
+        <p lang={card.language} className="m-0 font-read text-2xl leading-[1.35]">
+          {card.original}
+        </p>
       )}
       {(clip.failed || clip.missing) && (
         <RetryNotice role="status" className="mt-3">
@@ -134,11 +136,15 @@ export function ReviewCard({
           className="mt-3.5 grid gap-1.5 border-t border-dashed border-border pt-3.5 outline-none"
         >
           {listening && (
-            <p id={originalId} className="m-0 font-read text-[23px] leading-[1.35] font-medium">
+            <p id={originalId} lang={card.language} className="m-0 font-read text-[23px] leading-[1.35] font-medium">
               {card.original}
             </p>
           )}
-          <p id={translationId} className="m-0 font-read text-[17px] leading-[1.5] text-muted-foreground italic">
+          <p
+            id={translationId}
+            lang={card.translationLanguage}
+            className="m-0 font-read text-[17px] leading-[1.5] text-muted-foreground italic"
+          >
             {card.translation}
           </p>
           <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono text-[11.5px] font-medium text-muted-foreground">
