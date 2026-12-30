@@ -311,7 +311,11 @@ test.describe('C-14: sair, sessão vencida e outra conta', () => {
     consoleGuard.allow(/Failed to load resource: the server responded with a status of 401/);
     await login(page);
     const { textId } = await textWithAudio(page, 'Sem sessão e sem navegar', longMp3('sem-navegar.mp3'));
+    // O mini-player volta pedindo o endereço do áudio logo depois de a página hidratar; sem os cookies ainda no ar, ele
+    // ficaria em "Carregando…".
+    const restored = page.waitForResponse((response) => response.request().postData()?.includes('variantIds') === true);
     await page.goto(`/textos/${textId}/editar`);
+    await restored;
     await page
       .getByRole('textbox', { name: /Título/ })
       .first()
