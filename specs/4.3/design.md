@@ -131,6 +131,14 @@ da URL).
 navegador lê o áudio): ele volta a baixar e decodificar, a pedido. §4 (dado do servidor pelo Query): o binário é baixado no
 clique, fora do Query, e nada dele é guardado.
 
-## 7. Decisões para o dono
+## 7. Revisão do orquestrador (30/12/2026)
 
-Nenhuma. As interpretações da seção 6 ficam para a revisão do orquestrador.
+Aprovado. A `main` andou 24 commits desde a base e nenhum arquivo citado aqui mudou. Acertos:
+
+- **Nada a preencher:** se todo buraco é curto demais para o mínimo de 0,2 s por frase, `suggestTimings` devolve
+  `too-few-pauses`, nunca `ok` com lista vazia. Se só alguns buracos couberem, preenche esses.
+- **"Ouvir o trecho inteiro"** é chegar ao fim sem pular: se a pessoa avança a posição dentro do trecho, a marca fica.
+- **Peso do `/login`:** `freshAudio` e `onReached` entram no motor, que pode estar no que o `/login` baixa (218,5 de 220 KB).
+  Só o mínimo vai para o motor; download, cálculo e aviso ficam no pedaço do editor. Medir com `check-bundle-size` já na T02.
+
+As interpretações da seção 6 estão aceitas.
