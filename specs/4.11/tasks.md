@@ -36,12 +36,15 @@ Verificação: completa, porque retira testes e mexe nos jobs exigidos pela `mai
 | idem, 2ª rodada | `f68e3b6` | verde | 267 | 243 | 202 |
 | idem, 3ª rodada | `f68e3b6` | verde | 285 | 249 | 178 |
 | idem, 4ª rodada | `f68e3b6` | vermelha: banco parado por 10 s (abaixo) | 275 | 251 | 202 |
+| Postgres dos testes em memória | `3ff1468` | verde | 267 | 218 | 203 |
+| idem, 2ª rodada | `3ff1468` | verde | 283 | 260 | 137 |
+| idem, 3ª rodada | `3ff1468` | vermelha: janela do carimbo cobria a Hoje em `hoje-cards`, corrigida em `8c3dcd5` | 251 | 222 | 171 |
 
-Na 4ª rodada, as gravações das duas filas de uma máquina pararam juntas por uns 10 s, em bancos diferentes do mesmo Postgres, sem erro
+Na 4ª rodada de `f68e3b6`, as gravações das duas filas de uma máquina pararam juntas por uns 10 s, em bancos diferentes do mesmo Postgres, sem erro
 nem checkpoint no log e com o Garage respondendo. Causa mais provável, não provada: pausa do disco da máquina do GitHub. O Postgres
 do CI passou a guardar os dados em memória, como o `compose.yaml` já fazia, e a registrar comando acima de 1 s.
 
-C-03, com prova real: nas quatro rodadas vermelhas, um único teste falho numa fila reprovou o grupo e o job `e2e`.
+C-03, com prova real: nas cinco rodadas vermelhas, um único teste falho numa fila reprovou o grupo e o job `e2e`.
 
 ## Tempo dos testes acelerados (T08)
 
@@ -75,7 +78,7 @@ no pedaço de entrada (mais 13 B em gzip no que toda tela logada baixa). Regress
 
 - Lote 1 (T01 a T05): implementer (Sonnet), 09:19 a 09:28. Commits `7e1db0d`, `9e63d48`, `b91f0e5`, `61e09e3`, `a4e5825`.
 - Lote 2 (T06 a T08 e a corrida do `ajustes`): implementer (Sonnet). Commits `50b9199`, `ea9ac40`, `b89081d`, `c09c36d`, `a78dda5`.
-- Corridas antigas que as filas expuseram: implementer (Sonnet). Commits `f2236cc` e `cf66d3c`.
+- Corridas antigas que as filas expuseram: implementer (Sonnet). Commits `f2236cc`, `cf66d3c` e `8c3dcd5`.
 - Conformance (Haiku) e verifier (Sonnet, completa, sobre `cf66d3c`): C-02 a C-07 passam, nada bloqueia.
 - Investigação do `$RS` em `/cards`: implementer (Sonnet), sem commit.
 - T09: orquestrador (documentos e durações).
