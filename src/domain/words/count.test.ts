@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countDistinctSentences, countVocabulary, type WordStatus } from './count';
+import { countDistinctSentences, countFromTotals, countVocabulary, type WordStatus } from './count';
 
 const entries = (...statuses: WordStatus[]) => statuses.map((status, index) => ({ group: String(index), status }));
 
@@ -33,5 +33,16 @@ describe('countDistinctSentences', () => {
 
   it('distingue maiúsculas e pontuação', () => {
     expect(countDistinctSentences(['Go.', 'go.', 'Go!'])).toBe(3);
+  });
+});
+
+describe('countFromTotals', () => {
+  it('a porcentagem é a de countVocabulary: conhecidas sobre novas, aprendendo e conhecidas, para baixo', () => {
+    expect(countFromTotals({ known: 2, learning: 1, new: 3 })).toEqual(
+      countVocabulary(entries('known', 'known', 'learning', 'new', 'new', 'new')),
+    );
+    expect(countFromTotals({ known: 2, learning: 0, new: 1 })).toMatchObject({ total: 3, percent: 66 });
+    expect(countFromTotals({ known: 0, learning: 0, new: 0 }).percent).toBeNull();
+    expect(countFromTotals({ known: 1, learning: 0, new: 0, ignored: 5 })).toMatchObject({ total: 1, percent: 100 });
   });
 });

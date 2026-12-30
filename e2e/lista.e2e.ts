@@ -81,7 +81,9 @@ test('SSR: a lista vem no HTML e a hidratação não busca de novo', async ({ pa
   });
   await page.goto('/textos');
   await expect(page.getByRole('link', { name: 'Texto no HTML' })).toBeVisible();
-  expect(fetches).toEqual([]);
+  // A única chamada é a do vocabulário, que vem à parte (spec 4.8, D8): o número no cartão é a prova de que foi ela.
+  await expect(page.getByRole('listitem')).toContainText('0% conhecidas · 2 novas');
+  expect(fetches).toHaveLength(1);
 });
 
 test('erro ao carregar: "Tentar de novo" busca outra vez e mostra a lista', async ({ page, consoleGuard }) => {

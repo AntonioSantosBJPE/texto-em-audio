@@ -138,7 +138,7 @@ export function formatTodayHeading(nowIso: string, timezone: Timezone): string {
 
 export type TodayCandidate = Pick<
   TextSummary,
-  'number' | 'title' | 'phase' | 'archived' | 'createdAt' | 'lastStudiedAt' | 'incompleteReason'
+  'id' | 'number' | 'title' | 'phase' | 'archived' | 'createdAt' | 'lastStudiedAt' | 'incompleteReason'
 >;
 
 export type TodayPick<T extends TodayCandidate> = {

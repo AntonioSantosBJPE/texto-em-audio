@@ -20,6 +20,18 @@ export type VocabularyCount = {
   percent: number | null;
 };
 
+export type VocabularyTotals = Pick<VocabularyCount, 'known' | 'learning' | 'new'>;
+// Os totais de um texto, contados no banco (spec 4.8, D1): um grupo conta um e as ignoradas não vêm.
+export type TextVocabulary = VocabularyTotals & { textId: string };
+
+// A conta da D12 a partir dos totais por status: a porcentagem é uma só no app inteiro.
+export function countFromTotals(totals: VocabularyTotals & { ignored?: number }): VocabularyCount {
+  const { known, learning, ignored = 0 } = totals;
+  const total = known + learning + totals.new;
+  const percent = total === 0 ? null : Math.floor((known * 100) / total);
+  return { known, learning, new: totals.new, ignored, total, percent };
+}
+
 // D12. Entradas já resolvidas (grupo e status da base) e podem repetir o grupo: forma e base contam uma vez.
 export function countVocabulary(entries: Iterable<VocabularyEntry>): VocabularyCount {
   const counts = { known: 0, learning: 0, new: 0, ignored: 0 };
@@ -29,8 +41,7 @@ export function countVocabulary(entries: Iterable<VocabularyEntry>): VocabularyC
     seen.add(group);
     counts[status] += 1;
   }
-  const total = counts.known + counts.learning + counts.new;
-  return { ...counts, total, percent: total === 0 ? null : Math.floor((counts.known * 100) / total) };
+  return countFromTotals(counts);
 }
 
 // Quando duas frases são a mesma (D6): espaços, forma Unicode e apóstrofo não distinguem; maiúsculas e pontuação sim.

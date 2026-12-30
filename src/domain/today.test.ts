@@ -111,6 +111,7 @@ describe('C-08: data no topo', () => {
 });
 
 type Candidate = {
+  id: string;
   number: number;
   title: string;
   phase: Phase;
@@ -120,6 +121,7 @@ type Candidate = {
   incompleteReason: IncompleteReason | null;
 };
 const candidate = (number: number, overrides: Partial<Candidate> = {}): Candidate => ({
+  id: `texto-${number}`,
   number,
   title: `Texto ${number}`,
   phase: 'unraveling',

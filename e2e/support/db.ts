@@ -435,3 +435,19 @@ export async function addPastReviews(reviews: PastReview[]) {
     }
   });
 }
+
+// A triagem pela tela é de outros testes; aqui o teste parte de palavras já escolhidas.
+export async function setWordStatus(terms: string[], status: 'new' | 'learning' | 'known' | 'ignored') {
+  await withClient((client, owner) =>
+    client.query(`update word set status = $1 where term = any($2) and user_id = ${owner}`, [status, terms]),
+  );
+}
+
+export async function countKnownWords(): Promise<number> {
+  return withClient(async (client, owner) => {
+    const result = await client.query(
+      `select count(*)::int as total from word where user_id = ${owner} and status = 'known'`,
+    );
+    return result.rows[0].total;
+  });
+}

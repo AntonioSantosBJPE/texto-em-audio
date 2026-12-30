@@ -5,6 +5,7 @@ import { receiveWordOp } from '@/server/words/apply';
 import { readWordDetail, readWordSentences } from '@/server/words/detail';
 import { readDictionary, readTextWords } from '@/server/words/read';
 import { readTriage } from '@/server/words/triage';
+import { readVocabularyByText } from '@/server/words/vocabulary';
 import { dictionaryInput, receivedWordOp, textWordsInput, wordDetailInput, wordSentencesInput } from './schemas';
 
 export const getTextWords = createServerFn({ method: 'GET' })
@@ -36,3 +37,7 @@ export const getTriage = createServerFn({ method: 'GET' })
   .middleware([authed])
   .validator(textWordsInput)
   .handler(({ context, data }) => readTriage(db, context.userId, data.textId));
+
+export const getVocabularyByText = createServerFn({ method: 'GET' })
+  .middleware([authed])
+  .handler(({ context }) => readVocabularyByText(db, context.userId));

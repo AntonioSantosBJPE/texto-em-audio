@@ -12,4 +12,6 @@ export const wordKeys = {
   sentences: (language: Language, term: string, page: number) =>
     [...wordKeys.sentencesOf(language, term), page] as const,
   triage: (textId: string) => ['words', 'triage', textId] as const,
+  // Os totais de cada texto, para a lista.
+  byText: () => ['words', 'by-text'] as const,
 };
