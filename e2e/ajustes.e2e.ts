@@ -55,7 +55,10 @@ test('C-07: mudar a meta e navegar sai logo e, na volta, com o envio em curso, o
   await menu(page).getByRole('link', { name: 'Ajustes' }).click();
   // Espera fixa de propósito: com o envio preso não há o que aguardar, e só o tempo prova que o valor antigo não aparece.
   await page.waitForTimeout(800);
+  // Recarregar antes de o envio chegar leria a meta antiga do servidor.
+  const saved = page.waitForResponse((response) => response.request().method() === 'POST');
   release();
+  await saved;
   await expect(goal(page)).toContainText('25 min');
   expect(await page.evaluate(() => (window as unknown as { __seen: { old: boolean } }).__seen.old)).toBe(false);
   await page.reload();

@@ -45,8 +45,9 @@ test.describe('C-05: karaokê, clique e barra', () => {
     await sentenceBtn(page, 3).click();
     await expect(playBtn(page)).toHaveAccessibleName('Pausar');
     await expect(sentenceBtn(page, 3)).toHaveAttribute('aria-current', 'true');
-    const { at, paused } = await audioState(page);
-    expect(paused).toBe(false);
+    // O botão e a frase mudam no clique; o som só sai de pausado quando o arquivo chega.
+    await expect.poll(async () => (await audioState(page)).paused).toBe(false);
+    const { at } = await audioState(page);
     // A frase 3 começa em 4,2 s.
     expect(at).toBeGreaterThanOrEqual(4.1);
   });
@@ -64,7 +65,7 @@ test.describe('C-05: karaokê, clique e barra', () => {
     await open(page, 'Praticar barra');
     await page.locator('[data-track="1"]').click();
     await expect(sentenceBtn(page, 2)).toHaveAttribute('aria-current', 'true');
-    expect((await audioState(page)).paused).toBe(false);
+    await expect.poll(async () => (await audioState(page)).paused).toBe(false);
   });
 });
 

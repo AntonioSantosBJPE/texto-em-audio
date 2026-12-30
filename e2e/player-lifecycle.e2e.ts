@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { audioFixture, longMp3, shortMp3, TRACK_AUDIO_ELEMENTS } from './support/audio-files';
 import { login } from './support/auth';
 import { resetSettings, resetTexts } from './support/db';
-import { expect, test } from './support/fixtures';
+import { expect, test, waitForHydration } from './support/fixtures';
 import { createSecondUser, removeSecondUser, SECOND_USER } from './support/second-user';
 import { createText } from './support/texts';
 
@@ -284,6 +284,7 @@ test.describe('C-14: sair, sessão vencida e outra conta', () => {
       });
       await menu.getByRole('link', { name: 'Ajustes' }).click();
       await page.waitForFunction(() => !(window as unknown as { __before?: boolean }).__before);
+      await waitForHydration(page);
       await expect(page.getByRole('heading', { name: 'Ajustes', level: 1 })).toBeVisible();
       await menu.getByRole('link', { name: 'Textos', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Textos', level: 1 })).toBeVisible();
