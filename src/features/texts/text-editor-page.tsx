@@ -120,7 +120,9 @@ export function TextEditorPage() {
         : { kind: 'new', id: session.id, language: 'en', translationLanguage: 'pt-BR' };
 
   function goStep(next: Step, options: { replace?: boolean; textId?: string } = {}): Promise<void> {
-    const target = options.textId ?? textId;
+    // Entre o primeiro Salvar e a chegada da edição a tela ainda é a de "novo", mas a URL já é a do texto gravado.
+    const saved = router.history.location.pathname === `/textos/${session.id}/editar` ? session.id : undefined;
+    const target = options.textId ?? textId ?? saved;
     if (target === undefined) return Promise.resolve();
     return navigate({
       to: '/textos/$textId/editar',
