@@ -11,10 +11,10 @@ export function useFineActions(editor: ReturnType<typeof useTextEditor>, variant
   const player = usePlayer();
   const [openKey, setOpenKey] = useState<string | null>(null);
   // Só a marca "Conferir" muda: não suja o documento.
-  const checked = (key: string, times: Timed) =>
+  const checked = (key: string, heard: Timed & { original: string }) =>
     editor.updateVariant(
       variant.key,
-      (current) => ({ ...current, sentences: confirmTiming(current.sentences, key, times) }),
+      (current) => ({ ...current, sentences: confirmTiming(current.sentences, key, heard) }),
       { silent: true },
     );
   const toggle = useStableCallback((key: string) => setOpenKey((current) => (current === key ? null : key)));

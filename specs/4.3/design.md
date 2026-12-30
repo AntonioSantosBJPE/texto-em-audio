@@ -7,15 +7,17 @@ Spec: [spec.md](spec.md) · Tarefas: [tasks.md](tasks.md). Escrito na T00; guia 
 
 | O quê | Onde | Dono |
 |---|---|---|
-| Frase sugerida e "Conferir" | campo opcional `timing: 'suggested' \| 'check'` na frase do formulário | editor |
-| Sugestão em andamento (um controlador por variante) | `useRef`, com a fase em `useState` | `useTimingSuggestion` |
+| Frase sugerida e "Conferir" | campo opcional `timing: 'suggested' \| 'check' \| 'confirmed'` na frase do formulário | editor |
+| Sugestão em andamento (um controlador por variante, pelo id) | `useRef`, com a fase em `useState` | `useTimingSuggestion` |
 | Aviso do último cálculo (pronto, poucas pausas, descartado, sem download, ilegível), com o `audioFileId` | `useState` por variante | idem |
 | Ajuste aberto ("Próxima para conferir") | `openKey` do `useFineActions`, como hoje | bloco |
 
 - **Marca na frase, sem conjuntos à parte.** Segue o `suggested` do "Distribuir": anda com a frase, é por variante por construção,
   não vai ao servidor (`toInput` escolhe os campos) e some quando a versão salva é carregada (frases novas). Conjuntos por chave
   exigiriam limpeza em cada ação e não distinguiriam "juntar" (some) de "corrigir" (fica).
-- Total sugerido, total a conferir, aviso com "Desfazer sugestão" e a próxima frase são **derivados** das frases. Sem cópia.
+- Total sugerido, total a conferir, aviso com "Desfazer sugestão" e a próxima frase são **derivados** das frases. Sem cópia:
+  o aviso existe enquanto há frase com `timing`, seja qual for o resultado do último cálculo (a falha aparece junto).
+  `confirmed` (era `check` e a pessoa conferiu) é de onde sai o "Tudo conferido".
 - O campo sai: sem os dois tempos (regra única aplicada em `updateVariants`: recomeçar, desfazer da marcação, qualquer futura),
   em `cutAt`, em `mergeAt`, em `withAudioReplaced` e no descarte de `applyServerIds`. Apagar leva junto. Sem isso, uma marca à
   mão depois de "Recomeçar" herdaria o campo e o "Desfazer sugestão" a apagaria.
@@ -52,7 +54,7 @@ valores por segundo); o `AudioBuffer` e o `ArrayBuffer` ficam sem referência an
 - Motor: `playClip(variantId, startMs, endMs, { onReached? })`. O aviso fica no `Clip` e só é chamado pelo vigia
   (`onWatchReached`) e pelo fim do arquivo (`onEnded`), antes de encerrar o trecho. Pausa, falha, outro trecho e outro áudio não
   chamam. "Tentar de novo" mantém o trecho e o aviso.
-- `useFineActions`: `listen` passa `onReached`, que troca `check` por `suggested` se a frase ainda tem os mesmos tempos; `adjust`
+- `useFineActions`: `listen` passa `onReached`, que troca `check` por `confirmed` se a frase ainda tem o mesmo texto e os mesmos tempos; `adjust`
   faz o mesmo na frase ajustada (a vizinha empurrada mantém a dela). Ambos com `silent` quando só a marca muda. Ganha `open(key)`.
   Vale no passo 3 e na tela de marcar. Ouvir o texto inteiro pelo player não tira a marca.
 - `marking-list.tsx`: rótulo "Conferir" (texto, não só cor) a partir de `item.timing`.
@@ -91,11 +93,12 @@ lista de pré-carga do `/login`) nem a falha "o código não baixou sem rede". O
   `await`; a consulta da URL e `decodeAudioData` não abortam, o resultado é ignorado. Só o dono atual do `ref` escreve.
 - **Trocar de variante ou de passo:** segue, e aplica na variante que pediu.
 - **Salvar durante o cálculo:** chaves e tempos não mudam, então aplica depois, como mudança não salva. **Conflito e "Carregar a
-  versão salva":** chaves novas, descarta.
+  versão salva":** chaves de frase novas, descarta e avisa; o id da variante não muda, e é por ele que o cálculo e o aviso andam.
 - **Rede fora:** a consulta da URL ou o `fetch` rejeita; aviso com "Tentar de novo", que pede URL nova. Nada passa pelo Query,
   então nada fica pausado.
 - **Não anunciar por cima do áudio:** há um só `role="status"`, sempre montado no bloco, com a frase escrita quando o cálculo
-  termina (os totais que mudam ao ouvir ou ajustar não são anunciados); falha e descarte com `role="alert"`. Fora do passo 3 o
+  termina (os totais que mudam ao ouvir ou ajustar não são anunciados). A região monta vazia e o texto entra 100 ms depois,
+  para ser anunciado também a quem volta ao passo; falha e descarte com `role="alert"`. Fora do passo 3 o
   aviso espera a pessoa voltar. Marcas não entram em região viva.
 - **Foco:** o botão fica focável durante o cálculo. Se ele sai da tela (tudo preenchido) e tinha o foco, vai para o aviso
   (`tabIndex -1`). "Desfazer sugestão" leva a "Sugerir tempos". "Próxima" abre o ajuste e foca o botão da linha.

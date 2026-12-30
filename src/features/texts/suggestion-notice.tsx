@@ -26,15 +26,12 @@ function Failure({ title, detail, action }: { title: string; detail: string; act
 export function ReadyNotice({
   ref,
   counts,
-  doubts,
   unsaved,
   onNext,
   onUndo,
 }: {
   ref: Ref<HTMLDivElement>;
   counts: SuggestionCounts;
-  // Veio alguma frase a conferir: sem nenhuma agora, está tudo conferido.
-  doubts: boolean;
   unsaved: boolean;
   onNext: () => void;
   onUndo: () => void;
@@ -51,7 +48,7 @@ export function ReadyNotice({
     <div ref={ref} tabIndex={-1} className={cn(MESSAGE, BOX, done && 'grid-cols-[auto_minmax(0,1fr)] items-center')}>
       {done && <Check aria-hidden className="size-[18px] shrink-0 text-phase-dominar" />}
       <span>
-        {done && doubts ? (
+        {done && counts.confirmed ? (
           <>
             <b>Tudo conferido.</b>
             {unsaved && ' Salve para guardar os tempos.'}

@@ -19,6 +19,18 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
 vi.mock('./texts.server', () => ({ saveText: vi.fn(), getText: vi.fn(), getNewTextData: vi.fn(), getTexts: vi.fn() }));
 vi.mock('./audio.server', () => ({ getTextAudios: vi.fn(), startAudioUpload: vi.fn(), confirmAudioUpload: vi.fn() }));
 vi.mock('./audio-reader', async (importOriginal) => ({ ...(await importOriginal<object>()), readAudio: vi.fn() }));
+const runs: Promise<unknown>[] = [];
+vi.mock('./suggest-run', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./suggest-run')>();
+  return {
+    ...actual,
+    runSuggestion: (input: Parameters<typeof actual.runSuggestion>[0]) => {
+      const run = actual.runSuggestion(input);
+      runs.push(run);
+      return run;
+    },
+  };
+});
 vi.mock('./audio-transfer', async (importOriginal) => ({ ...(await importOriginal<object>()), putFile: vi.fn() }));
 const audioServer = await import('./audio.server');
 const reader = await import('./audio-reader');
@@ -119,9 +131,10 @@ function Harness({ source }: { source: TextDocument }) {
   );
 }
 
-function renderEditor(source: TextDocument = build()) {
+// `second`: o áudio da segunda variante, para os testes que precisam do botão nas duas.
+function renderEditor(source: TextDocument = build(), second?: TextAudio) {
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0, staleTime: Infinity } } });
-  queryClient.setQueryData(textKeys.audios(source.id), [audioFor(A, FILE)]);
+  queryClient.setQueryData(textKeys.audios(source.id), [audioFor(A, FILE), ...(second === undefined ? [] : [second])]);
   const view = render(
     <QueryClientProvider client={queryClient}>
       <Harness source={source} />
@@ -138,6 +151,7 @@ beforeEach(() => {
   unreadable = false;
   blocks = BLOCKS;
   downloads = [];
+  runs.length = 0;
   vi.stubGlobal('OfflineAudioContext', FakeContext);
   vi.stubGlobal(
     'fetch',
@@ -190,8 +204,8 @@ async function suggest() {
 const deliver = async (index = 0) => {
   await act(async () => downloads[index]?.reply(body()));
 };
-// O cálculo cede o controle algumas vezes; dá tempo para um resultado que não devia aparecer.
-const settleRun = () => act(async () => new Promise((resolve) => setTimeout(resolve, 100)));
+// Espera os cálculos terminarem (inclusive os cancelados): um resultado que não devia aparecer já teria aparecido.
+const settleRun = () => act(async () => void (await Promise.allSettled(runs)));
 const filled = () => waitFor(() => expect(times()).toEqual(ALL));
 
 describe('C-05: a sugestão só preenche buracos', () => {
@@ -303,7 +317,7 @@ describe('C-06: o que muda no meio descarta o resultado', () => {
       fireEvent.click(target);
     });
     await waitFor(() => expect(downloads.length).toBeGreaterThan(0));
-    await settleRun();
+    expect(runs).toHaveLength(1);
     expect(downloads).toHaveLength(1);
     expect(rig.fetchPlayable).toHaveBeenCalledTimes(1);
   });
@@ -411,6 +425,8 @@ async function suggested(marks?: Parameters<typeof build>[0]) {
   await suggest();
   await deliver();
   await waitFor(() => expect(checks().length).toBeGreaterThan(0));
+  // O anúncio entra um instante depois de a região montar.
+  await waitFor(() => expect(announced().join()).toContain('Sugestão pronta'));
   return view;
 }
 
@@ -509,7 +525,7 @@ describe('C-05: desfazer apaga só o sugerido', () => {
     await suggest();
     await deliver();
     await screen.findByRole('button', { name: 'Desfazer sugestão' });
-    expect(announced().join()).toContain('As outras marcações não mudaram.');
+    await waitFor(() => expect(announced().join()).toContain('As outras marcações não mudaram.'));
     await open(1);
     await userEvent.click(button('Fim: mais 0,1 segundo'));
     await userEvent.click(button('Desfazer sugestão'));
@@ -529,5 +545,165 @@ describe('C-05: a marca não sobrevive aos tempos', () => {
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Recomeçar' }));
     expect(times()).toEqual(EMPTY);
     expect(screen.queryByRole('button', { name: 'Desfazer sugestão' })).toBeNull();
+  });
+});
+
+const hasActions = () => [
+  screen.queryByRole('button', { name: 'Desfazer sugestão' }) !== null,
+  screen.queryByRole('button', { name: 'Próxima para conferir' }) !== null,
+];
+
+// Sugere (uma frase a conferir) e divide a última frase: sobra uma sem tempo, e "Sugerir tempos" volta.
+async function suggestedThenSplit() {
+  await suggested();
+  await userEvent.click(button(/^Texto e frases/));
+  await userEvent.click(screen.getByRole('button', { name: /^\d+\s*Dddddddddd/ }));
+  await userEvent.click(button('Dividir'));
+  await userEvent.click(button(/^Dividir depois de/));
+  await userEvent.click(button(/^Áudio/));
+}
+async function suggestAgain() {
+  await userEvent.click(suggestButton());
+  await waitFor(() => expect(downloads).toHaveLength(2));
+}
+
+describe('C-08: sugerir de novo não tira o desfazer nem o conferir', () => {
+  it('durante o cálculo', async () => {
+    await suggestedThenSplit();
+    await suggestAgain();
+    expect(hasActions()).toEqual([true, true]);
+  });
+
+  it.each([
+    ['sem download', async () => act(async () => downloads[1]?.fail()), 'Não foi possível baixar o áudio.'],
+    [
+      'ilegível',
+      async () => {
+        unreadable = true;
+        await deliver(1);
+      },
+      'Não foi possível ler este áudio.',
+    ],
+    [
+      'poucas pausas',
+      async () => {
+        blocks = [[0, 8.3]];
+        await deliver(1);
+      },
+      'Há poucas pausas neste áudio para sugerir os tempos.',
+    ],
+  ])('%s: a falha aparece junto', async (_name, fail, title) => {
+    await suggestedThenSplit();
+    await suggestAgain();
+    await fail();
+    expect(await screen.findByText(title)).toBeTruthy();
+    expect(hasActions()).toEqual([true, true]);
+  });
+
+  it('descartado e "Entendi"', async () => {
+    await suggestedThenSplit();
+    await suggestAgain();
+    await open(0);
+    await userEvent.click(button('Fim: mais 0,1 segundo'));
+    await deliver(1);
+    await userEvent.click(await screen.findByRole('button', { name: 'Entendi' }));
+    expect(hasActions()).toEqual([true, true]);
+  });
+
+  it('cancelado ao entrar na marcação', async () => {
+    await suggestedThenSplit();
+    await suggestAgain();
+    act(() => setMarking(true));
+    await waitFor(() => expect(downloads[1]?.init.signal?.aborted).toBe(true));
+    act(() => setMarking(false));
+    expect(hasActions()).toEqual([true, true]);
+  });
+});
+
+describe('C-06: recarregar, apagar e salvar no meio do cálculo', () => {
+  it('"Carregar a versão salva" descarta e avisa na variante recarregada', async () => {
+    const { source } = renderEditor();
+    vi.mocked(texts.saveText).mockResolvedValue({ status: 'conflict', currentRevision: 5 });
+    vi.mocked(texts.getText).mockResolvedValue({
+      status: 'found',
+      text: { ...source, revision: 5 },
+      userTags: [],
+      markOffsetMs: 150,
+    });
+    await suggest();
+    await userEvent.click(button('Salvar'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Carregar a versão salva' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Carregar a versão salva' })).toBeNull());
+    expect(downloads[0]?.init.signal?.aborted).toBe(false);
+    await deliver();
+    expect(await screen.findByText('A sugestão foi descartada.')).toBeTruthy();
+    expect(times()).toEqual(EMPTY);
+  });
+
+  it('apagar a variante cancela', async () => {
+    renderEditor();
+    await suggest();
+    await userEvent.click(button(/^Texto e frases/));
+    await userEvent.click(button('Apagar'));
+    await userEvent.click(button('Apagar variante'));
+    await waitFor(() => expect(downloads[0]?.init.signal?.aborted).toBe(true));
+  });
+
+  it('salvar no meio: aplica depois, como mudança não salva', async () => {
+    renderEditor();
+    await suggest();
+    await userEvent.click(button(/^Traduções/));
+    await userEvent.type(screen.getAllByRole('textbox')[0] as HTMLElement, 'tradução');
+    await userEvent.click(button('Salvar'));
+    await waitFor(() => expect(footer()).toBe('Salvo'));
+    await userEvent.click(button(/^Áudio/));
+    await deliver();
+    await filled();
+    expect(footer()).toBe('Mudanças não salvas');
+  });
+});
+
+describe('C-08: foco, anúncio e marca ao voltar', () => {
+  it('o foco no botão de outra variante não faz o foco pular ao voltar', async () => {
+    const source = build();
+    const other = source.variants[1];
+    if (other === undefined) throw new Error('sem segunda variante');
+    other.audioFileId = newId();
+    renderEditor(source, audioFor(other.id, other.audioFileId));
+    await suggest();
+    await userEvent.click(button(/^Com contrações/));
+    suggestButton().focus();
+    await deliver();
+    await settleRun();
+    await userEvent.click(button(/^Sem contrações/));
+    await filled();
+    const notice = button('Desfazer sugestão').closest('[tabindex="-1"]');
+    expect(document.activeElement).not.toBe(notice);
+  });
+
+  it('cálculo que termina em outro passo: a região volta vazia e o texto entra depois', async () => {
+    renderEditor();
+    await suggest();
+    await userEvent.click(button(/^Texto e frases/));
+    await deliver();
+    await settleRun();
+    fireEvent.click(button(/^Áudio/));
+    const region = within(screen.getByRole('region', { name: 'Marcação' })).getByRole('status');
+    expect(region.textContent).toBe('');
+    await waitFor(() => expect(region.textContent).toContain('Sugestão pronta'));
+  });
+
+  it('texto editado enquanto o trecho toca: a marca fica', async () => {
+    await suggested();
+    await open(1);
+    await listen();
+    await play(1);
+    await userEvent.click(button(/^Texto e frases/));
+    await userEvent.click(screen.getByRole('button', { name: /^\d+\s*Bbbbbbbbb/ }));
+    await userEvent.click(button('Editar'));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Frase 2' }), ' mais{Enter}');
+    await play(5);
+    await userEvent.click(button(/^Áudio/));
+    expect(within(screen.getByText(/mais$/).closest('li') as HTMLElement).getByText('Conferir')).toBeTruthy();
   });
 });

@@ -15,17 +15,18 @@ import type { useTextEditor } from './use-text-editor';
 
 type Editor = ReturnType<typeof useTextEditor>;
 
-// O aviso do último cálculo de uma variante. `audioFileId`: vale só enquanto a tela mostra aquele áudio (`null`, sempre).
+// O aviso do último cálculo de uma variante. O que há para desfazer e conferir não mora aqui: sai das frases.
+// `audioFileId`: vale só enquanto a tela mostra aquele áudio (`null`, sempre).
 export type SuggestionNotice = { audioFileId: string | null } & (
   | { kind: 'too-few-pauses' | 'not-downloaded' | 'unreadable' | 'discarded' }
-  // `doubts`: veio alguma frase a conferir. `announcement`: o que foi dito ao terminar (os totais de depois não se
-  // anunciam). `focus`: o foco estava em "Sugerir tempos".
-  | { kind: 'ready'; doubts: boolean; announcement: string; focus: boolean }
+  // `announcement`: o que foi dito ao terminar (os totais de depois não se anunciam). `focus`: o foco estava no
+  // "Sugerir tempos" desta variante.
+  | { kind: 'ready'; announcement: string; focus: boolean }
 );
 
-type Run = { controller: AbortController; variantId: string };
+type Run = { controller: AbortController };
 
-// A marcação sugerida, um cálculo por variante. Mora acima dos passos: trocar de passo ou de variante não interrompe.
+// A marcação sugerida, um cálculo por variante, pelo id dela: a chave local muda em "Carregar a versão salva". Mora acima dos passos: trocar de passo ou de variante não interrompe.
 // Resposta de um cálculo cancelado é descartada pela identidade do controlador.
 export function useTimingSuggestion(editor: Editor, uploads: AudioUploads['state']) {
   const queryClient = useQueryClient();
@@ -36,59 +37,57 @@ export function useTimingSuggestion(editor: Editor, uploads: AudioUploads['state
   const latest = useRef({ editor, uploads });
   latest.current = { editor, uploads };
 
-  const variantOf = (key: string): VariantState | undefined =>
-    latest.current.editor.form.state.values.variants.find((variant) => variant.key === key);
+  const variantOf = (id: string): VariantState | undefined =>
+    latest.current.editor.form.state.values.variants.find((variant) => variant.id === id);
 
-  const notify = (key: string, notice: SuggestionNotice | undefined) =>
-    setNotices((previous) => ({ ...previous, [key]: notice }));
+  const notify = (id: string, notice: SuggestionNotice | undefined) =>
+    setNotices((previous) => ({ ...previous, [id]: notice }));
 
-  const finish = (key: string) => {
-    runs.current.delete(key);
-    setProgress((previous) => ({ ...previous, [key]: undefined }));
+  const finish = (id: string) => {
+    runs.current.delete(id);
+    setProgress((previous) => ({ ...previous, [id]: undefined }));
   };
 
-  const cancel = useStableCallback((key: string) => {
-    const run = runs.current.get(key);
+  const cancel = useStableCallback((id: string) => {
+    const run = runs.current.get(id);
     if (run === undefined) return;
     run.controller.abort();
-    finish(key);
+    finish(id);
   });
 
   const cancelAll = useStableCallback(() => {
-    for (const key of [...runs.current.keys()]) cancel(key);
+    for (const id of [...runs.current.keys()]) cancel(id);
   });
 
-  const start = useStableCallback(async (key: string, audio: TextAudio) => {
-    const before = variantOf(key);
+  const start = useStableCallback(async (id: string, audio: TextAudio) => {
+    const before = variantOf(id);
     // Registrado antes do primeiro `await`: o clique duplo não calcula duas vezes.
-    if (before?.id === undefined || runs.current.has(key)) return;
-    const variantId = before.id;
+    if (before === undefined || runs.current.has(id)) return;
     const controller = new AbortController();
-    runs.current.set(key, { controller, variantId });
-    const owns = () => runs.current.get(key)?.controller === controller;
-    notify(key, undefined);
-    setProgress((previous) => ({ ...previous, [key]: 0 }));
+    runs.current.set(id, { controller });
+    const owns = () => runs.current.get(id)?.controller === controller;
+    notify(id, undefined);
+    setProgress((previous) => ({ ...previous, [id]: 0 }));
 
     // Confere e grava no mesmo instante, lendo o formulário.
     const stillApplies = () => {
-      const now = variantOf(key);
+      const now = variantOf(id);
       const shown = queryClient
         .getQueryData<TextAudio[]>(textKeys.audios(latest.current.editor.textId))
-        ?.find((item) => item.variantId === variantId);
+        ?.find((item) => item.variantId === id);
       return (
         now !== undefined &&
         shown?.id === audio.id &&
-        now.audioFileId === before.audioFileId &&
-        !isUploading(latest.current.uploads[variantId]) &&
+        !isUploading(latest.current.uploads[id]) &&
         sameTimingBase(before.sentences, now.sentences)
       );
     };
-    const discard = () => notify(key, { kind: 'discarded', audioFileId: null });
+    const discard = () => notify(id, { kind: 'discarded', audioFileId: null });
 
     try {
       const result = await runSuggestion({
         audio,
-        fetchAudio: () => getPlayer()?.freshAudio(variantId) ?? Promise.resolve(null),
+        fetchAudio: () => getPlayer()?.freshAudio(id) ?? Promise.resolve(null),
         sentences: before.sentences.map((item) => ({
           text: item.original,
           startMs: item.startMs,
@@ -96,7 +95,7 @@ export function useTimingSuggestion(editor: Editor, uploads: AudioUploads['state
         })),
         signal: controller.signal,
         onProgress: (percent) => {
-          if (owns()) setProgress((previous) => ({ ...previous, [key]: percent }));
+          if (owns()) setProgress((previous) => ({ ...previous, [id]: percent }));
         },
       });
       if (!owns()) return;
@@ -106,18 +105,19 @@ export function useTimingSuggestion(editor: Editor, uploads: AudioUploads['state
       } else if (!stillApplies()) {
         discard();
       } else if (result.status === 'too-few-pauses') {
-        notify(key, { kind: 'too-few-pauses', audioFileId: audio.id });
+        notify(id, { kind: 'too-few-pauses', audioFileId: audio.id });
       } else {
-        const focus = document.activeElement?.id === SUGGEST_ID;
-        latest.current.editor.updateVariant(key, (current) => ({
+        const target = variantOf(id) as VariantState;
+        // O id do botão é o mesmo nas outras variantes: só vale se é a desta que está na tela.
+        const focus = document.activeElement?.id === SUGGEST_ID && latest.current.editor.currentKey === target.key;
+        latest.current.editor.updateVariant(target.key, (current) => ({
           ...current,
           sentences: applySuggestion(current.sentences, result.timings),
         }));
-        const counts = countSuggestion(variantOf(key)?.sentences ?? []);
-        notify(key, {
+        const counts = countSuggestion(variantOf(id)?.sentences ?? []);
+        notify(id, {
           kind: 'ready',
           audioFileId: audio.id,
-          doubts: counts.check > 0,
           announcement: readyMessage(counts).join(' '),
           focus,
         });
@@ -125,34 +125,34 @@ export function useTimingSuggestion(editor: Editor, uploads: AudioUploads['state
     } catch (error) {
       if (!owns()) return;
       const kind = error instanceof AudioNotDownloaded ? 'not-downloaded' : 'unreadable';
-      notify(key, { kind, audioFileId: audio.id });
+      notify(id, { kind, audioFileId: audio.id });
     } finally {
-      if (owns()) finish(key);
+      if (owns()) finish(id);
     }
   });
 
   // Começar um envio na variante cancela: os tempos seriam do áudio que está saindo.
   useEffect(() => {
-    for (const [key, run] of [...runs.current]) if (isUploading(uploads[run.variantId])) cancel(key);
+    for (const id of [...runs.current.keys()]) if (isUploading(uploads[id])) cancel(id);
   }, [uploads, cancel]);
 
-  // Variante apagada.
-  const keys = useStore(editor.form.store, (state) => state.values.variants.map((variant) => variant.key).join(' '));
+  // Variante apagada. Carregar a versão salva mantém o id: o cálculo segue, e o descarte é avisado no fim.
+  const ids = useStore(editor.form.store, (state) => state.values.variants.map((variant) => variant.id).join(' '));
   useEffect(() => {
-    const present = new Set(keys.split(' '));
-    for (const key of [...runs.current.keys()]) if (!present.has(key)) cancel(key);
-  }, [keys, cancel]);
+    const present = new Set(ids.split(' '));
+    for (const id of [...runs.current.keys()]) if (!present.has(id)) cancel(id);
+  }, [ids, cancel]);
 
   // Sair da tela.
   useEffect(() => cancelAll, [cancelAll]);
 
-  const dismiss = useStableCallback((key: string) => notify(key, undefined));
+  const dismiss = useStableCallback((id: string) => notify(id, undefined));
 
   // O foco pedido no fim do cálculo vale uma vez.
-  const consumeFocus = useStableCallback((key: string) =>
+  const consumeFocus = useStableCallback((id: string) =>
     setNotices((previous) => {
-      const notice = previous[key];
-      return notice?.kind === 'ready' ? { ...previous, [key]: { ...notice, focus: false } } : previous;
+      const notice = previous[id];
+      return notice?.kind === 'ready' ? { ...previous, [id]: { ...notice, focus: false } } : previous;
     }),
   );
 

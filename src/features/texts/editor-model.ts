@@ -34,7 +34,7 @@ export type SentenceItem = {
   // Preenchida por "Distribuir" e ainda não conferida: some ao editar a frase ou ao salvar.
   suggested?: boolean | undefined;
   // Tempos postos pela sugestão (spec 4.3); `check`: o fim pede conferência. Só na tela: não vai ao servidor.
-  timing?: 'suggested' | 'check' | undefined;
+  timing?: 'suggested' | 'check' | 'confirmed' | undefined;
 };
 
 export type VariantState = {
@@ -377,12 +377,18 @@ export function dropOrphanTiming(variants: VariantState[]): VariantState[] {
   );
 }
 
-// A pessoa conferiu a frase (ouviu inteira ou ajustou). `times`: os que ela conferiu; se já mudaram, a marca fica.
-export function confirmTiming(sentences: SentenceItem[], key: string, times: Timed): SentenceItem[] {
+// A pessoa conferiu a frase (ouviu inteira ou ajustou). `heard`: o que ela conferiu; se o texto ou os tempos já mudaram,
+// a marca fica. `confirmed` lembra que houve dúvida: é daí que sai o "Tudo conferido".
+export function confirmTiming(
+  sentences: SentenceItem[],
+  key: string,
+  heard: Timed & { original: string },
+): SentenceItem[] {
   const index = sentences.findIndex((item) => item.key === key);
   const item = sentences[index];
-  if (item?.timing !== 'check' || item.startMs !== times.startMs || item.endMs !== times.endMs) return sentences;
-  return sentences.map((other, at) => (at === index ? { ...other, timing: 'suggested' } : other));
+  if (item?.timing !== 'check' || item.original !== heard.original) return sentences;
+  if (item.startMs !== heard.startMs || item.endMs !== heard.endMs) return sentences;
+  return sentences.map((other, at) => (at === index ? { ...other, timing: 'confirmed' } : other));
 }
 
 // A próxima frase a conferir depois de `after` (volta ao começo no fim da lista); -1 se não há.

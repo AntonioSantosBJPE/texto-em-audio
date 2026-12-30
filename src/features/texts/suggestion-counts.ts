@@ -4,6 +4,8 @@ import type { SentenceItem } from './editor-model';
 export type SuggestionCounts = {
   filled: number;
   check: number;
+  // Alguma frase que pedia conferência já foi conferida.
+  confirmed: boolean;
   // Há frases marcadas que a sugestão não preencheu.
   others: boolean;
 };
@@ -13,6 +15,7 @@ export function countSuggestion(sentences: readonly SentenceItem[]): SuggestionC
   return {
     filled,
     check: sentences.filter((item) => item.timing === 'check').length,
+    confirmed: sentences.some((item) => item.timing === 'confirmed'),
     others: markedCount(sentences) > filled,
   };
 }

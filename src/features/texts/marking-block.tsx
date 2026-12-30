@@ -19,6 +19,18 @@ type Editor = ReturnType<typeof useTextEditor>;
 export const MARK_ENTER_ID = 'mark-enter';
 
 // O bloco "Marcação" do passo 3: quantas frases têm tempo, o botão que abre a marcação e a lista com o ajuste fino.
+const SPOKEN_DELAY_MS = 100;
+
+// A região viva monta vazia e o texto entra depois: quem volta ao passo 3 também ouve o fim do cálculo.
+function useSpoken(text: string): string {
+  const [spoken, setSpoken] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setSpoken(text), SPOKEN_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [text]);
+  return spoken;
+}
+
 export function MarkingBlock({
   editor,
   variant,
@@ -46,14 +58,18 @@ export function MarkingBlock({
   const gap = currentGap(sentences, audio.durationMs);
   const { openKey, open, actions } = useFineActions(editor, variant, audio.durationMs);
   const [confirming, setConfirming] = useState(false);
-  const progress = suggestion.progress[variant.key];
+  // Variante sem id não tem áudio, então não chega aqui.
+  const variantId = variant.id ?? '';
+  const progress = suggestion.progress[variantId];
   const calculating = progress !== undefined;
-  const notice = suggestion.notices[variant.key];
-  // O aviso de um áudio que já saiu da tela não vale; os de falha também não, quando já não há o que preencher.
+  const notice = suggestion.notices[variantId];
+  // Desfazer e conferir existem enquanto há frase sugerida, seja qual for o último cálculo. O aviso de um áudio que já
+  // saiu da tela não vale; os de falha também não, quando já não há o que preencher.
   const counts = countSuggestion(sentences);
   const current =
     notice !== undefined && (notice.audioFileId === null || notice.audioFileId === audio.id) ? notice : undefined;
   const ready = current?.kind === 'ready' && counts.filled > 0 ? current : undefined;
+  const suggested = counts.filled > 0;
   const problem =
     current !== undefined && current.kind !== 'ready' && (current.kind === 'discarded' || !full) ? current : undefined;
   const announcement =
@@ -61,6 +77,7 @@ export function MarkingBlock({
     (problem?.kind === 'too-few-pauses'
       ? 'Há poucas pausas neste áudio para sugerir os tempos. Nada foi preenchido.'
       : '');
+  const spoken = useSpoken(announcement);
   // Com tudo preenchido "Sugerir tempos" sai da tela: o foco que estava nele vai para o aviso.
   const readyBox = useRef<HTMLDivElement>(null);
   const wantsFocus = ready?.focus === true;
@@ -68,10 +85,10 @@ export function MarkingBlock({
   useEffect(() => {
     if (!wantsFocus) return;
     if (full) readyBox.current?.focus();
-    consumeFocus(variant.key);
-  }, [wantsFocus, full, consumeFocus, variant.key]);
+    consumeFocus(variantId);
+  }, [wantsFocus, full, consumeFocus, variantId]);
   const section = useRef<HTMLElement>(null);
-  const suggest = () => void suggestion.start(variant.key, audio);
+  const suggest = () => void suggestion.start(variantId, audio);
   // O botão do aviso sai da tela junto com ele: o foco vai para "Sugerir tempos".
   const focusSuggest = () => requestAnimationFrame(() => document.getElementById(SUGGEST_ID)?.focus());
 
@@ -89,7 +106,7 @@ export function MarkingBlock({
 
   function undo() {
     editor.updateVariant(variant.key, (current) => ({ ...current, sentences: undoSuggestion(current.sentences) }));
-    suggestion.dismiss(variant.key);
+    suggestion.dismiss(variantId);
     focusSuggest();
   }
 
@@ -166,17 +183,10 @@ export function MarkingBlock({
       </div>
       {/* Sempre montada: quem lê a tela ouve o fim do cálculo. */}
       <span role="status" className="sr-only">
-        {announcement}
+        {spoken}
       </span>
-      {ready !== undefined && (
-        <ReadyNotice
-          ref={readyBox}
-          counts={counts}
-          doubts={ready.doubts}
-          unsaved={editor.meta.dirty}
-          onNext={goToNext}
-          onUndo={undo}
-        />
+      {suggested && (
+        <ReadyNotice ref={readyBox} counts={counts} unsaved={editor.meta.dirty} onNext={goToNext} onUndo={undo} />
       )}
       {problem !== undefined && (
         <SuggestionNoticeBox
@@ -188,7 +198,7 @@ export function MarkingBlock({
             focusSuggest();
           }}
           onDismiss={() => {
-            suggestion.dismiss(variant.key);
+            suggestion.dismiss(variantId);
             focusSuggest();
           }}
         />

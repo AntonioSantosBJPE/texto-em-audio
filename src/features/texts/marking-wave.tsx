@@ -3,6 +3,7 @@ import { isMarked, type Timed } from '@/domain/marking';
 import { usePlayerPosition } from '@/shared/audio/use-player';
 import { useCssVar } from '@/shared/lib/use-css-var';
 import { cn } from '@/shared/lib/utils';
+import type { SentenceItem } from './editor-model';
 import { Bars, wavePath } from './wave-slider';
 
 // A onda só mostra o andamento (quem marca é o botão): só este pedaço acompanha a posição, por variável de CSS, sem
@@ -44,7 +45,7 @@ export function MarkStrip({
   sentences,
   durationMs,
 }: {
-  sentences: readonly (Timed & { timing?: 'suggested' | 'check' | undefined })[];
+  sentences: readonly (Timed & Pick<SentenceItem, 'timing'>)[];
   durationMs: number;
 }) {
   const bars = useMemo(

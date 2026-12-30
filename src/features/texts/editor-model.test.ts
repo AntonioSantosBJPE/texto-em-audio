@@ -569,7 +569,7 @@ describe('C-12 da 1.11b: frase em edição ainda não aplicada', () => {
 });
 
 describe('a marca da sugestão (spec 4.3)', () => {
-  const marked = (key: string, startMs: number, timing?: 'suggested' | 'check'): SentenceItem => ({
+  const marked = (key: string, startMs: number, timing?: SentenceItem['timing']): SentenceItem => ({
     ...item(key, `Frase ${key}.`),
     startMs,
     endMs: startMs + 1000,
@@ -625,10 +625,12 @@ describe('a marca da sugestão (spec 4.3)', () => {
     expect(input.variants[0]?.sentences[0]).not.toHaveProperty('timing');
   });
 
-  it('conferir só vale sobre os mesmos tempos; a próxima a conferir dá a volta', () => {
+  it('conferir só vale sobre os mesmos tempos e o mesmo texto; a próxima a conferir dá a volta', () => {
     const list = [marked('a', 0, 'check'), marked('b', 1000, 'suggested'), marked('c', 2000, 'check')];
-    expect(confirmTiming(list, 'a', { startMs: 0, endMs: 900 })).toBe(list);
-    expect(marks(confirmTiming(list, 'a', { startMs: 0, endMs: 1000 }))).toEqual(['suggested', 'suggested', 'check']);
+    const heard = { original: 'Frase a.', startMs: 0, endMs: 1000 };
+    expect(confirmTiming(list, 'a', { ...heard, endMs: 900 })).toBe(list);
+    expect(confirmTiming(list, 'a', { ...heard, original: 'Outra.' })).toBe(list);
+    expect(marks(confirmTiming(list, 'a', heard))).toEqual(['confirmed', 'suggested', 'check']);
     expect([nextToCheck(list, -1), nextToCheck(list, 0), nextToCheck(list, 2)]).toEqual([0, 2, 0]);
     expect(nextToCheck([marked('a', 0)], -1)).toBe(-1);
   });
