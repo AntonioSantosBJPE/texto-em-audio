@@ -15,6 +15,8 @@ import { echoSaved, savedText } from './editor-fixtures';
 
 // O código do editor fica retido até o teste liberar.
 let releaseCode: () => void;
+// A carga da lista, para prender a saída do editor.
+let listLoad: Promise<void> | undefined;
 // Borda: a rede (server functions).
 vi.mock('./texts.server', () => ({ saveText: vi.fn(), getText: vi.fn(), getNewTextData: vi.fn(), getTexts: vi.fn() }));
 vi.mock('./audio.server', () => ({ getTextAudios: vi.fn(async () => []) }));
@@ -27,6 +29,7 @@ let EditRoute: { options: unknown };
 beforeEach(async () => {
   vi.resetModules();
   vi.resetAllMocks();
+  listLoad = undefined;
   // Registrado de novo a cada caso: a fábrica de um `vi.mock` fica em cache e devolveria o editor já carregado.
   const gate = new Promise<void>((resolve) => {
     releaseCode = resolve;
@@ -54,7 +57,13 @@ async function open(url: string) {
     routeTree: root.addChildren([
       authed.addChildren([
         textos.addChildren([
-          createRoute({ getParentRoute: () => textos, path: '/', component: () => <p>lista</p> }),
+          createRoute({
+            getParentRoute: () => textos,
+            path: '/',
+            component: () => <p>lista</p>,
+            loader: () => listLoad,
+            gcTime: 0,
+          }),
           child(NewRoute.options, '/novo'),
           child(EditRoute.options, '/$textId/editar'),
         ]),
@@ -454,5 +463,46 @@ describe('4.11: vale a última escolha de passo depois de "Próximo"', () => {
     await userEvent.click(next());
     await sends[0]?.respond();
     await at(router, 2);
+  });
+
+  it.each([3, 2])('saindo para Textos com a lista por chegar, o clique no passo %i não cancela a saída', async (n) => {
+    const { router } = await openSaved();
+    await userEvent.click(step(3));
+    await at(router, 3);
+    let release: () => void = () => undefined;
+    listLoad = new Promise((resolve) => {
+      release = resolve;
+    });
+    await userEvent.click(screen.getByRole('link', { name: 'Textos' }));
+    // Mudança por salvar: o aviso de saída pergunta antes.
+    await userEvent.click(await screen.findByRole('button', { name: /Sair sem salvar/ }));
+    await vi.waitFor(() => expect(router.history.location.pathname).toBe('/textos'));
+    await userEvent.click(step(n));
+    expect(router.history.location.pathname).toBe('/textos');
+    await act(async () => release());
+    expect(await screen.findByText('lista')).toBeTruthy();
+  });
+
+  it('dois cliques no passo de baixo antes de o recuo chegar: volta uma entrada só, e a escolha seguinte vale', async () => {
+    const { router, release, path } = await openNew();
+    await userEvent.click(save());
+    await sends[0]?.respond();
+    await vi.waitFor(() => expect(server.getText).toHaveBeenCalled());
+    await userEvent.click(step(3));
+    // No navegador o recuo só chega depois (popstate).
+    const real = router.history.back;
+    const delayed = vi.spyOn(router.history, 'back').mockImplementation(() => undefined);
+    await userEvent.click(step(1));
+    await userEvent.click(step(1));
+    expect(delayed).toHaveBeenCalledTimes(1);
+    delayed.mockRestore();
+    await act(async () => real());
+    // Chegado o recuo, as escolhas seguem: 3 e de volta ao 1.
+    await userEvent.click(step(3));
+    await userEvent.click(step(1));
+    await release();
+    await at(router);
+    expect(router.history.location.pathname).toBe(path());
+    await back(router, '/textos');
   });
 });

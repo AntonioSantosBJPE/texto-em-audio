@@ -80,6 +80,8 @@ export function TextEditorPage() {
   const dirty = useRef(false);
   // A última entrada que a escolha de um passo empilhou (a posição dela no histórico) e o passo que ficou por baixo.
   const pushedStep = useRef<{ index: number; below: Step } | null>(null);
+  // O passo para onde um recuo pedido e ainda não chegado leva (no navegador o `back` é assíncrono).
+  const steppingBack = useRef<Step | null>(null);
   // Envio de áudio em andamento: quem manda é o editor, que guarda os envios acima dos passos.
   const uploads = useRef<UploadGuard>({ busy: false, cancelAll: () => undefined });
   const trackDirty = useCallback((value: boolean) => {
@@ -137,6 +139,8 @@ export function TextEditorPage() {
   // A escolha vale sobre o destino, não sobre o que está na tela. Com a entrada que empilhamos ainda carregando, a nova
   // escolha a substitui, ou volta uma, quando é a de baixo: nada se repete no histórico.
   function chooseStep(next: Step, options: { replace?: boolean } = {}) {
+    // Saindo do editor, o clique num passo não cancela a saída.
+    if (!stillHere() || next === steppingBack.current) return;
     const { location, resolvedLocation } = router.state;
     const destination = editorSearch.parse(location.search).passo ?? 1;
     if (next === destination) return;
@@ -146,8 +150,14 @@ export function TextEditorPage() {
     if (pushed === null) {
       if (options.replace !== true) pushedStep.current = { index: index + 1, below: destination };
       void goStep(next, options);
-    } else if (next === pushed.below) router.history.back();
-    else void goStep(next, { replace: true });
+    } else if (next === pushed.below) {
+      steppingBack.current = next;
+      const arrived = router.history.subscribe(() => {
+        arrived();
+        steppingBack.current = null;
+      });
+      router.history.back();
+    } else void goStep(next, { replace: true });
   }
 
   // O primeiro Salvar leva à URL de edição, no lugar da de "novo". Por "Próximo", o passo 2 vem numa entrada própria
