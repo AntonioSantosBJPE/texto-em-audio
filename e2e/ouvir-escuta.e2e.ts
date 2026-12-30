@@ -54,15 +54,6 @@ test.describe('C-06: a escuta da playlist', () => {
     await expect(panel(page).getByRole('button', { name: 'Tocar', exact: true })).toBeVisible();
   });
 
-  test('pular a faixa antes do fim não conta; só a que terminou', async ({ page }) => {
-    await openQueue(page);
-    await page.getByRole('button', { name: 'Tocar fila' }).click();
-    await panel(page).getByRole('button', { name: 'Próximo texto' }).click();
-    await expect(panel(page).getByText('Tocando · 2 de 2')).toBeVisible();
-    await expect.poll(() => readListens(), { timeout: 30_000 }).toHaveLength(1);
-    expect((await readListens()).map((row) => row.title)).toEqual(['Escuta B']);
-  });
-
   test('sem rede a escuta fica no aparelho e chega uma vez só quando a rede volta', async ({ page, consoleGuard }) => {
     consoleGuard.allow(FAILED);
     await openQueue(page);

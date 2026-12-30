@@ -11,7 +11,7 @@ Verificação: completa, porque retira testes e mexe nos jobs exigidos pela `mai
 - [x] **T05** Oito máquinas, a última de fila única com os testes de medição. · prova: C-01, C-02
 - [x] **T06** Corrigir os três testes fracos: progresso de 25% do `audio-upload`, fim do `marcacao-celular`, fim de "apagar a variante" do
   `player-lifecycle`. · prova: C-07
-- [ ] **T07** Retirar R1 a R10 e juntar J1, com a mutação de cada linha feita antes. · prova: C-06
+- [x] **T07** Retirar R1 a R10 e juntar J1, com a mutação de cada linha feita antes. · prova: C-06
 - [ ] **T08** Acelerar: áudio curto onde a prova é a fila ou o aviso; URL vencida sem espera fixa. · prova: tempo antes e depois
 - [ ] **T09** Durações finais, `.claude/rules/testing.md`, `arquitetura.md` (linhas 59 e 373, texto aprovado), `backlog.md`, lições e tempos.
 

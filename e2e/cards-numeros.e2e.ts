@@ -32,41 +32,38 @@ async function answer(page: Page, n: number, total: number, key: '1' | '4') {
   await page.keyboard.press(key);
 }
 
-for (const width of [390, 1280]) {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test(`os números mudam depois da sessão, ${width} ${colorScheme}`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 844 });
-      await page.emulateMedia({ colorScheme });
-      await login(page);
-      await dueCards(page);
-      await page.goto('/cards');
-      await expect(kpi(page, 'acerto 30d')).toContainText('—');
-      await expect(kpi(page, 'maduros')).toContainText('0');
-      await expect(days(page).first()).toContainText('hoje: 3 cards');
-      await checkAxeAndScroll(page, 'números antes da sessão');
+// Uma combinação só (390, escuro): o `checkAxeAndScroll` já mede os dois temas e as duas larguras em cada estado.
+test('os números mudam depois da sessão', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await login(page);
+  await dueCards(page);
+  await page.goto('/cards');
+  await expect(kpi(page, 'acerto 30d')).toContainText('—');
+  await expect(kpi(page, 'maduros')).toContainText('0');
+  await expect(days(page).first()).toContainText('hoje: 3 cards');
+  await checkAxeAndScroll(page, 'números antes da sessão');
 
-      // Um toque no texto põe a revisão no escopo dele, por teclado.
-      await page
-        .getByRole('region', { name: 'Para hoje, por texto' })
-        .getByRole('button', { name: /Números/ })
-        .focus();
-      await page.keyboard.press('Enter');
-      await expect(page.getByRole('region', { name: 'Revisão de hoje' })).toBeFocused();
-      await page.getByRole('link', { name: 'Revisar 3 cards' }).press('Enter');
-      await answer(page, 1, 3, '1');
-      await answer(page, 2, 4, '4');
-      await answer(page, 3, 4, '4');
-      await answer(page, 4, 4, '4');
-      await expect(page.getByRole('heading', { name: '3 cards revisados' })).toBeFocused();
+  // Um toque no texto põe a revisão no escopo dele, por teclado.
+  await page
+    .getByRole('region', { name: 'Para hoje, por texto' })
+    .getByRole('button', { name: /Números/ })
+    .focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('region', { name: 'Revisão de hoje' })).toBeFocused();
+  await page.getByRole('link', { name: 'Revisar 3 cards' }).press('Enter');
+  await answer(page, 1, 3, '1');
+  await answer(page, 2, 4, '4');
+  await answer(page, 3, 4, '4');
+  await answer(page, 4, 4, '4');
+  await expect(page.getByRole('heading', { name: '3 cards revisados' })).toBeFocused();
 
-      await page.goto('/cards');
-      await expect(kpi(page, 'acerto 30d')).toContainText('67%');
-      await expect(days(page).first()).toContainText('hoje: 0 cards');
-      await expect(page.getByRole('region', { name: 'Para hoje, por texto' })).toHaveCount(0);
-      await checkAxeAndScroll(page, 'números depois da sessão');
-    });
-  }
-}
+  await page.goto('/cards');
+  await expect(kpi(page, 'acerto 30d')).toContainText('67%');
+  await expect(days(page).first()).toContainText('hoje: 0 cards');
+  await expect(page.getByRole('region', { name: 'Para hoje, por texto' })).toHaveCount(0);
+  await checkAxeAndScroll(page, 'números depois da sessão');
+});
 
 test('Escuta e Leitura vencidas da mesma frase: a barra "hoje" é o "Revisar"', async ({ page }) => {
   await login(page);

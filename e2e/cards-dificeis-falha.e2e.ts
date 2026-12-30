@@ -52,19 +52,6 @@ test('sem rede de verdade ao abrir a lista: falha com "Tentar de novo", que recu
   await expect(rows(page)).toHaveCount(3);
 });
 
-test('com a leitura abortada: falha no lugar e "Tentar de novo" (C-08)', async ({ page, consoleGuard }) => {
-  consoleGuard.allow(ALLOW);
-  await start(page);
-  const block = '**/_serverFn/**';
-  await page.route(block, (route) => route.abort());
-  await line(page).click();
-  await expect(failure(page)).toBeVisible();
-  await expect(skeleton(page)).toHaveCount(0);
-  await page.unroute(block);
-  await retry(page).click();
-  await expect(rows(page)).toHaveCount(3);
-});
-
 test('só a quantidade falha: a linha vira só o link e Cards segue usável (C-08)', async ({ page, consoleGuard }) => {
   consoleGuard.allow(ALLOW);
   await start(page);

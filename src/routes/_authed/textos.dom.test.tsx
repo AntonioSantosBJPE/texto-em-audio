@@ -123,12 +123,15 @@ describe('C-10: filtrar não busca a lista de novo', () => {
 describe('C-08: a busca é uma consulta por termo', () => {
   it('digitar rápido gera uma consulta só, 300 ms depois da última tecla', async () => {
     server.searchTexts.mockResolvedValue([rain.id]);
-    const u = fakeTimers();
+    fakeTimers();
+    // Teclas espaçadas como as de uma pessoa: com todas no mesmo instante, um atraso que não recomeça passaria.
+    const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime, delay: 40 });
     await renderRoute('/textos');
     await screen.findByRole('link', { name: 'Rain' });
     await u.type(field(), 'rain');
+    await act(() => vi.advanceTimersByTimeAsync(200));
     expect(server.searchTexts).not.toHaveBeenCalled();
-    await act(() => vi.advanceTimersByTimeAsync(300));
+    await act(() => vi.advanceTimersByTimeAsync(100));
     await waitFor(() => expect(titles()).toEqual(['Rain']));
     expect(server.searchTexts).toHaveBeenCalledTimes(1);
     expect(server.searchTexts).toHaveBeenCalledWith({ data: { term: 'rain' } });
@@ -141,7 +144,7 @@ describe('C-08: a busca é uma consulta por termo', () => {
       data.term === 'su' ? slow.promise : fast.promise,
     );
     const u = fakeTimers();
-    await renderRoute('/textos');
+    const { router } = await renderRoute('/textos');
     await screen.findByRole('link', { name: 'Rain' });
     await u.type(field(), 'su');
     await act(() => vi.advanceTimersByTimeAsync(300));
@@ -154,6 +157,8 @@ describe('C-08: a busca é uma consulta por termo', () => {
     // A resposta de "su" chega depois e traz outro resultado: não pode trocar o de "sun".
     await act(async () => slow.resolve([rain.id, snow.id]));
     expect(titles()).toEqual(['Sun']);
+    expect(field().value).toBe('sun');
+    expect(router.state.location.search).toMatchObject({ busca: 'sun' });
   });
 
   it('enquanto a consulta nova roda, o resultado anterior fica esmaecido', async () => {

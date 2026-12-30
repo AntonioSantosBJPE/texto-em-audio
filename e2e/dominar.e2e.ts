@@ -169,12 +169,6 @@ test.describe('C-15: textos incompletos e outras contas', () => {
     await expect.poll(() => countListens('Dominar parcial'), { timeout: 10_000 }).toBe(1);
   });
 
-  test('texto inexistente: "não encontrado"', async ({ page }) => {
-    await login(page);
-    await page.goto(dominateUrl('019f0000-0000-7000-8000-00000000dead'));
-    await expect(page.getByText('Texto não encontrado')).toBeVisible();
-  });
-
   test('o texto de outra conta é "não encontrado", sem nenhum dado dele', async ({ page, browser, baseURL }) => {
     await removeSecondUser();
     createSecondUser();

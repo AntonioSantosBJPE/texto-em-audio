@@ -129,6 +129,13 @@ describe('C-06: a escuta da playlist', () => {
     await act(settle);
     expect(listens).toEqual([]);
     expect(sessionListens.get()).toBe(0);
+    // A seguinte, tocada até o fim, conta; a pulada continua sem contar.
+    act(() => rig.element.loaded());
+    act(() => rig.element.startPlayback());
+    playThrough(0, 100);
+    await finishTrack();
+    expect(listens.map((listen) => listen.variantId)).toEqual([V2]);
+    expect(sessionListens.get()).toBe(1);
   });
 
   it('o que tocou antes de pular e voltar à faixa não soma', async () => {

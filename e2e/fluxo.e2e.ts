@@ -96,9 +96,7 @@ for (const theme of ['light', 'dark'] as const) {
 
   for (const [path, heading] of [
     ['/login', 'Texto em Áudio'],
-    ['/', 'Hoje'],
     ['/ouvir', 'Ouvir'],
-    ['/ajustes', 'Ajustes'],
   ] as const) {
     test(`axe sem violações em ${path} (${theme})`, async ({ page, context, baseURL }) => {
       await context.addCookies([{ name: 'theme', value: theme, url: baseURL ?? '' }]);

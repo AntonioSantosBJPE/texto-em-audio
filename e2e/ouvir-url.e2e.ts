@@ -59,17 +59,6 @@ test.describe('C-04: o critério vive na URL', () => {
     ).toBe(0);
   });
 
-  test('desmarcar as duas fases do padrão grava "fases=" e recarregar mantém a seleção vazia', async ({ page }) => {
-    await seed(page);
-    await page.goto('/ouvir');
-    await chip(page, /^Dominando/).click();
-    await chip(page, /^Concluídos/).click();
-    await expect(page.getByText(EMPTY)).toBeVisible();
-    await expect.poll(() => search(page)).toBe('?fases=');
-    await page.reload();
-    await expect(page.getByText(EMPTY)).toBeVisible();
-  });
-
   test('abrir o link refaz a montagem (tags, embaralhar e repetir) e recarregar a mantém', async ({ page }) => {
     await seed(page);
     await page.goto('/ouvir?modo=tags&tags=viagem&embaralhar=nao&repetir=sim');

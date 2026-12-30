@@ -14,10 +14,6 @@ test.afterEach(async () => {
   await resetSettings();
 });
 
-const SEARCH_CALL = '"term"';
-const isSearch = (url: string) => decodeURIComponent(url).includes(SEARCH_CALL);
-const isTerm = (url: string, term: string) => decodeURIComponent(url).includes(`"s":"${term}"`);
-
 async function seed(page: Page) {
   await login(page);
   await createText(page, 'Baker Morning', { body: 'Baker bakes bread.', tag: 'rotina' });
@@ -30,69 +26,6 @@ async function seed(page: Page) {
 
 const field = (page: Page) => page.getByRole('textbox', { name: 'Buscar textos' });
 const cardTitles = (page: Page) => page.getByRole('listitem').getByRole('link');
-
-test.describe('C-08: busca com rede atrasada', () => {
-  test('digitar rápido gera uma consulta só, com o termo inteiro', async ({ page }) => {
-    await seed(page);
-    const calls: string[] = [];
-    page.on('request', (request) => {
-      if (isSearch(request.url())) calls.push(decodeURIComponent(request.url()));
-    });
-    await field(page).pressSequentially('rainy', { delay: 40 });
-    await expect(page.getByRole('listitem')).toHaveCount(2);
-    expect(calls).toHaveLength(1);
-    expect(calls[0]).toContain('"s":"rainy"');
-  });
-
-  test('a resposta atrasada de um termo antigo não aparece no lugar da nova', async ({ page }) => {
-    await seed(page);
-    let release: () => void = () => {};
-    const held = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    let lateDone: () => void = () => {};
-    const lateResponse = new Promise<void>((resolve) => {
-      lateDone = resolve;
-    });
-    await page.route('**/_serverFn/**', async (route) => {
-      if (!isTerm(route.request().url(), 'baker')) return route.continue();
-      await held;
-      await route.continue();
-      lateDone();
-    });
-    await field(page).fill('baker');
-    await field(page).press('Enter');
-    await field(page).fill('rainy');
-    await field(page).press('Enter');
-    await expect(page.getByRole('listitem')).toHaveCount(2);
-
-    release();
-    await lateResponse;
-    // A resposta de "baker" já chegou ao navegador; a tela continua com a de "rainy".
-    await expect(field(page)).toHaveValue('rainy');
-    await expect(page.getByRole('listitem')).toHaveCount(2);
-    await expect(cardTitles(page).filter({ hasText: 'Baker Morning' })).toHaveCount(0);
-    await expect(page).toHaveURL(/busca=rainy/);
-  });
-
-  test('falha da busca mostra "Tentar de novo" e mantém os filtros', async ({ page, consoleGuard }) => {
-    consoleGuard.allow(/Failed to load resource|ERR_FAILED|Failed to fetch/);
-    await seed(page);
-    await page.getByRole('button', { name: /^Praticando/ }).click();
-    await page.route('**/_serverFn/**', (route) =>
-      isSearch(route.request().url()) ? route.abort('failed') : route.continue(),
-    );
-    await field(page).fill('rainy');
-    await field(page).press('Enter');
-    await expect(page.getByText('Não foi possível buscar')).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Praticando/ })).toHaveAttribute('aria-pressed', 'true');
-    await expect(field(page)).toHaveValue('rainy');
-
-    await page.unroute('**/_serverFn/**');
-    await page.getByRole('button', { name: 'Tentar de novo' }).click();
-    await expect(cardTitles(page)).toHaveText(['Rainy Saturday']);
-  });
-});
 
 test.describe('C-09: busca e filtros na URL', () => {
   test('recarregar e voltar de um texto mantêm busca e filtros, com campo e lista iguais', async ({ page }) => {

@@ -173,43 +173,49 @@ test.describe('C-15: CSP do build lê e envia MP3 e M4A', () => {
   });
 });
 
-for (const theme of ['light', 'dark'] as const) {
-  test.describe(`C-16: axe, toque e rolagem (${theme})`, () => {
-    test(`sem violações no passo 3, com e sem áudio, em 1280 e 390 (${theme})`, async ({ page, context, baseURL }) => {
-      await context.addCookies([{ name: 'theme', value: theme, url: baseURL ?? '' }]);
-      await openStep3(page, `Axe ${theme}`);
-      for (const size of [
-        { width: 1280, height: 800 },
-        { width: 390, height: 844 },
-      ]) {
-        // biome-ignore lint/performance/noAwaitInLoops: um tamanho de cada vez na mesma página
-        await page.setViewportSize(size);
-        expect(await axeViolations(page), `sem áudio ${size.width}`).toEqual([]);
-        if (size.width === 390) await expectTouchAndScroll(page);
-      }
-      await page.setViewportSize({ width: 1280, height: 800 });
-      await picker(page).setInputFiles(MP3);
-      await expect(readyCard(page)).toContainText('envio-1.mp3');
-      expect(await axeViolations(page), 'com áudio 1280').toEqual([]);
-      await page.setViewportSize({ width: 390, height: 844 });
-      expect(await axeViolations(page), 'com áudio 390').toEqual([]);
-      await expectTouchAndScroll(page);
-    });
-
-    test(`sem violações durante o envio (${theme})`, async ({ page, context, baseURL }) => {
-      await context.addCookies([{ name: 'theme', value: theme, url: baseURL ?? '' }]);
-      await openStep3(page, `Axe envio ${theme}`);
-      await page.setViewportSize({ width: 390, height: 844 });
-      const held = await holdUploads(page);
-      await picker(page).setInputFiles(MP3);
-      await expect.poll(() => held.count()).toBe(1);
-      await expect(uploadCard(page)).toBeVisible();
-      expect(await axeViolations(page)).toEqual([]);
-      await expectTouchAndScroll(page);
-      await held.release();
-    });
-  });
+// Os dois temas no mesmo estado da tela: o tema é a classe `dark` no <html>, como em `checkAxeAndScroll`.
+async function expectAxeBothThemes(page: Page, label: string) {
+  for (const theme of ['light', 'dark'] as const) {
+    // biome-ignore lint/performance/noAwaitInLoops: um tema de cada vez na mesma página
+    await page.evaluate((dark) => document.documentElement.classList.toggle('dark', dark), theme === 'dark');
+    expect(await axeViolations(page), `${label} (${theme})`).toEqual([]);
+  }
+  await page.evaluate(() => document.documentElement.classList.remove('dark'));
 }
+
+test.describe('C-16: axe, toque e rolagem (claro e escuro)', () => {
+  test('sem violações no passo 3, com e sem áudio, em 1280 e 390', async ({ page }) => {
+    await openStep3(page, 'Axe');
+    for (const size of [
+      { width: 1280, height: 800 },
+      { width: 390, height: 844 },
+    ]) {
+      // biome-ignore lint/performance/noAwaitInLoops: um tamanho de cada vez na mesma página
+      await page.setViewportSize(size);
+      await expectAxeBothThemes(page, `sem áudio ${size.width}`);
+      if (size.width === 390) await expectTouchAndScroll(page);
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await picker(page).setInputFiles(MP3);
+    await expect(readyCard(page)).toContainText('envio-1.mp3');
+    await expectAxeBothThemes(page, 'com áudio 1280');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expectAxeBothThemes(page, 'com áudio 390');
+    await expectTouchAndScroll(page);
+  });
+
+  test('sem violações durante o envio', async ({ page }) => {
+    await openStep3(page, 'Axe envio');
+    await page.setViewportSize({ width: 390, height: 844 });
+    const held = await holdUploads(page);
+    await picker(page).setInputFiles(MP3);
+    await expect.poll(() => held.count()).toBe(1);
+    await expect(uploadCard(page)).toBeVisible();
+    await expectAxeBothThemes(page, 'durante o envio');
+    await expectTouchAndScroll(page);
+    await held.release();
+  });
+});
 
 async function expectTouchAndScroll(page: Page) {
   await animationsSettled(page);
