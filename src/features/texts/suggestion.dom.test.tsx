@@ -707,3 +707,67 @@ describe('C-08: foco, anúncio e marca ao voltar', () => {
     expect(within(screen.getByText(/mais$/).closest('li') as HTMLElement).getByText('Conferir')).toBeTruthy();
   });
 });
+
+// Cada fala com uma pausa curta no meio, onde a frase dividida ganha a divisa.
+const MID_PAUSES = [
+  [0, 0.5],
+  [0.7, 1.2],
+  [1.8, 2.6],
+  [2.8, 3.6],
+  [4.2, 5.7],
+  [6.3, 7.2],
+  [7.4, 8.3],
+] as const;
+
+const rows = () => [...document.querySelectorAll<HTMLElement>('[data-row]')];
+const rowTimes = () => rows().map((item) => /\d:\d\d\.\d – \d:\d\d\.\d|sem tempo/.exec(item.textContent)?.[0] ?? '');
+const span = (text = '') => text.split(' – ');
+
+describe('C-05: sugerir de novo depois de dividir uma frase sugerida', () => {
+  it.each([
+    ['primeira', 0, /^\d+\s*Aaaaaa aaaaaa/],
+    ['do meio', 1, /^\d+\s*Bbbbbbbbb bbbbbbbbb/],
+    ['última', 3, /^\d+\s*Dddddddddd dddddddddd/],
+  ])(
+    '%s: só as duas partes ganham tempo, no trecho antigo; o desfazer apaga as duas rodadas',
+    async (_name, at, line) => {
+      blocks = MID_PAUSES;
+      renderEditor();
+      await suggest();
+      await deliver();
+      await waitFor(() => expect(rowTimes()).not.toContain('sem tempo'));
+      const before = rowTimes();
+
+      await userEvent.click(button(/^Texto e frases/));
+      await userEvent.click(screen.getByRole('button', { name: line }));
+      await userEvent.click(button('Dividir'));
+      await userEvent.click(button(/^Dividir depois de/));
+      await userEvent.click(button(/^Áudio/));
+      const split = rowTimes();
+      expect(split).toEqual([...before.slice(0, at), 'sem tempo', 'sem tempo', ...before.slice(at + 1)]);
+
+      await suggestAgain();
+      await deliver(1);
+      await waitFor(() => expect(rowTimes()).not.toContain('sem tempo'));
+      const after = rowTimes();
+      expect([...after.slice(0, at), ...after.slice(at + 2)]).toEqual([
+        ...before.slice(0, at),
+        ...before.slice(at + 1),
+      ]);
+      const [start, end] = span(before[at]);
+      const [first, second] = [span(after[at]), span(after[at + 1])];
+      expect([first[0], second[1]]).toEqual([start, end]);
+      expect(first[1]).toBe(second[0]);
+      expect(first[1]).not.toBe(start);
+      expect(first[1]).not.toBe(end);
+
+      const doubts = screen.queryAllByText('Conferir').length;
+      const summary = screen.getByText('Sugestão pronta: 5 frases ganharam tempo.').parentElement?.textContent ?? '';
+      expect(/(\d+) pedem? conferência/.exec(summary)?.[1] ?? '0').toBe(String(doubts));
+      expect(hasActions()).toEqual([true, doubts > 0]);
+
+      await userEvent.click(button('Desfazer sugestão'));
+      expect(rowTimes()).toEqual(Array.from({ length: 5 }, () => 'sem tempo'));
+    },
+  );
+});
