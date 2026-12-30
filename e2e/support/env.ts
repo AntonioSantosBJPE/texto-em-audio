@@ -1,7 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 
-export const E2E_PORT = Number(process.env.E2E_PORT ?? 45173);
+// Fora da faixa efêmera do Linux (32768 a 60999), onde uma conexão de saída qualquer pode estar segurando a porta.
+export const DEFAULT_E2E_PORT = 25173;
+export const E2E_PORT = Number(process.env.E2E_PORT ?? DEFAULT_E2E_PORT);
 export const E2E_ORIGIN = `http://localhost:${E2E_PORT}`;
 
 // Fila do `pnpm e2e:lanes`: cada uma tem banco, bucket e chave próprios. Sem E2E_LANE, os nomes de sempre.

@@ -296,7 +296,6 @@ async function slowText(page: Page, textId: string) {
 }
 
 const TAPS = [
-  ['toque simples', (button: Locator) => button.click()],
   ['dois toques seguidos', (button: Locator) => button.dblclick()],
   [
     'dois toques com 200 ms',

@@ -15,7 +15,7 @@ import { expect, test } from './support/fixtures';
 import { expectReady, playBtn, practiceUrl } from './support/practice';
 import { detailUrl, makeText } from './support/study';
 import { createText } from './support/texts';
-import { CLIPS, TRACK_SOUND, unravelText } from './support/unravel';
+import { CLIPS, SHORT_AUDIO, SHORT_CLIPS, TRACK_SOUND, unravelText } from './support/unravel';
 
 test.beforeEach(async () => {
   await resetTexts();
@@ -56,7 +56,7 @@ test.describe('C-15: apagar só sem escuta', () => {
   }) => {
     await context.addInitScript(TRACK_SOUND);
     await login(page);
-    const id = await unravelText(page, 'Apagar em duas abas', CLIPS);
+    const id = await unravelText(page, 'Apagar em duas abas', SHORT_CLIPS, SHORT_AUDIO);
     await page.goto('/textos');
     await actions(page, 'Apagar em duas abas').click();
     // Sem escuta ainda: o item está ligado e o diálogo abre.

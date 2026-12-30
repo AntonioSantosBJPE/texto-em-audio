@@ -54,7 +54,7 @@ test.describe('C-16: velocidade padrão', () => {
     await page.goto(practiceUrl(id));
     await expectReady(page);
     await expect(speedBtn(page)).toHaveAccessibleName('Velocidade 0,75×');
-    expect((await audioState(page)).rate).toBe(0.75);
+    await expect.poll(async () => (await audioState(page)).rate).toBe(0.75);
 
     await speedBtn(page).click();
     await page.getByRole('menuitemradio', { name: '1,25×' }).click();

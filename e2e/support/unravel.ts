@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { Client } from 'pg';
+import { type AudioFixture, shortMp3 } from './audio-files';
 import { E2E_DB_NAME, E2E_USER, testDatabaseUrl, withDatabase } from './env';
 import { expect } from './fixtures';
 import { makeText } from './study';
@@ -15,6 +16,16 @@ export const CLIPS: [number, number][] = [
   [6300, 8000],
 ];
 export const LONG_FIRST: [number, number][] = [[0, 8000], ...CLIPS.slice(1)];
+
+// Áudio de 3 s com o nome que o envio confere, e quatro frases que cabem nele: para os testes que só precisam de uma
+// passada inteira (a fila, o aviso), não do tempo que ela leva.
+export const SHORT_AUDIO = shortMp3('exemplo-1.mp3', 'marcacao-1.mp3', 3);
+export const SHORT_CLIPS: [number, number][] = [
+  [0, 300],
+  [600, 1100],
+  [1400, 1900],
+  [2100, 2900],
+];
 
 export type Heard = { audios: HTMLAudioElement[]; times: number[]; plays: number[] };
 
@@ -69,8 +80,13 @@ export const announcer = (page: Page) => page.getByRole('status').filter({ hasTe
 export const MINI = (page: Page) => page.getByRole('region', { name: 'Player' });
 
 // Texto de quatro frases com áudio e marcas de verdade, e o endereço do Desvendar dele.
-export async function unravelText(page: Page, title: string, timings: ([number, number] | null)[] = CLIPS) {
-  const made = await makeText(page, title, { sentences: timings.length, audio: true, timings });
+export async function unravelText(
+  page: Page,
+  title: string,
+  timings: ([number, number] | null)[] = CLIPS,
+  audio: AudioFixture | true = true,
+) {
+  const made = await makeText(page, title, { sentences: timings.length, audio, timings });
   return made.id;
 }
 

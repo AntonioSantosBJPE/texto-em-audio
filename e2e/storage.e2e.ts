@@ -54,10 +54,28 @@ test('tipo diferente do assinado, ou ausente, é recusado', async ({ request }) 
   expect(await storage().head(key)).toBeNull();
 });
 
-test('URL vencida é recusada', async ({ request }) => {
+// Assina como se o relógio deste processo estivesse `ms` atrasado, sem esperar o prazo passar de verdade.
+async function signedAgo(ms: number, key: string, expiresInSeconds: number) {
+  const RealDate = Date;
+  globalThis.Date = class extends RealDate {
+    constructor(value: number | string = RealDate.now() - ms) {
+      super(value);
+    }
+  } as DateConstructor;
+  try {
+    return await signed(key, expiresInSeconds);
+  } finally {
+    globalThis.Date = RealDate;
+  }
+}
+
+test('URL vencida é recusada, e a mesma assinatura dentro do prazo passa', async ({ request }) => {
   const key = KEY();
-  const upload = await signed(key, 1);
-  await new Promise((resolve) => setTimeout(resolve, 2500));
+  const inTime = await signed(key, 60);
+  expect((await request.put(inTime.url, { data: BODY, headers: inTime.headers })).status()).toBe(200);
+  await storage().delete(key);
+
+  const upload = await signedAgo(120_000, key, 60);
   const response = await request.put(upload.url, { data: BODY, headers: upload.headers });
   expect(response.status()).toBe(400);
   expect(await response.text()).toContain('Date is too old');

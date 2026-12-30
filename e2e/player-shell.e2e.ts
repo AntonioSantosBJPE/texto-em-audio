@@ -90,6 +90,8 @@ test('C-16: fechar o mini-player por teclado leva o foco ao conteúdo, não ao b
   await textWithAudio(page, 'Foco ao fechar');
   await card(page).getByRole('button', { name: 'Tocar' }).click();
   await page.getByRole('navigation', { name: 'Menu lateral' }).getByRole('link', { name: 'Ajustes' }).click();
+  // Com a tela anterior ainda montada, o foco iria ao "Tocar" do cartão dela.
+  await expect(page.getByRole('heading', { name: 'Ajustes', level: 1 })).toBeVisible();
   await expect(MINI(page)).toBeVisible();
   await MINI(page).getByRole('button', { name: 'Fechar o player' }).focus();
   await page.keyboard.press('Enter');

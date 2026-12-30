@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { audioFixture, longMp3, shortMp3, TRACK_AUDIO_ELEMENTS } from './support/audio-files';
 import { login } from './support/auth';
 import { resetSettings, resetTexts } from './support/db';
-import { expect, test } from './support/fixtures';
+import { expect, test, waitForHydration } from './support/fixtures';
 import { createSecondUser, removeSecondUser, SECOND_USER } from './support/second-user';
 import { createText } from './support/texts';
 
@@ -133,6 +133,7 @@ test.describe('C-13: o que apaga ou troca o áudio que toca', () => {
 
   test('apagar a variante e salvar: o áudio dela para; falha ao salvar não para', async ({ page, consoleGuard }) => {
     consoleGuard.allow(/Failed to load resource|net::ERR/);
+    await page.addInitScript(TRACK_AUDIO_ELEMENTS);
     await login(page);
     const textId = await createText(page, 'Duas variantes');
     await page.goto(`/textos/${textId}/editar`);
@@ -164,9 +165,14 @@ test.describe('C-13: o que apaga ou troca o áudio que toca', () => {
     await page.getByRole('button', { name: 'Salvar' }).click();
     await expect(page.getByRole('status')).toHaveText('Salvo');
     await expect(MINI(page)).toHaveCount(0);
-    await expect(page.locator('audio, [data-player-toggle]').first())
-      .toBeHidden()
-      .catch(() => undefined);
+    // Sem mini-player e sem cartão: o estado vem dos próprios elementos de áudio.
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          (window as unknown as { __audios: HTMLAudioElement[] }).__audios.map((audio) => audio.paused),
+        ),
+      )
+      .toEqual([true]);
   });
 
   test('apagar o texto: o áudio dele para', async ({ page, consoleGuard }) => {
@@ -259,6 +265,8 @@ test.describe('C-14: sair, sessão vencida e outra conta', () => {
       const menu = page.getByRole('navigation', { name: 'Menu lateral' });
       await menu.getByRole('link', { name: 'Textos', exact: true }).click();
       await expect(MINI(page)).toContainText('Título da primeira conta');
+      // O vocabulário é a última leitura da tela e sai depois dela: ainda no ar sem os cookies, o 401 levaria ao login.
+      await expect(page.getByRole('main')).toContainText('conhecidas');
       expect(await readStore(page)).not.toBeNull();
 
       // Outra aba do mesmo navegador: o cookie é um só, então entrar como a segunda conta troca a sessão desta aba também.
@@ -276,6 +284,7 @@ test.describe('C-14: sair, sessão vencida e outra conta', () => {
       });
       await menu.getByRole('link', { name: 'Ajustes' }).click();
       await page.waitForFunction(() => !(window as unknown as { __before?: boolean }).__before);
+      await waitForHydration(page);
       await expect(page.getByRole('heading', { name: 'Ajustes', level: 1 })).toBeVisible();
       await menu.getByRole('link', { name: 'Textos', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Textos', level: 1 })).toBeVisible();
@@ -303,7 +312,11 @@ test.describe('C-14: sair, sessão vencida e outra conta', () => {
     consoleGuard.allow(/Failed to load resource: the server responded with a status of 401/);
     await login(page);
     const { textId } = await textWithAudio(page, 'Sem sessão e sem navegar', longMp3('sem-navegar.mp3'));
+    // O mini-player volta pedindo o endereço do áudio logo depois de a página hidratar; sem os cookies ainda no ar, ele
+    // ficaria em "Carregando…".
+    const restored = page.waitForResponse((response) => response.request().postData()?.includes('variantIds') === true);
     await page.goto(`/textos/${textId}/editar`);
+    await restored;
     await page
       .getByRole('textbox', { name: /Título/ })
       .first()

@@ -49,6 +49,8 @@ Decisões só com o dono. O porquê do fluxo está em `arquitetura.md` §7.
    O que não for corrigido entra na spec, em "Limites aceitos", com o motivo. "Observação": você decide e,
    se for lição, anota em `LESSONS.md`. Mesma tarefa vermelha em duas
    rodadas, ou dúvida técnica que o plano não resolve: peça ao dono autorização para escalar a Opus.
+   Teste errado (o app está certo) segue a rotina de `.claude/rules/testing.md` e é consertado na mesma entrega, sem esperar o
+   dono; defeito do app vai a ele antes.
 10. **Lições e tempo.** Registre em `specs/LESSONS.md` o que deu errado ou custou caro e, no `tasks.md`, a tabela de tempo por
     etapa (design, lotes, verificação, correções, CI) com o total do início ao PR verde.
     Referência em observação, sem valer como regra até o dono decidir: pequeno 20 min, médio 75 min, grande 2 h por fase.

@@ -96,6 +96,10 @@ jobs:
     name: verificar
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      FFMPEG_STATIC_VERSION: b6.1.1
+      FFMPEG_SHA256: bfe8a8fc511530457b528c48d77b5737527b504a3797a9bc4866aeca69c2dffa
+      FFPROBE_SHA256: 25d9b6ccb05e3d9de9e04e31e2506d8dd7f9f0418981965ac6df12e8d3afd067
     services:
       postgres:
         image: postgres:18.7-alpine
@@ -103,9 +107,12 @@ jobs:
           POSTGRES_USER: app
           POSTGRES_PASSWORD: app
           POSTGRES_DB: app_test
+          POSTGRES_INITDB_ARGS: -c log_min_duration_statement=1000
         ports:
           - 55441:5432
+        # Banco em memória, como no compose.yaml: uma pausa do disco da máquina não prende os testes.
         options: >-
+          --tmpfs /var/lib/postgresql
           --health-cmd "pg_isready -U app -d app_test"
           --health-interval 2s
           --health-timeout 3s
@@ -118,18 +125,29 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # O espelho do apt às vezes trava ou fica lento. O limite de tempo vale só para baixar (a tentativa seguinte aproveita o que já
-      # veio); cortar a instalação no meio deixa o dpkg quebrado. O `update` só roda se o índice do runner apontar para pacote que saiu do ar.
-      - name: instalar ffmpeg
+      # Binários estáticos com o SHA-256 fixado, sem o apt (o espelho às vezes trava ou fica lento).
+      - name: instalar ffmpeg com checksum conferido
         run: |
-          apt() { sudo timeout "$1" apt-get "${@:2}" -o Acquire::Retries=3 -o Acquire::http::Timeout=20; }
-          baixar() { apt 120 install -y --no-install-recommends --download-only ffmpeg; }
-          baixar || baixar || { apt 90 update || true; baixar; }
-          sudo apt-get install -y --no-install-recommends ffmpeg
+          set -euo pipefail
+          base="https://github.com/eugeneware/ffmpeg-static/releases/download/${FFMPEG_STATIC_VERSION}"
+          for nome in ffmpeg ffprobe; do
+            curl -fsSL --retry 3 --retry-all-errors --max-time 120 -o "$RUNNER_TEMP/$nome.gz" "$base/$nome-linux-x64.gz"
+          done
+          # Confere antes de descompactar: arquivo diferente do fixado reprova o job.
+          echo "${FFMPEG_SHA256}  $RUNNER_TEMP/ffmpeg.gz" | sha256sum --check -
+          echo "${FFPROBE_SHA256}  $RUNNER_TEMP/ffprobe.gz" | sha256sum --check -
+          for nome in ffmpeg ffprobe; do
+            gunzip -f "$RUNNER_TEMP/$nome.gz"
+            sudo install -m 0755 "$RUNNER_TEMP/$nome" "/usr/local/bin/$nome"
+          done
+          ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
       - run: pnpm gate:all
 
-  # Seis máquinas, cada uma com o próprio Postgres, Garage, banco e app: o isolamento vem da máquina.
-  # Os arquivos são divididos por duração (scripts/e2e-groups.ts); o total de grupos é o tamanho da matriz (`strategy.job-total`), uma fonte só.
+  # Oito máquinas, cada uma com o próprio Postgres, Garage e app, e até duas filas com banco, bucket, chave e porta próprios
+  # (scripts/e2e-lanes.ts). A última tem uma fila só, com os testes que medem fluidez ou precisão; os demais arquivos são
+  # divididos por duração entre as filas das outras (scripts/e2e-groups.ts). O total de grupos é o tamanho da matriz
+  # (`strategy.job-total`), uma fonte só.
   e2e-grupo:
     name: e2e (grupo ${{ matrix.grupo }})
     needs: mudancas
@@ -139,7 +157,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        grupo: [1, 2, 3, 4, 5, 6]
+        grupo: [1, 2, 3, 4, 5, 6, 7, 8]
     services:
       postgres:
         image: postgres:18.7-alpine
@@ -147,9 +165,12 @@ jobs:
           POSTGRES_USER: app
           POSTGRES_PASSWORD: app
           POSTGRES_DB: app_test
+          POSTGRES_INITDB_ARGS: -c log_min_duration_statement=1000
         ports:
           - 55441:5432
+        # Banco em memória, como no compose.yaml: uma pausa do disco da máquina não prende os testes.
         options: >-
+          --tmpfs /var/lib/postgresql
           --health-cmd "pg_isready -U app -d app_test"
           --health-interval 2s
           --health-timeout 3s
@@ -165,14 +186,11 @@ jobs:
       # Só o shell headless, que é o que o Playwright usa por padrão: sem `--with-deps`, o apt (lento às vezes) fica de fora; o runner já traz as bibliotecas.
       - run: pnpm exec playwright install --only-shell chromium
       # Só o Garage: o `services:` do GitHub sobe antes do checkout e não alcança infra/garage/garage.toml.
-      # O bucket, a chave e o CORS do e2e o próprio globalSetup cria.
+      # Os buckets, as chaves e o CORS do e2e os próprios scripts criam.
       - run: docker compose up -d --wait garage
-      # A lista vem antes numa variável: se o script falhar (grupo vazio), o passo falha, em vez de rodar a suíte inteira sem filtro.
+      # Um build só para as filas da máquina; a saída sai ao vivo, para o log de um job morto por tempo ainda servir.
       - name: e2e do grupo
-        run: |
-          lista=$(node scripts/e2e-groups.ts "${{ matrix.grupo }}" "${{ strategy.job-total }}")
-          mapfile -t args <<< "$lista"
-          pnpm e2e "${args[@]}"
+        run: pnpm e2e:lanes --grupo "${{ matrix.grupo }}/${{ strategy.job-total }}"
       - if: failure()
         run: docker compose logs garage
       - if: failure()
@@ -185,7 +203,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # O nome `e2e` é o que a proteção da `main` exige. Passa em dois casos: os seis grupos terminaram em `success`, ou o job
+  # O nome `e2e` é o que a proteção da `main` exige. Passa em dois casos: os oito grupos terminaram em `success`, ou o job
   # `mudancas` teve sucesso e decidiu pular (só documentação), e então os grupos ficam `skipped`. Todo o resto reprova: `mudancas`
   # falhou, grupo falhou, foi cancelado ou foi pulado sem ser por documentação. `if: always()` impede que este job fique pulado
   # quando um `needs` não roda, e pulado conta como aprovado na proteção.

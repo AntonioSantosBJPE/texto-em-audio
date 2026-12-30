@@ -11,6 +11,7 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '@/shared/lib/test/axe';
+import { echoSaved } from './editor-fixtures';
 
 // O código do editor fica retido até o teste liberar.
 let releaseCode: () => void;
@@ -44,15 +45,19 @@ beforeEach(async () => {
 async function open(url: string) {
   const queryClient = new QueryClient();
   const root = createRootRoute({ component: Outlet });
-  const textos = createRoute({ ...(Layout.options as object), getParentRoute: () => root, path: '/textos' } as never);
+  // O guarda de saída reconhece a edição pelo id da rota, que inclui `_authed`.
+  const authed = createRoute({ getParentRoute: () => root, id: '_authed', component: Outlet });
+  const textos = createRoute({ ...(Layout.options as object), getParentRoute: () => authed, path: '/textos' } as never);
   const child = (options: unknown, path: string) =>
     createRoute({ ...(options as object), getParentRoute: () => textos, path, pendingMs: 0, pendingMinMs: 0 } as never);
   const router = createRouter({
     routeTree: root.addChildren([
-      textos.addChildren([
-        createRoute({ getParentRoute: () => textos, path: '/', component: () => <p>lista</p> }),
-        child(NewRoute.options, '/novo'),
-        child(EditRoute.options, '/$textId/editar'),
+      authed.addChildren([
+        textos.addChildren([
+          createRoute({ getParentRoute: () => textos, path: '/', component: () => <p>lista</p> }),
+          child(NewRoute.options, '/novo'),
+          child(EditRoute.options, '/$textId/editar'),
+        ]),
       ]),
     ]),
     history: createMemoryHistory({ initialEntries: ['/textos'] }),
@@ -117,5 +122,38 @@ describe('1.11e: esqueleto do editor', () => {
     await act(async () => release());
     expect(await screen.findByRole('textbox', { name: 'Título' })).toBeTruthy();
     expect(skeleton()).toBeNull();
+  });
+});
+
+describe('4.11: passo escolhido logo depois do primeiro Salvar', () => {
+  it('com a tela de edição ainda carregando, o clique no passo 3 vale quando ela chega', async () => {
+    const saved: { text?: ReturnType<typeof echoSaved> } = {};
+    vi.mocked(server.getNewTextData).mockResolvedValue({
+      language: 'en',
+      translationLanguage: 'pt-BR',
+      userTags: [],
+    } as never);
+    vi.mocked(server.saveText).mockImplementation((async ({ data }: { data: Parameters<typeof echoSaved>[0] }) => {
+      saved.text = echoSaved(data);
+      return { status: 'saved', text: saved.text, timingsDiscarded: [] };
+    }) as never);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.mocked(server.getText).mockImplementation((async () => {
+      await gate;
+      return { status: 'found', text: saved.text, userTags: [], markOffsetMs: 0 };
+    }) as never);
+    releaseCode();
+    await open('/textos/novo');
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Título' }), 'Oliver');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    await vi.waitFor(() => expect(server.getText).toHaveBeenCalled());
+
+    const step = () => document.getElementById('wizard-step-3') as HTMLElement;
+    await userEvent.click(step());
+    await act(async () => release());
+    await vi.waitFor(() => expect(step().getAttribute('aria-current')).toBe('step'));
   });
 });

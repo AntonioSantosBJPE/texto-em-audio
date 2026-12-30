@@ -1,11 +1,12 @@
 import type { Page } from '@playwright/test';
+import type { AudioFixture } from './support/audio-files';
 import { login } from './support/auth';
 import { countListens, resetSettings, resetTexts } from './support/db';
 import { expect, test } from './support/fixtures';
 import { fillQueueStorage, storageNotice } from './support/notice';
 import { audioState, colorsOff, counter, expectReady, playBtn, practiceUrl, sentenceBtn } from './support/practice';
 import { createSecondUser, removeSecondUser, SECOND_USER } from './support/second-user';
-import { CLIPS, TRACK_SOUND, unravelText } from './support/unravel';
+import { SHORT_AUDIO, SHORT_CLIPS, TRACK_SOUND, unravelText } from './support/unravel';
 
 test.beforeEach(async () => {
   await resetTexts();
@@ -26,11 +27,18 @@ const cutListens = (page: Page) =>
 const restoreListens = (page: Page) => page.unroute('**/_serverFn/**');
 const comesBack = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('online')));
 
-// O áudio de seed tem 8,3 s: a passada inteira a 1,25× leva ~7 s.
-async function openAndFinishPass(page: Page, title: string, clips = CLIPS) {
+// Com o áudio curto a passada inteira a 1,25× leva ~2,4 s. Quem pede outras marcas traz o áudio em que elas cabem.
+async function openAndFinishPass(
+  page: Page,
+  title: string,
+  { clips, audio }: { clips: [number, number][]; audio: AudioFixture | true } = {
+    clips: SHORT_CLIPS,
+    audio: SHORT_AUDIO,
+  },
+) {
   await page.addInitScript(TRACK_SOUND);
   await login(page);
-  const id = await unravelText(page, title, clips);
+  const id = await unravelText(page, title, clips, audio);
   await cutListens(page);
   await page.goto(practiceUrl(id));
   await expectReady(page);
@@ -74,7 +82,8 @@ test.describe('C-03: a fila de escutas no aparelho', () => {
     await colorsOff(page);
     // Texto longo o bastante para haver frase na altura do aviso, que só ocupa o meio da largura.
     const long: [number, number][] = Array.from({ length: 150 }, (_, index) => [index * 50, index * 50 + 40]);
-    await openAndFinishPass(page, 'Fila sem espaço e texto longo', long);
+    // Aqui o áudio é o de 8,3 s: as 150 frases precisam caber nele sem encurtar cada uma.
+    await openAndFinishPass(page, 'Fila sem espaço e texto longo', { clips: long, audio: true });
     const box = await storageNotice(page).locator('> div').boundingBox();
     if (!box) throw new Error('aviso sem caixa');
     const beside = await page.locator('[data-sentence]').evaluateAll((nodes, notice) => {

@@ -12,7 +12,7 @@ import {
   smallTouchTargets,
   variantIds,
 } from './support/study';
-import { CLIPS, TRACK_SOUND, unravelText } from './support/unravel';
+import { CLIPS, SHORT_AUDIO, SHORT_CLIPS, TRACK_SOUND, unravelText } from './support/unravel';
 
 test.beforeEach(async () => {
   await resetTexts();
@@ -121,7 +121,7 @@ test.describe('C-13: contador de escutas no Detalhe', () => {
     consoleGuard.allow(FAILED);
     await page.addInitScript(TRACK_SOUND);
     await login(page);
-    const id = await unravelText(page, 'Detalhe com fila', CLIPS);
+    const id = await unravelText(page, 'Detalhe com fila', SHORT_CLIPS, SHORT_AUDIO);
     const isListen = (route: { request: () => { postData: () => string | null } }) =>
       route.request().postData()?.includes('listenedAt') === true;
     await page.route('**/_serverFn/**', (route) => (isListen(route) ? route.abort('failed') : route.continue()));

@@ -5,7 +5,7 @@ import { resetSettings, resetTexts, setPhase } from './support/db';
 import { expect, test } from './support/fixtures';
 import { counter, dominateUrl, expectReady, playBtn, repeatStatus } from './support/practice';
 import { checkAxeAndScroll, detailUrl, makeText, smallTouchTargets } from './support/study';
-import { CLIPS, TRACK_SOUND, unravelText } from './support/unravel';
+import { CLIPS, SHORT_AUDIO, SHORT_CLIPS, TRACK_SOUND, unravelText } from './support/unravel';
 
 test.beforeEach(async () => {
   await resetTexts();
@@ -18,10 +18,10 @@ test.afterEach(async () => {
 
 const FAILED = /Failed to load resource|ERR_FAILED|Failed to fetch/;
 
-async function open(page: Page, title: string, query: string) {
+async function open(page: Page, title: string, query: string, short = false) {
   await page.addInitScript(TRACK_SOUND);
   await login(page);
-  const id = await unravelText(page, title, CLIPS);
+  const id = await unravelText(page, title, short ? SHORT_CLIPS : CLIPS, short ? SHORT_AUDIO : true);
   await setPhase(title, 'mastering');
   await page.goto(dominateUrl(id, query));
   await expectReady(page);
@@ -37,7 +37,7 @@ async function targetsAt390(page: Page, label: string) {
 test.describe('C-17: foco, anúncios e idioma', () => {
   test('escuta nova e "Pronto" saem em role=status e o título leva o idioma do texto', async ({ page }) => {
     test.setTimeout(60_000);
-    await open(page, 'Dominar anúncios', 'repetir=1');
+    await open(page, 'Dominar anúncios', 'repetir=1', true);
     await expect(page.getByRole('heading', { level: 1, name: 'Dominar anúncios' })).toHaveAttribute('lang', 'en');
     await expect(counter(page)).toHaveText(/^0\s*escuta/);
     await page.keyboard.press('+');

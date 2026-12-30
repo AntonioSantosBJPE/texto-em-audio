@@ -33,11 +33,12 @@ export const audioState = (page: Page) =>
       paused: audio?.paused ?? true,
       rate: audio?.playbackRate ?? 0,
       pitch: audio?.preservesPitch ?? false,
+      loaded: (audio?.readyState ?? 0) >= HTMLMediaElement.HAVE_METADATA,
     };
   });
 
 // Espera a tela pronta: o texto na tela e o áudio da sessão carregado (pausado no começo).
 export async function expectReady(page: Page) {
   await expect(playBtn(page)).toBeVisible();
-  await expect.poll(async () => (await audioState(page)).rate).toBeGreaterThan(0);
+  await expect.poll(async () => (await audioState(page)).loaded).toBe(true);
 }

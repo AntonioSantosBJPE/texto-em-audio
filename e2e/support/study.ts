@@ -128,12 +128,18 @@ export type MadeText = { id: string; title: string };
 export async function makeText(
   page: Page,
   title: string,
-  options: { sentences?: number; audio?: boolean; timings?: ([number, number] | null)[]; tag?: string } = {},
+  options: {
+    sentences?: number;
+    audio?: boolean | AudioFixture;
+    timings?: ([number, number] | null)[];
+    tag?: string;
+  } = {},
 ): Promise<MadeText> {
   const count = options.sentences ?? 3;
   const body = Array.from({ length: count }, (_, index) => `Frase ${index + 1}.`).join(' ');
   const id = await createText(page, title, { body, ...(options.tag === undefined ? {} : { tag: options.tag }) });
   if (options.audio === true) await uploadAudio(page, id);
+  else if (options.audio) await uploadAudio(page, id, options.audio);
   await patchSentences(
     title,
     0,

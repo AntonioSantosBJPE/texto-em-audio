@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { login } from './support/auth';
 import { resetSettings, resetTexts } from './support/db';
-import { expect, test } from './support/fixtures';
+import { expect, test, waitForControl } from './support/fixtures';
 import { goOfflineOnTextRead } from './support/offline';
 import { createSecondUser, removeSecondUser, SECOND_USER } from './support/second-user';
 import { isSamePage, markPage, openFromMenu } from './support/session';
@@ -260,7 +260,9 @@ test.describe('1.11c: o código das notas', () => {
         await route.continue();
       });
 
-      await page.goto(`/textos/${id}`);
+      // `mainFrame`: o `goto` da página espera a tela inteira, e aqui um pedaço fica sem código de propósito.
+      await page.mainFrame().goto(`/textos/${id}`);
+      await waitForControl(page.getByRole('button', { name: 'Notas do texto' }));
       await expect.poll(() => held).toBeGreaterThan(0);
       await expect(bold(page)).toHaveCount(1);
       // Atualização de estado acima da fronteira ainda por hidratar.
@@ -282,7 +284,9 @@ test.describe('1.11c: o código das notas', () => {
       asked += 1;
       return route.abort('failed');
     });
-    await page.goto(`/textos/${id}`);
+    // `mainFrame`: o `goto` da página espera a tela inteira, e aqui um pedaço fica sem código de propósito.
+    await page.mainFrame().goto(`/textos/${id}`);
+    await waitForControl(page.getByRole('button', { name: 'Notas do texto' }));
     await markPage(page);
     await expect.poll(() => asked).toBeGreaterThan(0);
     await page.getByRole('button', { name: 'Notas do texto' }).click();

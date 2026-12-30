@@ -10,6 +10,25 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 - **Aconteceu:** <fato, sem culpa>
 - **Mudar:** <o que fazer diferente; se repetir, regra ou script>
 
+### 2026-12-30 · 4.11 · Clique antes de a tela inteira responder se perdia, e o CI pagava em rodadas vermelhas
+
+- **Aconteceu:** a espera de hidratação dos e2e aceitava o primeiro elemento pronto; a casca responde antes do pedaço da tela, e o clique
+  nesse intervalo se perdia. Cada rodada vermelha mostrava um teste diferente, e corrigir um por vez não acabava.
+- **Mudar:** com falhas raras em testes variados, procurar a causa comum: rodar a suíte com atraso aleatório curto (20 a 120 ms) na rede
+  mostrou em minutos o que o CI levava dias para sortear. Uma das falhas era defeito do app (passo do texto novo logo após o primeiro Salvar).
+
+### 2026-12-30 · 4.11 · Contador ligado antes do login contou o envio de outra tela
+
+- **Aconteceu:** ao mudar a ordem dos arquivos, `ajustes` abriu uma fila e o teste que espera um envio contou dois: o outro era
+  a conferência dos carimbos, que a Hoje faz depois do login. A corrida era antiga; a ordem só a mostrou. É a lição da 1.2 de novo.
+- **Mudar:** interceptar e contar só depois de a tela do teste abrir. Virou linha em `.claude/rules/testing.md`.
+
+### 2026-12-30 · 4.11 · Teste de nível mais baixo com o mesmo nome provava menos
+
+- **Aconteceu:** três substitutos no DOM cobriam menos que o e2e que ia sair. Num deles as teclas chegavam todas no mesmo instante,
+  e um atraso que não recomeça passava.
+- **Mudar:** antes de retirar um teste, quebrar o comportamento e ver o substituto falhar; nome igual não é prova.
+
 ### 2026-12-30 · 4.3 · Condição "redundante" protegia uma corrida rara
 
 - **Aconteceu:** uma comparação passou pela mutação sem derrubar teste, e o orquestrador pediu "prove ou tire". Tirada, tempos do áudio
