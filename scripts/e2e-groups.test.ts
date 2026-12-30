@@ -1,9 +1,17 @@
-import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { filePattern, groupLoad, listE2eFiles, missingDurations, parseDurations, splitGroups } from './e2e-groups';
+import {
+  filePattern,
+  groupLoad,
+  laneArgs,
+  listE2eFiles,
+  missingDurations,
+  parseDurations,
+  planMachines,
+  splitGroups,
+} from './e2e-groups';
 
 const durations = (await import('./e2e-durations.json', { with: { type: 'json' } })).default as Record<string, number>;
 const files = listE2eFiles();
@@ -127,45 +135,52 @@ describe('parseDurations', () => {
   });
 });
 
-describe('linha de comando', () => {
-  const cli = (args: string[], env: Record<string, string> = {}) =>
-    spawnSync('node', ['scripts/e2e-groups.ts', ...args], { encoding: 'utf8', env: { ...process.env, ...env } });
+// O total de máquinas do CI é o tamanho da matriz do workflow.
+const MACHINES =
+  /^\s*grupo: \[([\d, ]+)\]/m.exec(readFileSync('.github/workflows/ci.yml', 'utf8'))?.[1]?.split(',').length ?? 0;
 
-  // O total de grupos do CI (a matriz de .github/workflows/ci.yml).
-  const GROUPS = [1, 2, 3, 4, 5, 6];
-
-  it('os seis grupos juntos têm um padrão por arquivo', () => {
-    const lines = GROUPS.flatMap((group) =>
-      cli([String(group), '6'])
-        .stdout.trim()
-        .split('\n'),
-    );
-    expect(lines.sort()).toEqual(files.map(filePattern).sort());
+describe('planMachines', () => {
+  it('com os arquivos reais e as máquinas do CI, cada um roda exatamente uma vez, sem fila vazia', () => {
+    expect(MACHINES).toBeGreaterThan(1);
+    const machines = planMachines(files, durations, MACHINES);
+    expect(machines).toHaveLength(MACHINES);
+    for (const lanes of machines) {
+      expect(lanes).toHaveLength(2);
+      for (const lane of lanes) expect(lane.length).toBeGreaterThan(0);
+    }
+    expect(machines.flat(2).sort()).toEqual([...files].sort());
   });
 
-  it('grupo fora do intervalo falha, sem imprimir nada que rode a suíte inteira', () => {
-    const result = cli(['7', '6']);
-    expect(result.status).not.toBe(0);
-    expect(result.stdout).toBe('');
+  it('equilibra todas as filas de todas as máquinas, não só as máquinas', () => {
+    const loads = planMachines(FIXED_FILES, FIXED, 2)
+      .flat()
+      .map((lane) => groupLoad(lane, FIXED_FILES, FIXED));
+    expect(loads.sort((a, b) => a - b)).toEqual([35, 35, 40, 50]);
+  });
+
+  it('é determinístico, qualquer que seja a ordem da lista', () => {
+    expect(planMachines([...files].reverse(), durations, MACHINES)).toEqual(planMachines(files, durations, MACHINES));
+  });
+
+  it('fila vazia falha', () => {
+    expect(() => planMachines(FIXED_FILES, FIXED, 4)).toThrow(/fila sem arquivos/);
+  });
+});
+
+describe('laneArgs', () => {
+  it('sem semente, um padrão por arquivo', () => {
+    for (const seed of [undefined, '']) {
+      expect(laneArgs(['0-seed', 'a'], seed)).toEqual([filePattern('0-seed'), filePattern('a')]);
+    }
   });
 
   it('com semente, embaralha e deixa o 0-seed de fora', () => {
-    const plain = GROUPS.map((group) =>
-      cli([String(group), '6'])
-        .stdout.trim()
-        .split('\n'),
-    );
-    const seeded = GROUPS.map((group) =>
-      cli([String(group), '6'], { E2E_SHUFFLE_SEED: '7' })
-        .stdout.trim()
-        .split('\n'),
-    );
-    for (const lines of seeded) expect(lines).toContain('--shuffle=7');
-    expect(seeded.flat()).not.toContain(filePattern('0-seed'));
-    // Fora o 0-seed (e a semente), nada muda de grupo.
-    expect(seeded.map((lines) => lines.filter((line) => !line.startsWith('--')).sort())).toEqual(
-      plain.map((lines) => lines.filter((line) => line !== filePattern('0-seed')).sort()),
-    );
+    expect(laneArgs(['0-seed', 'a'], '7')).toEqual([filePattern('a'), '--shuffle=7']);
+  });
+
+  it('sem nenhum arquivo para rodar falha, em vez de rodar a suíte inteira', () => {
+    expect(() => laneArgs([])).toThrow(/fila sem arquivos/);
+    expect(() => laneArgs(['0-seed'], '7')).toThrow(/fila sem arquivos/);
   });
 });
 

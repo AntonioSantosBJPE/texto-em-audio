@@ -1,7 +1,8 @@
 import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_E2E_PORT, parseLane } from '../e2e/support/env';
-import { lanePassed, parseNames, planLanes } from './e2e-lanes';
+import { parseDurations } from './e2e-groups';
+import { lanePassed, linePrefixer, parseGroup, parseNames, planGroup, planLanes } from './e2e-lanes';
 
 const files = ['0-seed', 'a', 'b', 'c', 'd', 'e', 'f'];
 const durations = { '0-seed': 1, a: 60, b: 50, c: 40, d: 30, e: 20, f: 10 };
@@ -41,9 +42,53 @@ describe('planLanes', () => {
 
 describe('portas', () => {
   it('a padrão e as das filas ficam abaixo da faixa efêmera do Linux (32768)', () => {
-    const ports = [DEFAULT_E2E_PORT, ...planLanes(files, durations).map((lane) => lane.port)];
-    expect(ports).toHaveLength(5);
+    const ci = planGroup(['1/2'], files, durations);
+    const ports = [DEFAULT_E2E_PORT, ...[...planLanes(files, durations), ...ci].map((lane) => lane.port)];
+    expect(ports).toHaveLength(7);
     for (const port of ports) expect(port).toBeLessThan(32_768);
+  });
+});
+
+describe('grupo do CI', () => {
+  it('duas filas, cada uma com número, porta e saída próprios', () => {
+    const lanes = planGroup(['2/3'], files, durations);
+    expect(lanes.map(({ lane, port, output }) => [lane, port, output])).toEqual([
+      [1, 25181, 'test-results/fila-1'],
+      [2, 25182, 'test-results/fila-2'],
+    ]);
+  });
+
+  it('só aceita <n>/<total> com n dentro do total', () => {
+    expect(parseGroup(['6/6'])).toEqual({ index: 6, total: 6 });
+    for (const args of [[], ['0/6'], ['7/6'], ['1'], ['a/6'], ['1/6', 'login']]) {
+      expect(() => parseGroup(args)).toThrow(/uso: pnpm e2e:lanes/);
+    }
+  });
+});
+
+describe('saída ao vivo', () => {
+  it('só entrega linhas inteiras com o prefixo, e o resto no fim', () => {
+    const written: string[] = [];
+    const prefixer = linePrefixer('[fila 2] ', (text) => written.push(text));
+    prefixer.push('um\ndo');
+    expect(written).toEqual(['[fila 2] um\n']);
+    prefixer.push('is\ntrês');
+    prefixer.end();
+    expect(written).toEqual(['[fila 2] um\n', '[fila 2] dois\n', '[fila 2] três\n']);
+  });
+
+  it('o `regravar` lê o log prefixado, com duas filas intercaladas', () => {
+    let log = '';
+    const one = linePrefixer('[fila 1] ', (text) => {
+      log += text;
+    });
+    const two = linePrefixer('[fila 2] ', (text) => {
+      log += text;
+    });
+    one.push('  ✓  1 [chromium] › e2e/a.e2e.ts:1:1 › x (2.0');
+    two.push('  ✓  1 [chromium] › e2e/b.e2e.ts:1:1 › y (500ms)\n');
+    one.push('s)\n');
+    expect(parseDurations(log)).toEqual({ a: 2, b: 0.5 });
   });
 });
 
@@ -76,7 +121,7 @@ describe('linha de comando', () => {
     });
 
   it('sem argumento ou com nome inexistente sai diferente de zero antes de qualquer build', () => {
-    for (const args of [[], ['nao-existe']]) {
+    for (const args of [[], ['nao-existe'], ['--grupo'], ['--grupo', '7/6']]) {
       const result = cli(args);
       expect(result.status).toBe(1);
       expect(result.stderr).toContain('uso: pnpm e2e:lanes');

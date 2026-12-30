@@ -141,8 +141,9 @@ jobs:
           ffprobe -version | head -n 1
       - run: pnpm gate:all
 
-  # Seis máquinas, cada uma com o próprio Postgres, Garage, banco e app: o isolamento vem da máquina.
-  # Os arquivos são divididos por duração (scripts/e2e-groups.ts); o total de grupos é o tamanho da matriz (`strategy.job-total`), uma fonte só.
+  # Seis máquinas, cada uma com o próprio Postgres, Garage e app, e duas filas com banco, bucket, chave e porta próprios
+  # (scripts/e2e-lanes.ts). Os arquivos são divididos por duração entre todas as filas (scripts/e2e-groups.ts); o total de
+  # grupos é o tamanho da matriz (`strategy.job-total`), uma fonte só.
   e2e-grupo:
     name: e2e (grupo ${{ matrix.grupo }})
     needs: mudancas
@@ -178,14 +179,11 @@ jobs:
       # Só o shell headless, que é o que o Playwright usa por padrão: sem `--with-deps`, o apt (lento às vezes) fica de fora; o runner já traz as bibliotecas.
       - run: pnpm exec playwright install --only-shell chromium
       # Só o Garage: o `services:` do GitHub sobe antes do checkout e não alcança infra/garage/garage.toml.
-      # O bucket, a chave e o CORS do e2e o próprio globalSetup cria.
+      # Os buckets, as chaves e o CORS do e2e os próprios scripts criam.
       - run: docker compose up -d --wait garage
-      # A lista vem antes numa variável: se o script falhar (grupo vazio), o passo falha, em vez de rodar a suíte inteira sem filtro.
+      # Um build só e duas filas; a saída sai ao vivo, para o log de um job morto por tempo ainda servir.
       - name: e2e do grupo
-        run: |
-          lista=$(node scripts/e2e-groups.ts "${{ matrix.grupo }}" "${{ strategy.job-total }}")
-          mapfile -t args <<< "$lista"
-          pnpm e2e "${args[@]}"
+        run: pnpm e2e:lanes --grupo "${{ matrix.grupo }}/${{ strategy.job-total }}"
       - if: failure()
         run: docker compose logs garage
       - if: failure()

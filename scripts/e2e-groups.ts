@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
-// Divide os arquivos de e2e em grupos de duração parecida (um por máquina do CI). O `--shard` do Playwright
+// Divide os arquivos de e2e em filas de duração parecida, repartidas entre as máquinas do CI. O `--shard` do Playwright
 // divide pelo número de testes em ordem alfabética e deixaria quase toda a marcação no mesmo grupo.
 // Durações em segundos por arquivo (caminho relativo a `e2e/`, sem `.e2e.ts`: `marcacao` ou `pasta/marcacao`), medidas no CI e guardadas em `e2e-durations.json`.
 
@@ -10,6 +10,7 @@ const E2E_DIR = 'e2e';
 const DURATIONS_FILE = 'scripts/e2e-durations.json';
 const SUFFIX = '.e2e.ts';
 const SEED_FILE = '0-seed';
+const LANES_PER_MACHINE = 2;
 
 export function listE2eFiles(dir = E2E_DIR): string[] {
   // Recursivo, como o `testMatch` do Playwright (`**/*.e2e.ts`): arquivo em subpasta também entra num grupo.
@@ -40,6 +41,26 @@ export function splitGroups(files: string[], durations: Durations, total: number
     lightest.load += seconds(file);
   }
   return groups.map((group) => group.files.sort());
+}
+
+// Máquinas, filas e arquivos. Todas as filas saem de uma divisão só, para equilibrar o total; cada máquina fica com uma
+// das primeiras e uma das últimas. Fila vazia falha: sem arquivo, o Playwright rodaria a suíte inteira.
+export function planMachines(files: string[], durations: Durations, machines: number): string[][][] {
+  const lanes = splitGroups(files, durations, machines * LANES_PER_MACHINE);
+  if (lanes.some((lane) => lane.length === 0)) {
+    throw new Error(`fila sem arquivos: ${files.length} arquivos para ${lanes.length} filas`);
+  }
+  return Array.from({ length: machines }, (_, index) => [lanes[index] ?? [], lanes[lanes.length - 1 - index] ?? []]);
+}
+
+// Argumentos do Playwright de uma fila. Com semente (`E2E_SHUFFLE_SEED`, ordem diferente da alfabética, C-05), o
+// Playwright embaralha os arquivos; o `0-seed` fica de fora, porque confere o seed antes de qualquer reset e, por
+// desenho, precisa ser o primeiro. Variável de ambiente em vez de linha no workflow: nada permanente para desfazer.
+export function laneArgs(files: string[], seed?: string): string[] {
+  const shuffled = seed !== undefined && seed !== '';
+  const patterns = files.filter((file) => !(shuffled && file === SEED_FILE)).map(filePattern);
+  if (patterns.length === 0) throw new Error('fila sem arquivos para rodar');
+  return shuffled ? [...patterns, `--shuffle=${seed}`] : patterns;
 }
 
 export function missingDurations(files: string[], durations: Durations): string[] {
@@ -77,7 +98,7 @@ export function parseDurations(...logs: string[]): Durations {
   );
 }
 
-function readDurations(): Durations {
+export function readDurations(): Durations {
   return JSON.parse(readFileSync(DURATIONS_FILE, 'utf8')) as Durations;
 }
 
@@ -87,9 +108,9 @@ function fail(message: string): never {
 }
 
 const USAGE = `uso:
-  node scripts/e2e-groups.ts <grupo 1..N> <N>   argumentos do playwright do grupo, um por linha
-  node scripts/e2e-groups.ts resumo <N>         arquivos e segundos estimados por grupo
-  node scripts/e2e-groups.ts regravar <log...>  regrava ${DURATIONS_FILE} a partir de logs do CI`;
+  node scripts/e2e-groups.ts resumo <N>         filas e segundos estimados por máquina
+  node scripts/e2e-groups.ts regravar <log...>  regrava ${DURATIONS_FILE} a partir de logs do CI
+  o CI roda cada máquina com \`pnpm e2e:lanes --grupo <n>/<N>\``;
 
 if (import.meta.main) {
   const [first, second, ...rest] = process.argv.slice(2);
@@ -105,30 +126,15 @@ if (import.meta.main) {
     if (!Number.isInteger(total) || total < 1) fail(USAGE);
     const files = listE2eFiles();
     const durations = readDurations();
-    splitGroups(files, durations, total).forEach((group, index) => {
-      const seconds = groupLoad(group, files, durations).toFixed(0);
-      process.stdout.write(`grupo ${index + 1}: ${seconds} s, ${group.length} arquivos (${group.join(' ')})\n`);
+    planMachines(files, durations, total).forEach((lanes, machine) => {
+      lanes.forEach((lane, index) => {
+        const seconds = groupLoad(lane, files, durations).toFixed(0);
+        process.stdout.write(
+          `grupo ${machine + 1}, fila ${index + 1}: ${seconds} s, ${lane.length} arquivos (${lane.join(' ')})\n`,
+        );
+      });
     });
   } else {
-    const index = Number(first);
-    const total = Number(second);
-    if (!Number.isInteger(index) || !Number.isInteger(total) || index < 1 || index > total) fail(USAGE);
-    const files = listE2eFiles();
-    const durations = readDurations();
-    const missing = missingDurations(files, durations);
-    // Só avisa: o arquivo novo entra com a duração média, e o JSON se regrava com `regravar`.
-    if (missing.length > 0) process.stderr.write(`aviso: sem duração em ${DURATIONS_FILE}: ${missing.join(', ')}\n`);
-    const group = splitGroups(files, durations, total)[index - 1] ?? [];
-    // Sem arquivo o Playwright rodaria a suíte inteira: um grupo vazio tem que falhar.
-    if (group.length === 0) fail(`o grupo ${index} de ${total} ficou sem arquivos`);
-    // Ordem diferente da alfabética (C-05): o Playwright sempre roda os arquivos em ordem alfabética (não há como
-    // invertê-la) e só embaralha com semente. Variável de ambiente em vez de linha no workflow: nada permanente para
-    // desfazer. O `0-seed` fica de fora do embaralhado: ele confere o seed antes de qualquer reset e, por desenho,
-    // precisa ser o primeiro; as execuções normais continuam rodando-o.
-    const seed = process.env.E2E_SHUFFLE_SEED;
-    const shuffled = seed !== undefined && seed !== '';
-    const lines = group.filter((file) => !(shuffled && file === SEED_FILE)).map(filePattern);
-    if (shuffled) lines.push(`--shuffle=${seed}`);
-    process.stdout.write(`${lines.join('\n')}\n`);
+    fail(USAGE);
   }
 }
