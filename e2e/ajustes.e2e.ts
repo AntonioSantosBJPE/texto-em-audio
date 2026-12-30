@@ -25,14 +25,14 @@ test('C-07: mudar a meta e navegar sai logo e, na volta, com o envio em curso, o
     release = resolve;
   });
   const sentAt: number[] = [];
+  await open(page);
+  // Só depois de abrir: o POST que a Hoje faz logo depois do login entraria na contagem.
   await page.route('**/_serverFn/**', async (route) => {
     if (route.request().method() !== 'POST') return route.continue();
     sentAt.push(Date.now());
     await held;
     return route.continue();
   });
-
-  await open(page);
   await expect(goal(page)).toContainText('20 min');
   const clickedAt = Date.now();
   await goal(page).getByRole('button', { name: 'Mais' }).click();
