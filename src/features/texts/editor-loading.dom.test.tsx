@@ -70,7 +70,7 @@ async function open(url: string) {
   );
   await screen.findByText('lista');
   act(() => void router.history.push(url));
-  return view;
+  return { ...view, router };
 }
 
 const skeleton = () => screen.queryByRole('status', { name: 'Carregando' });
@@ -126,7 +126,11 @@ describe('1.11e: esqueleto do editor', () => {
 });
 
 describe('4.11: passo escolhido logo depois do primeiro Salvar', () => {
-  it('com a tela de edição ainda carregando, o clique no passo 3 vale quando ela chega', async () => {
+  const step = (n: number) => document.getElementById(`wizard-step-${n}`) as HTMLElement;
+  const current = (n: number) => vi.waitFor(() => expect(step(n).getAttribute('aria-current')).toBe('step'));
+
+  // Salva o texto novo e prende a leitura que a tela de edição faz; `release` a solta.
+  async function saveAndHold(button: 'Salvar' | 'Próximo: traduções') {
     const saved: { text?: ReturnType<typeof echoSaved> } = {};
     vi.mocked(server.getNewTextData).mockResolvedValue({
       language: 'en',
@@ -146,14 +150,44 @@ describe('4.11: passo escolhido logo depois do primeiro Salvar', () => {
       return { status: 'found', text: saved.text, userTags: [], markOffsetMs: 0 };
     }) as never);
     releaseCode();
-    await open('/textos/novo');
+    const { router } = await open('/textos/novo');
     await userEvent.type(await screen.findByRole('textbox', { name: 'Título' }), 'Oliver');
-    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    await userEvent.click(screen.getByRole('button', { name: button }));
     await vi.waitFor(() => expect(server.getText).toHaveBeenCalled());
+    const editPath = () => `/textos/${saved.text?.id}/editar`;
+    // Volta uma entrada e confere onde caiu.
+    const back = async (pathname: string) => {
+      await act(async () => router.history.back());
+      await vi.waitFor(() => expect(router.state.location.pathname).toBe(pathname));
+    };
+    return { release: () => act(async () => release()), back, editPath, router };
+  }
 
-    const step = () => document.getElementById('wizard-step-3') as HTMLElement;
-    await userEvent.click(step());
-    await act(async () => release());
-    await vi.waitFor(() => expect(step().getAttribute('aria-current')).toBe('step'));
+  it('com a tela de edição ainda carregando, o clique no passo 3 vale quando ela chega', async () => {
+    const { release } = await saveAndHold('Salvar');
+    await userEvent.click(step(3));
+    await release();
+    await current(3);
+  });
+
+  it('"Próximo" sozinho: passo 2 em entrada própria, e voltar leva ao passo 1 do texto salvo', async () => {
+    const { release, back, editPath, router } = await saveAndHold('Próximo: traduções');
+    await release();
+    await current(2);
+    await back(editPath());
+    await current(1);
+    expect(router.state.location.search).toEqual({});
+    await back('/textos');
+  });
+
+  it('"Próximo" e o passo 3 antes de a edição chegar: vale o 3, e voltar leva ao passo 1', async () => {
+    const { release, back, editPath, router } = await saveAndHold('Próximo: traduções');
+    await userEvent.click(step(3));
+    await release();
+    await current(3);
+    expect(router.state.location.search).toEqual({ passo: 3 });
+    await back(editPath());
+    await current(1);
+    await back('/textos');
   });
 });

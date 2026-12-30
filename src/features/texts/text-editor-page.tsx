@@ -78,6 +78,8 @@ export function TextEditorPage() {
     };
   }, [session.id]);
   const dirty = useRef(false);
+  // Conta os passos escolhidos na tela, para o "Próximo" não passar por cima de uma escolha feita depois dele.
+  const stepChoices = useRef(0);
   // Envio de áudio em andamento: quem manda é o editor, que guarda os envios acima dos passos.
   const uploads = useRef<UploadGuard>({ busy: false, cancelAll: () => undefined });
   const trackDirty = useCallback((value: boolean) => {
@@ -138,8 +140,9 @@ export function TextEditorPage() {
     const { next } = options;
     if (!stillHere()) return;
     if (textId === undefined) {
+      const chosen = stepChoices.current;
       void goStep(1, { replace: true, textId: text.id }).then(() =>
-        next === null || !stillHere() ? undefined : goStep(next, { textId: text.id }),
+        next === null || stepChoices.current !== chosen || !stillHere() ? undefined : goStep(next, { textId: text.id }),
       );
     } else if (next !== null) void goStep(next);
   }
@@ -189,7 +192,10 @@ export function TextEditorPage() {
         onSaved={afterSave}
         onFinish={finish}
         step={step}
-        onStepChange={(next, options) => void goStep(next, options)}
+        onStepChange={(next, options) => {
+          stepChoices.current += 1;
+          void goStep(next, options);
+        }}
         marking={marking}
         onMarkingChange={changeMarking}
         markOffsetMs={'status' in data && data.status === 'found' ? data.markOffsetMs : undefined}
