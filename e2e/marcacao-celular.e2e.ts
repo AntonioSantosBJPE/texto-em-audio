@@ -87,7 +87,11 @@ test.describe('C-14: marcar por toque no celular', () => {
     // biome-ignore lint/suspicious/noConsole: a medição vai para o tasks.md
     console.log(`C-14 desvio por marca (ms): ${drift.map((value) => value.toFixed(1)).join(', ')}`);
     for (const value of drift) expect(Math.abs(value)).toBeLessThanOrEqual(100);
-    expect(await audioSeconds(page)).toBeGreaterThanOrEqual(0);
+    // Ao sair da marcação o áudio fica pausado e volta ao começo (o teste saiu com ele bem adiante, perto de 3,7 s).
+    expect(await page.evaluate(() => (window as unknown as { __audios: HTMLAudioElement[] }).__audios[0]?.paused)).toBe(
+      true,
+    );
+    expect(await audioSeconds(page)).toBe(0);
   });
 });
 

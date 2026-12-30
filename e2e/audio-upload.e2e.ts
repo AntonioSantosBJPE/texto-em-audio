@@ -134,6 +134,7 @@ test.describe('C-14: foco, teclado e anúncios no navegador', () => {
     await expect(readyCard(page)).toContainText('envio-1.mp3');
     // Uma região viva que só muda de 25 em 25% tem no máximo 6 textos diferentes (Lendo, 0, 25, 50, 75, Conferindo).
     const seen = await page.evaluate(() => [...(window as unknown as { __seen: Set<string> }).__seen]);
+    expect(seen.length, 'algum passo do progresso foi anunciado').toBeGreaterThan(0);
     expect(seen.length).toBeLessThanOrEqual(6);
     for (const text of seen) expect(text).toMatch(/^Enviando… (0|25|50|75|100)%$/);
   });

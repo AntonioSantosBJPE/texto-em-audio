@@ -133,6 +133,7 @@ test.describe('C-13: o que apaga ou troca o áudio que toca', () => {
 
   test('apagar a variante e salvar: o áudio dela para; falha ao salvar não para', async ({ page, consoleGuard }) => {
     consoleGuard.allow(/Failed to load resource|net::ERR/);
+    await page.addInitScript(TRACK_AUDIO_ELEMENTS);
     await login(page);
     const textId = await createText(page, 'Duas variantes');
     await page.goto(`/textos/${textId}/editar`);
@@ -164,9 +165,14 @@ test.describe('C-13: o que apaga ou troca o áudio que toca', () => {
     await page.getByRole('button', { name: 'Salvar' }).click();
     await expect(page.getByRole('status')).toHaveText('Salvo');
     await expect(MINI(page)).toHaveCount(0);
-    await expect(page.locator('audio, [data-player-toggle]').first())
-      .toBeHidden()
-      .catch(() => undefined);
+    // Sem mini-player e sem cartão: o estado vem dos próprios elementos de áudio.
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          (window as unknown as { __audios: HTMLAudioElement[] }).__audios.map((audio) => audio.paused),
+        ),
+      )
+      .toEqual([true]);
   });
 
   test('apagar o texto: o áudio dele para', async ({ page, consoleGuard }) => {
