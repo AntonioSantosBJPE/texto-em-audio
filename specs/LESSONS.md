@@ -10,6 +10,18 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 - **Aconteceu:** <fato, sem culpa>
 - **Mudar:** <o que fazer diferente; se repetir, regra ou script>
 
+### 2026-12-30 · 4.11 · Contador ligado antes do login contou o envio de outra tela
+
+- **Aconteceu:** ao mudar a ordem dos arquivos, `ajustes` abriu uma fila e o teste que espera um envio contou dois: o outro era
+  a conferência dos carimbos, que a Hoje faz depois do login. A corrida era antiga; a ordem só a mostrou. É a lição da 1.2 de novo.
+- **Mudar:** interceptar e contar só depois de a tela do teste abrir. Virou linha em `.claude/rules/testing.md`.
+
+### 2026-12-30 · 4.11 · Teste de nível mais baixo com o mesmo nome provava menos
+
+- **Aconteceu:** três substitutos no DOM cobriam menos que o e2e que ia sair. Num deles as teclas chegavam todas no mesmo instante,
+  e um atraso que não recomeça passava.
+- **Mudar:** antes de retirar um teste, quebrar o comportamento e ver o substituto falhar; nome igual não é prova.
+
 ### 2026-12-30 · 4.3 · Condição "redundante" protegia uma corrida rara
 
 - **Aconteceu:** uma comparação passou pela mutação sem derrubar teste, e o orquestrador pediu "prove ou tire". Tirada, tempos do áudio

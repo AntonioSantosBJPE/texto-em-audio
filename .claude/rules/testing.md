@@ -60,12 +60,18 @@ O porquê está em `arquitetura.md` §1 (Testes) e §7 (Verificação).
   | `e2e/support`, `src/server/db` (schema, migrações) ou o que não está na tabela | na dúvida, abra o PR em rascunho: o CI roda tudo |
 
   Um arquivo não pode depender de outro ter rodado antes (a exceção é `0-seed`, que confere o seed antes de qualquer
-  reset e roda primeiro por desenho). A suíte inteira roda no CI do PR, em seis grupos (`scripts/e2e-groups.ts`);
-  não a rode na máquina.
+  reset e roda primeiro por desenho). A suíte inteira roda no CI do PR; não a rode na máquina.
+- No CI são oito máquinas (`scripts/e2e-groups.ts`): sete com duas filas (`pnpm e2e:lanes --grupo <n>/<total>`) e a última com
+  uma só, para os arquivos de `SOLO_FILES`, que medem fluidez ou precisão. Teste novo que mede tempo de quadro ou precisão de
+  relógio entra em `SOLO_FILES`; os outros têm de passar com outra fila ao lado.
+- Portas do app nos testes ficam abaixo de 32768: acima disso o Linux as empresta a outras conexões (lição da 4.3).
+- Rota ou contador de chamadas entra depois de `login` e de a tela do teste abrir: a Hoje, aberta pelo login, também envia
+  `POST` (lições 1.2 e 4.11).
 - O CI pula os grupos de e2e quando a mudança é só documentação (`*.md`, `specs/`, `design/`, `captures/`, `.claude/`;
   `scripts/docs-only.ts`): no PR inteiro, ou desde o push anterior se o `e2e` dele passou. Na dúvida, roda. Commit de
   fechamento só de docs não precisa esperar e2e.
 - Arquivo de e2e novo entra num grupo do CI sem ninguém editar lista (com a duração média). Depois de uma mudança grande de tempos, regrave
-  `scripts/e2e-durations.json` com `node scripts/e2e-groups.ts regravar <log do CI>`.
+  `scripts/e2e-durations.json` com `node scripts/e2e-groups.ts regravar <logs dos grupos de uma rodada verde>`
+  (os logs são somados: use os de uma rodada só).
 - Espera de áudio só onde o tempo real é o que se prova (precisão da marca, parada do trecho, 200 frases). Nos outros
   testes, ponha o áudio perto do fim, use `shortMp3` ou grave as marcas no banco; nunca simule o elemento de áudio.

@@ -56,7 +56,7 @@ src/
 - Unitário (`*.test.ts`): `domain`.
 - DOM (`*.dom.test.tsx`, happy-dom): componentes e telas, com axe nas telas principais.
 - Banco (`*.db.test.ts`): Postgres real, cada teste numa transação desfeita no fim.
-- E2E (Playwright) fora do gate rápido: a suíte inteira roda no CI, em seis grupos; na entrega, só os
+- E2E (Playwright) fora do gate rápido: a suíte inteira roda no CI, em oito máquinas (sete com duas filas isoladas e uma, de fila única, para os testes que medem fluidez e precisão); na entrega, só os
   arquivos afetados.
 
 ### Fora (inspirado no task-door, não se aplica aqui)
@@ -370,7 +370,7 @@ Cada tipo de estado tem um lugar só.
 
 ### CI (GitHub Actions)
 
-- Em cada PR: `gate:all`, e2e em seis grupos (Postgres e Garage em cada um), gitleaks, `pnpm audit`.
+- Em cada PR: `gate:all`, e2e em oito máquinas (Postgres e Garage em cada uma; banco, bucket e porta por fila), gitleaks, `pnpm audit`.
 - No merge para `main`: as mesmas checagens, imagem no GHCR (tag do commit + `latest`)
   e webhook do Coolify.
 - Repositório público no GitHub.

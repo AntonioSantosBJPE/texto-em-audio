@@ -26,10 +26,15 @@ Verificação: completa, porque retira testes e mexe nos jobs exigidos pela `mai
 | Mudança | Commit | Rodada | Total (s) | Grupo mais lento (s) | `verificar` (s) |
 |---|---|---|---|---|---|
 | Antes (mediana de 28 a 30/12) | `377f436` | 42 rodadas | 466 | 454 (29 e 30/12) | 178 (29 e 30/12) |
+| Durações, portas e `ffmpeg` (T01 a T03), seis máquinas | `b91f0e5` | verde | 457 | 434 | 200 |
+| Duas filas por máquina (T04), seis máquinas | `61e09e3` | vermelha: corrida antiga em `ajustes`, corrigida em `a78dda5` | 321 | 299 | 140 |
+| Oito máquinas (T05) | `a4e5825` | verde | 273 | 247 | 134 |
 
 ## Despachos
 
-- Lote 1 (T01 a T05): implementer.
+- Lote 1 (T01 a T05): implementer (Sonnet), 09:19 a 09:28. Commits `7e1db0d`, `9e63d48`, `b91f0e5`, `61e09e3`, `a4e5825`.
+- Lote 2 (T06 a T08 e a corrida do `ajustes`): implementer (Sonnet). Commits `50b9199`, `ea9ac40`, `b89081d`, `c09c36d`, `a78dda5`.
+- T09: orquestrador (documentos e durações).
 
 ## Tempo
 
