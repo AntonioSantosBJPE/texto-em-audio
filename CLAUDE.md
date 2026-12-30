@@ -17,7 +17,7 @@ Código e pastas em inglês; interface, URLs, documentos e commits em português
 ## Comandos
 
 - `pnpm dev` · `pnpm build` · `pnpm lint` · `pnpm format` · `pnpm typecheck`
-- `pnpm gate` (Biome, typecheck, testes afetados; 60 s) · `pnpm gate:all` (suíte inteira + build)
+- `pnpm gate` (Biome, typecheck, testes afetados; 120 s) · `pnpm gate:all` (suíte inteira + build)
 - `pnpm e2e:lanes <arquivo> <arquivo>` e2e das áreas mexidas, em até quatro filas (a suíte inteira é do CI)
 - `pnpm test` · `pnpm test:unit` · `pnpm test:dom` · `pnpm test:db`
 

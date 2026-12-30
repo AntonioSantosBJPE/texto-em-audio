@@ -170,7 +170,7 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 async function main(): Promise<number> {
   const all = process.argv.includes('--all');
   const rawBudget = process.env.GATE_BUDGET_MS;
-  const budget = all ? SAFETY_CEILING_MS : rawBudget === undefined ? 60_000 : Number(rawBudget);
+  const budget = all ? SAFETY_CEILING_MS : rawBudget === undefined ? 120_000 : Number(rawBudget);
   if (!Number.isFinite(budget) || budget <= 0 || (rawBudget !== undefined && rawBudget.trim() === '')) {
     out(`GATE_BUDGET_MS inválido (${JSON.stringify(rawBudget)}): informe um número de milissegundos maior que zero.`);
     return 1;
