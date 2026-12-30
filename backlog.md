@@ -71,7 +71,7 @@ escolhe por onde começar. Tela nova ou mudada passa antes pelo protótipo.
 |---|---|---|---|---|
 | 4.1 | Hoje com os cards do dia ("N cards para revisar", com botão) e com o texto recém-cadastrado em "Continuar" ou "Começar" | médio | – | ✅ |
 | 4.2 | Desvendar continua na última frase vista (guardada no servidor, por variante) e, no fim, oferece Praticar com a mudança de fase ali mesmo | médio | – | ✅ |
-| 4.3 | Marcação sugerida pelas pausas do áudio: o navegador propõe os tempos e o usuário confere e ajusta (PoC positiva: `specs/4.3/poc.md`) | grande | – | ⬜ |
+| 4.3 | Marcação sugerida pelas pausas do áudio: o navegador propõe os tempos e o usuário confere e ajusta (PoC positiva: `specs/4.3/poc.md`) | grande | – | ✅ |
 | 4.4 | Frases difíceis: lista das frases que mais erro nos cards, com ouvir, abrir no texto e treinar só elas | médio | – | ✅ |
 | 4.5 | Revisão de cards: desfazer a última resposta e abrir a frase no texto de origem | médio | – | ✅ |
 | 4.6 | Praticar: mostrar a tradução só da frase atual | pequeno | – | ✅ |
@@ -79,7 +79,7 @@ escolhe por onde começar. Tela nova ou mudada passa antes pelo protótipo.
 | 4.8 | Próximo texto pelo vocabulário: porcentagem de palavras conhecidas no cartão e ordem "mais fáceis primeiro" (PoC positiva: `specs/4.8/poc.md`) | médio | – | ✅ |
 | 4.9 | Ouvir: playlist rápida "Há mais tempo sem ouvir", com os textos concluídos | pequeno | – | ✅ |
 | 4.10 | Backup do banco e dos áudios, com restauração testada | pequeno | 1.12 | ⬜ |
-| 4.11 | CI mais rápido, logo depois da 4.3: analisar o histórico de rodadas e os testes (quais se repetem, quais não provam nada, quais podem descer do e2e para DOM ou unitário) e reorganizar o fluxo ou propor outra estratégia de CI. Partida: 44 rodadas verdes recentes, mediana de 7,6 min e máximo de 10,5 min | médio | 4.3 | ⬜ |
+| 4.11 | CI mais rápido, logo depois da 4.3: analisar o histórico de rodadas e os testes (quais se repetem, quais não provam nada, quais podem descer do e2e para DOM ou unitário) e reorganizar o fluxo ou propor outra estratégia de CI. Partida: 44 rodadas verdes recentes, mediana de 7,6 min e máximo de 10,5 min. Inclui tirar as portas das filas de e2e da faixa do sistema (lição da 4.3) | médio | 4.3 | ⬜ |
 
 ## Depois do MVP: praticidade
 

@@ -80,6 +80,14 @@ ajusta o que ficou errado e salva. Marcar tocando continua como está.
 - **C-09** Axe claro e escuro, alvo de 44 px, sem rolagem horizontal em 390 px, capturas em 1280 e 390 conferem com o protótipo;
   `/login` até 220 KB. `gate:all` e CI verdes.
 
+## Limites aceitos
+
+- **Falas muito curtas e coladas:** um dos cinco diálogos da prova acerta só 9 de 50. Quase tudo sai com "Conferir".
+- **"Conferir" em excesso:** de uma em cada cinco a metade das frases certas é marcada. Preferimos marcar a mais a deixar passar.
+- **Ajustar uma frase sugerida** pode mover o início da vizinha marcada à mão, e "Desfazer sugestão" não devolve esse tempo.
+- **Juntar ou dividir** tira a frase também do "Desfazer sugestão".
+- **Áudio baixado de novo a cada sugestão**, até 50 MB, sem usar o cache.
+
 ## Medição (C-02 e C-03)
 
 Feita em 30/12/2026, fora do repositório, com `measureLoudness` e `suggestTimings` do app e todas as frases sem tempo.

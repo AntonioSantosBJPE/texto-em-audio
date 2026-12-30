@@ -15,3 +15,21 @@ Spec: [spec.md](spec.md) · Design: [design.md](design.md). Verificação: compl
 | 16:15 | Sonnet (protótipo) · implementer A (T01) · implementer B (T00) | em paralelo | |
 | 30/12 05:40 | Orquestrador (Opus) | T00: `main` juntada, design revisto e aprovado | [x] |
 | 30/12 05:40 | implementer A (T01) · implementer B (T02 e T03, em cópia separada) · Sonnet (áudios e gabarito do C-02) | em paralelo | |
+| 06:52 | implementer A: medição e calibração (`c209529`) · implementer B: T04 e ajustes (`0ea05f4` a `6d2827b`) | em paralelo | metas do capítulo lido atingidas; diálogo caiu para 16% |
+| 07:01 | Sonnet: 19 áudios novos | diálogo, frases curtas, ruído e música para ajuste | 49 itens |
+| 07:16 | verifier (completa: tempos do usuário, corrida, texto digitado) · conformance | `6d2827b`, CI verde | 1 bloqueia, 2 a corrigir; conforme |
+| 07:29 | implementer B: correções (`6caa016`, `4e4740f`) · implementer A: recalibração (`779f87d`) | em paralelo | diálogo inédito 99%, longo 99% |
+| 07:36 | verifier: reverificação · medição refeita | correções e regra | 1 bloqueia (corrida com áudio trocado); números confirmados; meta do "Conferir" a decidir |
+| 07:44 | implementer B: segunda leva (`23c2f62`) | | 3 mutações novas ou mais por item |
+
+## Tempo
+
+| Etapa (30/12) | Início | Fim | Minutos |
+|---|---|---|---|
+| Revisão do design e preparo | 05:32 | 05:40 | 8 |
+| T01, T02 e T03 em paralelo | 05:40 | 05:51 | 11 |
+| Áudios e gabarito (caminho mais longo) | 05:40 | 06:52 | 72 |
+| Calibração e T04 em paralelo | 06:52 | 07:12 | 20 |
+| Verificação, correções, áudios novos e recalibração | 07:12 | 07:47 | 35 |
+
+Referência do porte grande: 2 h por fase. O que mais custou foi montar o gabarito de fala real.
