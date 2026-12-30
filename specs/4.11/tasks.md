@@ -74,6 +74,11 @@ apareceu em 40 cargas a frio sem forçar. Já existia na `main`; só reprova o e
 Corrigido com o "sim" do dono em 30/12/2026: o `pendingComponent` saiu do `codeSplitGroupings` das três rotas, e o esqueleto vai
 no pedaço de entrada (mais 13 B em gzip no que toda tela logada baixa). Regressão em `src/routes/ssr-false-pending.test.ts`.
 
+## Defeito achado: passo do texto novo sem resposta logo depois do primeiro Salvar
+
+Entre o "Salvo" e a chegada da edição, a tela ainda era a de `/textos/novo`, sem o id do texto, e o clique num passo não fazia nada.
+Corrigido com o "sim" do dono em 30/12/2026, em `text-editor-page.tsx`. O teste em `editor-loading.dom.test.tsx` falha sem a correção.
+
 ## Despachos
 
 - Lote 1 (T01 a T05): implementer (Sonnet), 09:19 a 09:28. Commits `7e1db0d`, `9e63d48`, `b91f0e5`, `61e09e3`, `a4e5825`.
