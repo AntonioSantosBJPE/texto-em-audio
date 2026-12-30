@@ -12,7 +12,7 @@ import { provisionStorage } from './storage-lib';
 // porta e pasta de resultados próprios (e2e/support/env.ts); o build é um só, antes. A suíte inteira roda no CI.
 
 const MAX_LANES = 4;
-const FIRST_PORT = 45181;
+const FIRST_PORT = 25181;
 const INTERRUPT_TIMEOUT_MS = 10_000;
 const KILL_TIMEOUT_MS = 2000;
 const RUN_ID_VARIABLE = 'E2E_RUN_ID';
