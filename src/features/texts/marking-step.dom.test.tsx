@@ -170,7 +170,7 @@ describe('C-20: o passo 3 com a marcação', () => {
     renderEditor(build(0));
     expect(button('Marcar frases')).toBeTruthy();
     expect(screen.getByText('0/6 frases marcadas')).toBeTruthy();
-    expect(screen.getByText('O áudio toca e você marca o fim de cada frase com a barra de espaço.')).toBeTruthy();
+    expect(screen.getByText('“Sugerir tempos” usa as pausas do áudio. Você confere antes de salvar.')).toBeTruthy();
     expect(screen.getAllByText('sem tempo')).toHaveLength(6);
     const finish = button('Concluir') as HTMLButtonElement;
     expect(finish.disabled).toBe(false);

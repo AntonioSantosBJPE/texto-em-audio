@@ -8,7 +8,7 @@ import { useFocusKeys } from '@/shared/lib/use-focus-keys';
 import { useIsPhone } from '@/shared/lib/use-phone';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
-import { STATUS_DOT, TOUCH } from './form-parts';
+import { MESSAGE, STATUS_DOT, TOUCH } from './form-parts';
 import { MainLabel, MarkButton, MarkClock, MarkTools } from './marking-controls';
 import { FineAdjust, MarkingList } from './marking-list';
 import { MarkStrip, MarkWave } from './marking-wave';
@@ -34,8 +34,6 @@ export type MarkingScreenProps = {
   onSave: (then?: () => void) => Promise<boolean>;
   onExit: () => void;
 };
-
-const MESSAGE = 'flex items-center gap-2.5 rounded-xl border border-border bg-card px-3.5 py-3 text-sm font-medium';
 
 // O que a tela diz do momento. Só estes avisos são anunciados: as marcas não, para não falar por cima do áudio.
 function Note({

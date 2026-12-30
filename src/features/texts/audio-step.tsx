@@ -9,6 +9,7 @@ import type { VariantState } from './editor-model';
 import { MarkingBlock } from './marking-block';
 import type { AudioUploads } from './use-audio-uploads';
 import type { useTextEditor } from './use-text-editor';
+import type { TimingSuggestion } from './use-timing-suggestion';
 
 type Editor = ReturnType<typeof useTextEditor>;
 
@@ -98,12 +99,14 @@ export function AudioStep({
   editor,
   audios,
   uploads,
+  suggestion,
   onStartMarking,
   onGoToText,
 }: {
   editor: Editor;
   audios: readonly TextAudio[];
   uploads: AudioUploads;
+  suggestion: TimingSuggestion;
   onStartMarking: () => void;
   onGoToText: () => void;
 }) {
@@ -145,6 +148,7 @@ export function AudioStep({
               variant={variant}
               audio={audio}
               language={language}
+              suggestion={suggestion}
               uploading={isUploading(uploads.state[variant.id])}
               onStart={onStartMarking}
               onGoToText={onGoToText}

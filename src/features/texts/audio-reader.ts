@@ -31,8 +31,8 @@ export async function computePeaks(
   return normalizePeaks(maxima);
 }
 
-// Lê o arquivo no navegador: duração e onda. Arquivo que não decodifica vira `AudioUnreadable`.
-export async function readAudio(file: Blob, signal?: AbortSignal): Promise<AudioReading> {
+// Decodifica o arquivo em `DECODE_SAMPLE_RATE`. Arquivo que não decodifica vira `AudioUnreadable`.
+export async function decodeAudio(file: Blob): Promise<{ durationMs: number; channels: Float32Array[] }> {
   let decoded: AudioBuffer;
   try {
     const context = new OfflineAudioContext(1, 1, DECODE_SAMPLE_RATE);
@@ -43,6 +43,12 @@ export async function readAudio(file: Blob, signal?: AbortSignal): Promise<Audio
   const durationMs = Math.round(decoded.duration * 1000);
   if (decoded.length === 0 || durationMs < 1) throw new AudioUnreadable();
   const channels = Array.from({ length: decoded.numberOfChannels }, (_, index) => decoded.getChannelData(index));
+  return { durationMs, channels };
+}
+
+// Lê o arquivo no navegador: duração e onda.
+export async function readAudio(file: Blob, signal?: AbortSignal): Promise<AudioReading> {
+  const { durationMs, channels } = await decodeAudio(file);
   // As amostras só vivem enquanto a onda é calculada: depois, o buffer fica sem referência.
   const peaks = await computePeaks(channels, signal === undefined ? {} : { signal });
   return { durationMs, peaks };

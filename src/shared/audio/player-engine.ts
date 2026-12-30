@@ -195,6 +195,11 @@ export class PlayerEngine {
     this.getItem(variantId, false).catch(() => undefined);
   }
 
+  // URL nova a cada pedido (a marcação sugerida baixa o arquivo); `null` se o áudio não existe mais.
+  freshAudio(variantId: string): Promise<PlayableAudio | null> {
+    return this.getItem(variantId, true);
+  }
+
   // Toca a fila a partir de `startIndex`. Com `playlist` a fila é uma playlist (repete no fim, velocidade própria); sem ela,
   // qualquer playlist anterior deixa de valer.
   play(variantIds: readonly string[], startIndex = 0, options: { playlist?: PlaylistInit } = {}): void {

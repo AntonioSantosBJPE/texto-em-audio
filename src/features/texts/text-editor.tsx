@@ -26,6 +26,7 @@ import { EditorTitle } from './text-states';
 import { TranslationStep } from './translation-step';
 import { type UploadGuard, useAudioUploads } from './use-audio-uploads';
 import { type SavedOptions, STATUS_LABELS, useTextEditor } from './use-text-editor';
+import { useTimingSuggestion } from './use-timing-suggestion';
 import { VariantsSection } from './variants-section';
 import { WizardSteps } from './wizard-steps';
 
@@ -100,6 +101,7 @@ export function TextEditor({
   const onAudioReplaced = useStableCallback(editor.audioReplaced);
   const uploads = useAudioUploads(editor.textId, onAudioReplaced);
   if (uploadGuard !== undefined) uploadGuard.current = { busy: uploads.busy, cancelAll: uploads.cancelAll };
+  const suggestion = useTimingSuggestion(editor, uploads.state);
   // A URL acompanha a aba aberta: o id dela (nada, na primeira). Variante ainda não salva não tem id, e a URL fica sem. O que a
   // URL pediu ao entrar e não valia (id que não existe, a primeira por extenso) também é corrigido aqui, uma vez.
   const shownVariantId = useStore(form.store, (state) => {
@@ -179,6 +181,11 @@ export function TextEditor({
     else onMarkingChange?.(false, { replace: true });
   }, [wantsMarking, markingOpen, audios, audiosFailed, form, editor.currentKey, uploads.state, onMarkingChange]);
   const showMarking = wantsMarking && markingOpen;
+  // Quem vai marcar não quer o chão mudando: entrar na tela de marcar cancela a sugestão.
+  const { cancelAll: cancelSuggestions } = suggestion;
+  useEffect(() => {
+    if (showMarking) cancelSuggestions();
+  }, [showMarking, cancelSuggestions]);
   // Aberta pela URL, a tela de marcar ainda está sendo decidida (um quadro, no efeito acima): o passo 3 comum não pisca antes.
   const hideStep = wantsMarking && audios !== undefined;
   const markingVariant = useStore(form.store, (state) =>
@@ -494,6 +501,7 @@ export function TextEditor({
             editor={editor}
             audios={audios ?? []}
             uploads={uploads}
+            suggestion={suggestion}
             onStartMarking={() => onMarkingChange?.(true)}
             onGoToText={() => selectStep(1)}
           />

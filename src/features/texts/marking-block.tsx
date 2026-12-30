@@ -1,15 +1,17 @@
 import { Flag, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
-import type { VariantAudio } from '@/domain/audio';
+import type { TextAudio } from '@/domain/audio';
 import { currentGap, markedCount, restart } from '@/domain/marking';
-import { useIsPhone } from '@/shared/lib/use-phone';
 import { Button } from '@/shared/ui/button';
 import type { VariantState } from './editor-model';
 import { TOUCH } from './form-parts';
 import { MarkingList } from './marking-list';
 import { RestartDialog } from './restart-dialog';
+import { SUGGEST_ID, SuggestButton } from './suggest-button';
+import { SuggestionNoticeBox } from './suggestion-notice';
 import { useFineActions } from './use-fine-actions';
 import type { useTextEditor } from './use-text-editor';
+import type { TimingSuggestion } from './use-timing-suggestion';
 
 type Editor = ReturnType<typeof useTextEditor>;
 
@@ -21,20 +23,21 @@ export function MarkingBlock({
   variant,
   audio,
   language,
+  suggestion,
   uploading,
   onStart,
   onGoToText,
 }: {
   editor: Editor;
   variant: VariantState;
-  audio: VariantAudio;
+  audio: TextAudio;
   language: string;
+  suggestion: TimingSuggestion;
   // Há um áudio novo a caminho: marcar o áudio antigo não faz sentido.
   uploading: boolean;
   onStart: () => void;
   onGoToText: () => void;
 }) {
-  const phone = useIsPhone();
   const { sentences } = variant;
   const total = sentences.length;
   const marked = markedCount(sentences);
@@ -42,12 +45,32 @@ export function MarkingBlock({
   const gap = currentGap(sentences, audio.durationMs);
   const { openKey, actions } = useFineActions(editor, variant, audio.durationMs);
   const [confirming, setConfirming] = useState(false);
+  const progress = suggestion.progress[variant.key];
+  const calculating = progress !== undefined;
+  const notice = suggestion.notices[variant.key];
+  // O aviso de um áudio que já saiu da tela não vale; os de falha também não, quando já não há o que preencher.
+  const shown =
+    notice !== undefined &&
+    (notice.audioFileId === null || notice.audioFileId === audio.id) &&
+    (notice.kind === 'discarded' || !full)
+      ? notice
+      : undefined;
+  const suggest = () => void suggestion.start(variant.key, audio);
+  // O botão do aviso sai da tela junto com ele: o foco vai para "Sugerir tempos".
+  const focusSuggest = () => requestAnimationFrame(() => document.getElementById(SUGGEST_ID)?.focus());
 
   function restartAll() {
     setConfirming(false);
     editor.updateVariant(variant.key, (current) => ({ ...current, sentences: restart(current.sentences) }));
     // O botão "Recomeçar" sai da tela: o foco vai para o que toma o lugar dele.
     requestAnimationFrame(() => document.getElementById(MARK_ENTER_ID)?.focus());
+  }
+
+  function ruleText() {
+    if (uploading) return 'Espere o envio terminar para marcar.';
+    if (calculating) return 'Pode continuar usando a tela enquanto calcula.';
+    if (marked > 0) return 'Abra uma frase marcada para ajustar os tempos. A marcação é salva pelo botão Salvar.';
+    return '“Sugerir tempos” usa as pausas do áudio. Você confere antes de salvar.';
   }
 
   if (total === 0) {
@@ -79,7 +102,7 @@ export function MarkingBlock({
           <Button
             id="mark-restart"
             variant="outline"
-            className={`${TOUCH} max-desk:w-full`}
+            className="min-h-11 max-desk:w-full"
             disabled={uploading}
             onClick={() => setConfirming(true)}
           >
@@ -87,25 +110,45 @@ export function MarkingBlock({
             Recomeçar
           </Button>
         ) : (
-          <Button
-            id={MARK_ENTER_ID}
-            variant={uploading ? 'outline' : 'default'}
-            className={`${TOUCH} max-desk:w-full`}
-            disabled={uploading}
-            onClick={onStart}
-          >
-            <Flag aria-hidden />
-            {marked > 0 && gap !== null ? `Continuar da frase ${gap.first + 1}` : 'Marcar frases'}
-          </Button>
+          <div className="flex flex-wrap gap-2 max-desk:grid max-desk:w-full">
+            <Button
+              id={MARK_ENTER_ID}
+              variant={uploading ? 'outline' : 'default'}
+              className="min-h-11 max-desk:w-full"
+              disabled={uploading}
+              onClick={onStart}
+            >
+              <Flag aria-hidden />
+              {marked > 0 && gap !== null ? `Continuar da frase ${gap.first + 1}` : 'Marcar frases'}
+            </Button>
+            <SuggestButton progress={progress} disabled={uploading} onClick={suggest} />
+          </div>
         )}
       </div>
-      <p className="-mt-2 text-[12.5px] text-muted-foreground">
-        {uploading
-          ? 'Espere o envio terminar para marcar.'
-          : marked > 0
-            ? 'Abra uma frase marcada para ajustar os tempos. A marcação é salva pelo botão Salvar.'
-            : `O áudio toca e você marca o fim de cada frase ${phone ? 'com um toque.' : 'com a barra de espaço.'}`}
-      </p>
+      {/* Sempre montada: quem lê a tela ouve o fim do cálculo. */}
+      <span role="status" className="sr-only">
+        {shown?.kind === 'too-few-pauses'
+          ? 'Há poucas pausas neste áudio para sugerir os tempos. Nada foi preenchido.'
+          : ''}
+      </span>
+      {shown !== undefined && (
+        <SuggestionNoticeBox
+          kind={shown.kind}
+          uploading={uploading}
+          onMark={onStart}
+          onRetry={() => {
+            suggest();
+            focusSuggest();
+          }}
+          onDismiss={() => {
+            suggestion.dismiss(variant.key);
+            focusSuggest();
+          }}
+        />
+      )}
+      {(calculating || uploading || marked > 0 || shown === undefined) && (
+        <p className="-mt-2 text-[12.5px] text-muted-foreground">{ruleText()}</p>
+      )}
       <MarkingList sentences={sentences} lang={language} currentIndex={-1} openKey={openKey} actions={actions} />
       <RestartDialog open={confirming} count={marked} onOpenChange={setConfirming} onConfirm={restartAll} />
     </section>

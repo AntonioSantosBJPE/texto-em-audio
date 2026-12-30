@@ -322,6 +322,33 @@ export function withAudioReplaced(variants: VariantState[], variantId: string, a
   );
 }
 
+// A sugestão de tempos só vale sobre as mesmas frases: mesma ordem, texto e tempos (tradução e nota podem mudar).
+export function sameTimingBase(before: readonly SentenceItem[], after: readonly SentenceItem[]): boolean {
+  return (
+    before.length === after.length &&
+    before.every((item, index) => {
+      const other = after[index];
+      return (
+        other?.key === item.key &&
+        other.original === item.original &&
+        other.startMs === item.startMs &&
+        other.endMs === item.endMs
+      );
+    })
+  );
+}
+
+export function applySuggestion(
+  sentences: SentenceItem[],
+  timings: readonly { index: number; startMs: number; endMs: number }[],
+): SentenceItem[] {
+  const byIndex = new Map(timings.map((timing) => [timing.index, timing]));
+  return sentences.map((item, index) => {
+    const timing = byIndex.get(index);
+    return timing === undefined ? item : { ...item, startMs: timing.startMs, endMs: timing.endMs };
+  });
+}
+
 // A próxima frase sem tradução depois de `after` (volta ao começo no fim da lista); -1 se todas têm.
 export function nextUntranslated(sentences: readonly { translation: string }[], after: number): number {
   const total = sentences.length;

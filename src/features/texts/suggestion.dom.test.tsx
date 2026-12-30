@@ -1,0 +1,388 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { TextAudio } from '@/domain/audio';
+import type { TextDocument } from '@/domain/texts';
+import { configurePlayer, resetPlayer } from '@/shared/audio/player';
+import { audio, createRig, type Rig } from '@/shared/audio/player-test-kit';
+import { newId } from '@/shared/lib/id';
+import { savedText } from './editor-fixtures';
+import type { Step } from './editor-model';
+import { textKeys } from './queries';
+
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  Link: ({ children }: { children: React.ReactNode }) => <a href="/">{children}</a>,
+}));
+vi.mock('./texts.server', () => ({ saveText: vi.fn(), getText: vi.fn(), getNewTextData: vi.fn(), getTexts: vi.fn() }));
+vi.mock('./audio.server', () => ({ getTextAudios: vi.fn(), startAudioUpload: vi.fn(), confirmAudioUpload: vi.fn() }));
+vi.mock('./audio-reader', async (importOriginal) => ({ ...(await importOriginal<object>()), readAudio: vi.fn() }));
+vi.mock('./audio-transfer', async (importOriginal) => ({ ...(await importOriginal<object>()), putFile: vi.fn() }));
+const audioServer = await import('./audio.server');
+const reader = await import('./audio-reader');
+const transfer = await import('./audio-transfer');
+const { TextEditor } = await import('./text-editor');
+
+// Fala em blocos (s): as pausas entre eles são as divisas certas. Com a antecipação da regra: 1,72, 4,12 e 6,22 s.
+const BLOCKS = [
+  [0, 1.2],
+  [1.8, 3.6],
+  [4.2, 5.7],
+  [6.3, 8.3],
+] as const;
+const DURATION_MS = 8300;
+// Letras proporcionais aos blocos (12, 18, 15, 20).
+const SENTENCES = ['Aaaaaa aaaaaa.', 'Bbbbbbbbb bbbbbbbbb.', 'Ccccccc cccccccc.', 'Dddddddddd dddddddddd.'];
+const ALL = ['0:00.0 – 0:01.7', '0:01.7 – 0:04.1', '0:04.1 – 0:06.2', '0:06.2 – 0:08.3'];
+
+let blocks: readonly (readonly [number, number])[];
+function speech(): Float32Array {
+  const samples = new Float32Array(DURATION_MS * 8);
+  for (const [from, to] of blocks) {
+    for (let at = from * 8000; at < to * 8000; at += 1) samples[at] = Math.sin(at / 3) * 0.5;
+  }
+  return samples;
+}
+
+let unreadable: boolean;
+class FakeContext {
+  async decodeAudioData() {
+    if (unreadable) throw new Error('corrompido');
+    const samples = speech();
+    return {
+      duration: DURATION_MS / 1000,
+      length: samples.length,
+      numberOfChannels: 1,
+      getChannelData: () => samples,
+    };
+  }
+}
+
+type Download = { url: string; init: RequestInit; reply: (response: Response) => void; fail: () => void };
+let downloads: Download[];
+let rig: Rig;
+let A: string;
+let FILE: string;
+let queryClient: QueryClient;
+let setMarking: (on: boolean) => void;
+
+const audioFor = (variantId: string, id = newId()): TextAudio => ({
+  id,
+  variantId,
+  fileName: 'a.mp3',
+  sizeBytes: 1000,
+  durationMs: DURATION_MS,
+  peaks: new Array(1000).fill(40),
+});
+
+// `marks`: o tempo de cada frase em ms, ou `null` (sem tempo).
+function build(marks: readonly (readonly [number, number] | null)[] = [null, null, null, null]): TextDocument {
+  return savedText({
+    variants: ['Sem contrações', 'Com contrações'].map((label, variant) => ({
+      id: variant === 0 ? A : newId(),
+      label,
+      fullTranslation: '',
+      audioFileId: variant === 0 ? FILE : null,
+      sentences: SENTENCES.map((original, index) => {
+        const mark = variant === 0 ? marks[index] : null;
+        return {
+          id: newId(),
+          original,
+          endsParagraph: false,
+          translation: '',
+          note: '',
+          startMs: mark?.[0] ?? null,
+          endMs: mark?.[1] ?? null,
+        };
+      }),
+    })),
+  });
+}
+
+function Harness({ source }: { source: TextDocument }) {
+  const [step, setStep] = useState<Step>(3);
+  const [marking, set] = useState(false);
+  setMarking = set;
+  return (
+    <TextEditor
+      source={{ kind: 'edit', text: source }}
+      userTags={[]}
+      crumb={<span>Textos</span>}
+      step={step}
+      onStepChange={setStep}
+      marking={marking}
+      onMarkingChange={set}
+    />
+  );
+}
+
+function renderEditor(source: TextDocument = build()) {
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0, staleTime: Infinity } } });
+  queryClient.setQueryData(textKeys.audios(source.id), [audioFor(A, FILE)]);
+  const view = render(
+    <QueryClientProvider client={queryClient}>
+      <Harness source={source} />
+    </QueryClientProvider>,
+  );
+  // O player da tela já pediu a URL dele: os testes contam só os pedidos da sugestão.
+  rig.fetchPlayable.mockClear();
+  return { ...view, source };
+}
+
+beforeEach(() => {
+  A = newId();
+  FILE = newId();
+  unreadable = false;
+  blocks = BLOCKS;
+  downloads = [];
+  vi.stubGlobal('OfflineAudioContext', FakeContext);
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      (url: string, init: RequestInit) =>
+        new Promise<Response>((reply, reject) => {
+          downloads.push({ url, init, reply, fail: () => reject(new TypeError('sem rede')) });
+          init.signal?.addEventListener('abort', () => reject(new DOMException('abortado', 'AbortError')));
+        }),
+    ),
+  );
+  rig = createRig([audio(A, { audioFileId: FILE, durationMs: DURATION_MS })]);
+  configurePlayer(rig.fetchPlayable, { ...rig.deps });
+  vi.mocked(audioServer.getTextAudios).mockImplementation(async () => [audioFor(A, FILE)]);
+  vi.mocked(reader.readAudio).mockResolvedValue({ durationMs: DURATION_MS, peaks: new Array(1000).fill(40) });
+  vi.mocked(audioServer.startAudioUpload).mockResolvedValue({
+    status: 'ok',
+    audioFileId: newId(),
+    upload: { url: 'http://storage.test/a', headers: {}, expiresAt: '2026-12-10T12:00:00.000Z' },
+  });
+  vi.mocked(transfer.putFile).mockImplementation(() => new Promise<void>(() => undefined));
+});
+
+afterEach(() => {
+  cleanup();
+  resetPlayer();
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+const suggestButton = () => button(/Sugerir tempos|Calculando/);
+const row = (index: number) => screen.getByText(SENTENCES[index] ?? '').closest('li') as HTMLElement;
+const times = () =>
+  SENTENCES.map((_, index) => /\d:\d\d\.\d – \d:\d\d\.\d|sem tempo/.exec(row(index).textContent)?.[0]);
+const EMPTY = ['sem tempo', 'sem tempo', 'sem tempo', 'sem tempo'];
+const footer = () => screen.getAllByRole('status').at(-1)?.textContent;
+const body = () => new Response(new Uint8Array(1000));
+
+// Clica e espera o download sair (a consulta da URL vem antes).
+async function suggest() {
+  await userEvent.click(suggestButton());
+  await waitFor(() => expect(downloads).toHaveLength(1));
+}
+const deliver = async (index = 0) => {
+  await act(async () => downloads[index]?.reply(body()));
+};
+// O cálculo cede o controle algumas vezes; dá tempo para um resultado que não devia aparecer.
+const settleRun = () => act(async () => new Promise((resolve) => setTimeout(resolve, 100)));
+const filled = () => waitFor(() => expect(times()).toEqual(ALL));
+
+describe('C-05: a sugestão só preenche buracos', () => {
+  it('sem marcas: preenche as quatro nas pausas, o documento fica sujo e nada é gravado', async () => {
+    renderEditor();
+    expect(screen.getByText('“Sugerir tempos” usa as pausas do áudio. Você confere antes de salvar.')).toBeTruthy();
+    await suggest();
+    expect(downloads[0]?.init).toMatchObject({ cache: 'no-store', mode: 'cors', credentials: 'omit' });
+    expect(suggestButton().getAttribute('aria-disabled')).toBe('true');
+    expect(suggestButton().textContent).toContain('Calculando… 0%');
+    expect(document.activeElement).toBe(suggestButton());
+    await deliver();
+    await filled();
+    expect(footer()).toBe('Mudanças não salvas');
+    expect(screen.queryByRole('button', { name: 'Sugerir tempos' })).toBeNull();
+  });
+
+  it('buraco no meio: as marcas feitas à mão não mudam', async () => {
+    renderEditor(build([[0, 1500], null, null, [6000, 8300]]));
+    await suggest();
+    await deliver();
+    await waitFor(() => expect(times()[1]).not.toBe('sem tempo'));
+    expect([times()[0], times()[3]]).toEqual(['0:00.0 – 0:01.5', '0:06.0 – 0:08.3']);
+    expect(times()[1]).toMatch(/^0:01\.5 – 0:04\.1$/);
+    expect(times()[2]).toMatch(/^0:04\.1 – 0:06\.0$/);
+  });
+});
+
+describe('C-06: o que muda no meio descarta o resultado', () => {
+  const discarded = () => screen.findByText('A sugestão foi descartada.');
+  const editFirst = async () => {
+    await userEvent.click(button(/^Texto e frases/));
+    await userEvent.click(screen.getByRole('button', { name: /^\d+\s*Aaaaaa/ }));
+    await userEvent.click(button('Editar'));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Frase 1' }), ' mais{Enter}');
+    await userEvent.click(button(/^Áudio/));
+  };
+
+  it('frase editada: nada é preenchido e a tela avisa; "Entendi" volta o foco a "Sugerir tempos"', async () => {
+    renderEditor();
+    await suggest();
+    await editFirst();
+    await deliver();
+    expect(await discarded()).toBeTruthy();
+    expect(screen.queryByText(/0:00\.0 –/)).toBeNull();
+    await userEvent.click(button('Entendi'));
+    expect(screen.queryByText('A sugestão foi descartada.')).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(suggestButton()));
+  });
+
+  it('tempo ajustado: nada é preenchido', async () => {
+    renderEditor(build([[0, 1500], null, null, null]));
+    await suggest();
+    await userEvent.click(within(row(0)).getByRole('button'));
+    await userEvent.click(button('Fim: mais 0,1 segundo'));
+    await deliver();
+    await discarded();
+    expect(times()).toEqual(['0:00.0 – 0:01.6', 'sem tempo', 'sem tempo', 'sem tempo']);
+  });
+
+  it('tradução digitada não descarta', async () => {
+    renderEditor();
+    await suggest();
+    await userEvent.click(button(/^Traduções/));
+    await userEvent.type(screen.getAllByRole('textbox')[0] as HTMLElement, 'tradução');
+    await userEvent.click(button(/^Áudio/));
+    await deliver();
+    await filled();
+  });
+
+  it('áudio trocado em outra aba (a URL vem de outro arquivo): descarta, avisa e nem baixa', async () => {
+    renderEditor();
+    rig.catalog.set(A, audio(A, { audioFileId: newId(), durationMs: DURATION_MS }));
+    await userEvent.click(suggestButton());
+    await discarded();
+    expect(downloads).toHaveLength(0);
+    expect(times()).toEqual(EMPTY);
+    expect(audioServer.getTextAudios).toHaveBeenCalled();
+  });
+
+  it('o áudio da tela mudou durante o download: descarta', async () => {
+    const { source } = renderEditor();
+    await suggest();
+    act(() => void queryClient.setQueryData(textKeys.audios(source.id), [audioFor(A)]));
+    await deliver();
+    await discarded();
+    expect(times()).toEqual(EMPTY);
+  });
+
+  it('trocar o áudio nesta aba cancela sem aviso', async () => {
+    renderEditor();
+    await suggest();
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    await userEvent.upload(input, new File([new Uint8Array(2000)], 'novo.mp3', { type: 'audio/mpeg' }));
+    await waitFor(() => expect(downloads[0]?.init.signal?.aborted).toBe(true));
+    await deliver();
+    await settleRun();
+    expect(times()).toEqual(EMPTY);
+    expect(screen.queryByText('A sugestão foi descartada.')).toBeNull();
+    expect(suggestButton().textContent).toContain('Sugerir tempos');
+  });
+
+  it('clique duplo calcula uma vez', async () => {
+    renderEditor();
+    const target = suggestButton();
+    // Os dois cliques antes de a tela redesenhar o botão desligado.
+    act(() => {
+      fireEvent.click(target);
+      fireEvent.click(target);
+    });
+    await waitFor(() => expect(downloads.length).toBeGreaterThan(0));
+    await settleRun();
+    expect(downloads).toHaveLength(1);
+    expect(rig.fetchPlayable).toHaveBeenCalledTimes(1);
+  });
+
+  it('entrar na marcação cancela e não muda nada', async () => {
+    renderEditor();
+    await suggest();
+    act(() => setMarking(true));
+    await waitFor(() => expect(downloads[0]?.init.signal?.aborted).toBe(true));
+    await deliver();
+    await settleRun();
+    act(() => setMarking(false));
+    expect(times()).toEqual(EMPTY);
+    expect(footer()).toBe('Salvo');
+  });
+
+  it('sair da tela cancela', async () => {
+    const { unmount } = renderEditor();
+    await suggest();
+    unmount();
+    expect(downloads[0]?.init.signal?.aborted).toBe(true);
+  });
+
+  it('trocar de variante e de passo não interrompe: aplica na variante que pediu', async () => {
+    renderEditor();
+    await suggest();
+    await userEvent.click(button(/^Com contrações/));
+    await userEvent.click(button(/^Texto e frases/));
+    await deliver();
+    await settleRun();
+    await userEvent.click(button(/^Áudio/));
+    await userEvent.click(button(/^Sem contrações/));
+    await filled();
+  });
+});
+
+describe('C-07: falhas avisam e deixam tentar de novo ou marcar tocando', () => {
+  const alert = async (title: string) => expect(await screen.findByText(title)).toBeTruthy();
+
+  it('sem rede: aviso; "Tentar de novo" pede URL nova e preenche', async () => {
+    renderEditor();
+    await suggest();
+    await act(async () => downloads[0]?.fail());
+    await alert('Não foi possível baixar o áudio.');
+    expect(times()).toEqual(EMPTY);
+    await userEvent.click(button('Tentar de novo'));
+    await waitFor(() => expect(downloads).toHaveLength(2));
+    expect(rig.fetchPlayable).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText('Não foi possível baixar o áudio.')).toBeNull();
+    await deliver(1);
+    await filled();
+  });
+
+  it('download recusado: o mesmo aviso', async () => {
+    renderEditor();
+    await suggest();
+    await act(async () => downloads[0]?.reply(new Response('<Error/>', { status: 403 })));
+    await alert('Não foi possível baixar o áudio.');
+  });
+
+  it('consulta da URL falha: o mesmo aviso', async () => {
+    renderEditor();
+    rig.failNextFetch();
+    await userEvent.click(suggestButton());
+    await alert('Não foi possível baixar o áudio.');
+  });
+
+  it('áudio ilegível: manda marcar tocando, e o botão abre a marcação', async () => {
+    unreadable = true;
+    renderEditor();
+    await suggest();
+    await deliver();
+    await alert('Não foi possível ler este áudio.');
+    await userEvent.click(button('Marcar tocando'));
+    expect(await screen.findByRole('button', { name: /Começar/ })).toBeTruthy();
+  });
+
+  it('poucas pausas: nada preenchido, anunciado, com "Marcar tocando"', async () => {
+    blocks = [[0, 8.3]];
+    renderEditor();
+    await suggest();
+    await deliver();
+    const text = 'Há poucas pausas neste áudio para sugerir os tempos. Nada foi preenchido.';
+    await waitFor(() => expect(screen.getAllByRole('status').map((item) => item.textContent)).toContain(text));
+    expect(times()).toEqual(EMPTY);
+    expect(button('Marcar tocando')).toBeTruthy();
+  });
+});
