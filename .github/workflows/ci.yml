@@ -107,9 +107,12 @@ jobs:
           POSTGRES_USER: app
           POSTGRES_PASSWORD: app
           POSTGRES_DB: app_test
+          POSTGRES_INITDB_ARGS: -c log_min_duration_statement=1000
         ports:
           - 55441:5432
+        # Banco em memória, como no compose.yaml: uma pausa do disco da máquina não prende os testes.
         options: >-
+          --tmpfs /var/lib/postgresql
           --health-cmd "pg_isready -U app -d app_test"
           --health-interval 2s
           --health-timeout 3s
@@ -162,9 +165,12 @@ jobs:
           POSTGRES_USER: app
           POSTGRES_PASSWORD: app
           POSTGRES_DB: app_test
+          POSTGRES_INITDB_ARGS: -c log_min_duration_statement=1000
         ports:
           - 55441:5432
+        # Banco em memória, como no compose.yaml: uma pausa do disco da máquina não prende os testes.
         options: >-
+          --tmpfs /var/lib/postgresql
           --health-cmd "pg_isready -U app -d app_test"
           --health-interval 2s
           --health-timeout 3s

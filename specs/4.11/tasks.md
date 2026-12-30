@@ -31,8 +31,17 @@ Verificação: completa, porque retira testes e mexe nos jobs exigidos pela `mai
 | Oito máquinas (T05) | `a4e5825` | verde | 273 | 247 | 134 |
 | Testes retirados e acelerados (T06 a T08) | `a78dda5` | vermelha: corrida antiga em `player-lifecycle`, corrigida em `f2236cc` | 350 | 330 (90 s de prazo estourado) | 144 |
 | As duas corridas corrigidas | `cf66d3c` | vermelha: exceção do React em `/cards` (abaixo) | 335 | 312 | 205 |
+| Durações novas (T09) | `96fc8f3` | verde | 276 | 255 | 198 |
+| Esqueleto das telas de cards fora do pedaço lazy | `f68e3b6` | verde | 270 | 245 | 134 |
+| idem, 2ª rodada | `f68e3b6` | verde | 267 | 243 | 202 |
+| idem, 3ª rodada | `f68e3b6` | verde | 285 | 249 | 178 |
+| idem, 4ª rodada | `f68e3b6` | vermelha: banco parado por 10 s (abaixo) | 275 | 251 | 202 |
 
-C-03, com prova real: nas três rodadas vermelhas, um único teste falho numa fila reprovou o grupo e o job `e2e`.
+Na 4ª rodada, as gravações das duas filas de uma máquina pararam juntas por uns 10 s, em bancos diferentes do mesmo Postgres, sem erro
+nem checkpoint no log e com o Garage respondendo. Causa mais provável, não provada: pausa do disco da máquina do GitHub. O Postgres
+do CI passou a guardar os dados em memória, como o `compose.yaml` já fazia, e a registrar comando acima de 1 s.
+
+C-03, com prova real: nas quatro rodadas vermelhas, um único teste falho numa fila reprovou o grupo e o job `e2e`.
 
 ## Tempo dos testes acelerados (T08)
 
