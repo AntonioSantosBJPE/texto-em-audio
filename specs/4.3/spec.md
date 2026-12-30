@@ -82,6 +82,8 @@ ajusta o que ficou errado e salva. Marcar tocando continua como está.
 
 ## Limites aceitos
 
+- **"Conferir" abaixo da meta no curto e longo:** 9 de 12 divisas erradas (75%, meta 80%). Aceito pelo dono em 30/12/2026, com os
+  números da seção Medição: 3 divisas em 610 ficam erradas sem aviso.
 - **Falas muito curtas e coladas:** um dos cinco diálogos da prova acerta só 9 de 50. Quase tudo sai com "Conferir".
 - **"Conferir" em excesso:** de uma em cada cinco a metade das frases certas é marcada. Preferimos marcar a mais a deixar passar.
 - **Ajustar uma frase sugerida** pode mover o início da vizinha marcada à mão, e "Desfazer sugestão" não devolve esse tempo.
