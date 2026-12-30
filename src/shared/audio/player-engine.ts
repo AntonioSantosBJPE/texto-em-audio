@@ -195,6 +195,11 @@ export class PlayerEngine {
     this.getItem(variantId, false).catch(() => undefined);
   }
 
+  // URL nova a cada pedido (a marcação sugerida baixa o arquivo); `null` se o áudio não existe mais.
+  freshAudio(variantId: string): Promise<PlayableAudio | null> {
+    return this.getItem(variantId, true);
+  }
+
   // Toca a fila a partir de `startIndex`. Com `playlist` a fila é uma playlist (repete no fim, velocidade própria); sem ela,
   // qualquer playlist anterior deixa de valer.
   play(variantIds: readonly string[], startIndex = 0, options: { playlist?: PlaylistInit } = {}): void {
@@ -844,7 +849,7 @@ export class PlayerEngine {
     if (this.status === 'empty' || finished === null) return;
     // O trecho que vai até o fim do áudio termina aqui, antes de a fila andar.
     if (this.mode.clip !== null) {
-      this.endClip();
+      this.completeClip();
       return;
     }
     this.watch.clear();
@@ -919,7 +924,7 @@ export class PlayerEngine {
   // "Ouvir trecho": toca de `startMs` a `endMs` e para. Se o áudio já estava carregado, volta pausado ao ponto de antes;
   // senão ele substitui o que tocava, como `play`. Um trecho novo durante outro mantém o ponto de volta original. Dentro da
   // sessão toca na velocidade dela; fora, a 1×. Só o áudio da sessão vale dentro dela.
-  playClip(variantId: string, startMs: number, endMs: number): void {
+  playClip(variantId: string, startMs: number, endMs: number, options: { onReached?: () => void } = {}): void {
     if (!(endMs > startMs) || startMs < 0) return;
     if (this.mode.session !== null && this.queue[this.index] !== variantId) return;
     const same = this.item?.variantId === variantId && this.status !== 'failed' && this.status !== 'missing';
@@ -929,7 +934,7 @@ export class PlayerEngine {
     const returnEnded = inherit !== null ? inherit.returnEnded : same && this.ended;
     this.watch.clear();
     // O trecho é registrado antes de carregar: a carga não pode gravar o ponto do aparelho.
-    this.mode.clip = { variantId, startMs, endMs, returnMs, returnEnded };
+    this.mode.clip = { variantId, startMs, endMs, returnMs, returnEnded, onReached: options.onReached ?? null };
     if (!same) {
       this.queue = [variantId];
       this.index = 0;
@@ -1130,7 +1135,7 @@ export class PlayerEngine {
   // O áudio chegou ao fim do trecho ou ao limite da sessão (a vigilância confere a posição).
   private onWatchReached(): void {
     if (this.mode.clip !== null) {
-      this.endClip();
+      this.completeClip();
       return;
     }
     const position = this.getPositionMs();
@@ -1151,6 +1156,13 @@ export class PlayerEngine {
     session.limitMs = null;
     session.onReached = null;
     callback?.(positionMs);
+  }
+
+  // O trecho tocou até o fim: avisa quem o pediu.
+  private completeClip(): void {
+    const reached = this.mode.clip?.onReached;
+    this.endClip();
+    reached?.();
   }
 
   // O trecho acabou (fim, pausa, fim do áudio): pausa e, se o áudio era o mesmo, volta ao ponto de antes. Não grava nada.

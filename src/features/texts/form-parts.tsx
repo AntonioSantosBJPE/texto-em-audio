@@ -25,6 +25,10 @@ export function FieldError({ id, children, className }: { id: string; children: 
 // Alvo de toque de 44 px no celular, 40 px (campos) ou 32 px (botões pequenos) no desktop.
 export const TOUCH = 'max-desk:min-h-11';
 
+// Caixa de aviso neutra da marcação.
+export const MESSAGE =
+  'flex items-center gap-2.5 rounded-xl border border-border bg-card px-3.5 py-3 text-sm font-medium';
+
 // A bolinha do estado de gravação, no rodapé.
 export const STATUS_DOT: Record<SaveStatus, string> = {
   nothing: 'before:bg-border',

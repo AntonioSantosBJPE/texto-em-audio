@@ -3,6 +3,7 @@ import { isMarked, type Timed } from '@/domain/marking';
 import { usePlayerPosition } from '@/shared/audio/use-player';
 import { useCssVar } from '@/shared/lib/use-css-var';
 import { cn } from '@/shared/lib/utils';
+import type { SentenceItem } from './editor-model';
 import { Bars, wavePath } from './wave-slider';
 
 // A onda só mostra o andamento (quem marca é o botão): só este pedaço acompanha a posição, por variável de CSS, sem
@@ -40,7 +41,13 @@ export function MarkWave({
 const STRIP_WIDTH = 1000;
 
 // A faixa das frases marcadas, embaixo da onda: um traço por frase, sem `style=` (a CSP barra), em SVG.
-export function MarkStrip({ sentences, durationMs }: { sentences: readonly Timed[]; durationMs: number }) {
+export function MarkStrip({
+  sentences,
+  durationMs,
+}: {
+  sentences: readonly (Timed & Pick<SentenceItem, 'timing'>)[];
+  durationMs: number;
+}) {
   const bars = useMemo(
     () =>
       durationMs <= 0
@@ -50,6 +57,7 @@ export function MarkStrip({ sentences, durationMs }: { sentences: readonly Timed
               ? [
                   {
                     index,
+                    check: sentence.timing === 'check',
                     x: (sentence.startMs / durationMs) * STRIP_WIDTH,
                     width: ((sentence.endMs - sentence.startMs) / durationMs) * STRIP_WIDTH,
                   },
@@ -66,7 +74,13 @@ export function MarkStrip({ sentences, durationMs }: { sentences: readonly Timed
       className="mt-2 block h-2 w-full rounded bg-muted"
     >
       {bars.map((bar) => (
-        <rect key={bar.index} x={bar.x} width={Math.max(0, bar.width - 2)} height={8} className="fill-phase-dominar" />
+        <rect
+          key={bar.index}
+          x={bar.x}
+          width={Math.max(0, bar.width - 2)}
+          height={8}
+          className={bar.check ? 'fill-phase-praticar' : 'fill-phase-dominar'}
+        />
       ))}
     </svg>
   );

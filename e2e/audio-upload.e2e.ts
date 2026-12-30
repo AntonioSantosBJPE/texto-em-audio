@@ -124,7 +124,10 @@ test.describe('C-14: foco, teclado e anúncios no navegador', () => {
       const seen = new Set<string>();
       (window as unknown as { __seen: Set<string> }).__seen = seen;
       new MutationObserver(() => {
-        for (const node of document.querySelectorAll('[role="status"].sr-only')) seen.add(node.textContent ?? '');
+        for (const node of document.querySelectorAll('[role="status"].sr-only')) {
+          // Regiões ainda vazias (a da marcação, montada quando o áudio fica pronto) não anunciam nada.
+          if (node.textContent) seen.add(node.textContent);
+        }
       }).observe(document.body, { subtree: true, childList: true, characterData: true });
     });
     await picker(page).setInputFiles(MP3);

@@ -38,7 +38,7 @@ O porquê está em `arquitetura.md` §1 (Testes) e §7 (Verificação).
 
   | O que mudou | Arquivos de e2e (`e2e/…`) |
   | --- | --- |
-  | Marcação (tela, `src/domain/marking.ts`) | `marcacao`, `marcacao-200`, `marcacao-abas`, `marcacao-abertura`, `marcacao-ajustes`, `marcacao-axe`, `marcacao-celular`, `marcacao-desktop`, `marcacao-foco`, `marcacao-ponteiro`, `marcacao-url`, `marcacao-variantes` |
+  | Marcação (tela, `src/domain/marking.ts`) | `marcacao`, `marcacao-200`, `marcacao-abas`, `marcacao-abertura`, `marcacao-ajustes`, `marcacao-axe`, `marcacao-celular`, `marcacao-desktop`, `marcacao-foco`, `marcacao-ponteiro`, `marcacao-sugerida`, `marcacao-sugerida-falha`, `marcacao-url`, `marcacao-variantes` |
   | Player, mini-player, `src/shared/audio` | `player`, `player-lifecycle`, `player-network`, `player-shell`, `desvendar-audio`, `praticar-audio`, `praticar-escuta`, e todos os de marcação, `ouvir-tocar`, `ouvir-falha`, `ouvir-celular`, `hoje-revisar` |
   | Ouvir/playlist (`src/features/playlist`, `src/domain/playlist.ts`, `src/server/playlist`, rota `ouvir`, `PlaylistTracking` no `_authed`, avisos de `notice-region`) | `ouvir-fila`, `ouvir-url`, `ouvir-tocar`, `ouvir-escuta`, `ouvir-falha`, `ouvir-axe`, `ouvir-celular`, `hoje-revisar`, `player-shell`, `shell`, `tempo-estudo`, e `cadastro` e `fluxo` (a região de avisos do layout) |
   | Envio e armazenamento de áudio (`src/server/audio`, `src/server/storage`) | `audio`, `audio-m4a`, `audio-upload`, `storage` |

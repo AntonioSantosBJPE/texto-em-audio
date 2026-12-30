@@ -4,24 +4,32 @@ import { echoSaved, savedText } from './editor-fixtures';
 import {
   addVariant,
   applyServerIds,
+  applySuggestion,
+  confirmTiming,
   countTranslated,
   cutAt,
   divideVariant,
+  dropOrphanTiming,
   type EditorValues,
   editAt,
   emptyVariant,
   mergeAt,
   needsDivision,
+  nextToCheck,
   nextUntranslated,
   removeAt,
   type SentenceItem,
   stepOf,
+  toInput,
+  undoSuggestion,
   validate,
   valuesFromSource,
+  withAudioReplaced,
   withPendingSentence,
   withPendingTag,
 } from './editor-model';
 import { editorSearch } from './editor-search';
+import { countSuggestion } from './suggestion-counts';
 
 const base = { id: '0190a000-0000-7000-8000-000000000001', revision: 0 };
 const newValues = (): EditorValues =>
@@ -558,5 +566,79 @@ describe('C-12 da 1.11b: frase em edição ainda não aplicada', () => {
     expect(withPendingSentence(before).variants).toBe(before.variants);
     const clean = values();
     expect(withPendingSentence(clean)).toBe(clean);
+  });
+});
+
+describe('a marca da sugestão (spec 4.3)', () => {
+  const marked = (key: string, startMs: number, timing?: SentenceItem['timing']): SentenceItem => ({
+    ...item(key, `Frase ${key}.`),
+    startMs,
+    endMs: startMs + 1000,
+    ...(timing === undefined ? {} : { timing }),
+  });
+  const variant = (sentences: SentenceItem[]) => ({ ...emptyVariant(), id: 'v', sentences });
+  const marks = (sentences: readonly SentenceItem[]) => sentences.map((s) => s.timing);
+
+  it('aplica só nas posições sugeridas; a duvidosa fica para conferir', () => {
+    const before = [marked('a', 0), item('b', 'B.'), item('c', 'C.')];
+    const after = applySuggestion(before, [
+      { index: 1, startMs: 1000, endMs: 2000, doubtful: true },
+      { index: 2, startMs: 2000, endMs: 3000, doubtful: false },
+    ]);
+    expect(after[0]).toBe(before[0]);
+    expect(after.map((s) => [s.startMs, s.endMs, s.timing])).toEqual([
+      [0, 1000, undefined],
+      [1000, 2000, 'check'],
+      [2000, 3000, 'suggested'],
+    ]);
+  });
+
+  it('desfazer apaga os tempos das sugeridas, mesmo ajustadas, e de nenhuma outra', () => {
+    const after = undoSuggestion([marked('a', 0), marked('b', 1500, 'suggested'), marked('c', 3000, 'check')]);
+    expect(after.map((s) => [s.startMs, s.timing])).toEqual([
+      [0, undefined],
+      [null, undefined],
+      [null, undefined],
+    ]);
+  });
+
+  it('a conferida segue sugerida: conta no total e o desfazer a apaga', () => {
+    const list = [marked('a', 0, 'confirmed'), marked('b', 1000, 'check')];
+    expect(countSuggestion(list)).toEqual({ filled: 2, check: 1, confirmed: true, others: false });
+    expect(undoSuggestion(list).map((s) => s.startMs)).toEqual([null, null]);
+  });
+
+  it('a marca sai quando a frase perde os tempos (recomeçar, desfazer da marcação)', () => {
+    const variants = [variant([{ ...marked('a', 0, 'check'), startMs: null, endMs: null }, marked('b', 1, 'check')])];
+    expect(marks(dropOrphanTiming(variants)[0]?.sentences ?? [])).toEqual([undefined, 'check']);
+    const clean = [variant([marked('a', 0, 'suggested')])];
+    expect(dropOrphanTiming(clean)[0]).toBe(clean[0]);
+  });
+
+  it('dividir, juntar, trocar o áudio e tempos descartados pelo servidor tiram a marca', () => {
+    const two = [marked('a', 0, 'check'), marked('b', 1000, 'suggested')];
+    expect(marks(mergeAt(two, 1).sentences)).toEqual([undefined]);
+    const cut = cutAt([marked('a', 0, 'check')], 0, 0).sentences;
+    expect(marks(cut)).toEqual([undefined, undefined]);
+    expect(marks(withAudioReplaced([variant(two)], 'v', 'novo')[0]?.sentences ?? [])).toEqual([undefined, undefined]);
+    const values = { ...newValues(), variants: [variant(two)] };
+    const saved = savedText();
+    const applied = applyServerIds(values, values, saved, [saved.variants[0]?.id ?? '']);
+    expect(marks(applied.variants[0]?.sentences ?? [])).toEqual([undefined, undefined]);
+  });
+
+  it('a marca não vai ao servidor', () => {
+    const input = toInput({ ...newValues(), variants: [variant([marked('a', 0, 'check')])] }, base);
+    expect(input.variants[0]?.sentences[0]).not.toHaveProperty('timing');
+  });
+
+  it('conferir só vale sobre os mesmos tempos e o mesmo texto; a próxima a conferir dá a volta', () => {
+    const list = [marked('a', 0, 'check'), marked('b', 1000, 'suggested'), marked('c', 2000, 'check')];
+    const heard = { original: 'Frase a.', startMs: 0, endMs: 1000 };
+    expect(confirmTiming(list, 'a', { ...heard, endMs: 900 })).toBe(list);
+    expect(confirmTiming(list, 'a', { ...heard, original: 'Outra.' })).toBe(list);
+    expect(marks(confirmTiming(list, 'a', heard))).toEqual(['confirmed', 'suggested', 'check']);
+    expect([nextToCheck(list, -1), nextToCheck(list, 0), nextToCheck(list, 2)]).toEqual([0, 2, 0]);
+    expect(nextToCheck([marked('a', 0)], -1)).toBe(-1);
   });
 });

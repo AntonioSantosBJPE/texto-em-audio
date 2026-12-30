@@ -10,6 +10,24 @@ dono e a prova de que pega o caso (arquitetura §1 e §7). Mais recente primeiro
 - **Aconteceu:** <fato, sem culpa>
 - **Mudar:** <o que fazer diferente; se repetir, regra ou script>
 
+### 2026-12-30 · 4.3 · Condição "redundante" protegia uma corrida rara
+
+- **Aconteceu:** uma comparação passou pela mutação sem derrubar teste, e o orquestrador pediu "prove ou tire". Tirada, tempos do áudio
+  antigo podiam ser salvos no novo, com a troca feita em outra aba. A reverificação pegou antes do merge.
+- **Mudar:** mutação que não derruba teste indica teste que falta. Só se tira a proteção depois de escrever o cenário de duas abas e
+  de releitura pendente que ela cobriria.
+
+### 2026-12-30 · 4.3 · Regra calibrada num só tipo de áudio piorou nos outros
+
+- **Aconteceu:** ajustada só com capítulo lido, a regra atingiu as metas e caiu de 81% para 16% no diálogo, uso comum do app.
+- **Mudar:** o conjunto de ajuste tem todos os tipos de uso desde o começo, e a prova traz resultado por tipo, não só o total.
+
+### 2026-12-30 · 4.3 · Porta das filas de e2e tomada pela suíte de testes
+
+- **Aconteceu:** `e2e:lanes` junto com `gate:all` caiu com "Port 45182 is already in use": a faixa 45181 em diante está dentro das portas que o
+  Linux dá às conexões de saída, e uma conexão ao Postgres pegou a da fila.
+- **Mudar:** não rodar os dois ao mesmo tempo; na 4.11, levar as filas para fora da faixa (abaixo de 32768).
+
 ### 2026-12-29 · 4.8 · Seletor de e2e por estrutura casou com a tela anterior
 
 - **Aconteceu:** dar `lang` à frase do card fez o seletor "primeiro parágrafo com `lang`" do Desvendar aceitar o card que ainda estava na tela. O teste

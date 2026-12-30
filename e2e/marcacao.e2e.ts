@@ -67,7 +67,7 @@ test.describe('C-18: ajuste fino e "Ouvir trecho"', () => {
     await expect(page.getByRole('button', { name: /Dois\./ })).toContainText('0:01.5 – 0:04.0');
     await expect(page.getByRole('button', { name: /Três\./ })).toContainText('0:04.0 – 0:06.0');
     await page.getByRole('button', { name: 'Salvar' }).click();
-    await expect(page.getByRole('status')).toHaveText('Salvo');
+    await expect(page.locator('footer').getByRole('status')).toHaveText('Salvo');
     await page.reload();
     await expect(page.getByRole('button', { name: /Três\./ })).toContainText('0:04.0 – 0:06.0');
   });

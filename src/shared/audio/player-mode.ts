@@ -10,6 +10,8 @@ export type Clip = {
   returnMs: number | null;
   // O áudio estava terminado (guardado em 0): volta a esse estado, não ao fim.
   returnEnded: boolean;
+  // Chamado só quando o áudio chega ao fim do trecho sem a pessoa pular.
+  onReached: (() => void) | null;
 };
 
 // Sessão de marcação: a velocidade vale só dentro dela. `limitMs` é onde o áudio para sozinho (o fim do buraco).

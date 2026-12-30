@@ -33,6 +33,8 @@ export type SentenceItem = {
   endMs: number | null;
   // Preenchida por "Distribuir" e ainda não conferida: some ao editar a frase ou ao salvar.
   suggested?: boolean | undefined;
+  // Tempos postos pela sugestão (spec 4.3); `check`: o fim pede conferência. Só na tela: não vai ao servidor.
+  timing?: 'suggested' | 'check' | 'confirmed' | undefined;
 };
 
 export type VariantState = {
@@ -123,6 +125,13 @@ export function valuesFromSource(source: EditorSource): EditorValues {
 
 export const sourceId = (source: EditorSource) => (source.kind === 'new' ? source.id : source.text.id);
 
+const withoutTiming = (item: SentenceItem): SentenceItem => ({
+  ...item,
+  startMs: null,
+  endMs: null,
+  timing: undefined,
+});
+
 const withKeys = (drafts: readonly SentenceDraft[]): SentenceItem[] => drafts.map((d) => ({ key: newId(), ...d }));
 
 // Texto colado ou alterado que ainda não virou frases.
@@ -154,7 +163,7 @@ export function mergeAt(items: SentenceItem[], index: number): SentenceChange {
   // unida não é mais só sugestão, e "Desfazer" não pode apagá-la.
   const typed = (item: SentenceItem) => isTranslated(item) && item.suggested !== true;
   const suggested = !(typed(previous) || typed(current)) && (previous.suggested === true || current.suggested === true);
-  merged[index - 1] = { ...joined, suggested };
+  merged[index - 1] = { ...joined, suggested, timing: undefined };
   return { sentences: merged, focusKey: previous.key };
 }
 
@@ -172,7 +181,7 @@ export function cutAt(items: SentenceItem[], index: number, afterWord: number): 
   }
   const next: SentenceItem[] = [
     ...items.slice(0, index),
-    { ...item, original: head.original, endsParagraph: head.endsParagraph, startMs: null, endMs: null },
+    { ...withoutTiming(item), original: head.original, endsParagraph: head.endsParagraph },
     {
       key: newId(),
       original: tail.original,
@@ -315,11 +324,81 @@ export function withAudioReplaced(variants: VariantState[], variantId: string, a
           ...variant,
           audioFileId,
           sentences: variant.sentences.some((item) => item.startMs !== null || item.endMs !== null)
-            ? variant.sentences.map((item) => ({ ...item, startMs: null, endMs: null }))
+            ? variant.sentences.map(withoutTiming)
             : variant.sentences,
         }
       : variant,
   );
+}
+
+// A sugestão de tempos só vale sobre as mesmas frases: mesma ordem, texto e tempos (tradução e nota podem mudar).
+export function sameTimingBase(before: readonly SentenceItem[], after: readonly SentenceItem[]): boolean {
+  return (
+    before.length === after.length &&
+    before.every((item, index) => {
+      const other = after[index];
+      return (
+        other?.key === item.key &&
+        other.original === item.original &&
+        other.startMs === item.startMs &&
+        other.endMs === item.endMs
+      );
+    })
+  );
+}
+
+export function applySuggestion(
+  sentences: SentenceItem[],
+  timings: readonly { index: number; startMs: number; endMs: number; doubtful: boolean }[],
+): SentenceItem[] {
+  const byIndex = new Map(timings.map((timing) => [timing.index, timing]));
+  return sentences.map((item, index) => {
+    const found = byIndex.get(index);
+    if (found === undefined) return item;
+    return { ...item, startMs: found.startMs, endMs: found.endMs, timing: found.doubtful ? 'check' : 'suggested' };
+  });
+}
+
+// Apaga os tempos das frases que a sugestão preencheu (mesmo os ajustados depois) e nenhum outro.
+export function undoSuggestion(sentences: SentenceItem[]): SentenceItem[] {
+  return sentences.map((item) => (item.timing === undefined ? item : withoutTiming(item)));
+}
+
+// A marca "sugerida" não sobrevive aos tempos: sem os dois, uma marca à mão depois a herdaria.
+export function dropOrphanTiming(variants: VariantState[]): VariantState[] {
+  const orphan = (item: SentenceItem) => item.timing !== undefined && !isMarked(item);
+  return variants.map((variant) =>
+    variant.sentences.some(orphan)
+      ? {
+          ...variant,
+          sentences: variant.sentences.map((item) => (orphan(item) ? { ...item, timing: undefined } : item)),
+        }
+      : variant,
+  );
+}
+
+// A pessoa conferiu a frase (ouviu inteira ou ajustou). `heard`: o que ela conferiu; se o texto ou os tempos já mudaram,
+// a marca fica. `confirmed` lembra que houve dúvida: é daí que sai o "Tudo conferido".
+export function confirmTiming(
+  sentences: SentenceItem[],
+  key: string,
+  heard: Timed & { original: string },
+): SentenceItem[] {
+  const index = sentences.findIndex((item) => item.key === key);
+  const item = sentences[index];
+  if (item?.timing !== 'check' || item.original !== heard.original) return sentences;
+  if (item.startMs !== heard.startMs || item.endMs !== heard.endMs) return sentences;
+  return sentences.map((other, at) => (at === index ? { ...other, timing: 'confirmed' } : other));
+}
+
+// A próxima frase a conferir depois de `after` (volta ao começo no fim da lista); -1 se não há.
+export function nextToCheck(sentences: readonly SentenceItem[], after: number): number {
+  const total = sentences.length;
+  for (let step = 1; step <= total; step += 1) {
+    const index = (((after + step) % total) + total) % total;
+    if (sentences[index]?.timing === 'check') return index;
+  }
+  return -1;
 }
 
 // A próxima frase sem tradução depois de `after` (volta ao começo no fim da lista); -1 se todas têm.
@@ -527,7 +606,7 @@ export function applyServerIds(
       sentences: variant.sentences.map((item) => ({
         ...item,
         id: sentenceIds.get(item.key) ?? item.id,
-        ...(droppedKeys.has(item.key) ? { startMs: null, endMs: null } : {}),
+        ...(droppedKeys.has(item.key) ? { startMs: null, endMs: null, timing: undefined } : {}),
       })),
     })),
   };

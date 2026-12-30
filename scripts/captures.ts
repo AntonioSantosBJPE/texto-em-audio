@@ -28,6 +28,8 @@ type Target = {
   // banco; `+~esperar:1500` espera esse tempo (em ms); `+~recarregar` recarrega a página e espera 1,5 s (mostra o efeito dos dois anteriores); `+~guardado` e `+~fila` põem no aparelho a fila de 1 ou 3 variantes e recarregam (o player volta pausado).
   // Marcação (1.5): `+~marcadas:1,2,4` grava no banco os tempos dessas frases (a partir de 1; as outras ficam sem) e reabre a
   // página; `+~espaco:1500` aperta o espaço e espera esse tempo (em ms); `+~linha:2` abre o ajuste fino da 2ª frase da lista.
+  // Marcação sugerida (4.3): `+~audio-ilegivel` e `+~audio-sem-pausas` trocam o arquivo que o navegador baixa (antes do
+  // "Sugerir tempos").
   // Ajustes (1.9): `+~aparelho:America/Manaus` faz o navegador dizer que o fuso do aparelho é esse (mostra o atalho "Usar o do
   // aparelho"); `+~abrir:Fuso horário` abre o seletor (combobox) com esse nome.
   // Hoje (1.11): `+~hoje:normal|sem-textos|sem-estudo|meta-batida|meta-batida-sem-estudo|sem-concluidos` monta esse estado no banco
@@ -369,6 +371,28 @@ async function openTodayHeld(page: Page, hold: 'lento' | 'falha') {
   await page.waitForTimeout(2500);
 }
 
+// WAV de tom contínuo: decodifica e não tem nenhuma pausa (o estado "poucas pausas" da marcação sugerida).
+function steadyTone(seconds: number): Buffer {
+  const rate = 8000;
+  const samples = seconds * rate;
+  const wav = Buffer.alloc(44 + samples * 2);
+  wav.write('RIFF', 0);
+  wav.writeUInt32LE(36 + samples * 2, 4);
+  wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(rate, 24);
+  wav.writeUInt32LE(rate * 2, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write('data', 36);
+  wav.writeUInt32LE(samples * 2, 40);
+  for (let i = 0; i < samples; i++)
+    wav.writeInt16LE(Math.round(8000 * Math.sin((i * 2 * Math.PI * 220) / rate)), 44 + i * 2);
+  return wav;
+}
+
 async function runStep(page: Page, step: string, location: string) {
   if (step === '~lento') {
     await page.route(
@@ -482,6 +506,14 @@ async function runStep(page: Page, step: string, location: string) {
     await page.route(
       (url) => url.origin !== E2E_ORIGIN && url.pathname.includes('/audio/'),
       (route) => route.abort(),
+    );
+    return;
+  }
+  if (step === '~audio-ilegivel' || step === '~audio-sem-pausas') {
+    const body = step === '~audio-ilegivel' ? Buffer.from('isto não é um áudio') : steadyTone(8);
+    await page.route(
+      (url) => url.origin !== E2E_ORIGIN && url.pathname.includes('/audio/'),
+      (route) => route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body }),
     );
     return;
   }

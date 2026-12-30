@@ -400,3 +400,66 @@ describe('C-08: o temporizador não gira com o áudio travado', () => {
     expect(ctx.engine.getSnapshot().clip).toBe(false);
   });
 });
+
+describe('4.3 C-08: o aviso de trecho ouvido inteiro', () => {
+  async function clip(ctx: Ctx, endMs = 5000) {
+    let reached = 0;
+    await playing(ctx);
+    ctx.engine.playClip(ID1, 2000, endMs, { onReached: () => (reached += 1) });
+    ctx.el.startPlayback();
+    return () => reached;
+  }
+
+  it('chega ao fim: avisa uma vez', async () => {
+    const ctx = setup();
+    const reached = await clip(ctx);
+    frame(ctx, 2.9);
+    expect(reached()).toBe(0);
+    frame(ctx, 0.1);
+    frame(ctx, 1);
+    expect(reached()).toBe(1);
+  });
+
+  it('o trecho que vai até o fim do arquivo avisa pelo fim do áudio', async () => {
+    const ctx = setup();
+    const reached = await clip(ctx, 36_000);
+    ctx.el.finish();
+    expect(reached()).toBe(1);
+    expect(ctx.engine.getSnapshot().clip).toBe(false);
+  });
+
+  it('pausa, pular dentro do trecho e outro trecho não avisam', async () => {
+    for (const interrupt of [
+      (ctx: Ctx) => ctx.engine.pause(),
+      (ctx: Ctx) => ctx.el.pause(),
+      (ctx: Ctx) => ctx.engine.seekTo(4000),
+      (ctx: Ctx) => ctx.engine.playClip(ID1, 6000, 7000),
+    ]) {
+      const ctx = setup();
+      // biome-ignore lint/performance/noAwaitInLoops: um motor por caso
+      const reached = await clip(ctx);
+      frame(ctx, 1);
+      interrupt(ctx);
+      frame(ctx, 10);
+      expect(reached()).toBe(0);
+    }
+  });
+
+  it('falha no meio não avisa; "Tentar de novo" mantém o trecho e o aviso', async () => {
+    const ctx = setup();
+    const reached = await clip(ctx);
+    ctx.el.fail();
+    await settle();
+    ctx.el.loaded();
+    ctx.el.fail();
+    await settle();
+    expect(ctx.engine.getSnapshot().status).toBe('failed');
+    expect(reached()).toBe(0);
+    ctx.engine.retry();
+    await settle();
+    ctx.el.loaded();
+    ctx.el.startPlayback();
+    frame(ctx, 3.1);
+    expect(reached()).toBe(1);
+  });
+});
