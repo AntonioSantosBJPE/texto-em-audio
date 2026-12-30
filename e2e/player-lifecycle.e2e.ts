@@ -265,6 +265,8 @@ test.describe('C-14: sair, sessão vencida e outra conta', () => {
       const menu = page.getByRole('navigation', { name: 'Menu lateral' });
       await menu.getByRole('link', { name: 'Textos', exact: true }).click();
       await expect(MINI(page)).toContainText('Título da primeira conta');
+      // O vocabulário é a última leitura da tela e sai depois dela: ainda no ar sem os cookies, o 401 levaria ao login.
+      await expect(page.getByRole('main')).toContainText('conhecidas');
       expect(await readStore(page)).not.toBeNull();
 
       // Outra aba do mesmo navegador: o cookie é um só, então entrar como a segunda conta troca a sessão desta aba também.
