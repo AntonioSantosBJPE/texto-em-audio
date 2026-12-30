@@ -29,11 +29,43 @@ Verificação: completa, porque retira testes e mexe nos jobs exigidos pela `mai
 | Durações, portas e `ffmpeg` (T01 a T03), seis máquinas | `b91f0e5` | verde | 457 | 434 | 200 |
 | Duas filas por máquina (T04), seis máquinas | `61e09e3` | vermelha: corrida antiga em `ajustes`, corrigida em `a78dda5` | 321 | 299 | 140 |
 | Oito máquinas (T05) | `a4e5825` | verde | 273 | 247 | 134 |
+| Testes retirados e acelerados (T06 a T08) | `a78dda5` | vermelha: corrida antiga em `player-lifecycle`, corrigida em `f2236cc` | 350 | 330 (90 s de prazo estourado) | 144 |
+| As duas corridas corrigidas | `cf66d3c` | vermelha: exceção do React em `/cards` (abaixo) | 335 | 312 | 205 |
+
+C-03, com prova real: nas três rodadas vermelhas, um único teste falho numa fila reprovou o grupo e o job `e2e`.
+
+## Tempo dos testes acelerados (T08)
+
+| Arquivo | Antes (s) | Depois (s) |
+|---|---|---|
+| `praticar-fila` | 77,6 | 57 |
+| `dominar` | 79,6 | 72 (sem o R10) |
+| `dominar-fechamento` | 40,2 | 36 |
+| `apagar-escuta` | 30,2 | 26 |
+| `detalhe-praticar` | 26,4 | 22 |
+| `storage` | 11,3 | 8,5 |
+
+## Mutações
+
+Cada linha de R1 a R10 e J1 foi quebrada no app antes da retirada, e o substituto falhou pela asserção certa; o verificador repetiu com
+mutações próprias em R4 a R10 e J1. R5 e R6 tiveram o teste DOM completado antes. Os três testes da T06 falham sem o anúncio de
+progresso, sem a volta ao começo ao sair da marcação e com o áudio da variante apagada ainda tocando.
+
+## Defeito achado: exceção do React na primeira carga das telas de cards
+
+`Cannot read properties of null (reading 'parentNode') at $RS`, na primeira carga de `/cards`, `/cards/revisar` ou `/cards/estudo-livre`
+depois de o servidor subir. O esqueleto dessas rotas (`ssr: false`) está num pedaço que o TanStack Router não carrega antes de
+renderizar no servidor; o HTML sai em partes, e se o navegador faz uma pausa entre duas delas o script do React procura um nó que
+ele mesmo já tirou (react/react#35056, aberta). Reproduzido cortando o HTML nesse ponto. Nada falta na tela e ela responde. Não
+apareceu em 40 cargas a frio sem forçar. Já existia na `main`; só reprova o e2e porque o guarda não aceita erro de console.
 
 ## Despachos
 
 - Lote 1 (T01 a T05): implementer (Sonnet), 09:19 a 09:28. Commits `7e1db0d`, `9e63d48`, `b91f0e5`, `61e09e3`, `a4e5825`.
 - Lote 2 (T06 a T08 e a corrida do `ajustes`): implementer (Sonnet). Commits `50b9199`, `ea9ac40`, `b89081d`, `c09c36d`, `a78dda5`.
+- Corridas antigas que as filas expuseram: implementer (Sonnet). Commits `f2236cc` e `cf66d3c`.
+- Conformance (Haiku) e verifier (Sonnet, completa, sobre `cf66d3c`): C-02 a C-07 passam, nada bloqueia.
+- Investigação do `$RS` em `/cards`: implementer (Sonnet), sem commit.
 - T09: orquestrador (documentos e durações).
 
 ## Tempo

@@ -66,7 +66,7 @@ export function planMachines(files: string[], durations: Durations, machines: nu
   return [...shared, [[...solo].sort()]];
 }
 
-// Argumentos do Playwright de uma fila. Com semente (`E2E_SHUFFLE_SEED`, ordem diferente da alfabética, C-05), o
+// Argumentos do Playwright de uma fila. Com semente (`E2E_SHUFFLE_SEED`, ordem diferente da alfabética), o
 // Playwright embaralha os arquivos; o `0-seed` fica de fora, porque confere o seed antes de qualquer reset e, por
 // desenho, precisa ser o primeiro. Variável de ambiente em vez de linha no workflow: nada permanente para desfazer.
 export function laneArgs(files: string[], seed?: string): string[] {

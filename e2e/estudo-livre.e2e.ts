@@ -40,7 +40,7 @@ async function answer(page: Page, n: number, total: number, key: '1' | '2') {
   await page.keyboard.press(key);
 }
 
-// Uma combinação só (390, escuro): o `checkAxeAndScroll` já mede os dois temas e as duas larguras em cada estado.
+// Começa em 390, escuro; o `checkAxeAndScroll` mede os dois temas e as duas larguras em cada estado (e deixa 1280, claro).
 test('estudo livre por teclado, sem tocar no agendamento', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: 'dark' });
