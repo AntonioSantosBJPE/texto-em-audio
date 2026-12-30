@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { type AudioFixture, shortMp3 } from './support/audio-files';
 import { login } from './support/auth';
 import { countListens, listenPhases, resetSettings, resetTexts, setPhase } from './support/db';
 import { expect, test } from './support/fixtures';
@@ -30,10 +31,18 @@ test.afterEach(async () => {
 const FAILED = /Failed to load resource|ERR_FAILED|Failed to fetch/;
 
 // O áudio de seed tem 8,3 s: a vez inteira a 1,25× leva ~7 s.
-async function open(page: Page, title: string, query = '', phase = 'mastering') {
+type Sound = { clips: [number, number][]; audio: AudioFixture | true };
+
+async function open(
+  page: Page,
+  title: string,
+  query = '',
+  phase = 'mastering',
+  sound: Sound = { clips: CLIPS, audio: true },
+) {
   await page.addInitScript(TRACK_SOUND);
   await login(page);
-  const id = await unravelText(page, title, CLIPS);
+  const id = await unravelText(page, title, sound.clips, sound.audio);
   await setPhase(title, phase);
   await page.goto(dominateUrl(id, query));
   await expectReady(page);
@@ -265,6 +274,17 @@ test.describe('C-16: falha e demora', () => {
   });
 });
 
+// 5 s (vez de ~4 s a 1,25×): sobra tempo para medir os controles durante a segunda vez.
+const FIVE_SECONDS: Sound = {
+  audio: shortMp3('exemplo-1.mp3', 'marcacao-1.mp3', 5),
+  clips: [
+    [0, 400],
+    [1000, 2000],
+    [2600, 3600],
+    [3900, 4900],
+  ],
+};
+
 for (const width of [390, 320]) {
   test(`armazenamento cheio em ${width}×568: o aviso entra e sai sem mover nem tampar os controles`, async ({
     page,
@@ -279,7 +299,7 @@ for (const width of [390, 320]) {
       holding && route.request().postData()?.includes('listenedAt') ? route.abort('failed') : route.continue(),
     );
     // Duas vezes: a primeira deixa a escuta na memória e os controles continuam na tela durante a segunda.
-    await open(page, 'Dominar sem espaço', 'repetir=2');
+    await open(page, 'Dominar sem espaço', 'repetir=2', 'mastering', FIVE_SECONDS);
     const controls = () => boxes([playBtn(page), speedBtn(page), stepper(page, 'Mais'), stepper(page, 'Menos')]);
     await faster(page);
     const before = await controls();
@@ -292,6 +312,8 @@ for (const width of [390, 320]) {
     await expect(notice).toBeInViewport({ ratio: 1 });
     expect(await buttonsUnder(page, notice)).toEqual([]);
     await page.screenshot({ path: `test-results/aviso-dominar-${width}.png` });
+    // As medidas acima foram com o áudio ainda tocando.
+    await expect(playBtn(page)).toHaveAccessibleName('Pausar');
 
     holding = false;
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
