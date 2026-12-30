@@ -50,3 +50,13 @@ Mediana do CI de até 5 min e nenhuma rodada normal acima de 7 min, sem perder p
 | R9 | `ouvir-url`: "desmarcar as duas fases do padrão" | `ouvir-page.dom.test.tsx` "tirar todas as fases" e o e2e de `fases=` vazio |
 | R10 | `dominar`: "texto inexistente" | o e2e "o texto de outra conta" e `textos.$textId.dominar.dom.test.tsx` "não encontrado" |
 | J1 | `audio-upload`: os 2 de axe no tema escuro | os 2 do claro, que passam a medir os dois temas |
+
+## Limites aceitos
+
+- As portas do Postgres (55441) e do Garage (39000) de teste seguem na faixa efêmera; só as das filas saíram.
+- A análise com atraso cobriu a rede local simulada; candidatos da leitura que não falharam ficaram como estavam.
+- Oito testes citados pelos leitores como possível prova fraca não foram conferidos: `desvendar-fim:57`, `carimbos:69`, `leitura-cores:260`,
+  `desvendar-audio:54`, `hoje-revisar:73`, `triagem:53`, `tempo-estudo:83` e `praticar-fila:160`.
+- `src/routes/ssr-false-pending.test.ts` roda no `gate:all` e no CI, mas o gate de afetados não o escolhe.
+- App, sem mudança nesta entrega: fechar o mini-player durante uma troca de tela pode perder o foco do teclado; "Próximo" seguido de um
+  clique no passo 3, com o texto novo ainda carregando, termina no passo 2.

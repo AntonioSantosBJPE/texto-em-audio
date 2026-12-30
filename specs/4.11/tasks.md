@@ -13,13 +13,14 @@ Verificação: completa, porque retira testes e mexe nos jobs exigidos pela `mai
   `player-lifecycle`. · prova: C-07
 - [x] **T07** Retirar R1 a R10 e juntar J1, com a mutação de cada linha feita antes. · prova: C-06
 - [x] **T08** Acelerar: áudio curto onde a prova é a fila ou o aviso; URL vencida sem espera fixa. · prova: tempo antes e depois
-- [ ] **T09** Durações finais, `.claude/rules/testing.md`, `arquitetura.md` (linhas 59 e 373, texto aprovado), `backlog.md`, lições e tempos.
+- [x] **T09** Durações finais, `.claude/rules/testing.md`, `arquitetura.md` (linhas 59 e 373, texto aprovado), `backlog.md`, lições e tempos.
 
 ## Checagens
 
 | Critério | Prova | Estado |
 |---|---|---|
-| C-01 a C-07 | ver a spec | pendente |
+| C-01 | cinco rodadas seguidas de `01bd706`: mediana 277 s, máximo 293 s | passa |
+| C-02 a C-07 | verificação completa sobre `cf66d3c` e reverificação do diff até `01bd706` | passam |
 
 ## Medições no CI
 
@@ -39,12 +40,23 @@ Verificação: completa, porque retira testes e mexe nos jobs exigidos pela `mai
 | Postgres dos testes em memória | `3ff1468` | verde | 267 | 218 | 203 |
 | idem, 2ª rodada | `3ff1468` | verde | 283 | 260 | 137 |
 | idem, 3ª rodada | `3ff1468` | vermelha: janela do carimbo cobria a Hoje em `hoje-cards`, corrigida em `8c3dcd5` | 251 | 222 | 171 |
+| Carimbos já vistos (três rodadas) | `07595fb` | verdes | 271, 267, 262 | | |
+| idem, 4ª rodada | `07595fb` | vermelha: três "Tentar de novo" na tela, corrigida em `bb7a2f8` | 273 | | |
+| "Tentar de novo" dentro do alerta | `c2741d5` | verde | 265 | | |
+| Espera da tela inteira hidratada | `5220be1` | vermelha: a espera nova não cabia em `detalhe-falha`, corrigida em `888226d` | 287 | | |
+| **Código final**, 1ª rodada | `01bd706` | verde | 293 | 267 | 140 |
+| idem, 2ª rodada | `01bd706` | verde | 277 | 254 | 155 |
+| idem, 3ª rodada | `01bd706` | verde | 276 | 242 | 195 |
+| idem, 4ª rodada | `01bd706` | verde | 271 | 247 | 218 |
+| idem, 5ª rodada | `01bd706` | verde | 284 | 260 | 126 |
+
+**Código final: mediana de 277 s (4 min 37 s) e máximo de 293 s (4 min 53 s); antes, mediana de 466 s e máximo de 533 s.**
 
 Na 4ª rodada de `f68e3b6`, as gravações das duas filas de uma máquina pararam juntas por uns 10 s, em bancos diferentes do mesmo Postgres, sem erro
 nem checkpoint no log e com o Garage respondendo. Causa mais provável, não provada: pausa do disco da máquina do GitHub. O Postgres
 do CI passou a guardar os dados em memória, como o `compose.yaml` já fazia, e a registrar comando acima de 1 s.
 
-C-03, com prova real: nas cinco rodadas vermelhas, um único teste falho numa fila reprovou o grupo e o job `e2e`.
+C-03, com prova real: nas sete rodadas vermelhas, um único teste falho numa fila reprovou o grupo e o job `e2e`.
 
 ## Tempo dos testes acelerados (T08)
 
@@ -87,8 +99,19 @@ Corrigido com o "sim" do dono em 30/12/2026, em `text-editor-page.tsx`. O teste 
 - Conformance (Haiku) e verifier (Sonnet, completa, sobre `cf66d3c`): C-02 a C-07 passam, nada bloqueia.
 - Investigação do `$RS` em `/cards`: implementer (Sonnet), sem commit.
 - T09: orquestrador (documentos e durações).
+- Análise de concorrência: leitores (Haiku) e a suíte com atraso na rede; correções em `bb7a2f8` (implementer), `4230140`, `5220be1`,
+  `0e0fb46` e `888226d` (orquestrador).
+- Reverificação (verifier, Sonnet), só de `cf66d3c..01bd706`: passa, nada bloqueia; três mutações derrubaram o teste certo.
 
 ## Tempo
 
 | Etapa | Início | Fim | Minutos |
 |---|---|---|---|
+| Lote 1 (T01 a T05) | 09:19 | 09:28 | 9 |
+| Lote 2 (T06 a T08) | 09:28 | 10:01 | 33 |
+| Correções das rodadas vermelhas e do `/cards` | 10:01 | 11:45 | 104 |
+| Análise de concorrência e correções | 11:45 | 13:35 | 110 |
+| Cinco rodadas finais e reverificação | 13:35 | 14:07 | 32 |
+| **Total da fase 2** | 09:19 | 14:07 | 288 |
+
+Acima da referência de 75 min: as filas em paralelo expuseram corridas antigas, uma por rodada, até a causa comum aparecer.
