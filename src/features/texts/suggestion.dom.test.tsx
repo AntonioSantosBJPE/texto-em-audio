@@ -461,6 +461,18 @@ describe('C-08: conferir o que foi sugerido', () => {
     expect(announced()).toEqual(before);
   });
 
+  it('"Salve para guardar os tempos." sai depois de salvar', async () => {
+    await suggested();
+    await open(1);
+    await listen();
+    await play(5);
+    expect(screen.getByText(/Salve para guardar os tempos\./)).toBeTruthy();
+    await userEvent.click(button('Salvar'));
+    await waitFor(() => expect(footer()).toBe('Salvo'));
+    expect(screen.getByText('Tudo conferido.')).toBeTruthy();
+    expect(screen.queryByText(/Salve para guardar os tempos\./)).toBeNull();
+  });
+
   it('parar ou pular dentro do trecho mantém a marca', async () => {
     await suggested();
     await open(1);

@@ -43,6 +43,14 @@ ajusta o que ficou errado e salva. Marcar tocando continua como está.
 - Marcas de conferência e o desfazer valem enquanto o editor está aberto; recarregar os perde, os tempos salvos ficam.
 - Dividir, juntar ou apagar uma frase sugerida segue a tabela da 1.5, e a marca dela sai.
 
+### Acertos da implementação
+
+- Sugestão sem dúvidas: o aviso diz só quantas frases ganharam tempo, sem "Próxima para conferir". Uma frase só sai no singular.
+- Trocar o áudio nesta aba ou entrar na marcação cancela o cálculo sem aviso.
+- Ajuste que bate no limite, sem mudar o tempo, também tira a marca.
+- O passo 3 não ganha a faixa do protótipo.
+- "Salve para guardar os tempos." aparece só enquanto há mudança não salva.
+
 ### Falhas
 
 - Sem rede ou com o download recusado: aviso com "Tentar de novo"; nada muda. Áudio que não decodifica: aviso para marcar tocando.

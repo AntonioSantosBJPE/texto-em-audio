@@ -27,6 +27,7 @@ export function ReadyNotice({
   ref,
   counts,
   doubts,
+  unsaved,
   onNext,
   onUndo,
 }: {
@@ -34,6 +35,7 @@ export function ReadyNotice({
   counts: SuggestionCounts;
   // Veio alguma frase a conferir: sem nenhuma agora, está tudo conferido.
   doubts: boolean;
+  unsaved: boolean;
   onNext: () => void;
   onUndo: () => void;
 }) {
@@ -51,7 +53,8 @@ export function ReadyNotice({
       <span>
         {done && doubts ? (
           <>
-            <b>Tudo conferido.</b> Salve para guardar os tempos.
+            <b>Tudo conferido.</b>
+            {unsaved && ' Salve para guardar os tempos.'}
           </>
         ) : (
           <>

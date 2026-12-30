@@ -169,7 +169,14 @@ export function MarkingBlock({
         {announcement}
       </span>
       {ready !== undefined && (
-        <ReadyNotice ref={readyBox} counts={counts} doubts={ready.doubts} onNext={goToNext} onUndo={undo} />
+        <ReadyNotice
+          ref={readyBox}
+          counts={counts}
+          doubts={ready.doubts}
+          unsaved={editor.meta.dirty}
+          onNext={goToNext}
+          onUndo={undo}
+        />
       )}
       {problem !== undefined && (
         <SuggestionNoticeBox
