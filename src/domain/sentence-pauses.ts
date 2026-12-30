@@ -3,11 +3,16 @@
 export const FRAME_MS = 10;
 
 const FRAMES_PER_SLICE = 6000;
-// Pausa: quanto abaixo do nível alto da fala (percentil 90), a menor que conta e a brecha que não a interrompe.
-// Calibrados com fala real (spec 4.3, "Medição").
-const PAUSE_DROP_DB = 20;
+// Pausa: quanto abaixo do nível alto da fala (percentil 90) depende do contraste do próprio áudio, medido até o
+// percentil 5: com ruído ou música no fundo, o silêncio fica mais perto da fala. Valores calibrados com fala real
+// (spec 4.3, "Medição"), como a menor pausa que conta e a brecha que não a interrompe.
+const DROP_SHARE = 0.45;
+const MIN_DROP_DB = 8;
+const MAX_DROP_DB = 25;
 const MIN_PAUSE_FRAMES = 12;
-const MERGE_GAP_FRAMES = 8;
+const MERGE_GAP_FRAMES = 5;
+// Evita o logaritmo de zero no silêncio digital.
+const EPSILON = 1e-6;
 
 export type YieldControl = () => Promise<void>;
 
@@ -40,10 +45,13 @@ export async function measureLoudness(
 // Trecho calado: quadros [from, to).
 export type Pause = { from: number; to: number };
 
-export function findPauses(loudness: Float32Array): Pause[] {
+export function findPauses(loudness: Float32Array): { pauses: Pause[]; contrastDb: number } {
   const sorted = Float32Array.from(loudness).sort();
-  const speechLevel = sorted[Math.floor(sorted.length * 0.9)] ?? 0;
-  const threshold = speechLevel * 10 ** (-PAUSE_DROP_DB / 20);
+  const percentile = (share: number) => sorted[Math.floor(sorted.length * share)] ?? 0;
+  const speechLevel = percentile(0.9);
+  const contrastDb = 20 * Math.log10((speechLevel + EPSILON) / (percentile(0.05) + EPSILON));
+  const drop = Math.min(MAX_DROP_DB, Math.max(MIN_DROP_DB, contrastDb * DROP_SHARE));
+  const threshold = speechLevel * 10 ** (-drop / 20);
   const quiet: Pause[] = [];
   let from = -1;
   for (let frame = 0; frame <= loudness.length; frame += 1) {
@@ -56,5 +64,5 @@ export function findPauses(loudness: Float32Array): Pause[] {
       from = -1;
     }
   }
-  return quiet.filter((pause) => pause.to - pause.from >= MIN_PAUSE_FRAMES);
+  return { pauses: quiet.filter((pause) => pause.to - pause.from >= MIN_PAUSE_FRAMES), contrastDb };
 }

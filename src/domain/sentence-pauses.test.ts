@@ -39,28 +39,40 @@ describe('measureLoudness', () => {
 });
 
 describe('findPauses', () => {
-  it('acha o trecho 20 dB abaixo da fala, e não o que fica acima disso', () => {
-    const loudness = frames([1, 100], [0.09, 20], [1, 100], [0.12, 20], [1, 100]);
+  it('com silêncio limpo, acha o trecho 25 dB abaixo da fala, e não o que fica acima disso', () => {
+    const loudness = frames([1, 100], [0.001, 30], [1, 100], [0.05, 20], [1, 100], [0.07, 20], [1, 100]);
 
-    expect(findPauses(loudness)).toEqual([{ from: 100, to: 120 }]);
+    expect(findPauses(loudness).pauses).toEqual([
+      { from: 100, to: 130 },
+      { from: 230, to: 250 },
+    ]);
+  });
+
+  it('com pouco contraste, a pausa é o que fica perto do fundo', () => {
+    // Fundo 20 dB abaixo da fala: vale o que está 9 dB abaixo, e não o trecho fraco a 6 dB.
+    const loudness = frames([1, 100], [0.1, 20], [1, 100], [0.5, 20], [1, 100]);
+    const found = findPauses(loudness);
+
+    expect(found.pauses).toEqual([{ from: 100, to: 120 }]);
+    expect(found.contrastDb).toBeCloseTo(20, 1);
   });
 
   it('ignora pausa menor que 120 ms', () => {
-    expect(findPauses(frames([1, 50], [0, 11], [1, 50], [0, 12], [1, 50]))).toEqual([{ from: 111, to: 123 }]);
+    expect(findPauses(frames([1, 50], [0, 11], [1, 50], [0, 12], [1, 50])).pauses).toEqual([{ from: 111, to: 123 }]);
   });
 
-  it('junta pausas separadas por menos de 80 ms, e não por 80 ms', () => {
-    expect(findPauses(frames([1, 50], [0, 12], [1, 7], [0, 12], [1, 50]))).toEqual([{ from: 50, to: 81 }]);
-    expect(findPauses(frames([1, 50], [0, 12], [1, 8], [0, 12], [1, 50]))).toHaveLength(2);
+  it('junta pausas separadas por menos de 50 ms, e não por 50 ms', () => {
+    expect(findPauses(frames([1, 50], [0, 12], [1, 4], [0, 12], [1, 50])).pauses).toEqual([{ from: 50, to: 78 }]);
+    expect(findPauses(frames([1, 50], [0, 12], [1, 5], [0, 12], [1, 50])).pauses).toHaveLength(2);
   });
 
   it('mede o nível da fala pelo próprio áudio, mesmo com ruído no fundo', () => {
-    expect(findPauses(frames([0.2, 100], [0.01, 20], [0.2, 100]))).toEqual([{ from: 100, to: 120 }]);
+    expect(findPauses(frames([0.2, 100], [0.01, 20], [0.2, 100])).pauses).toEqual([{ from: 100, to: 120 }]);
   });
 
   it('volume constante não tem pausa; silêncio total é uma pausa só; vazio não tem nada', () => {
-    expect(findPauses(frames([0.3, 500]))).toEqual([]);
-    expect(findPauses(frames([0, 500]))).toEqual([{ from: 0, to: 500 }]);
-    expect(findPauses(new Float32Array(0))).toEqual([]);
+    expect(findPauses(frames([0.3, 500])).pauses).toEqual([]);
+    expect(findPauses(frames([0, 500])).pauses).toEqual([{ from: 0, to: 500 }]);
+    expect(findPauses(new Float32Array(0)).pauses).toEqual([]);
   });
 });

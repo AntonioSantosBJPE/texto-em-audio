@@ -11,17 +11,23 @@ export const TUNING = {
   // Quanto a divisa cai antes da fala seguinte.
   leadMs: 80,
   // Peso do erro de tamanho contra os segundos de pausa.
-  lengthWeight: 3.5,
+  lengthWeight: 4,
   // Pausa mais longa que isto não vale mais.
   pauseCapMs: 1350,
+  // Desconto da pausa curta, que é quase sempre respiração: cheio em 0 e nada a partir de `shortPauseMs`.
+  shortPausePenalty: 0.6,
+  shortPauseMs: 300,
   // Somado à duração obtida e à esperada, para a frase curta não dominar a conta.
   smoothingFrames: 60,
   // Divisa no meio da fala, quando não há pausa.
   noPausePenalty: 2,
   // Conferir: vantagem mínima sobre a segunda melhor divisa, pausa mínima e desvio de tamanho.
-  doubtMargin: 0.6,
+  doubtMargin: 0.8,
   doubtPauseMs: 250,
   doubtRatio: 1.8,
+  // Recusar: pouco contraste entre fala e fundo e quase todas as divisas em dúvida.
+  refuseContrastDb: 27,
+  refuseDoubtShare: 0.75,
 };
 export type Tuning = typeof TUNING;
 
@@ -37,6 +43,8 @@ const WINDOW_SHARE = 0.08;
 const OPS_PER_SLICE = 2_000_000;
 const HAN = /\p{Script=Han}/u;
 const SPOKEN = /[\p{L}\p{N}]/gu;
+// Pontuação no meio da frase, em que o narrador para: conta como mais uma letra.
+const INNER_PAUSE = /[,;:—…"“”()]|[.!?](?=\s+\S)/g;
 
 // Tamanho falado de uma frase. Número é lido por extenso e ideograma vale mais de uma sílaba.
 export function spokenWeight(text: string): number {
@@ -45,7 +53,7 @@ export function spokenWeight(text: string): number {
     if (/\p{N}/u.test(character)) weight += 4;
     else weight += HAN.test(character) ? 2 : 1;
   }
-  return Math.max(weight, 1);
+  return Math.max(weight + (text.match(INNER_PAUSE)?.length ?? 0), 1);
 }
 
 type Candidate = {
@@ -139,9 +147,12 @@ function problemOf(
     candidates,
     speech,
     expected,
-    reward: Float64Array.from(candidates, ({ pause }) =>
-      pause === 0 ? -tuning.noPausePenalty : Math.min(pause * FRAME_MS, tuning.pauseCapMs) / 1000,
-    ),
+    reward: Float64Array.from(candidates, ({ pause }) => {
+      if (pause === 0) return -tuning.noPausePenalty;
+      const ms = pause * FRAME_MS;
+      const short = Math.max(0, 1 - ms / tuning.shortPauseMs);
+      return Math.min(ms, tuning.pauseCapMs) / 1000 - tuning.shortPausePenalty * short;
+    }),
     lengthScore: (sentence, frames) => {
       const ratio = (logOfFrames[frames] as number) - (logOfExpected[sentence] as number);
       return -tuning.lengthWeight * ratio * ratio;
@@ -303,7 +314,7 @@ export async function suggestTimings({
   yieldControl: YieldControl;
   tuning?: Tuning;
 }): Promise<Suggestion> {
-  const pauses = findPauses(loudness);
+  const { pauses, contrastDb } = findPauses(loudness);
   await yieldControl();
   let ops = 0;
   const pace: Pace = async (spent) => {
@@ -329,6 +340,8 @@ export async function suggestTimings({
     withoutPause += solved.boundaries.filter((boundary) => boundary.pause === 0).length;
   }
   await yieldControl();
-  if (timings.length === 0 || withoutPause * 2 > divisions) return { status: 'too-few-pauses' };
+  const doubtful = timings.filter((timing) => timing.doubtful).length;
+  const unreliable = contrastDb < tuning.refuseContrastDb && doubtful > divisions * tuning.refuseDoubtShare;
+  if (timings.length === 0 || withoutPause * 2 > divisions || unreliable) return { status: 'too-few-pauses' };
   return { status: 'ok', timings };
 }

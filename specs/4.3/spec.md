@@ -28,7 +28,8 @@ ajusta o que ficou errado e salva. Marcar tocando continua como está.
 - **Divisa:** o fim de uma frase é o início da seguinte, como na 1.5, e cai no fim da pausa, um pouco antes da fala seguinte. A primeira
   frase do áudio começa em 0 e a última do buraco fecha no fim dele. O desconto do toque não entra.
 - **Nada é gravado:** os tempos entram no formulário e valem pelo Salvar de sempre, com a pergunta ao sair sem salvar.
-- **Quando não dá:** com pausas de menos para a maior parte das divisas, nada é preenchido e a tela diz para marcar tocando.
+- **Quando não dá:** com pausas de menos para a maior parte das divisas, ou com pouco contraste entre fala e fundo e quase todas
+  as divisas em dúvida, nada é preenchido e a tela diz para marcar tocando.
 - **Enquanto calcula**, o botão mostra o andamento e a tela segue usável. Se as frases, os tempos ou o áudio da variante mudarem no
   meio, o resultado é descartado e a tela avisa. Sair da tela cancela.
 
@@ -79,28 +80,30 @@ ajusta o que ficou errado e salva. Marcar tocando continua como está.
 
 Feita em 30/12/2026, fora do repositório, com `measureLoudness` e `suggestTimings` do app e todas as frases sem tempo.
 Fala real do LibriVox (domínio público); nenhum áudio entra no repositório. Acerto: início proposto a até 0,3 s do real, da
-2ª frase em diante. Valores calibrados só no conjunto de ajuste (6 curtos e 2 longos, em inglês); o conjunto de prova foi
-olhado duas vezes: com os valores antigos e com os finais.
+2ª frase em diante. A regra foi calibrada só no conjunto de ajuste (curtos, longos, diálogos, frases curtas, ruído e
+música), deixando um item de fora. "Visto": item da prova já olhado em rodada anterior; "inédito": olhado só com a regra final.
+Histórico: a primeira calibração, só com capítulo lido, caiu para 16% num par de diálogos.
 
 | Classe (prova) | Itens | Acerto antes | Acerto | Erro mediano / máximo | Erradas com "Conferir" | Certas com "Conferir" |
 |---|---|---|---|---|---|---|
-| Curto (até 1 min) | 7 | 90% | **95%** (56 de 59) | 0,11 / 2,7 s | 2 de 3 | 21% |
-| Longo (13 a 30 min) | 4 | 82% | **93%** (513 de 551) | 0,10 / 4,9 s | 84% (32 de 38) | 29% |
-| Outras línguas (fr, es, pt), curtos | 3 | 91% | 91% (20 de 22) | 0,10 / 2,2 s | 2 de 2 | 30% |
-| Ruído 20 dB, curto e longo | 2 | 0% | 96% (105 de 109) | 0,12 / 1,8 s | 3 de 4 | 16% |
-| Ruído 10 dB, curto e longo | 2 | recusa | recusa | | | |
-| Música 15 dB abaixo, curto e longo | 2 | recusa | 15% (24 de 158) | 3,0 / 18,8 s | 85% (114 de 134) | 70% |
-| Diálogo dramatizado | 2 | 81% | **16%** (10 de 64) | 3,5 / 6,3 s | 85% (46 de 54) | 30% |
+| Curto, visto | 7 | 95% | **93%** (55 de 59) | 0,09 / 2,7 s | 2 de 4 | 25% |
+| Longo (13 a 30 min), visto | 4 | 93% | **99%** (543 de 551) | 0,09 / 3,0 s | 7 de 8 | 33% |
+| Diálogo, inédito | 3 | 98% | **99%** (87 de 88) | 0,09 / 0,3 s | 0 de 1 | 34% |
+| Diálogo, visto | 2 | 16% | **30%** (19 de 64) | 2,9 / 5,8 s | 42 de 45 | 47% |
+| Frases curtas, inédito | 3 | 95% | **95%** (42 de 44) | 0,12 / 1,1 s | 1 de 2 | 19% |
+| Outras línguas (fr, es, pt), visto | 3 | 91% | 95% (21 de 22) | 0,10 / 1,3 s | 1 de 1 | 38% |
+| Ruído 20 dB, visto | 2 | 96% | 97% (106 de 109) | 0,09 / 1,8 s | 2 de 3 | 31% |
+| Ruído 10 dB, visto | 2 | recusa | 93% (101 de 109) | 0,10 / 3,5 s | 7 de 8 | 51% |
+| Música 15 dB abaixo, visto | 2 | 15% | 96% (152 de 158) | 0,07 / 2,5 s | 6 de 6 | 45% |
 
-- **Metas:** atingidas no curto e no longo. "Conferir" nas erradas, curto e longo juntos: 34 de 41 (83%); no curto sozinho são
-  só 3 erradas.
-- **Longo por item:** 98%, 96%, 97% e 73%. O pior subiu de 10% com os valores antigos.
-- **Ajuste:** curto 92% e longo 82%, com 83% das erradas do longo marcadas e 49% das certas também.
-- **Casos ruins:** no diálogo com falas curtas o acerto caiu de 78% para 4% num dos dois áudios, e com música os valores
-  antigos recusavam e os atuais preenchem quase tudo errado (a maioria marcada). Não foram usados para calibrar.
+- **Metas:** acerto atingido no curto e no longo. "Conferir" nas erradas: 53 de 61 em toda a fala sem ruído nem música;
+  no capítulo lido (curto e longo) são 9 de 12 (75%), abaixo de 80%, com poucas erradas.
+- **Ajuste:** curto 96%, longo 85%, diálogo 96%, frases curtas 95%; "Conferir" em 34 de 41 erradas e em metade das certas.
+- **Casos ruins:** um diálogo de falas curtas acerta 9 de 50 e o outro 10 de 14, quase tudo marcado. Com ruído ou música, o
+  longo do ajuste é recusado (e a música curta), e os da prova são preenchidos.
 - **Gabarito:** alinhamento forçado MMS_FA. Contra wav2vec2, diferença mediana de 14 ms, p90 de 52 ms, nenhuma de 44 acima de
   0,3 s. Francês, espanhol e português só foram conferidos por Whisper.
-- **Limites:** poucos narradores, gravação de leitura em voz alta, ruído e música sintéticos, classes ruins com um ou dois
-  áudios. O alarme falso é alto: uma em cada cinco a três certas pede conferência.
-- **C-03:** 30 min e 500 frases (sinal sintético, Node 24, 5 execuções com a máquina carregada): total de 0,49 a 0,53 s, maior
-  trecho sem devolver o controle de 40 ms. Não medido no navegador.
+- **Limites:** poucos narradores, leitura em voz alta, ruído e música sintéticos. O alarme falso é alto: de uma em cada cinco a
+  metade das certas pede conferência. A recusa por ruído depende de dois números (contraste e dúvidas) vistos em poucos áudios.
+- **C-03:** 30 min e 500 frases (sinal sintético, 5 execuções, máquina carregada). Node 24: 0,51 a 0,53 s, maior trecho sem
+  devolver o controle de 43 ms. Chromium: 0,50 a 0,56 s, nenhuma tarefa longa (acima de 50 ms).

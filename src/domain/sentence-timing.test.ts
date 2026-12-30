@@ -156,6 +156,28 @@ describe('suggestTimings', () => {
     ]);
   });
 
+  it('recusa o áudio de pouco contraste em que quase tudo fica em dúvida, e só ele', async () => {
+    // Pausas curtas (dúvida em todas as divisas) sobre um fundo 20 dB ou 60 dB abaixo da fala.
+    const over = (floor: number) => signal(2000, -200, 2000, -200, 2000).map((value) => value || floor);
+    const sentences = [sentence(20), sentence(20), sentence(20)];
+
+    expect(await suggest(over(0.1), sentences)).toEqual({ status: 'too-few-pauses' });
+    expect((await suggest(over(0.001), sentences)).status).toBe('ok');
+    // Com pouco contraste e pausas claras, preenche.
+    const clear = signal(2000, -600, 2000, -600, 2000).map((value) => value || 0.1);
+    expect((await suggest(clear, sentences)).status).toBe('ok');
+  });
+
+  it('a pausa curta vale menos que a longa', async () => {
+    const audio = signal(2000, -150, 300, -500, 2000);
+    // O tamanho das frases pede a pausa de 150 ms: só com o desconto a de 500 ms passa na frente.
+    const sentences = [sentence(20), sentence(37)];
+    const flat = { ...TUNING, shortPausePenalty: 0 };
+
+    expect((await spans(audio, sentences))[0]).toEqual([0, 0, 2870]);
+    expect((await spans(audio, sentences, audio.length * 10, flat))[0]).toEqual([0, 0, 2070]);
+  });
+
   it('1 frase toma o buraco inteiro, sem precisar de pausa', async () => {
     expect(await timingsOf(signal(3000), [sentence(10)])).toEqual([
       { index: 0, startMs: 0, endMs: 3000, doubtful: false },
@@ -241,7 +263,8 @@ describe('suggestTimings', () => {
 
 describe('spokenWeight', () => {
   it('conta letras, número por extenso e ideograma em dobro, nunca menos de 1', () => {
-    expect(spokenWeight('Não, é.')).toBe(4);
+    expect(spokenWeight('Não, é.')).toBe(5);
+    expect(spokenWeight('Sim. Não!')).toBe(7);
     expect(spokenWeight('1984')).toBe(16);
     expect(spokenWeight('中文')).toBe(4);
     expect(spokenWeight('...')).toBe(1);
