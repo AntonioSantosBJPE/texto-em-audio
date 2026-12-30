@@ -257,6 +257,12 @@ test('C-11: com 500 frases, o karaokê com cores não engasga e as palavras não
   // A fila verde não mostra a saída: a medida vai junto das capturas, quando pedidas.
   const dir = process.env.CAPTURAS;
   if (dir !== undefined) writeFileSync(`${dir}/medida-500-frases.json`, JSON.stringify(results));
+  // Sem isto, um medidor que não visse nada daria mediana, p95 e maior tarefa zero.
+  for (const result of [results.off, results.on]) {
+    // Os dez pulos e a volta ao começo (o clique de pausar às vezes conta mais um), e muitas frases andando sozinhas.
+    expect(result?.pulos, 'pulos medidos').toBeGreaterThanOrEqual(11);
+    expect(result?.frasesAcesas, 'frases acesas').toBeGreaterThan(50);
+  }
   // Folga para a máquina do CI: na local, com cores, a mediana fica perto de 90 ms, o p95 de 160 e a maior tarefa de 90.
   expect(results.on?.medianaMs, 'mediana do pulo com cores').toBeLessThan(220);
   expect(results.on?.p95Ms, 'p95 do pulo com cores').toBeLessThan(350);

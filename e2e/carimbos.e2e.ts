@@ -67,11 +67,13 @@ test.describe('3.2 C-07: janela do carimbo novo', () => {
       const second = await other.newPage();
       await login(second);
       await expect(lastStamp(second)).toContainText(SEVEN);
-      // Passa o tempo que a janela levaria: a faixa deste aparelho sai e nada abre.
-      await expect(second.getByRole('status').filter({ hasText: 'Meta de hoje batida' })).toHaveCount(0, {
-        timeout: 10_000,
-      });
-      await expect(second.getByRole('dialog')).toHaveCount(0);
+      // A janela só abre depois de a faixa deste aparelho aparecer e sair.
+      await expect(goalBand(second)).toBeVisible();
+      await expect(goalBand(second)).toHaveCount(0, { timeout: 10_000 });
+      // Sem carimbo por ver nada é pedido nem muda na tela: não há sinal a esperar. A janela sairia no quadro seguinte
+      // ao fim da faixa, mais uma ida ao servidor.
+      await second.waitForTimeout(1500);
+      expect(await second.getByRole('dialog').count()).toBe(0);
     } finally {
       await other.close();
     }
