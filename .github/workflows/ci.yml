@@ -96,6 +96,10 @@ jobs:
     name: verificar
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      FFMPEG_STATIC_VERSION: b6.1.1
+      FFMPEG_SHA256: bfe8a8fc511530457b528c48d77b5737527b504a3797a9bc4866aeca69c2dffa
+      FFPROBE_SHA256: 25d9b6ccb05e3d9de9e04e31e2506d8dd7f9f0418981965ac6df12e8d3afd067
     services:
       postgres:
         image: postgres:18.7-alpine
@@ -118,14 +122,23 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # O espelho do apt às vezes trava ou fica lento. O limite de tempo vale só para baixar (a tentativa seguinte aproveita o que já
-      # veio); cortar a instalação no meio deixa o dpkg quebrado. O `update` só roda se o índice do runner apontar para pacote que saiu do ar.
-      - name: instalar ffmpeg
+      # Binários estáticos com o SHA-256 fixado, sem o apt (o espelho às vezes trava ou fica lento).
+      - name: instalar ffmpeg com checksum conferido
         run: |
-          apt() { sudo timeout "$1" apt-get "${@:2}" -o Acquire::Retries=3 -o Acquire::http::Timeout=20; }
-          baixar() { apt 120 install -y --no-install-recommends --download-only ffmpeg; }
-          baixar || baixar || { apt 90 update || true; baixar; }
-          sudo apt-get install -y --no-install-recommends ffmpeg
+          set -euo pipefail
+          base="https://github.com/eugeneware/ffmpeg-static/releases/download/${FFMPEG_STATIC_VERSION}"
+          for nome in ffmpeg ffprobe; do
+            curl -fsSL --retry 3 --retry-all-errors --max-time 120 -o "$RUNNER_TEMP/$nome.gz" "$base/$nome-linux-x64.gz"
+          done
+          # Confere antes de descompactar: arquivo diferente do fixado reprova o job.
+          echo "${FFMPEG_SHA256}  $RUNNER_TEMP/ffmpeg.gz" | sha256sum --check -
+          echo "${FFPROBE_SHA256}  $RUNNER_TEMP/ffprobe.gz" | sha256sum --check -
+          for nome in ffmpeg ffprobe; do
+            gunzip -f "$RUNNER_TEMP/$nome.gz"
+            sudo install -m 0755 "$RUNNER_TEMP/$nome" "/usr/local/bin/$nome"
+          done
+          ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
       - run: pnpm gate:all
 
   # Seis máquinas, cada uma com o próprio Postgres, Garage, banco e app: o isolamento vem da máquina.
